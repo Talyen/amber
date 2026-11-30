@@ -78,6 +78,34 @@ export function createResearchEdgarDownload(agent: string): Edgardownload {
   };
 }
 
+export function checkpointCatalogShards(cik: string, catalog: Buffer, periodFrom: string, observedAt: string) {
+  const root = JSON.parse(catalog.toString("utf8")) as {
+    cik: string | number;
+    filings: { files?: { name: string; filingFrom: string; filingTo: string }[] };
+  };
+  if (String(root.cik).padStart(10, "0") !== cik || !root.filings) throw new Error("Submissions response issuer mismatch.");
+  const names = (root.filings.files ?? []).flatMap((shard) => {
+    if (!new RegExp(`^CIK${cik}-submissions-\\d+\\.json$`).test(shard.name) ||
+        !isDate(shard.filingFrom) || !isDate(shard.filingTo) || shard.filingFrom > shard.filingTo) {
+      throw new Error("Invalid older SEC filing catalog metadata.");
+    }
+    return shard.filingTo < periodFrom || shard.filingFrom > observedAt.slice(0, 10) ? [] : [shard.name];
+  });
+  if (new Set(names).size !== names.length) throw new Error("Duplicated source SEC catalog shard.");
+  return names;
+}
+
+export function checkpointFilings(cik: string, catalogues: Parameters<typeof parseOriginalFilings>[1],
+  periodFrom: string, observedAt: string) {
+  return parseOriginalFilings(cik, catalogues).filter(({ acceptedAt, periodEnd }) =>
+    Date.parse(acceptedAt) <= Date.parse(observedAt) && periodEnd >= periodFrom);
+}
+
+export function earliestCheckpointPeriod(anchorPeriod: string, horizon: Horizon) {
+  const target = Date.parse(expectedFundamentalPeriodEnd(anchorPeriod, horizon));
+  return new Date(target - 445 * dayMs).toISOString().slice(0, 10);
+}
+
 export function unfinishedOperatingTargets(forecasts: readonly ForecastRow[], previous?: CheckpointReceipt) {
   const prior = new Map(previous?.result.rows.map((row) => [row.securityId, row.actual]));
   return forecasts.flatMap((row): Target[] => {
@@ -98,7 +126,6 @@ export async function collectSecCheckpoint(input: {
   if (!Number.isFinite(cut) || !isDate(input.formationDate) || ![1, 3, 5].includes(input.horizon)) {
     throw new Error("SEC checkpoint collection needs a formation date, a finite observation cutoff and a fundamental horizon.");
   }
-  const latestFilingDay = input.observedAt.slice(0, 10);
   const batches = [...Map.groupBy(input.targets, ({ issuerId }) => issuerId)].sort(([a], [b]) => a.localeCompare(b));
   if (new Set(input.targets.map(({ securityId }) => securityId)).size !== input.targets.length ||
       batches.some(([issuer]) => !/^\d{10}$/.test(issuer))) throw new Error("The checkpoint SEC roster contains invalid or duplicate security identity.");
@@ -126,26 +153,14 @@ export async function collectSecCheckpoint(input: {
       const name = `CIK${cik}.json`;
       const catalog = await input.download(`/submissions/${name}`);
       const sourceCatalogs = [original(name, catalog)];
-      const root = JSON.parse(catalog.toString("utf8")) as {
-        cik: string | number;
-        filings: { files?: { name: string; filingFrom: string; filingTo: string }[] };
-      };
-      if (String(root.cik).padStart(10, "0") !== cik || !root.filings) throw new Error("Submissions response issuer mismatch.");
-      const oldestTarget = Math.min(...members.map(({ anchor }) => Date.parse(expectedFundamentalPeriodEnd(anchor.periodEnd, input.horizon))));
-      const eligibleFrom = new Date(oldestTarget - 445 * dayMs).toISOString().slice(0, 10);
+      const eligibleFrom = members.map(({ anchor }) => earliestCheckpointPeriod(anchor.periodEnd, input.horizon)).sort()[0];
       const catalogues = [{ name, bytes: catalog }];
-      for (const shard of root.filings.files ?? []) {
-        if (!new RegExp(`^CIK${cik}-submissions-\\d+\\.json$`).test(shard.name) ||
-            !isDate(shard.filingFrom) || !isDate(shard.filingTo) || shard.filingFrom > shard.filingTo) {
-          throw new Error("Invalid older SEC filing catalog metadata.");
-        }
-        if (shard.filingTo < eligibleFrom || shard.filingFrom > latestFilingDay) continue;
-        const bytes = await input.download(`/submissions/${shard.name}`);
-        catalogues.push({ name: shard.name, bytes });
-        sourceCatalogs.push(original(shard.name, bytes));
+      for (const shard of checkpointCatalogShards(cik, catalog, eligibleFrom, input.observedAt)) {
+        const bytes = await input.download(`/submissions/${shard}`);
+        catalogues.push({ name: shard, bytes });
+        sourceCatalogs.push(original(shard, bytes));
       }
-      const filings = parseOriginalFilings(cik, catalogues).filter((record) =>
-        Date.parse(record.acceptedAt) <= cut && record.periodEnd >= eligibleFrom);
+      const filings = checkpointFilings(cik, catalogues, eligibleFrom, input.observedAt);
       const targets = members.flatMap((member) => {
         const target = findOriginalTarget(filings, input.formationDate,
           expectedFundamentalPeriodEnd(member.anchor.periodEnd, input.horizon), member.anchor.fiscalPeriod);
@@ -168,7 +183,8 @@ export async function collectSecCheckpoint(input: {
       }
       if (measured.length) {
         const files: TargetFiles = { filings: [save(name, compactFilingCatalog(cik, filings))],
-          companyFacts: save(name + ".gz", compressed), originalSecResponses: { filings: sourceCatalogs, companyFacts: originalFacts } };
+          companyFacts: save(name + ".gz", compressed),
+          originalSecResponses: { filings: sourceCatalogs, companyFacts: originalFacts, periodFrom: eligibleFrom, observedAt: input.observedAt } };
         for (const securityId of measured) rows.push({ securityId, actuals: files });
       }
       return finish(rows.length ? "observed" : "missing-first-reported-revenue");
