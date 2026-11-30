@@ -59,3 +59,26 @@ export function classifyValuationBusiness(company: ValuationBusinessInput): Valu
       (sic >= 3330 && sic < 3340) || sic === 6795)) return "commodity";
   return "operating";
 }
+
+export type DatedValuationRoute =
+  | { route: ValuationBusiness; kind: "dated-sic" | "filed-balance"; sic: number }
+  | { route: null; kind: "missing-dated-sic" | "unresolved-business-type" | "out-of-scope-business"; sic?: number };
+
+/** Historical eligibility uses a contemporaneous SEC SIC and resolved filing inputs. */
+export function classifyDatedValuationBusiness(company: ValuationBusinessInput): DatedValuationRoute {
+  const sic = validSecSic(company.sic);
+  if (sic === undefined) return { route: null, kind: "missing-dated-sic" };
+  const businessFacts = { ...company.businessFacts, sic };
+  const route = classifyValuationBusiness({ sector: "", businessFacts });
+  if (sic === 6770 || sic === 6799 || (sic >= 6720 && sic <= 6733) || sic === 6795) {
+    return { route: null, kind: "out-of-scope-business", sic };
+  }
+  // These codes alone cannot establish the filed business activity or balance
+  // basis a historical valuation of the common stock requires.
+  if (route === "reit" || route === "financial" ||
+      (utilityIndustries.has(sic) && route !== "regulated-utility") || sic === 6711) {
+    return { route: null, kind: "unresolved-business-type", sic };
+  }
+  const kind = route === "regulated-utility" || route === "financing-exposed" ? "filed-balance" : "dated-sic";
+  return { route, kind, sic };
+}

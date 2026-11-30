@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
   index,
+  check,
 } from "drizzle-orm/pg-core";
 
 export interface DefaultDcfJson {
@@ -505,3 +506,34 @@ export const distributionCounts = pgTable("distribution_counts", {
   sourceGroup: text("source_group").notNull(),
   count: integer("count").notNull().default(1),
 }, (table) => [primaryKey({ columns: [table.day, table.routeGroup, table.event, table.sourceGroup] })]);
+
+export const valuationResearchQuoteBatches = pgTable("valuation_research_quote_batches", {
+  sessionDate: date("session_date").primaryKey(),
+  observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),
+  quotes: jsonb("quotes").notNull(),
+}, (table) => [
+  check("valuation_research_quote_batch_nonempty", sql`case when jsonb_typeof(${table.quotes}) = 'array'
+    then jsonb_array_length(${table.quotes}) > 0 else false end`),
+]);
+
+export const valuationResearchArchives = pgTable("valuation_research_archives", {
+  cohortKey: text("cohort_key").notNull(),
+  stage: text("stage").notNull(),
+  payloadSha256: text("payload_sha256").notNull(),
+  payloadBase64: text("payload_base64").notNull(),
+  parentCheckpoint: text("parent_checkpoint"),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.cohortKey, table.stage] }),
+  check("valuation_research_archive_cohort", sql`${table.cohortKey} ~ '^[0-9]{4}q[1-4]$'`),
+  check("valuation_research_archive_stage", sql`${table.stage} in ('prepared', 'decision', 'entry', 'review', 'monitor')
+    or ${table.stage} ~ '^checkpoint-[1357]-[a-f0-9]{64}$'`),
+  check("valuation_research_archive_digest", sql`${table.payloadSha256} = encode(sha256(decode(${table.payloadBase64}, 'base64')), 'hex')`),
+  check("valuation_research_checkpoint_parent", sql`case when ${table.stage} like 'checkpoint-%'
+    then ${table.parentCheckpoint} is not null and
+      (${table.parentCheckpoint} = 'root' or ${table.parentCheckpoint} ~ '^[a-f0-9]{64}$')
+    else ${table.parentCheckpoint} is null end`),
+  uniqueIndex("valuation_research_single_checkpoint_successor_idx")
+    .on(table.cohortKey, sql`split_part(${table.stage}, '-', 2)`, table.parentCheckpoint)
+    .where(sql`${table.parentCheckpoint} is not null`),
+]);

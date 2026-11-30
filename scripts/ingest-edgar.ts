@@ -1410,8 +1410,7 @@ export async function ingestCandidate(
       : undefined);
     const marketCap = price > 0 ? Math.round(price * (marketCapShares ?? latestComputed.dilutedShares)) : 0;
 
-    const defaultDcf =
-      curated?.defaultDcf ?? computeGroundedDefaultDcf(normalizedAnnuals);
+    const defaultDcf = computeGroundedDefaultDcf(normalizedAnnuals);
 
     const { filing: lastFiling, sic, primaryDocument } = await fetchLatestPeriodicFiling(candidate.cik, revQ?.filing ?? financialFiling);
     const businessFacts = await readValuationBusinessFacts(facts.facts, sic, lastFiling, candidate.cik, async () => {

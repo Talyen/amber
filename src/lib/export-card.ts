@@ -7,6 +7,7 @@ import {
   type ScenarioLens,
   formatCurrencyCompact,
   formatPct,
+  scenarioIrrLabel,
 } from "@/lib/finance";
 import { SITE_HOST } from "@/lib/site";
 
@@ -940,7 +941,7 @@ export function exportScenarioThesisCard(
 
   const kpis = [
     {
-      label: "5Y SCENARIO IRR",
+      label: `5Y ${scenarioIrrLabel(assumptions.lens).toUpperCase()}`,
       value: irr !== null ? `${formatPct(irr, true)}/yr` : "—",
       sub: `${projection.upsidePct >= 0 ? "+" : ""}${projection.upsidePct.toFixed(0)}% modeled price gap`,
       color: irrColor,

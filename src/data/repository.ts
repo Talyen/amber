@@ -17,10 +17,12 @@ import {
   type SearchIndexEntry,
 } from "@/data/universe";
 import { reconcileFilingInputs } from "@/data/filing-supplements";
+import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import { withValuationBusinessFacts } from "@/data/valuation-business-facts";
 import { buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, type SearchIndexEntryWithBaseScenario } from "@/data/search-index";
 import { buildCompareCompanyHistory, COMPARE_HISTORY_YEARS, type CompareCompanyHistory } from "@/lib/compare-history";
 import { normalizeCompanyName } from "@/lib/company-name";
+import { exchangeDate } from "@/lib/market-price";
 import { queryInsiderBuySummaries, queryMaterialEventSummaries } from "@/data/filing-summaries";
 import { periodicFilingType, type CompanySnapshot, type FilingDiffItem } from "@/lib/finance";
 
@@ -114,7 +116,7 @@ async function queryCompanyFromDb(
         signalNote: d.signalNote,
       })),
     };
-    return reconcileFilingInputs(withValuationBusinessFacts(snapshot));
+    return resolveLiveValuationInput(snapshot);
   } catch (err) {
     console.warn(`[amber-repo] Neon query failed for ${ticker}, using static snapshot:`, err);
     return null;
@@ -138,7 +140,7 @@ export async function getCompanySnapshot(
       }
       return res;
     },
-    ["amber-company-v6", ticker],
+    ["amber-company-v7", ticker],
     {
       revalidate: 3600,
       tags: ["companies", `ticker-${ticker}`],
@@ -234,7 +236,7 @@ export async function getAllTickers(): Promise<string[]> {
   return ALL_COMPANIES.map((c) => c.ticker);
 }
 
-async function querySearchIndexFromDb(): Promise<SearchIndexEntryWithBaseScenario[] | null> {
+async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWithBaseScenario[] | null> {
   const db = getDb();
   if (!db) return null;
 
@@ -308,7 +310,7 @@ async function querySearchIndexFromDb(): Promise<SearchIndexEntryWithBaseScenari
           netIncome: a.netIncome ?? undefined,
         })),
         lastFiling: { date: c.lastFilingDate, periodEnd: c.lastFilingPeriodEnd },
-      }));
+      }, now));
     }
 
     return index.length > 0 ? index : null;
@@ -318,20 +320,20 @@ async function querySearchIndexFromDb(): Promise<SearchIndexEntryWithBaseScenari
   }
 }
 
-async function getSearchIndexWithBaseScenarios(): Promise<SearchIndexEntryWithBaseScenario[]> {
+async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndexEntryWithBaseScenario[]> {
   if (!process.env.DATABASE_URL) {
-    return getStaticSearchIndex();
+    return getStaticSearchIndex(now);
   }
 
   const cachedFetch = unstable_cache(
     async () => {
-      const res = await querySearchIndexFromDb();
+      const res = await querySearchIndexFromDb(now);
       if (!res || res.length === 0) {
         throw new Error("Search index unavailable from DB");
       }
       return res;
     },
-    ["amber-search-index-v9"],
+    ["amber-search-index-v10", exchangeDate(now)],
     {
       revalidate: 3600,
       tags: ["companies"],
@@ -341,16 +343,18 @@ async function getSearchIndexWithBaseScenarios(): Promise<SearchIndexEntryWithBa
   try {
     return await cachedFetch();
   } catch {
-    return getStaticSearchIndex();
+    return getStaticSearchIndex(now);
   }
 }
 
 export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
-  return (await getSearchIndexWithBaseScenarios()).map(toSearchIndexEntry);
+  return (await getSearchIndexWithBaseScenarios(Date.now())).map(toSearchIndexEntry);
 });
 
 export async function getPortfolioEntries() {
-  return (await getSearchIndexWithBaseScenarios()).map(toPortfolioEntry);
+  const valuationAsOf = Date.now();
+  const entries = (await getSearchIndexWithBaseScenarios(valuationAsOf)).map(toPortfolioEntry);
+  return { entries, valuationAsOf };
 }
 
 const staticInsiderTrades: Record<string, InsiderTradeItem[]> =

@@ -9,6 +9,7 @@ function writeRows(filename: string, rows: object[]) {
 }
 
 export function writeCompanyData(outDir: string, snapshots: CompanySnapshot[]) {
+  const now = Date.now();
   writeRows(path.join(outDir, "companies.json"), snapshots);
-  writeRows(path.join(outDir, "search-index.json"), snapshots.map((snapshot) => toSearchIndexEntry(buildSearchIndexEntry(snapshot))));
+  writeRows(path.join(outDir, "search-index.json"), snapshots.map((snapshot) => toSearchIndexEntry(buildSearchIndexEntry(snapshot, now))));
 }

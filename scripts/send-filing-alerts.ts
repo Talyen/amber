@@ -1,8 +1,7 @@
 /** Send periodic filing alerts and watchlist digests to confirmed subscribers. */
-import { reconcileFilingInputs } from "../src/data/filing-supplements.ts";
-import { withValuationBusinessFacts } from "../src/data/valuation-business-facts.ts";
+import { resolveLiveValuationInput } from "../src/data/live-valuation-inputs.ts";
 import { isFreshPriceDate } from "../src/lib/market-price.ts";
-import { buildScenarioBasis, computeRevenueCagr, isScenarioLens } from "../src/lib/finance.ts";
+import { computeRevenueCagr, evaluateValuationSnapshot, isScenarioLens, scenarioIrrLabel } from "../src/lib/finance.ts";
 import { pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { neon } from "@neondatabase/serverless";
@@ -58,6 +57,7 @@ export async function dispatchFilingAlerts({
   }
 
   const db = drizzle(neon(databaseUrl));
+  const valuationAsOf = Date.now();
   const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const due = await db
     .select({
@@ -280,14 +280,14 @@ export async function dispatchFilingAlerts({
             if (company.lastFilingDate) {
               filingDateByTicker.set(company.ticker, company.lastFilingDate);
             }
-            if (annuals?.length && isFreshPriceDate(company.priceAsOf)) {
-              const snapshot = reconcileFilingInputs(withValuationBusinessFacts({
+            if (annuals?.length && isFreshPriceDate(company.priceAsOf, valuationAsOf)) {
+              const snapshot = resolveLiveValuationInput({
                 ...company, annuals, lastFiling: { date: company.lastFilingDate, periodEnd: company.lastFilingPeriodEnd },
-              }));
+              });
               entriesByTicker.set(company.ticker, {
                 ticker: company.ticker,
                 revenueCagr: computeRevenueCagr(snapshot.annuals),
-                scenarioBasis: buildScenarioBasis(snapshot),
+                scenarioBasis: evaluateValuationSnapshot(snapshot, valuationAsOf).basis,
               });
             }
           }
@@ -316,7 +316,7 @@ export async function dispatchFilingAlerts({
               ticker: hit.ticker,
               kind: "Valuation Target",
               date: todayIso,
-              headline: `${hit.ticker} at $${hit.price.toFixed(2)} implies +${hit.irrPct.toFixed(1)}%/yr (Fair Value $${hit.fairValueToday.toFixed(2)})`,
+              headline: `${hit.ticker} at $${hit.price.toFixed(2)} implies ${hit.irrPct.toFixed(1)}% ${scenarioIrrLabel(hit.lens)} (fair value $${hit.fairValueToday.toFixed(2)})`,
               detail: hit.thesisNote
                 ? `Your ${hit.lens.toUpperCase()} thesis crossed your ${sub.valuationIrrThreshold}% IRR threshold — "${hit.thesisNote}"`
                 : `Your saved ${hit.lens.toUpperCase()} thesis crossed your ${sub.valuationIrrThreshold}% IRR target.`,

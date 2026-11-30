@@ -46,7 +46,7 @@ jobs:
       - name: Sync Latest EOD Share Prices & Market Caps
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: pnpm sync:prices
+        run: pnpm sync:prices --archive-research-closes
 
       - name: Upsert into Neon Postgres (when configured)
         env:

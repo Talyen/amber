@@ -1,8 +1,7 @@
-import { getReportedFfo } from "../data/reit-ffo.ts";
-import { getFilingEarningsShares, getFilingValuationShares, reconcileFilingInputs } from "../data/filing-supplements.ts";
 import { isFreshPriceDate } from "./market-price.ts";
 import {
   classifyValuationBusiness,
+  classifyDatedValuationBusiness,
   type ValuationBusiness,
   type ValuationBusinessFacts,
   type ValuationBusinessInput,
@@ -70,6 +69,7 @@ export interface CompanySnapshot {
   sector: string;
   sic?: number;
   businessFacts?: ValuationBusinessFacts | null;
+  valuationInputs?: ResolvedValuationInputs;
   tagline: string;
   priceAsOf?: string | null;
   price: number; // $
@@ -92,6 +92,13 @@ export interface CompanySnapshot {
     sbcDragPct: number; // % of revenue e.g. 8
   };
   filingDiffs: FilingDiffItem[];
+}
+
+/** Source-resolved values in the units of the security's decision quote. */
+export interface ResolvedValuationInputs {
+  valuationShares?: number;
+  earningsShares?: number;
+  reportedFfo?: Record<string, { commonFfo?: number; perShare?: number }>;
 }
 
 export interface ComputedAnnual extends AnnualFinancials {
@@ -275,6 +282,7 @@ export interface FiveYearScenarioInputs {
   hurdleRatePct?: number; // Default 10%
   terminalGrowthPct?: number;
   interimCashFlow?: (metric: number, revenueIncrease: number, yearGrowth: number) => number;
+  annualAfterTaxInterest?: number;
 }
 
 export interface FiveYearScenarioResult {
@@ -286,10 +294,40 @@ export interface FiveYearScenarioResult {
   upsidePct: number;
   totalMultiple: number;
   irrPct: number | null;
+  shareholderIrrPct?: number | null;
   hurdleRatePct: number;
   terminalValuePv: number;
   terminalGrowthPct: number;
   equityValueBeforeFloor: number;
+  annualForecasts?: Array<{
+    year: number;
+    revenueBase: number;
+    lensMetric: number;
+    recurringCashFlow: number;
+    afterTaxInterest: number | null;
+    dilutedShares: number;
+  }>;
+}
+
+function discountedCashFlows(cashFlows: number[], discountFactor: number) {
+  return cashFlows.reduceRight((value, cashFlow) => (value + cashFlow) * discountFactor, 0);
+}
+
+function solveScenarioIrr(cashFlows: number[], investment: number): number | null {
+  const firstPositive = cashFlows.findIndex((flow) => flow > 0);
+  if (!(investment > 0) || firstPositive < 0 || cashFlows.slice(firstPositive).some((flow) => flow < 0) ||
+      !(cashFlows.at(-1)! > 0)) return null;
+
+  let low = 0;
+  let high = 1;
+  while (discountedCashFlows(cashFlows, high) < investment && high < 1e64) high *= 2;
+  for (let i = 0; i < 100; i++) {
+    const middle = (low + high) / 2;
+    if (discountedCashFlows(cashFlows, middle) < investment) low = middle;
+    else high = middle;
+  }
+  const result = (1 / ((low + high) / 2) - 1) * 100;
+  return Number.isFinite(result) ? result : null;
 }
 
 /** Discount interim cash flows and terminal value on the same schedule used for IRR. */
@@ -306,51 +344,43 @@ export function computeFiveYearScenario(
   let rev = inputs.baseRevenue;
   let yr5TrueFcf = 0;
   const cashFlows: number[] = [];
+  const annualForecasts: NonNullable<FiveYearScenarioResult["annualForecasts"]> = [];
+  const shares = inputs.dilutedShares > 0 ? inputs.dilutedShares : 1;
+  const interest = inputs.annualAfterTaxInterest;
+  const afterTaxInterest = interest !== undefined && Number.isFinite(interest) && interest >= 0 ? interest : null;
   for (let t = 1; t <= years; t++) {
     const yearGrowth = growth + (terminalGrowth - growth) * ((t - 1) / (years - 1));
     const revenueIncrease = rev * yearGrowth;
     rev += revenueIncrease;
     const margin = startMargin + (endMargin - startMargin) * (t / years);
     yr5TrueFcf = rev * margin;
-    cashFlows.push(inputs.interimCashFlow?.(yr5TrueFcf, revenueIncrease, yearGrowth) ?? yr5TrueFcf);
+    const recurringCashFlow = inputs.interimCashFlow?.(yr5TrueFcf, revenueIncrease, yearGrowth) ?? yr5TrueFcf;
+    cashFlows.push(recurringCashFlow);
+    annualForecasts.push({ year: t, revenueBase: rev, lensMetric: yr5TrueFcf, recurringCashFlow, afterTaxInterest, dilutedShares: shares });
   }
 
   const yr5RecurringCashFlow = cashFlows[years - 1];
   const terminalValue = Math.max(0, yr5TrueFcf * inputs.exitMultiple);
+  const terminalEquityValue = Math.max(0, terminalValue + inputs.netCash);
+  let shareholderIrrPct: number | null = null;
+  if (inputs.currentPrice > 0 && afterTaxInterest !== null) {
+    // Hold debt and cash constant. Common shareholders fund the equity purchase,
+    // receive cash after interest, and receive the residual equity at exit.
+    const equityCashFlows = cashFlows.map((cashFlow) => cashFlow - afterTaxInterest);
+    equityCashFlows[years - 1] += terminalEquityValue;
+    shareholderIrrPct = solveScenarioIrr(equityCashFlows, inputs.currentPrice * shares);
+  }
   cashFlows[years - 1] += terminalValue;
-  const presentValue = (discountFactor: number) => {
-    let value = 0;
-    for (let i = years - 1; i >= 0; i--) {
-      value = (value + cashFlows[i]) * discountFactor;
-    }
-    return value;
-  };
-
-  const shares = inputs.dilutedShares > 0 ? inputs.dilutedShares : 1;
-  const equityValueBeforeFloor = presentValue(1 / (1 + r)) + inputs.netCash;
+  const equityValueBeforeFloor = discountedCashFlows(cashFlows, 1 / (1 + r)) + inputs.netCash;
   const fairValueToday = Math.max(0, equityValueBeforeFloor) / shares;
   const upsidePct = ((fairValueToday - inputs.currentPrice) / Math.max(0.01, inputs.currentPrice)) * 100;
-  const yr5TargetPrice = terminalValue / shares;
-  const totalMultiple = (presentValue(1) + inputs.netCash) / (shares * Math.max(0.01, inputs.currentPrice));
+  const yr5TargetPrice = terminalEquityValue / shares;
+  const totalMultiple = (discountedCashFlows(cashFlows, 1) + inputs.netCash) / (shares * Math.max(0.01, inputs.currentPrice));
 
   // The net cash/debt adjustment is at purchase in both calculations.
   // Require a single cash-flow sign change before solving for one IRR.
-  const firstPositiveFlow = cashFlows.findIndex((flow) => flow > 0);
-  const uniqueIrr = firstPositiveFlow >= 0 && cashFlows.slice(firstPositiveFlow).every((flow) => flow >= 0);
   const netInvestment = inputs.currentPrice * shares - inputs.netCash;
-  let irrPct: number | null = null;
-  if (inputs.currentPrice > 0 && netInvestment > 0 && uniqueIrr && cashFlows[years - 1] > 0) {
-    let low = 0;
-    let high = 1;
-    while (presentValue(high) < netInvestment && high < 1e64) high *= 2;
-    for (let i = 0; i < 100; i++) {
-      const middle = (low + high) / 2;
-      if (presentValue(middle) < netInvestment) low = middle;
-      else high = middle;
-    }
-    const result = (1 / ((low + high) / 2) - 1) * 100;
-    if (Number.isFinite(result)) irrPct = result;
-  }
+  const irrPct = inputs.currentPrice > 0 ? solveScenarioIrr(cashFlows, netInvestment) : null;
 
   return {
     yr5Rev: rev,
@@ -361,10 +391,12 @@ export function computeFiveYearScenario(
     upsidePct,
     totalMultiple,
     irrPct,
+    shareholderIrrPct,
     hurdleRatePct: r * 100,
     terminalValuePv: terminalValue / (1 + r) ** years,
     terminalGrowthPct: terminalGrowth * 100,
     equityValueBeforeFloor,
+    annualForecasts,
   };
 }
 
@@ -490,6 +522,10 @@ export function isScenarioLens(lens: unknown): lens is ScenarioLens {
   return lens === "fcf" || lens === "ebit" || lens === "pe" || lens === "ffo";
 }
 
+export function scenarioIrrLabel(lens: ScenarioLens): "Enterprise IRR" | "Equity IRR" {
+  return lens === "fcf" || lens === "ebit" ? "Enterprise IRR" : "Equity IRR";
+}
+
 export interface ScenarioAssumptions {
   lens: ScenarioLens;
   revGrowth: number;
@@ -529,7 +565,7 @@ export interface ScenarioBasis {
 }
 
 type ScenarioCompany = Pick<CompanySnapshot, "ticker" | "sector" | "price" | "cashAndEquiv" | "totalDebt" | "annuals"> &
-  Partial<Pick<CompanySnapshot, "cik" | "marketCap" | "priceAsOf" | "sic" | "businessFacts">> & {
+  Partial<Pick<CompanySnapshot, "cik" | "marketCap" | "priceAsOf" | "sic" | "businessFacts" | "valuationInputs">> & {
     lastFiling?: Partial<Pick<CompanySnapshot["lastFiling"], "date" | "periodEnd">>;
   };
 
@@ -571,26 +607,28 @@ function annualGrowthRates(fiscal: readonly AnnualFinancials[], value: (row: Ann
   });
 }
 
-export function buildScenarioBasis(raw: ScenarioCompany, now = Date.now()): ScenarioBasis {
-  const company = reconcileFilingInputs(raw);
+export function buildScenarioBasis(company: ScenarioCompany, now: number, options?: {
+  business?: ValuationBusiness;
+  cyclical?: boolean;
+}): ScenarioBasis {
   const latest = company.annuals.at(-1);
   const fiscal = company.annuals.filter((row) => row.fiscalYear !== "TTM");
   const latestFy = fiscal.at(-1);
   const recent = fiscal.slice(-3);
-  const business = getValuationBusiness(company);
+  const business = options?.business ?? getValuationBusiness(company);
   const reit = business === "reit";
   const financial = business === "financial";
   const utility = business === "regulated-utility";
   const financingExposed = business === "financing-exposed";
   const earningsDefault = financial || utility || financingExposed;
   const commodity = business === "commodity";
-  const cyclical = commodity || company.sector === "Semiconductors";
+  const cyclical = commodity || (options?.cyclical ?? company.sector === "Semiconductors");
   const steadyGrowth = commodity ? 1.5 : reit || financial || utility ? 2.5 : 3;
 
   const revenue = latest?.revenue ?? 0;
   const cash = company.cashAndEquiv;
   const debt = company.totalDebt;
-  const shares = latest ? getFilingValuationShares(company, latest) : 0;
+  const shares = company.valuationInputs?.valuationShares ?? latest?.dilutedShares ?? 0;
   const marketShares = (company.marketCap ?? 0) / company.price;
   const shareRatio = marketShares / shares;
   const financialPeriod = latest?.periodEndDate ? Date.parse(latest.periodEndDate) : NaN;
@@ -631,7 +669,7 @@ export function buildScenarioBasis(raw: ScenarioCompany, now = Date.now()): Scen
     (latestFy ? metricMargin(latestFy, "operatingIncome") : null);
   const netMargin = (latest && metricMargin(latest, "netIncome")) ??
     (latestFy ? metricMargin(latestFy, "netIncome") : null);
-  const ffo = reit && latestFy ? getReportedFfo(company.cik, latestFy.periodEndDate) : undefined;
+  const ffo = reit && latestFy?.periodEndDate ? company.valuationInputs?.reportedFfo?.[latestFy.periodEndDate] : undefined;
   const ffoPerShare = ffo?.perShare ?? (ffo?.commonFfo && latestFy ? ffo.commonFfo / latestFy.dilutedShares : null);
   const ffoMargin = ffoPerShare && revenue > 0 ? ffoPerShare * shares / revenue * 100 : null;
   const interestMargin = revenue > 0 ? Math.max(0, debt) * 0.05 * (1 - TAX_RATE) / revenue * 100 : 0;
@@ -640,7 +678,7 @@ export function buildScenarioBasis(raw: ScenarioCompany, now = Date.now()): Scen
 
   const rates = annualGrowthRates(fiscal.slice(-4), (row) => {
     if (reit && row.dilutedShares > 10) {
-      const reported = getReportedFfo(company.cik, row.periodEndDate);
+      const reported = row.periodEndDate ? company.valuationInputs?.reportedFfo?.[row.periodEndDate] : undefined;
       return reported?.perShare ?? (reported?.commonFfo ? reported.commonFfo / row.dilutedShares : null);
     }
     if (earningsDefault) return row.netIncome ?? null;
@@ -690,7 +728,7 @@ export function buildScenarioBasis(raw: ScenarioCompany, now = Date.now()): Scen
 
   return {
     price: company.price, dilutedShares: shares, revenue, netCash: cash - debt,
-    earningsShares: latest ? getFilingEarningsShares(company, latest) : undefined,
+    earningsShares: company.valuationInputs?.earningsShares,
     trueFcfMargin, operatingMargin, netMargin, ffoMargin, equityLensOnly: financial || reit,
     model: {
       inputIssue, enterpriseIssue, reit, earningsDefault, earningsFallback, growth, steadyGrowth,
@@ -758,12 +796,13 @@ export function computeScenarioProjection(
     exitMultiple,
     hurdleRatePct: model?.hurdle,
     terminalGrowthPct: model ? Math.min(revGrowth, 0) * 0.25 + model.steadyGrowth : undefined,
+    annualAfterTaxInterest: isEquity ? 0 : model && basis.revenue * model.interestMargin / 100,
     interimCashFlow,
   });
 }
 
 export function getScenarioDefaults(
-  company: Pick<CompanySnapshot, "annuals" | "defaultDcf">,
+  company: Pick<CompanySnapshot, "annuals">,
   basis: ScenarioBasis,
 ) {
   const model = basis.model;
@@ -780,7 +819,8 @@ export function getScenarioDefaults(
     ? 1 - steadyGrowth / model.returnOnEquity : 0.65;
   const roundMargin = (margin: number) => Math.max(1, Math.min(55, Math.round(margin * 2) / 2));
   const roundMultiple = (multiple: number) => Math.max(5, Math.round(multiple * 10) / 10);
-  const normalizedFcf = model?.sustainableFcfMargin ?? company.defaultDcf.targetFcfMargin - company.defaultDcf.sbcDragPct;
+  const grounded = model ? null : computeGroundedDefaultDcf(company.annuals);
+  const normalizedFcf = model?.sustainableFcfMargin ?? (grounded ? grounded.targetFcfMargin - grounded.sbcDragPct : 0);
   const normalizedEbit = model?.sustainableOperatingMargin ?? basis.operatingMargin ?? 0;
   const normalizedEarnings = model?.sustainableNetMargin ?? basis.netMargin ?? 0;
 
@@ -817,10 +857,10 @@ export function scenarioPresetAssumptions(
 }
 
 export function evaluateBaseCaseValuation(
-  company: Pick<CompanySnapshot, "annuals" | "defaultDcf">,
+  company: Pick<CompanySnapshot, "annuals">,
   basis: ScenarioBasis,
+  defaults = getScenarioDefaults(company, basis),
 ) {
-  const defaults = getScenarioDefaults(company, basis);
   const assumptions = scenarioPresetAssumptions(defaults.defaultLens, defaults, "base");
   const { lens, revGrowth, targetMargin, exitMultiple } = assumptions;
   const model = basis.model;
@@ -828,19 +868,20 @@ export function evaluateBaseCaseValuation(
     (lens === "ffo" && !defaults.hasFfo ? "Issuer-reported funds from operations are unavailable." : null) ??
     (lens === "fcf" && model && model.sustainableFcfMargin <= 0 ? "Reported cash flows do not establish a profitable base case." : null) ??
     (lens === "pe" && model && model.sustainableNetMargin <= 0 ? "Reported earnings do not establish a profitable base case." : null);
-  if (issue) return { valuation: null, issue };
+  if (issue) return { valuation: null, projection: null, issue };
 
   const projection = computeScenarioProjection(basis, assumptions);
   if (!projection || !Number.isFinite(projection.fairValueToday)) {
-    return { valuation: null, issue: "The available fundamentals do not support a base-case valuation." };
+    return { valuation: null, projection: null, issue: "The available fundamentals do not support a base-case valuation." };
   }
   if (projection.equityValueBeforeFloor <= 0) {
-    return { valuation: null, issue: "The base-case cash flows do not cover the claims ahead of common equity." };
+    return { valuation: null, projection: null, issue: "The base-case cash flows do not cover the claims ahead of common equity." };
   }
   const sensitivities = (["bear", "bull"] as const).map((kind) =>
     computeScenarioProjection(basis, scenarioPresetAssumptions(lens, defaults, kind))?.fairValueToday ?? projection.fairValueToday);
   return {
     issue: null,
+    projection,
     valuation: {
       lens,
       fairValue: Number(projection.fairValueToday.toFixed(2)),
@@ -854,25 +895,50 @@ export function evaluateBaseCaseValuation(
   };
 }
 
-export function computeBaseCaseValuation(
-  company: ScenarioCompany & Pick<CompanySnapshot, "defaultDcf">,
-  basis = buildScenarioBasis(company),
+export function evaluateValuationSnapshot(
+  company: ScenarioCompany,
+  now: number,
+  routePolicy: "live" | "dated" = "live",
 ) {
-  return evaluateBaseCaseValuation(company, basis).valuation;
+  const dated = routePolicy === "dated" ? classifyDatedValuationBusiness(company) : undefined;
+  const route = dated ? dated.route : getValuationBusiness(company);
+  const basis = buildScenarioBasis(company, now, dated ? { business: dated.route ?? "operating", cyclical: dated.sic === 3674 } : undefined);
+  const defaults = getScenarioDefaults(company, basis);
+  const base = dated && !dated.route
+    ? { valuation: null, projection: null, issue: "The dated business evidence does not support a valuation route." }
+    : evaluateBaseCaseValuation(company, basis, defaults);
+  return {
+    route,
+    withholding: dated && !dated.route ? dated.kind : base.issue ? "valuation-inputs" as const : null,
+    evidence: { sic: company.businessFacts?.sic ?? company.sic, businessFacts: company.businessFacts },
+    earningsFallback: basis.model?.earningsFallback ?? false,
+    basis,
+    defaults,
+    base,
+  };
+}
+
+export function computeBaseCaseValuation(
+  company: ScenarioCompany,
+  now: number,
+) {
+  return evaluateValuationSnapshot(company, now).base.valuation;
 }
 
 export function computeCompanyValuation(
-  company: EnterpriseValueInputs & ValuationBusinessCompany & Pick<CompanySnapshot, "annuals" | "defaultDcf">
+  company: EnterpriseValueInputs & ValuationBusinessCompany & Pick<CompanySnapshot, "annuals">
 ) {
   const series = computeAnnualMetrics(company.annuals);
   const latest = series[series.length - 1];
   const enterpriseValue = computeEnterpriseValue(company);
-  const { wacc, terminalMultiple, targetFcfMargin, sbcDragPct } = company.defaultDcf;
+  const defaultDcf = computeGroundedDefaultDcf(company.annuals);
+  const { wacc, terminalMultiple, targetFcfMargin, sbcDragPct } = defaultDcf;
 
   return {
     series,
     latest,
     enterpriseValue,
+    defaultDcf,
     netDilutionCagr: computeNetDilutionCagr(company.annuals),
     reverseDcf: isFinancialInstitution(company) || getValuationBusiness(company) === "financing-exposed" ? null : solveReverseDcf({
       enterpriseValue,
@@ -902,8 +968,11 @@ export function formatCurrencyCompact(millions: number): string {
 
 export function formatPct(value: number | null | undefined, showSign = false, decimals = 1): string {
   if (value == null) return "—";
-  const sign = showSign && value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(decimals)}%`;
+  // Values that round to zero should never render as "-0.0%".
+  const rounded = Number(value.toFixed(decimals));
+  const normalized = Object.is(rounded, -0) || rounded === 0 ? 0 : value;
+  const sign = showSign && normalized > 0 ? "+" : "";
+  return `${sign}${normalized.toFixed(decimals)}%`;
 }
 
 type ValuationBusinessCompany = ValuationBusinessInput & {
@@ -953,7 +1022,7 @@ export interface FinancialSectorMetrics {
 
 export function computeFinancialSectorMetrics(
   company: ValuationBusinessCompany & Pick<CompanySnapshot, "marketCap" | "annuals"> &
-    Partial<Pick<CompanySnapshot, "price">>
+    Partial<Pick<CompanySnapshot, "price" | "valuationInputs">>
 ): FinancialSectorMetrics {
   const fyOnly = company.annuals.filter((a) => a.fiscalYear !== "TTM");
   const latestWithEquity =
@@ -998,8 +1067,8 @@ export function computeFinancialSectorMetrics(
       : null;
 
   const annualFfoPeriod = fyOnly.at(-1);
-  const reportedFfo = isReit(company)
-    ? getReportedFfo(company.cik, annualFfoPeriod?.periodEndDate)
+  const reportedFfo = isReit(company) && annualFfoPeriod?.periodEndDate
+    ? company.valuationInputs?.reportedFfo?.[annualFfoPeriod.periodEndDate]
     : undefined;
   const ffo = reportedFfo?.commonFfo ?? null;
   const ffoShares = annualFfoPeriod?.dilutedShares ?? 0;
@@ -1055,7 +1124,7 @@ export interface ShareholderYieldMetrics {
 
 export function computeShareholderYieldMetrics(
   company: Pick<CompanySnapshot, "marketCap" | "annuals" | "sector"> &
-    Partial<Pick<CompanySnapshot, "cik">>
+    Partial<Pick<CompanySnapshot, "cik" | "sic" | "businessFacts" | "valuationInputs">>
 ): ShareholderYieldMetrics {
   const computed = computeAnnualMetrics(company.annuals);
   const latest = computed[computed.length - 1];
@@ -1077,7 +1146,8 @@ export function computeShareholderYieldMetrics(
       : null;
 
   const annual = company.annuals.findLast((row) => row.fiscalYear !== "TTM");
-  const annualFfo = isReit(company) ? getReportedFfo(company.cik, annual?.periodEndDate)?.commonFfo : undefined;
+  const annualFfo = isReit(company) && annual?.periodEndDate
+    ? company.valuationInputs?.reportedFfo?.[annual.periodEndDate]?.commonFfo : undefined;
   const annualDividends = annual?.dividendsPaid ?? 0;
   const dividendPayoutFfoPct = annualFfo && annualFfo > 0 && annualDividends > 0
     ? annualDividends / annualFfo * 100
@@ -1214,9 +1284,10 @@ export interface BalanceSheetHealthMetrics {
 }
 
 export function computeBalanceSheetHealth(
-  company: Pick<CompanySnapshot, "cashAndEquiv" | "totalDebt" | "defaultDcf">,
+  company: Pick<CompanySnapshot, "cashAndEquiv" | "totalDebt">,
   latest: ComputedAnnual,
-  latestRoic: number | null
+  latestRoic: number | null,
+  wacc: number,
 ): BalanceSheetHealthMetrics {
   const netDebt = company.totalDebt - company.cashAndEquiv;
   const isNetCash = netDebt <= 0;
@@ -1231,7 +1302,7 @@ export function computeBalanceSheetHealth(
   }
 
   const roicSpreadPct =
-    latestRoic !== null ? latestRoic - company.defaultDcf.wacc : null;
+    latestRoic !== null ? latestRoic - wacc : null;
 
   const cashConversionPct =
     typeof latest.operatingIncome === "number" && latest.operatingIncome > 0

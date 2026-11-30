@@ -1,14 +1,13 @@
 import type { CompanySnapshot } from "@/lib/finance";
-import { reconcileFilingInputs } from "@/data/filing-supplements";
+import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import { buildSearchIndexEntry } from "@/data/search-index";
 import companiesJson from "@/data/generated/companies.json";
-import { withValuationBusinessFacts } from "@/data/valuation-business-facts";
+import { exchangeDate } from "@/lib/market-price";
 
 export type { SearchIndexEntry } from "@/data/search-index";
 
 export const ALL_COMPANIES: CompanySnapshot[] =
-  (companiesJson as unknown as CompanySnapshot[]).map((company) =>
-    reconcileFilingInputs(withValuationBusinessFacts(company)));
+  (companiesJson as unknown as CompanySnapshot[]).map(resolveLiveValuationInput);
 
 export const FEATURED_TICKERS = ["PLTR", "NVDA", "MSFT", "SNOW", "SHOP", "COST"];
 let companiesByTicker: Map<string, CompanySnapshot> | undefined;
@@ -19,8 +18,12 @@ export function getCompany(ticker: string): CompanySnapshot | undefined {
   return companiesByTicker.get(normalized);
 }
 
-let searchIndex: ReturnType<typeof buildSearchIndexEntry>[] | undefined;
+let searchIndex: { exchangeDay: string; rows: ReturnType<typeof buildSearchIndexEntry>[] } | undefined;
 
-export function getStaticSearchIndex() {
-  return searchIndex ??= ALL_COMPANIES.map((company) => buildSearchIndexEntry(company));
+export function getStaticSearchIndex(now: number) {
+  const exchangeDay = exchangeDate(now);
+  if (searchIndex?.exchangeDay !== exchangeDay) {
+    searchIndex = { exchangeDay, rows: ALL_COMPANIES.map((company) => buildSearchIndexEntry(company, now)) };
+  }
+  return searchIndex.rows;
 }

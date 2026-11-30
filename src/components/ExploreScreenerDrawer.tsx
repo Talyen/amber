@@ -429,7 +429,7 @@ export function ExploreScreenerDrawer({
 
             <label className="block">
               <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
-                Thesis IRR ≥ %
+                Thesis IRR ≥ % (enterprise or equity by lens)
               </span>
               <input
                 type="number"

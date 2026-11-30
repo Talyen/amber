@@ -29,7 +29,7 @@ import { useSavedValuationPresets } from "@/lib/use-saved-valuation-presets";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MetricHint } from "@/components/MetricHint";
-import { formatPct } from "@/lib/finance";
+import { formatPct, scenarioIrrLabel } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 
 const LockPortfolioModal = dynamic(
@@ -57,17 +57,18 @@ const STARTER_TICKERS = ["AAPL", "MSFT", "NVDA", "COST", "META"];
 
 interface PortfolioAnalyzerProps {
   entries: PortfolioEntry[];
+  valuationAsOf: number;
 }
 
-export function PortfolioAnalyzer({ entries }: PortfolioAnalyzerProps) {
+export function PortfolioAnalyzer({ entries, valuationAsOf }: PortfolioAnalyzerProps) {
   const { data: session } = authClient.useSession();
   const sessionUserId = session?.user?.id ?? null;
   return (
-    <PortfolioSession key={sessionUserId ? `account:${sessionUserId}` : "guest"} entries={entries} sessionUserId={sessionUserId} />
+    <PortfolioSession key={sessionUserId ? `account:${sessionUserId}` : "guest"} entries={entries} valuationAsOf={valuationAsOf} sessionUserId={sessionUserId} />
   );
 }
 
-function PortfolioSession({ entries, sessionUserId }: PortfolioAnalyzerProps & { sessionUserId: string | null }) {
+function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAnalyzerProps & { sessionUserId: string | null }) {
   const watchlist = useWatchlist();
   const byTicker = useMemo(
     () => new Map(entries.map((e) => [e.ticker, e])),
@@ -386,7 +387,7 @@ function PortfolioSession({ entries, sessionUserId }: PortfolioAnalyzerProps & {
     for (const h of holdings) {
       const w = normalizedWeights.get(h.ticker) ?? 0;
       if (w <= 0) continue;
-      if (!isFreshPriceDate(h.priceAsOf)) staleQuoteCount++;
+      if (!isFreshPriceDate(h.priceAsOf, valuationAsOf)) staleQuoteCount++;
       if (h.impliedCagr !== null) {
         growthWeight += w;
         growthCount++;
@@ -467,7 +468,7 @@ function PortfolioSession({ entries, sessionUserId }: PortfolioAnalyzerProps & {
       valuationStance,
       flags,
     };
-  }, [holdings, normalizedWeights]);
+  }, [holdings, normalizedWeights, valuationAsOf]);
 
   const thesisSummary = useMemo(
     () => computePortfolioThesisSummary(holdings, normalizedWeights, savedPresets),
@@ -876,7 +877,7 @@ function PortfolioSession({ entries, sessionUserId }: PortfolioAnalyzerProps & {
           <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-3 text-xs">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <div>
-                <span className="text-[var(--text-muted)]">Saved Theses Est. 5Y CAGR: </span>
+                <span className="text-[var(--text-muted)]">Weighted Saved Thesis IRR </span>
                 <strong
                   className={`font-mono-num text-sm ${
                     thesisSummary.weightedIrrPct >= 12
@@ -899,7 +900,7 @@ function PortfolioSession({ entries, sessionUserId }: PortfolioAnalyzerProps & {
               )}
             </div>
             <span className="text-[11px] text-[var(--text-secondary)]">
-              Based on {thesisSummary.coveredCount} of {thesisSummary.totalAllocatedCount} holdings ({thesisSummary.coveredWeightPct}% of weight)
+              Averages each thesis’s enterprise or equity IRR across {thesisSummary.coveredCount} of {thesisSummary.totalAllocatedCount} holdings ({thesisSummary.coveredWeightPct}% of weight)
             </span>
           </section>
         )}
@@ -1254,7 +1255,7 @@ function PortfolioSession({ entries, sessionUserId }: PortfolioAnalyzerProps & {
                                       : "text-[var(--negative)]"
                                 }
                               >
-                                {formatPct(thesis.irrPct, true)}/yr
+                                {formatPct(thesis.irrPct, true)} {scenarioIrrLabel(thesis.lens)}
                               </span>
                               <span className="text-[10px] uppercase text-[var(--text-muted)]">
                                 {thesis.lens}

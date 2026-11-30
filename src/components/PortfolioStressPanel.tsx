@@ -226,6 +226,7 @@ export function PortfolioStressPanel({
                 : "—"}
             </div>
             <div className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+              <span className="block">Enterprise or equity by lens</span>
               {stress.irrSource === "theses" && stress.thesisIrrDeltaPct !== null ? (
                 `${formatPct(stress.thesisIrrDeltaPct, true)} pts vs. base (${stress.thesisCoveredCount})`
               ) : stress.irrSource === "mixed" && stress.modelIrrDeltaPct !== null ? (

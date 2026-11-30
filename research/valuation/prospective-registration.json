@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "status": "registered-awaiting-first-close",
+  "purpose": "Begin prospective tracking of the repaired product engine and the frozen pre-repair reference.",
+  "reference": "snapshots/snapshot-0/manifest.json",
+  "referenceEngine": "references/snapshot-0-engine.json.gz",
+  "referenceEngineManifest": "references/snapshot-0-engine.manifest.json",
+  "repairedEngine": "references/post-repair-incumbent.json.gz",
+  "repairedEngineManifest": "references/post-repair-incumbent.manifest.json",
+  "schedule": {
+    "timezone": "America/New_York",
+    "formationRule": "Use the official close of the final exchange session of each calendar quarter, incorporating the published exchange holiday and early-close schedules.",
+    "firstFormationClose": "2026-12-31T21:00:00Z",
+    "firstScheduledEntryClose": "2027-01-04T21:00:00Z",
+    "calendarSource": "https://www.nyse.com/trade/hours-calendars",
+    "calendar": "prospective-calendar.json",
+    "coverageReview": "Review each cohort within 15 calendar days after formation. Review matured checkpoints at each quarterly review.",
+    "fundamentalHorizonsYears": [1, 3, 5],
+    "primaryPortfolioHorizonYears": 5,
+    "returnSensitivityHorizonsYears": [3, 7]
+  },
+  "formation": {
+    "universe": "Retain every active product security at the close, including missing or stale quotes. Freeze the dated security identity and issuer mapping.",
+    "engineInputs": "Retain the latest usable financial statements and other material inputs available before the official close. Record their source and publication vintages. Use the same reconciled inputs for the reference and repaired engine.",
+    "quote": "Require the official close of the formation session. Preserve missing and stale quote rows with an explicit withholding reason.",
+    "execution": "Freeze forecasts, scores, eligibility, selected securities and intended weights before recording the next scheduled session's fills. Use the official entry close. Preserve intended weights for unfilled orders, with cash as the default disposition.",
+    "wealth": "Use USD shareholder wealth with verified actions, distributions, dispositions and retained missing weights. Start published return errors at the formation close and executed wealth at the entry close.",
+    "reviewSeries": "Report five-year portfolio results by cohort. Do not treat overlapping cohorts as a single funded portfolio.",
+    "executionPolicy": {
+      "largeMinimumMarketCapUsdMillions": 10000,
+      "midMinimumMarketCapUsdMillions": 2000,
+      "broadBenchmark": "SPY",
+      "sizeBenchmarks": {"large": "SPY", "mid": "MDY", "small": "IJR"},
+      "costsBySize": {
+        "large": {"entryBps": 10, "exitBps": 10, "reinvestmentBps": 5},
+        "mid": {"entryBps": 10, "exitBps": 10, "reinvestmentBps": 5},
+        "small": {"entryBps": 10, "exitBps": 10, "reinvestmentBps": 5}
+      },
+      "dividends": "Reinvest on the ex-date at the verified regular close for the continuing class.",
+      "receivedCash": "Reinvest in the position's registered size benchmark from the first verified tradable close following receipt.",
+      "successorsAndDistributions": "Carry verified successor or spin-off holdings to the common horizon. Preserve unresolved weight and recovery bounds."
+    }
+  },
+  "baselineReview": {
+    "alwaysReview": ["quote coverage", "statement freshness", "route", "lens", "withholding", "share reconciliation", "forecast and assumption drift", "entry coverage"],
+    "driftInvestigation": "Investigate an absolute coverage drop of two or more percentage points against the reference on the same inputs, or any change in valuation basis or field without a documented product decision.",
+    "absoluteCoverageDropTolerancePctPoints": 2,
+    "reviewWithinDays": 15,
+    "minimumMaturedCohortsPerTarget": 4,
+    "dependence": "Show overlapping results descriptively alongside disjoint-cohort sensitivity. Use the quarterly review to catch drift while checkpoints mature.",
+    "candidateRule": "A promotion requires its own independent pass and preregistered shadow tolerances. Keep running the previous reference. Roll back the changed output if it crosses its registered degradation or coverage limits."
+  }
+}

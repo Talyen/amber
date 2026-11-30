@@ -1,0 +1,13 @@
+# Prospective valuation capture
+
+The [research workflow](../../.github/workflows/valuation-research.yml) freezes filed financials within the final hour before the quarter's exchange close. It waits for [nightly ingestion](../../.github/workflows/ingest-filings.yml) to publish the completed closing-price batch before freezing forecasts and intended portfolio weights. A separate receipt records execution at the next scheduled close. The first decision and entry dates are December 31, 2026 and January 4, 2027.
+
+Manual dispatch defaults to a read-only readiness check of the registered calendar, executable engine references, and product and archive database access. The runner keeps captured inputs, forecasts and execution artifacts in its hash-checked database archive.
+
+```sh
+pnpm valuation:prospective schedule 2026q4
+pnpm valuation:prospective verify 2026q4
+pnpm valuation:prospective restore 2026q4
+```
+
+For a late review of an archived entry, dispatch the workflow with the quarter and disable the readiness-only input. The [registration](prospective-registration.json) defines the execution policy, review deadlines and monitoring rules. The [calendar](prospective-calendar.json) covers exchange sessions through 2028 and needs the 2029 entry schedule before the 2028 year-end formation.

@@ -18,7 +18,8 @@ test("the comparison CSV quotes embedded carriage returns, newlines, commas, and
     files.push(blob);
     return "blob:fixture";
   });
-  const company = toComparisonEntry(buildSearchIndexEntry(PILOT_TICKERS[0]));
+  const pilot = PILOT_TICKERS[0];
+  const company = toComparisonEntry(buildSearchIndexEntry(pilot, Date.parse(`${pilot.priceAsOf ?? "2026-11-25"}T21:00:00Z`)));
   exportComparisonCsv([{ ...company, name: "First\rSecond", sector: 'Cloud, "Software"\nServices' }]);
   const [file] = files;
   assert.ok(file);

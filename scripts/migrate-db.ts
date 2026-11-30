@@ -55,6 +55,9 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0017_sunday_signal.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0018_distribution_counts.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0019_valuation_business_facts.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0020_valuation_research_archives.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0021_valuation_research_checkpoint_stages.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0022_valuation_research_quote_batches.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -321,6 +324,58 @@ async function migrate() {
     throw new Error("Could not verify company valuation business facts.");
   }
   console.log("[amber-migrate] Verified company valuation business facts.");
+
+  const [researchArchive] = await sql`
+    select
+      exists (
+        select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_archives') and contype = 'p' and convalidated
+          and pg_get_constraintdef(oid) = 'PRIMARY KEY (cohort_key, stage)'
+      ) as stage_identity,
+      exists (
+        select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_archives') and contype = 'c' and convalidated
+          and conname = 'valuation_research_archive_digest'
+          and pg_get_constraintdef(oid) like '%sha256(decode(payload_base64%'
+      ) as payload_digest,
+      exists (
+        select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_archives') and contype = 'c' and convalidated
+          and conname = 'valuation_research_archive_stage'
+          and pg_get_constraintdef(oid) like '%checkpoint-%' and pg_get_constraintdef(oid) like '%monitor%'
+      ) as checkpoint_stages,
+      exists (
+        select 1 from pg_index
+        where indexrelid = to_regclass('public.valuation_research_single_checkpoint_successor_idx')
+          and indisunique and indisvalid and indnkeyatts = 3
+          and pg_get_indexdef(indexrelid, 3, true) = 'parent_checkpoint'
+      ) as linear_checkpoints
+  `;
+  if (!researchArchive?.stage_identity || !researchArchive.payload_digest || !researchArchive.checkpoint_stages ||
+      !researchArchive.linear_checkpoints) {
+    throw new Error("Could not verify the dated valuation research archive and its payload digest.");
+  }
+  console.log("[amber-migrate] Verified valuation research archives.");
+
+  const [quoteArchive] = await sql`
+    select
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_quote_batches') and contype = 'p' and convalidated
+          and pg_get_constraintdef(oid) = 'PRIMARY KEY (session_date)') as session_identity,
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_quote_batches') and contype = 'c' and convalidated
+          and conname = 'valuation_research_quote_batch_nonempty'
+          and pg_get_constraintdef(oid) like '%jsonb_array_length(quotes) > 0%') as nonempty_payload,
+      (select count(*)::int from information_schema.columns
+        where table_schema = 'public' and table_name = 'valuation_research_quote_batches' and is_nullable = 'NO'
+          and ((column_name = 'session_date' and udt_name = 'date')
+            or (column_name = 'observed_at' and udt_name = 'timestamptz')
+            or (column_name = 'quotes' and udt_name = 'jsonb'))) as required_columns
+  `;
+  if (!quoteArchive?.session_identity || !quoteArchive.nonempty_payload || quoteArchive.required_columns !== 3) {
+    throw new Error("Could not verify the completed valuation research quote batches.");
+  }
+  console.log("[amber-migrate] Verified completed valuation research quote batches.");
 }
 
 await migrate();

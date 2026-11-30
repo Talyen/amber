@@ -11,6 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default async function PortfolioPage() {
-  const entries = await getPortfolioEntries();
-  return <PortfolioAnalyzer entries={entries} />;
+  const { entries, valuationAsOf } = await getPortfolioEntries();
+  return <PortfolioAnalyzer entries={entries} valuationAsOf={valuationAsOf} />;
 }

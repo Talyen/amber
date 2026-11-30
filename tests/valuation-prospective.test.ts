@@ -1,0 +1,384 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { Client } from "pg";
+import { isProspectiveQuoteSession, prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
+import { packResearchArchive, unpackResearchArchive } from "../scripts/valuation-research-archive-store.ts";
+
+const calendar = readProspectiveCalendar(JSON.parse(readFileSync(
+  new URL("../research/valuation/prospective-calendar.json", import.meta.url), "utf8",
+)));
+const quarter = prospectiveQuarter(calendar, "2026q4");
+
+test("prospective schedule handles New York DST, the holiday entry and the exchange early close", () => {
+  assert.equal(quarter.decision.closeAt, "2026-12-31T21:00:00.000Z");
+  assert.equal(quarter.entry.closeAt, "2027-01-04T21:00:00.000Z");
+  assert.equal(calendar.session("2026-11-27").closeAt, "2026-11-27T18:00:00.000Z");
+  assert.equal(calendar.session("2027-06-30").closeAt, "2027-06-30T20:00:00.000Z");
+  assert.throws(() => calendar.session("2027-01-01"), /No scheduled session/);
+  assert.throws(() => prospectiveQuarter(calendar, "2028q4"), /coverage|cover|No scheduled session/);
+  assert.equal(isProspectiveQuoteSession(calendar, "2026-12-31", "2026-12-31"), true);
+  assert.equal(isProspectiveQuoteSession(calendar, "2027-01-04", "2026-12-31"), true);
+  assert.equal(isProspectiveQuoteSession(calendar, "2027-01-05", "2026-12-31"), false);
+  assert.equal(isProspectiveQuoteSession(calendar, "2028-12-29", "2026-12-31"), true);
+});
+
+test("prospective capture freezes the roster and rankings before entry and preserves unfilled and unresolved weights", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "amber-prospective-capture-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL("../scripts/valuation-research-prospective.ts", import.meta.url));
+  const store = join(directory, "store");
+  const ledger = join(directory, "ledger");
+  const cohort = join(ledger, "2026q4");
+  const fixture = join(directory, "fixture.mjs");
+  const companies = Array.from({ length: 54 }, (_, index) => ({
+    ticker: `FIXTURE${index}`, cik: String(index + 1), name: `Fixture ${index}`, exchange: "NASDAQ",
+    sector: "Industrials & Materials", tagline: "", price: 20, price_as_of: "2026-12-30", market_cap: 200,
+    cash_and_equiv: 10, total_debt: 4, last_filing_type: "10-K", last_filing_date: "2026-02-01",
+    last_filing_period_end: "2025-12-31", last_filing_accession: "fixture", default_dcf: {},
+    business_facts: { sic: index % 2 === 0 ? 3841 : 7372 },
+    updated_at: "2026-12-31T01:00:00.000Z",
+  }));
+  const annuals = [2023, 2024, 2025].map((year, index) => ({
+    fiscal_year: `FY${year}`, period_end_date: `${year}-12-31`, revenue: 100 + index * 10,
+    operating_cash_flow: 35, capex: 3, sbc: 1, buybacks: 0, diluted_shares: 10,
+    operating_income: 22, net_income: 18, cash_and_equiv: 10, total_debt: 4,
+  }));
+  writeFileSync(fixture, `
+    const quote = ${JSON.stringify(companies)};
+    const financials = ${JSON.stringify(annuals)};
+    const now = new Date(process.env.AMBER_FIXTURE_CLOCK);
+    const postgresTimestamp = now.toISOString().replace("T", " ").replace("Z", "+00");
+    Date.now = () => now.getTime();
+    const archiveFetch = globalThis.fetch;
+    globalThis.fetch = async (resource, options) => {
+      if (String(resource) !== "https://api.amber-test.invalid/sql") throw new Error("Unexpected fixture request.");
+      const { query, params } = JSON.parse(options.body);
+      if (query.includes("valuation_research_archives")) {
+        if (!process.env.AMBER_BROWSER_TEST_DATABASE_URL) throw new Error("Unexpected prospective archive access.");
+        if (query.startsWith("insert into") && params[1] === process.env.AMBER_FIXTURE_INTERRUPT_STAGE) {
+          throw new Error("Simulated archive outage.");
+        }
+        return archiveFetch(resource, options);
+      }
+      if (query.includes("FROM annual_financials")) {
+        return Response.json({ fields: [
+          { name: "observed_at", dataTypeID: 1184 }, { name: "company", dataTypeID: 3802 }, { name: "annuals", dataTypeID: 3802 }
+        ], rows: quote.map(company => [postgresTimestamp, JSON.stringify(company), JSON.stringify(financials)]),
+        rowCount: quote.length, command: "SELECT" });
+      }
+      if (!query.includes("valuation_research_quote_batches")) throw new Error("Unexpected prospective filing or payoff access.");
+      if (process.env.AMBER_FIXTURE_ARCHIVE_ONLY) throw new Error("Recovery must use the archived entry evidence.");
+      if (params[0] !== "2027-01-04" && params[0] !== "2026-12-31") throw new Error("Unexpected quote session.");
+      const entry = params[0] === "2027-01-04";
+      const rows = quote.map((company, index) => {
+        const missing = entry ? index === 2 || index === 3 : index === 0;
+        const reused = entry ? index === 4 : index === 1;
+        const date = missing ? "2026-12-30" : entry ? "2027-01-04" : "2026-12-31";
+        return { ticker: company.ticker, exchange: company.exchange, cik: reused ? "55555" : company.cik,
+          price: entry ? 21 : 20, priceAsOf: date, marketCap: entry ? 210 : 200 };
+      });
+      return Response.json({
+        fields: [{ name: "observed_at", dataTypeID: 1184 }, { name: "quotes", dataTypeID: 3802 }],
+        rows: [[postgresTimestamp, now.toISOString().includes("2026-12-31T21:10") ? null : JSON.stringify(rows)]],
+        rowCount: 1, command: "SELECT",
+      });
+    };
+  `);
+  function invoke(stage: string, clock: string, ...flags: string[]) {
+    return spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+      "--import", fixture, cli, stage, "2026q4", "--store", store, "--ledger", ledger, ...flags], {
+      encoding: "utf8", env: { ...process.env, DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
+        AMBER_FIXTURE_CLOCK: clock },
+    });
+  }
+  function success(stage: string, clock: string, ...flags: string[]) {
+    const run = invoke(stage, clock, ...flags);
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout);
+  }
+  function reject(stage: string, clock: string, reason: RegExp) {
+    const run = invoke(stage, clock);
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stderr, reason);
+  }
+  const fileHash = (name: string) => createHash("sha256").update(readFileSync(join(cohort, name))).digest("hex");
+  reject("prepare", "2026-12-30T20:30:00Z", /final hour/);
+  success("prepare", "2026-12-31T20:30:00Z");
+  reject("freeze", "2026-12-31T20:40:00Z", /Freeze after/);
+  reject("freeze", "2026-12-31T21:10:00Z", /no verified decision-session closes/);
+  assert.ok(!existsSync(cohort));
+  success("freeze", "2026-12-31T21:20:00Z");
+  const hashes = ["forecasts.jsonl", "portfolios.json", "manifest.json"].map(fileHash);
+  const rows = readFileSync(join(cohort, "forecasts.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(rows.length, 54);
+  assert.equal(rows[0].checkout.withholding, "decision-quote-stale");
+  assert.equal(rows[1].checkout.withholding, "decision-quote-unmatched-identity");
+  const strategies = JSON.parse(readFileSync(join(cohort, "portfolios.json"), "utf8"));
+  assert.equal(strategies["checkout-fair-value-gap"].eligible.length, 52);
+  const neutral = strategies["checkout-fair-value-gap-neutral"];
+  assert.equal(neutral.eligible.length, 52);
+  assert.equal(new Set(neutral.eligible.map(({ group }: { group: string }) => group)).size, 2);
+  assert.ok(Math.abs(neutral.intended.reduce((weight: number, r: { weight: number }) => weight + r.weight, 0) - 1) < 1e-9);
+  assert.ok(strategies["checkout-fair-value-gap"].intended.some(({ securityId }: { securityId: string }) => securityId === rows[2].securityId));
+  reject("entry", "2027-01-04T20:00:00Z", /entry session has not closed/);
+  const unfilled = join(directory, "unfilled.json");
+  writeFileSync(unfilled, JSON.stringify([{ securityId: rows[2].securityId, date: "2027-01-04", reason: "no-print", source: "fixture exchange notice" }]));
+  success("entry", "2027-01-04T21:30:00Z", "--unfilled-evidence", unfilled);
+  const entry = JSON.parse(readFileSync(join(cohort, "entry.json"), "utf8"));
+  assert.equal(entry.decisionManifestSha256, hashes[2]);
+  assert.equal(entry.rows[2].status, "verified-unfilled");
+  assert.equal(entry.rows[3].status, "unresolved");
+  assert.equal(entry.rows[4].status, "unresolved");
+  assert.equal(entry.rows[5].price, 21);
+  assert.deepEqual(["forecasts.jsonl", "portfolios.json", "manifest.json"].map(fileHash), hashes);
+  const review = success("review", "2027-01-05T12:00:00Z");
+  assert.equal(review.roster, 54);
+  assert.equal(review.reviewDeadline, "2027-01-15T21:00:00.000Z");
+  assert.equal(review.reviewTimeliness, "on-time");
+  assert.ok(review.entry["checkout-fair-value-gap"].cashWeight > 0);
+  assert.ok(review.entry["checkout-fair-value-gap"].unresolvedWeight > 0);
+  reject("freeze", "2027-01-04T20:00:00Z", /already has frozen forecasts/);
+  reject("entry", "2027-01-05T19:00:00Z", /already has an immutable entry/);
+
+  const issuer = rows[2].issuerId;
+  const original = "0000000003-27-000001";
+  const later = "0000000003-27-000002";
+  const catalogName = `CIK${issuer}.json`;
+  const factsName = `CIK${issuer}.json.gz`;
+  const pin = (name: string, content: string | Buffer) => {
+    writeFileSync(join(directory, name), content);
+    return { name, sha256: createHash("sha256").update(content).digest("hex") };
+  };
+  const catalog = pin(catalogName, JSON.stringify({ cik: Number(issuer), filings: { recent: {
+    accessionNumber: [later, original], form: ["10-K", "10-K"], reportDate: ["2026-12-31", "2026-12-31"],
+    filingDate: ["2027-04-01", "2027-02-10"], acceptanceDateTime: ["2027-04-01T13:00:00Z", "2027-02-10T13:00:00Z"],
+    primaryDocument: ["later.htm", "first.htm"],
+  } } }));
+  const fact = (val: number, accn = original) => ({ accn, start: "2026-01-01", end: "2026-12-31", val });
+  const facts = pin(factsName, gzipSync(JSON.stringify({ cik: Number(issuer), facts: { "us-gaap": {
+    Revenues: { units: { USD: [fact(140e6), fact(900e6, later)] } },
+    NetCashProvidedByUsedInOperatingActivities: { units: { USD: [fact(30e6)] } },
+    PaymentsToAcquirePropertyPlantAndEquipment: { units: { USD: [fact(3e6)] } },
+    ShareBasedCompensation: { units: { USD: [fact(2e6)] } },
+    WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: [fact(10e6)] } },
+  } } })));
+  const clock = "2027-12-31T22:00:00Z";
+  const evidence = {
+    schemaVersion: 1, quarter: quarter.id, horizon: 1, observedAt: clock, decisionManifestSha256: hashes[2],
+    entrySha256: fileHash("entry.json"), sources: { fundamentals: { source: "Synthetic EDGAR receipts", vintage: clock } },
+    benchmarks: [], rows: [{ securityId: rows[2].securityId, actuals: { filings: [catalog], companyFacts: facts,
+      splitCoverage: { through: "2027-12-31", source: "Synthetic action coverage inventory", changes: [] },
+    } }],
+  };
+  const evidencePath = join(directory, "outcomes.json");
+  writeFileSync(evidencePath, JSON.stringify(evidence));
+  const premature = invoke("checkpoint", "2027-12-31T20:00:00Z", "--evidence", evidencePath);
+  assert.equal(premature.status, 1);
+  assert.match(premature.stderr, /after the registered checkpoint close/);
+  const firstVersion = success("checkpoint", clock, "--evidence", evidencePath);
+  const firstPath = join(cohort, "checkpoints", firstVersion.stage + ".json");
+  const firstBytes = readFileSync(firstPath);
+  const firstScore = JSON.parse(firstBytes.toString("utf8"));
+  assert.equal(firstScore.result.fundamentals.revenue.paired, 1);
+  assert.equal(firstScore.result.fundamentals.cashFlowPerShare.paired, 1);
+  const actual = firstScore.result.rows.find((row: { securityId: string }) => row.securityId === rows[2].securityId).actual.reported;
+  assert.equal(actual.target.accession, original);
+  assert.equal(actual.revenue, 140);
+  assert.equal(actual.cashFlowPerFormationShare, 2.5);
+  assert.deepEqual(["forecasts.jsonl", "portfolios.json", "manifest.json"].map(fileHash), hashes);
+  const revisionPath = join(directory, "revision.json");
+  writeFileSync(revisionPath, JSON.stringify({ ...evidence, supersedes: { sha256: "0".repeat(64), reason: "Correct source inventory" } }));
+  assert.match(invoke("checkpoint", clock, "--evidence", revisionPath).stderr, /must cite the current checkpoint/);
+  writeFileSync(revisionPath, JSON.stringify({ ...evidence, supersedes: {
+    sha256: firstScore.evidenceSha256, reason: "Reconcile later completeness report",
+  } }));
+  const updated = success("checkpoint", clock, "--evidence", revisionPath);
+  assert.deepEqual(readFileSync(firstPath), firstBytes);
+  const monitor = success("monitor", clock);
+  assert.equal(monitor.cohortStatus[0].horizons[0].receipt, updated.stage.slice("checkpoint-1-".length));
+  assert.equal(monitor.pairedEvidence[0].targets[0].status, "below-monitoring-floor");
+
+  const recovered = { store: join(directory, "recovered-objects"), ledger: join(directory, "recovered-ledger") };
+  const create = (path: string, bytes: Buffer) => {
+    if (existsSync(path)) {
+      assert.deepEqual(readFileSync(path), bytes);
+      return;
+    }
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, bytes, { flag: "wx" });
+  };
+  for (const stage of ["prepared", "decision", "entry", firstVersion.stage, updated.stage] as const) {
+    const archived = packResearchArchive({ store, ledger }, "2026q4", stage);
+    const digest = createHash("sha256").update(archived).digest("hex");
+    assert.throws(() => unpackResearchArchive(recovered, "2026q4", stage, archived, "a".repeat(64), create), /digest/);
+    unpackResearchArchive(recovered, "2026q4", stage, archived, digest, create);
+    unpackResearchArchive(recovered, "2026q4", stage, archived, digest, create);
+  }
+  for (const file of ["forecasts.jsonl", "portfolios.json", "manifest.json", "entry.json"]) {
+    assert.deepEqual(readFileSync(join(recovered.ledger, "2026q4", file)), readFileSync(join(ledger, "2026q4", file)));
+  }
+  assert.deepEqual(readFileSync(join(recovered.ledger, "2026q4", "checkpoints", firstVersion.stage + ".json")), firstBytes);
+
+  const postgresUrl = process.env.AMBER_TEST_POSTGRES_URL;
+  await t.test("fresh runners recover a late review from immutable Postgres stages", {
+    skip: !postgresUrl && "Set AMBER_TEST_POSTGRES_URL to a local Postgres server",
+  }, async (archiveTest) => {
+    const database = new URL(postgresUrl!);
+    assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(database.hostname));
+    const name = `amber_browser_${randomUUID().replaceAll("-", "")}`;
+    const admin = new Client({ connectionString: database.href });
+    await admin.connect();
+    archiveTest.after(() => admin.end());
+    await admin.query(`CREATE DATABASE ${name}`);
+    database.pathname = `/${name}`;
+    const connection = new Client({ connectionString: database.href });
+    try {
+      await connection.connect();
+      const migrations = ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
+        "0022_valuation_research_quote_batches.sql"]
+        .map((file) => readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
+      for (let pass = 0; pass < 2; pass++) {
+        for (const schema of migrations) await connection.query(schema);
+      }
+      const preload = fileURLToPath(new URL("./browser/postgres-preload.mjs", import.meta.url));
+      await archiveTest.test("only publishes a completed quote batch and retains the original close", async () => {
+        await connection.query(`
+          CREATE TABLE companies (
+            ticker text PRIMARY KEY, exchange text NOT NULL, cik text NOT NULL, price double precision CHECK (price > 0),
+            price_as_of date, market_cap double precision, price_history jsonb, updated_at timestamptz,
+            is_active boolean NOT NULL DEFAULT true
+          );
+          CREATE TABLE annual_financials (ticker text NOT NULL, sort_order integer NOT NULL);
+          INSERT INTO companies (ticker, exchange, cik, price, price_as_of, market_cap, price_history) VALUES
+            ('A', 'NYSE', '12345', 10, '2026-12-30', 30, '[{"fiscalYear":"2025","price":9}]'),
+            ('B', 'NYSE', '56789', 10, '2026-12-30', 30, NULL),
+            ('REUSED', 'NYSE', '22222', 10, '2026-12-30', 30, NULL),
+            ('NEWER', 'NYSE', '33333', 40, '2027-01-05', 120, NULL);
+        `);
+        const program = `
+          import { neon } from "@neondatabase/serverless";
+          import { loadProductQuotes, publishProductQuoteBatch } from ${JSON.stringify(new URL(
+            "../scripts/valuation-research-live-source.ts", import.meta.url,
+          ).href)};
+          const [date, raw, archive] = process.argv.slice(1);
+          if (raw) await publishProductQuoteBatch(neon(process.env.DATABASE_URL), date, JSON.parse(raw), archive === "true");
+          console.log(JSON.stringify(await loadProductQuotes(date)));
+        `;
+        const row = (ticker: string, cik: string, price: number, fallback = false) => ({
+          ticker, cik, exchange: "NYSE", price, marketCap: price * 2,
+          usePriorMarketCap: fallback, retainPriorPriceHistory: fallback, priceHistory: null,
+        });
+        function quoteRun(date: string, prices?: ReturnType<typeof row>[], archive = true) {
+          return spawnSync(process.execPath, [
+            "--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--import", preload,
+            "--input-type=module", "--eval", program, date, prices === undefined ? "" : JSON.stringify(prices), String(archive),
+          ], {
+            encoding: "utf8", env: { ...process.env, DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
+              AMBER_BROWSER_TEST_DATABASE_URL: database.href },
+          });
+        }
+        const rejected = quoteRun("2026-12-31", [row("A", "0000012345", 18), row("B", "56789", -1)]);
+        assert.notEqual(rejected.status, 0);
+        const [before] = (await connection.query("SELECT price FROM companies WHERE ticker = 'A'")).rows;
+        assert.equal(before.price, 10);
+        const pending = quoteRun("2026-12-31");
+        assert.equal(pending.status, 0, pending.stderr);
+        assert.deepEqual(JSON.parse(pending.stdout).quotes, []);
+
+        const published = quoteRun("2026-12-31", [
+          row("A", "0000012345", 20, true), row("B", "56789", 21), row("REUSED", "11111", 22), row("NEWER", "33333", 23),
+        ]);
+        assert.equal(published.status, 0, published.stderr);
+        const firstBatch = JSON.parse(published.stdout);
+        assert.deepEqual(firstBatch.quotes.map(({ ticker, price, marketCap, priceAsOf }: {
+          ticker: string; price: number; marketCap: number; priceAsOf: string;
+        }) => [ticker, price, marketCap, priceAsOf]), [["A", 20, 60, "2026-12-31"], ["B", 21, 42, "2026-12-31"]]);
+        const [fallback] = (await connection.query("SELECT price_history FROM companies WHERE ticker = 'A'")).rows;
+        assert.deepEqual(fallback.price_history, [{ fiscalYear: "2025", price: 9 }]);
+
+        const repeated = quoteRun("2026-12-31", [row("A", "12345", 22)]);
+        assert.equal(repeated.status, 0, repeated.stderr);
+        assert.deepEqual(JSON.parse(repeated.stdout), firstBatch);
+        const dayAfter = quoteRun("2027-01-05", [row("A", "12345", 24)], false);
+        assert.equal(dayAfter.status, 0, dayAfter.stderr);
+        assert.deepEqual(JSON.parse(dayAfter.stdout).quotes, []);
+        const oldClose = quoteRun("2026-12-31");
+        assert.equal(oldClose.status, 0, oldClose.stderr);
+        assert.deepEqual(JSON.parse(oldClose.stdout), firstBatch);
+      });
+      function scheduled(clock: string, label: string, options: Record<string, string> = {}, command = "scheduled") {
+        const root = join(directory, label);
+        const run = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+          "--import", preload, "--import", fixture, cli, command, "2026q4", "--store", join(root, "store"),
+          "--ledger", join(root, "ledger")], {
+          encoding: "utf8", env: { ...process.env, DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
+            AMBER_FIXTURE_CLOCK: clock, AMBER_BROWSER_TEST_DATABASE_URL: database.href, ...options },
+        });
+        return { ...run, root };
+      }
+      async function archiveDigests() {
+        const { rows } = await connection.query<{ stage: string; payload_sha256: string }>(
+          "SELECT stage, payload_sha256 FROM valuation_research_archives ORDER BY stage");
+        return Object.fromEntries(rows.map(({ stage, payload_sha256 }) => [stage, payload_sha256]));
+      }
+      const readiness = spawnSync(process.execPath, [
+        "--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+        "--import", preload, cli, "verify", "2026q4",
+      ], {
+        encoding: "utf8",
+        env: { ...process.env, DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
+          AMBER_BROWSER_TEST_DATABASE_URL: database.href },
+      });
+      assert.equal(readiness.status, 0, readiness.stderr);
+      assert.equal(JSON.parse(readiness.stdout).status, "ready");
+      assert.deepEqual(await archiveDigests(), {});
+      const prepare = scheduled("2026-12-31T20:30:00Z", "scheduled-prepare");
+      assert.equal(prepare.status, 0, prepare.stderr);
+      const freeze = scheduled("2026-12-31T21:20:00Z", "scheduled-freeze");
+      assert.equal(freeze.status, 0, freeze.stderr);
+      const noEntry = scheduled("2027-01-16T12:00:00Z", "scheduled-missing-entry", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
+      assert.equal(noEntry.status, 1, noEntry.stdout);
+      assert.match(noEntry.stderr, /Late review.*requires an archived entry receipt/);
+      assert.deepEqual(Object.keys(await archiveDigests()), ["decision", "prepared"]);
+      const interruption = scheduled("2027-01-04T21:30:00Z", "scheduled-entry",
+        { AMBER_FIXTURE_INTERRUPT_STAGE: "review" });
+      assert.equal(interruption.status, 1, interruption.stdout);
+      assert.match(interruption.stderr, /Could not write the private review valuation archive/);
+      assert.doesNotMatch(interruption.stderr, /Simulated archive outage/);
+      const recorded = await archiveDigests();
+      assert.deepEqual(Object.keys(recorded), ["decision", "entry", "prepared"]);
+
+      const recoveredRun = scheduled("2027-01-16T12:00:00Z", "scheduled-recovery", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
+      assert.equal(recoveredRun.status, 0, recoveredRun.stderr);
+      const recoveredQuarter = join(recoveredRun.root, "ledger", "2026q4");
+      const lateReview = JSON.parse(readFileSync(join(recoveredQuarter, "review.json"), "utf8"));
+      assert.equal(lateReview.reviewTimeliness, "late");
+      assert.equal(lateReview.reviewedAt, "2027-01-16T12:00:00.000Z");
+      assert.equal(lateReview.reviewDeadline, review.reviewDeadline);
+      assert.deepEqual(readFileSync(join(recoveredQuarter, "entry.json")),
+        readFileSync(join(interruption.root, "ledger", "2026q4", "entry.json")));
+      const complete = await archiveDigests();
+      assert.deepEqual(Object.keys(complete), ["decision", "entry", "monitor", "prepared", "review"]);
+      for (const [stage, digest] of Object.entries(recorded)) assert.equal(complete[stage], digest);
+      const repeat = scheduled("2027-01-17T12:00:00Z", "scheduled-repeat", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
+      assert.equal(repeat.status, 0, repeat.stderr);
+      assert.deepEqual(await archiveDigests(), complete);
+      const restore = scheduled("2027-01-17T12:00:00Z", "scheduled-restore", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" }, "restore");
+      assert.equal(restore.status, 0, restore.stderr);
+      for (const file of ["manifest.json", "forecasts.jsonl", "portfolios.json", "entry.json", "review.json", "monitor.json"]) {
+        assert.deepEqual(readFileSync(join(restore.root, "ledger", "2026q4", file)),
+          readFileSync(join(recoveredQuarter, file)));
+      }
+    } finally {
+      await connection.end();
+      await admin.query(`DROP DATABASE ${name}`);
+    }
+  });
+});

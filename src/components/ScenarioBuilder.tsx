@@ -5,11 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Copy, Link2, Sparkles } from "lucide-react";
 import {
   type CompanySnapshot,
-  buildScenarioBasis,
+  evaluateValuationSnapshot,
   computeScenarioProjection,
   getScenarioDefaults,
   evaluateBaseCaseValuation,
   scenarioInputIssue,
+  scenarioIrrLabel,
   scenarioLensAvailable,
   scenarioPresetAssumptions,
   scenarioStartingMargin,
@@ -34,6 +35,7 @@ import { ThesisHistoryPanel } from "@/components/ThesisHistoryPanel";
 import { authClient } from "@/lib/auth-client";
 
 interface ScenarioBuilderProps {
+  valuationAsOf: number;
   company: CompanySnapshot;
 }
 
@@ -66,9 +68,8 @@ function readScenarioInput(
 export function ScenarioBuilder(props: ScenarioBuilderProps) {
   const { data: session } = authClient.useSession();
   const userId = session?.user?.id;
-  const basis = useMemo(() => buildScenarioBasis(props.company), [props.company]);
-  const defaults = useMemo(() => getScenarioDefaults(props.company, basis), [props.company, basis]);
-  const base = useMemo(() => evaluateBaseCaseValuation(props.company, basis), [props.company, basis]);
+  const { basis, defaults, base } = useMemo(() => evaluateValuationSnapshot(props.company, props.valuationAsOf),
+    [props.company, props.valuationAsOf]);
   const availableLenses = useMemo(() => SCENARIO_LENSES.filter((lens) =>
     scenarioLensAvailable(basis, lens) && !scenarioInputIssue(basis, lens)), [basis]);
   const initialLens = availableLenses.includes(defaults.defaultLens) ? defaults.defaultLens : availableLenses[0];
@@ -90,7 +91,7 @@ function ScenarioSession({
   initialLens,
   userId,
 }: ScenarioBuilderProps & {
-  basis: ReturnType<typeof buildScenarioBasis>;
+  basis: ReturnType<typeof evaluateValuationSnapshot>["basis"];
   defaults: ReturnType<typeof getScenarioDefaults>;
   base: ReturnType<typeof evaluateBaseCaseValuation>;
   availableLenses: ValuationLens[];
@@ -393,7 +394,7 @@ function ScenarioSession({
               Shared 5-Year Thesis:
             </strong>{" "}
             Loaded custom assumptions ({revGrowth}% rev growth · {targetMargin}% margin · {exitMultiple}× exit
-            {projection.irrPct !== null ? ` → ${formatPct(projection.irrPct, true)}/yr` : ""}). Adjust any slider to challenge or test your own view.
+            {projection.irrPct !== null ? ` → ${formatPct(projection.irrPct, true)} ${scenarioIrrLabel(lens)}` : ""}). Adjust any slider to challenge or test your own view.
           </span>
           <button
             type="button"
@@ -804,7 +805,7 @@ function ScenarioSession({
               </strong>
               {projection.irrPct !== null && (
                 <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
-                  ({formatPct(projection.irrPct, true)}/yr)
+                  ({formatPct(projection.irrPct, true)} {scenarioIrrLabel(lens)})
                 </span>
               )}
             </div>
@@ -846,7 +847,7 @@ function ScenarioSession({
 
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-4">
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Scenario IRR / yr</div>
+            <div className="text-[11px] text-[var(--text-muted)]">{scenarioIrrLabel(lens)} / yr</div>
             <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
               {projection.irrPct === null ? "—" : formatPct(projection.irrPct, true)}
             </div>
@@ -958,7 +959,7 @@ function ScenarioSession({
                             : "text-[var(--negative)]"
                       }`}
                     >
-                      {itemIrr === null ? "—" : `${formatPct(itemIrr, true)}/yr`}
+                      {itemIrr === null ? "—" : `${formatPct(itemIrr, true)} ${scenarioIrrLabel(item.lens)}`}
                     </span>
                   </div>
 

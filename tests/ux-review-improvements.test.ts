@@ -198,7 +198,7 @@ test("Portfolio Stress uses the same Base Case as Studio and applies the top hol
   for (const ticker of ["MSFT", "JPM"]) {
     const company = companies.find((entry) => entry.ticker === ticker);
     assert.ok(company);
-    const indexEntry = buildSearchIndexEntry(company);
+    const indexEntry = buildSearchIndexEntry(company, Date.parse(`${company.priceAsOf}T21:00:00Z`));
     const holding = toPortfolioEntry(indexEntry);
     assert.equal("lastFilingDate" in holding, false);
     assert.equal("baseScenario" in toSearchIndexEntry(indexEntry), false);

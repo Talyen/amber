@@ -1,19 +1,16 @@
 import {
-  buildScenarioBasis,
-  evaluateBaseCaseValuation,
+  evaluateValuationSnapshot,
   computeCompanyValuation,
   computeFinancialSectorMetrics,
   computeRevenueCagr,
   computeShareholderYieldMetrics,
-  getValuationBusiness,
   type CompanySnapshot,
   type ScenarioAssumptions,
   type ScenarioBasis,
 } from "../lib/finance.ts";
-import { reconcileFilingInputs } from "./filing-supplements.ts";
+import { resolveLiveValuationInput } from "./live-valuation-inputs.ts";
 import { normalizeCompanyName } from "../lib/company-name.ts";
 import type { ValuationBusiness } from "../lib/valuation-business.ts";
-import { withValuationBusinessFacts } from "./valuation-business-facts.ts";
 
 export interface SearchIndexEntry {
   ticker: string;
@@ -100,6 +97,7 @@ type SearchIndexCompany = Pick<
   | "sector"
   | "sic"
   | "businessFacts"
+  | "valuationInputs"
   | "price"
   | "priceAsOf"
   | "marketCap"
@@ -109,11 +107,10 @@ type SearchIndexCompany = Pick<
   | "defaultDcf"
 > & { lastFiling: Pick<CompanySnapshot["lastFiling"], "date"> & Partial<Pick<CompanySnapshot["lastFiling"], "periodEnd">> };
 
-export function buildSearchIndexEntry(raw: SearchIndexCompany, now?: number): SearchIndexEntryWithBaseScenario {
-  const company = reconcileFilingInputs(withValuationBusinessFacts(raw));
+export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): SearchIndexEntryWithBaseScenario {
+  const company = resolveLiveValuationInput(raw);
   const { latest, netDilutionCagr, reverseDcf } = computeCompanyValuation(company);
-  const scenarioBasis = buildScenarioBasis(company, now);
-  const { valuation: baseCase, issue } = evaluateBaseCaseValuation(company, scenarioBasis);
+  const { route, basis: scenarioBasis, base: { valuation: baseCase, issue } } = evaluateValuationSnapshot(company, now);
   const revenueCagr = computeRevenueCagr(company.annuals);
   const shareholderYield = computeShareholderYieldMetrics(company);
   const sectorMetrics = computeFinancialSectorMetrics(company);
@@ -123,7 +120,7 @@ export function buildSearchIndexEntry(raw: SearchIndexCompany, now?: number): Se
     name: normalizeCompanyName(company.name),
     exchange: company.exchange,
     sector: company.sector,
-    valuationBusiness: getValuationBusiness(company),
+    valuationBusiness: route ?? undefined,
     price: company.price,
     priceAsOf: company.priceAsOf ?? null,
     scenarioBasis,

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "role": "post-repair-incumbent",
+  "capturedAt": "2026-11-30T02:49:42.669Z",
+  "runtime": "v24.18.0",
+  "sha256": "74d0c1eb56c9ba2fd84e466fdceb9af72ff2c34e65d0d53c4306221a85f4e862",
+  "files": {
+    "data/filing-supplements.ts": "374bed417f17ab536e50f945f10e90bb084d82e1d33cc54f02911b77d3ba75a5",
+    "data/generated/valuation-business-facts.json": "b590a235f61085914156a1f3ec0c199bf23f01cd680a9fc732f53209f4ac3b54",
+    "data/live-valuation-inputs.ts": "3d5629c9f77f7531af88bb924ef8ca2c0b0528df0ee453dd7866e58d3d7008a3",
+    "data/reit-ffo.ts": "cd22945fb593779557a7a00bfa965424a67ed24ba60f458e8699d16e7cf82997",
+    "data/valuation-business-facts.ts": "ea4fa64c52ddb26c6132daa92f1630d7568134404d666bb971b41028be8544dd",
+    "lib/finance.ts": "9fb7789621a16574c21998b6238cef98498b46dcbe2e2bf29d5609bea1a7398a",
+    "lib/market-price.ts": "5ed7adeeff72319b424ad166efefeaa2116dde90846d95d690d5f0d1d56f363b",
+    "lib/valuation-business.ts": "bb521e6e32ee0eeb889963810a58bf61db234a02ba7d926b64b1df101293fda9"
+  }
+}

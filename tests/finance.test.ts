@@ -224,9 +224,36 @@ describe("Amber finance engine", () => {
       assert.ok(Math.abs(value.fairValueToday - (20 + netCash / 100)) < 1e-10);
       const atFairValue = computeFiveYearScenario({ ...inputs, netCash, currentPrice: value.fairValueToday });
       assert.ok(atFairValue.irrPct !== null && Math.abs(atFairValue.irrPct - 10) < 1e-10);
-      assert.equal(value.yr5TargetPrice, 20);
+      assert.equal(value.yr5TargetPrice, 20 + netCash / inputs.dilutedShares);
     }
+    assert.equal(computeFiveYearScenario({ ...inputs, netCash: -2500 }).yr5TargetPrice, 0);
     assert.equal(computeFiveYearScenario({ ...inputs, netCash: 2500 }).irrPct, null);
+  });
+
+  it("exposes the modeled recurring cash and constant interest at each forecast horizon", () => {
+    const inputs = {
+      currentPrice: 20,
+      dilutedShares: 100,
+      baseRevenue: 1_000,
+      currentTrueFcfMarginPct: 10,
+      targetTrueFcfMarginPct: 20,
+      netCash: -100,
+      revGrowthPct: 10,
+      terminalGrowthPct: 3,
+      exitMultiple: 15,
+      annualAfterTaxInterest: 12,
+      interimCashFlow: (metric: number) => metric - 2,
+    };
+    const result = computeFiveYearScenario(inputs);
+    const steps = result.annualForecasts!;
+    assert.deepEqual(steps.map(({ year, afterTaxInterest }) => [year, afterTaxInterest]), [
+      [1, 12], [2, 12], [3, 12], [4, 12], [5, 12],
+    ]);
+    assert.equal(steps[0].revenueBase, 1_100);
+    assert.equal(steps[2].dilutedShares, 100);
+    assert.equal(steps[4].revenueBase, result.yr5Rev);
+    assert.equal(steps[4].recurringCashFlow, result.yr5RecurringCashFlow);
+    assert.equal(computeFiveYearScenario({ ...inputs, annualAfterTaxInterest: undefined }).annualForecasts?.[4].afterTaxInterest, null);
   });
 
   it("computes Financials & REIT valuation metrics (P/B, ROE, P/E, Book Value/Share)", () => {

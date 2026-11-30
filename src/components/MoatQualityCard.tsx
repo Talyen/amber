@@ -11,6 +11,7 @@ import {
 interface MoatQualityCardProps {
   company: CompanySnapshot;
   series: ComputedAnnual[];
+  wacc: number;
 }
 
 interface MoatTrendPoint {
@@ -20,7 +21,7 @@ interface MoatTrendPoint {
   roic: number | null;
 }
 
-export function MoatQualityCard({ company, series }: MoatQualityCardProps) {
+export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps) {
   const fyOnly = series.filter((s) => s.fiscalYear !== "TTM");
   const netDebt = company.totalDebt - company.cashAndEquiv;
 
@@ -351,7 +352,7 @@ export function MoatQualityCard({ company, series }: MoatQualityCardProps) {
       {!isFinancialInstitution(company) && (() => {
         const latest = series[series.length - 1];
         if (!latest) return null;
-        const health = computeBalanceSheetHealth(company, latest, latestRoic);
+        const health = computeBalanceSheetHealth(company, latest, latestRoic, wacc);
         return (
           <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-[var(--border)] pt-3.5 sm:grid-cols-3">
             <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
@@ -379,7 +380,7 @@ export function MoatQualityCard({ company, series }: MoatQualityCardProps) {
 
             <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
               <div className="text-[11px] text-[var(--text-muted)]">
-                ROIC − WACC Spread ({company.defaultDcf.wacc}% WACC)
+                ROIC − WACC Spread ({wacc}% WACC)
               </div>
               <div
                 className={`font-mono-num mt-0.5 text-sm font-semibold ${
