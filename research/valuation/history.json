@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "indexedAt": "2026-11-30T01:32:48.362Z",
+  "objectStorage": ".valuation-backtest/snapshots/objects/<sha256>",
+  "artifacts": {
+    "holdout-validation/2012-eligibility.json": "1c00e2d5206f5ef85a36812320790b5debacab69be47c919a78fadd641aa26e1",
+    "holdout-validation/recent-decision.json": "b6bf6d48247063c391bfe71568ac7b5b7a7d1260900d4b5a4b286d8cc170524a",
+    "holdout-validation/recent-use-receipt.json": "7fb3b9de3dd4a4f2c918f6d8135a2a15be6f2ce55c2e5d4bea016e67660e4709",
+    "holdout-validation/recent-validation.json": "8b57aae5397406882e4fe3eaaccf9268d345572c39046bc4c0a34266cb942735",
+    "holdout-validation/protocol.md": "cde9ef37ef7574770fe3ceeceb5878f62b3a3cd0bb316377772fb7a0a609c79d",
+    "holdout-validation/original-holdouts.sha256": "0aae6e8083e75f4d44703192c05c1002a8f9e9c3250399abaea5f2f8745a872d",
+    "holdout-validation/holdout-files-verification.txt": "4a8d6f2d588cd518e98b0137178f85d1f61dce3b753a14b0b2d6185e38e5596a",
+    "holdout-validation/predictors-lock.sha256": "271199f642fc45bf111fac44501f11437a66e5b8d91da6daaedb3ff00c3c5683",
+    "holdout-validation/protocol-lock.sha256": "9ae1c9df442a7b241371eeca4f649b602d68f368ee112727fb438614602e8adb",
+    "holdout-validation/results.md": "f1490a488908e4aeceda0fc3db6f1169018a6ad8e846cebbac60b3734b874281",
+    "fundamental-ranking-and-dcf/results.md": "e324fb4e7fd7f4a43f30156f77873dc9562c669b49023a9d41fc4ce3dcbca198",
+    "pre-crisis-data-recovery/results.md": "ccd09a60514d3b1756932d70704e815484801fa5479ff57125ca2f92ef4fd90d",
+    "independent-issuers-2010-2012.json": "116bd6032512b4d24d73a489878ff593d9c8e63f09bff7a1784e916ebad40c02",
+    "original-ledger.json": "2a67164b5025cbeaab50f1273b2331f693de2cdf7cf78d545d9cc028ef9b384a",
+    "original-shareholder-reservations.json": "ae98ea88666f390c0259a4654d600f10ca45dbadb6da7cee9275c9bd6cc437a1",
+    "development-gate-pass/frozen-replay.tar.gz": "e502337448eae4bdc2da6518a90d904bdd416e90ce07eff1787154eb41d864e0",
+    "development-gate-pass/results.md": "f1795340798a30931afcf8f8b65bb705eac89001147cc5de033131eeaf27db9b",
+    "development-gate-pass/receipts/calibration.json": "cee98086aa82d1a37011e0064873aa6283740adbb87304827d907233d918a3a6",
+    "development-gate-pass/receipts/cpi-vintage-receipts.json": "0e532e0ba516cc2b650cf8e525d6a35854b33d90582b93eebede9f909e9467af",
+    "development-gate-pass/receipts/holdout-verification.txt": "4a8d6f2d588cd518e98b0137178f85d1f61dce3b753a14b0b2d6185e38e5596a",
+    "development-gate-pass/receipts/inflation-normalized-real-and-inflation-five-core.json": "7f94fe4dccd3d10a0a1d78ae88235cb5ba7f1b2dc3f97a1d0554b5db7c42c151",
+    "development-gate-pass/receipts/inflation-normalized-real-and-inflation-large.json": "82a9932e612d377a79360c346e4c69fde198f50a422366a03d0bda7703386b79",
+    "development-gate-pass/receipts/inflation-normalized-real-and-inflation-mid.json": "b9cb07c5d8788fa98ba0ec7a5dfac89d9dcf7b309fe365ff9b28f6da88517b88",
+    "development-gate-pass/receipts/inflation-normalized-real-and-inflation-small-extra.json": "3cbacf7497e7b585f3f7c8efaa9047dc642856a3ff557114f70a1846beb55ec1",
+    "development-gate-pass/receipts/inflation-normalized-real-and-inflation-small.json": "d8fe362d8a05656f96c298d3c782647445e3e59a41190d1095a595c7befb639e",
+    "development-gate-pass/receipts/inflation-normalized-real-and-inflation-window-core.json": "9e02bcc3d9bc531e36e7529c15fcf8b007638f9c2f896d5452ec6005c3eacb7f",
+    "development-gate-pass/receipts/protocol.txt": "5f6d83379d482de2e79ff741acbc33087c446a7bc543fb2d64c62d11b958a96c",
+    "development-gate-pass/receipts/verification.log": "a8ac59c4401e8f75cb631ce58754fd3a5029852f37a6f76cbd1f2ceb522b3841",
+    "development-gate-pass/receipts/verified-gate.json": "7c19da752743cac5d100aef0bbe60663ea20bb70244ea46bc407e445351b214e"
+  },
+  "reservations": {
+    "earlier-large-cap": {
+      "digest": "58c3467c566ead337c583929b35c03f978c0a9fc9f6cd3370d5afa226a31b38f",
+      "from": "2010-12-31",
+      "through": "2017-06-29",
+      "claimedBy": "profitable-reinvestment-fade",
+      "status": "claimed-unresolved",
+      "exposure": "A different digest with the same calendar window was used for an earnings validation. No corresponding claim-specific receipt has been located."
+    },
+    "midcap": {
+      "digest": "a1f04fc1ab940088aaa683f3156339049f790026fa01279d3f2fe204bc86efd1",
+      "from": "2012-06-30",
+      "through": "2020-01-02",
+      "formationDates": [
+        "2012-06-30",
+        "2012-12-31"
+      ],
+      "status": "sealed",
+      "eligibility": "holdout-validation/2012-eligibility.json",
+      "exposure": "Input eligibility inspected. Outcomes preserved sealed. Restriction uses the latest formation plus the longest protocol horizon with a trading-day allowance. Exact outcome window has not been inspected."
+    },
+    "recent": {
+      "digest": "a5b086b7992f5aacfa0538bafd958ec565e1d6085f84b4c134d6c0681a7ace8e",
+      "from": "2019-12-31",
+      "through": "2026-06-30",
+      "formationDates": [
+        "2019-12-31",
+        "2020-06-30",
+        "2021-06-30"
+      ],
+      "status": "spent",
+      "usedAt": "2026-11-29T22:11:51.400Z",
+      "decision": "holdout-validation/recent-decision.json",
+      "receipt": "holdout-validation/recent-use-receipt.json",
+      "exposure": "Scored once. Available as development evidence. Candidate failed."
+    }
+  },
+  "development": [
+    {
+      "from": "1996-04-01",
+      "through": "2003-06-30",
+      "scope": "1996 SPY and related fund recovery. Four verified operating cases in the earlier cash-yield comparison. Date range conservatively covers the seven-year horizon."
+    },
+    {
+      "from": "2004-03-01",
+      "through": "2011-06-30",
+      "scope": "2004 SPY and related funds. Earlier cash-yield comparison material included 28 operating cases. Date range conservatively covers the seven-year horizon."
+    },
+    {
+      "from": "2010-12-31",
+      "through": "2017-06-29",
+      "scope": "Independent earlier issuer earnings validation. Completed under a different panel digest than earlier-large-cap.",
+      "receipt": "independent-issuers-2010-2012.json"
+    },
+    {
+      "from": "2011-11-01",
+      "through": "2019-01-31",
+      "scope": "SPY, MDY and VIOO seven-year recovery. MDY recovery shares part of the 2012 mid-cap reserve's calendar window."
+    },
+    {
+      "from": "2014-09-01",
+      "through": "2021-10-01",
+      "scope": "IVV, IJH, and IJR corroboration and recovery. Original receipts counted 98 full windows within 240 sampled holdings. Recovered panel contains 198 rows."
+    },
+    {
+      "from": "2017-06-30",
+      "through": "2026-06-30",
+      "scope": "Original development window and scored recent return holdout."
+    }
+  ],
+  "recordedDevelopmentPanels": {
+    "8254dcd4697ed646ca77982083deb1e80a1b20238e5e455a24925326206adb9f": "original-ledger.json",
+    "75f7fdf559265b6e72390c5d7b69cf0237c916b71e021559c5ec52450654de6e": "development-gate-pass/receipts/inflation-normalized-real-and-inflation-large.json",
+    "5740037c22e1b36c62d12335970118d8d2569afc8ee2fe030236f65968013958": "development-gate-pass/receipts/inflation-normalized-real-and-inflation-mid.json",
+    "28b9d0ab22017e9577a8419b37c7ca7c6f57a3a3e191fb06d70df6ebfe6236d5": "development-gate-pass/receipts/inflation-normalized-real-and-inflation-small.json",
+    "9ea6d0d7e042981c20e7c764168a6a4f52847502a0b175c148809cd01d4d843f": "development-gate-pass/receipts/inflation-normalized-real-and-inflation-small-extra.json",
+    "8cfea1ca5c274d7a09cb754e2e05c507aaf0c07e126ece40e01fd10390ed3848": "development-gate-pass/receipts/inflation-normalized-real-and-inflation-window-core.json",
+    "f78ef7deabfe67f36adb0137e8428b19737d02b3128bdf77af02824895e0c726": "development-gate-pass/receipts/inflation-normalized-real-and-inflation-five-core.json"
+  },
+  "consumedOutcomePanels": {
+    "2301b8fd5b75d7e90225585a4b3d40c92897b155cb3a5cf6d7fbf6a820f96af8": "independent-issuers-2010-2012.json"
+  },
+  "issuerPeriodEvidence": {
+    "path": "issuer-period-receipt.json",
+    "sha256": "54afc72ebdf65ecbb285d8898040daf322530861477de2e8b5c9c93dfb83af2b"
+  },
+  "historicalDevelopmentGate": {
+    "decision": "archived-36-of-36-development-pass-later-failed-independent-validation",
+    "checks": "development-gate-pass/receipts/verified-gate.json",
+    "report": "development-gate-pass/results.md",
+    "replay": "development-gate-pass/frozen-replay.tar.gz",
+    "subsequentIndependentDecision": "holdout-validation/recent-decision.json"
+  }
+}

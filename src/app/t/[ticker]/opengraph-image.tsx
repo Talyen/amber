@@ -50,7 +50,7 @@ export default async function OpenGraphImage({
     );
   }
 
-  const { latest, netDilutionCagr, reverseDcf } = computeCompanyValuation(company);
+  const { latest, netDilutionCagr, reverseDcf, defaultDcf } = computeCompanyValuation(company);
   const sectorNative = isFinancialInstitution(company);
   const reit = isReit(company);
   const sectorMetrics = sectorNative ? computeFinancialSectorMetrics(company) : null;
@@ -85,7 +85,7 @@ export default async function OpenGraphImage({
     {
       label: "IMPLIED 10Y REV CAGR",
       value: formatPct(reverseDcf?.impliedRevenueCagrPct),
-      sub: reverseDcf ? `${formatPct(company.defaultDcf.wacc)} WACC | ${company.defaultDcf.terminalMultiple}x exit` : "Sector-specific valuation",
+      sub: reverseDcf ? `${formatPct(defaultDcf.wacc)} WACC | ${defaultDcf.terminalMultiple}x exit` : "Sector-specific valuation",
       accent: "#E5A03C",
     },
   ];

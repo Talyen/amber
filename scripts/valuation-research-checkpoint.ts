@@ -1,0 +1,543 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { exchangeDate } from "../src/lib/market-price.ts";
+import {
+  firstReportedTarget, parseActualFacts, parseOriginalFilings, type FiledShareScale, type Horizon,
+} from "./valuation-research-actuals.ts";
+import { sha256 } from "./valuation-research-engine-archive.ts";
+import type { ProspectiveQuarter } from "./valuation-research-prospective-clock.ts";
+import type { Evaluation, ForecastRow, recordProspectiveEntries } from "./valuation-research-prospective.ts";
+import { isDate, type ResearchCalendar } from "./valuation-research-time.ts";
+import { holdingWealth, summarizeSelectedWealth, type CorporateAction, type VerifiedQuote } from "./valuation-research-wealth.ts";
+
+export type CheckpointHorizon = Horizon | 7;
+type Weights = { securityId: string; weight: number }[];
+type Paths = { decision: string; execution: string };
+type EntryRows = ReturnType<typeof recordProspectiveEntries>["rows"];
+type Source = { source: string; vintage: string };
+type FilePin = { name: string; sha256: string };
+type HoldingPath = {
+  from: string; through: string; verifiedBy: string; actions: CorporateAction[];
+  endQuotes: Array<{ securityId: string; quote: VerifiedQuote }>;
+};
+export type TargetFiles = {
+  filings: FilePin[];
+  companyFacts: FilePin;
+  originalSecResponses?: { filings: FilePin[]; companyFacts: FilePin };
+  splitCoverage?: { through: string; source: string; changes: { date: string; newPerOld: number; source: string }[] };
+  filedShareScales?: FiledShareScale[];
+  scopeChange?: { source: string; reason: string };
+};
+export type CheckpointRow = {
+  securityId: string;
+  decisionWealth?: HoldingPath;
+  executionWealth?: HoldingPath;
+  netBounds?: { lower: number; upper: number; source: string };
+  actuals?: TargetFiles;
+};
+export type CheckpointEvidence = {
+  schemaVersion: 1; quarter: string; horizon: CheckpointHorizon; observedAt: string;
+  decisionManifestSha256: string; entrySha256: string; supersedes?: { sha256: string; reason: string };
+  sources: { fundamentals?: Source; wealth?: Source & { method: "raw-closes-with-reconciled-actions"; usage: string } };
+  benchmarks: { id: string; source: string; convention: "total-return-index"; levels: VerifiedQuote[] }[];
+  rows: CheckpointRow[];
+  secCollection?: { observedAt: string; issuerStatuses: Record<string, number>; securitiesAdded: number; observationSha256?: string };
+};
+
+export type CheckpointReceipt = {
+  schemaVersion: 1; quarter: string; decisionManifestSha256: string; entrySha256: string;
+  evidenceSha256: string; recordedAt: string; calendarSha256: string; scorerSha256: string; runtime: string;
+  supersedes?: CheckpointEvidence["supersedes"];
+  secSourceObjects?: string[];
+  result: ReturnType<typeof scoreProspectiveCheckpoint>;
+};
+
+type Actual = ReturnType<typeof firstReportedTarget>;
+type VerifiedParent = {
+  evidenceSha256: string;
+  decisionManifestSha256: string;
+  entrySha256: string;
+  result: {
+    horizon: CheckpointHorizon;
+    observedAt: string;
+    rows: readonly { securityId: string; actual: ReturnType<typeof firstReport> | null }[];
+  };
+};
+type Wealth = ReturnType<typeof holdingWealth>;
+type ForecastField = "incumbent" | "checkout";
+type Scalar = { actual: number; before: number | null; after: number | null; persistence: number | null; normalized: number | null };
+const observedSources = (source: Source | undefined) => !!source?.source?.trim() && !!source.vintage?.trim();
+const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const quoteOn = (quote: VerifiedQuote | undefined, date: string) =>
+  quote?.session === date && finite(quote.close) && quote.close > 0 && !!quote.source?.trim();
+const closedOn = (calendar: ResearchCalendar, date: string) => Date.parse(calendar.session(date).closeAt);
+const annualize = (growth: number, years: number) => 100 * (growth ** (1 / years) - 1);
+const yearsBetween = (start: string, end: string) => (Date.parse(end) - Date.parse(start)) / (365.2425 * 86_400_000);
+
+export function checkpointSessions(quarter: ProspectiveQuarter, calendar: ResearchCalendar, horizon: CheckpointHorizon) {
+  if (![1, 3, 5, 7].includes(horizon)) throw new Error("The horizon must be 1, 3, 5 or 7 years.");
+  const decision = calendar.anniversaryClose(quarter.decision.date, horizon);
+  return { decision, execution: horizon === 1 ? null : calendar.anniversaryClose(quarter.entry.date, horizon) };
+}
+
+function firstReport(row: ForecastRow, input: TargetFiles, checkpoint: CheckpointEvidence,
+  quarter: ProspectiveQuarter, directory: string, retainRaw: (bytes: Buffer) => string,
+  findRetainedRaw?: (digest: string) => Buffer) {
+  const { issuerId, fundamentalAnchor: anchor } = row;
+  if (!issuerId || !anchor || checkpoint.horizon === 7 || !observedSources(checkpoint.sources.fundamentals)) {
+    throw new Error(`No comparable formation or pinned filing source for ${row.securityId}.`);
+  }
+  const readFile = ({ name, sha256: expected }: FilePin) => {
+    if (typeof name !== "string" || !/^[\w.-]+$/.test(name) || !/^[a-f0-9]{64}$/.test(expected)) {
+      throw new Error("Invalid source filename or digest in a filing attachment.");
+    }
+    const path = resolve(directory, name);
+    const local = existsSync(path) ? readFileSync(path) : null;
+    const bytes = local && (!findRetainedRaw || sha256(local) === expected) ? local :
+      findRetainedRaw ? findRetainedRaw(expected) : readFileSync(path);
+    if (sha256(bytes) !== expected) throw new Error(`Filing attachment changed: ${name}.`);
+    if (retainRaw(bytes) !== expected) throw new Error("Filing content-addressed storage mismatch.");
+    return bytes;
+  };
+  if (!input.filings?.length || input.companyFacts.name !== `CIK${issuerId}.json.gz` ||
+      new Set(input.filings.map(({ name }) => name)).size !== input.filings.length) {
+    throw new Error(`Original filing catalogs and Company Facts must be pinned for ${issuerId}.`);
+  }
+  if (input.scopeChange && (!input.scopeChange.source?.trim() || !input.scopeChange.reason?.trim())) {
+    throw new Error("A comparability change needs an identified source and reason.");
+  }
+  const observed = Date.parse(checkpoint.observedAt);
+  const filings = parseOriginalFilings(issuerId, input.filings.map((pin) => ({ name: pin.name, bytes: readFile(pin) })))
+    .filter((filing) => Date.parse(filing.acceptedAt) <= observed);
+  const facts = parseActualFacts(readFile(input.companyFacts), issuerId, filings, input.filedShareScales);
+  const coverage = input.splitCoverage;
+  if (coverage && (!coverage.source?.trim() || !isDate(coverage.through) || coverage.through > exchangeDate(observed) ||
+      coverage.changes.some(({ date, newPerOld, source }, index) => !isDate(date) || date <= quarter.decision.date ||
+        date > coverage.through || index > 0 && date <= coverage.changes[index - 1].date ||
+        !finite(newPerOld) || newPerOld <= 0 || !source?.trim()))) {
+    throw new Error(`Invalid split coverage for ${row.securityId}.`);
+  }
+  const actual = firstReportedTarget({
+    filings, facts, formationPeriod: anchor.periodEnd, fiscalPeriod: anchor.fiscalPeriod,
+    horizon: checkpoint.horizon, formationDate: quarter.decision.date, formationShares: anchor.shares,
+    splitFactor(filing) {
+      const accepted = exchangeDate(Date.parse(filing.acceptedAt));
+      if (!coverage || accepted > coverage.through) return null;
+      const changes = coverage.changes.filter(({ date }) => date <= accepted);
+      if (changes.some(({ date }) => date > filing.periodEnd)) return null;
+      const factor = changes.reduce((product, { newPerOld }) => product * newPerOld, 1);
+      return finite(factor) && factor > 0 ? factor : null;
+    },
+  });
+  return { reported: actual, scopeChange: input.scopeChange ?? null, source: input };
+}
+
+function statistic(values: number[]) {
+  if (!values.length) return null;
+  const sorted = values.toSorted((a, b) => a - b);
+  const deviations = values.map(Math.abs).sort((a, b) => a - b);
+  return {
+    observations: values.length, mae: deviations.reduce((a, b) => a + b, 0) / values.length,
+    signedMean: sorted.reduce((a, b) => a + b, 0) / values.length,
+    signedMedian: (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2,
+    p90: deviations[Math.ceil(deviations.length * 0.9) - 1],
+  };
+}
+
+function summarize(rows: Scalar[]) {
+  const matched = rows.filter(({ before, after, persistence, normalized }) =>
+    before !== null && after !== null && persistence !== null && normalized !== null);
+  const withheld = rows.filter(({ after, persistence, normalized }) => after === null && persistence !== null && normalized !== null);
+  const score = (cohort: Scalar[], side: "before" | "after" | "persistence" | "normalized") =>
+    statistic(cohort.map((row) => row[side]! - row.actual));
+  return {
+    observedOutcomes: rows.length, paired: matched.length, incumbent: score(matched, "before"), checkout: score(matched, "after"),
+    controls: { primary: score(matched, "persistence"), normalized: score(matched, "normalized") },
+    coverage: { incumbent: rows.filter(({ before }) => before !== null).length, checkout: rows.filter(({ after }) => after !== null).length },
+    controlsOnWithheld: { rows: withheld.length, primary: score(withheld, "persistence"), normalized: score(withheld, "normalized") },
+  };
+}
+
+function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horizon: CheckpointHorizon,
+  metric: "cash" | "revenue"): Scalar[] {
+  const base = row.fundamentalAnchor;
+  if (!base || !actual || !("revenue" in actual)) return [];
+  const revenue = metric === "revenue";
+  const realized = revenue ? actual.revenue : actual.cashFlowPerFormationShare;
+  const scale = revenue ? base.revenue : base.shares ? base.revenue / base.shares : null;
+  if (realized === null || !scale || !finite(realized)) return [];
+  const percent = (value: number) => 100 * value / scale;
+  const forecast = (value: Evaluation) => {
+    if (value.route !== "operating" || value.lens !== "fcf" && value.lens !== "ebit") return null;
+    const step = value.annualForecasts?.find(({ year }) => year === horizon);
+    if (!step) return null;
+    return revenue ? percent(step.revenueBase) : step.dilutedShares > 0 && step.afterTaxInterest !== null ?
+      percent((step.recurringCashFlow - step.afterTaxInterest) / step.dilutedShares) : null;
+  };
+  const controls = row.controls;
+  const normalized = revenue
+    ? controls?.normalizedRevenueGrowth == null ? null : percent(base.revenue * (1 + controls.normalizedRevenueGrowth) ** horizon)
+    : controls?.normalizedCash == null ? null : percent(controls.normalizedCash * 1.03 ** horizon);
+  return [{
+    actual: percent(realized), before: forecast(row.incumbent), after: forecast(row.checkout),
+    persistence: revenue ? 100 : controls ? percent(controls.persistenceCash) : null, normalized,
+  }];
+}
+
+function benchmarkSeries(evidence: CheckpointEvidence, allowed: Set<string>, calendar: ResearchCalendar) {
+  const series = new Map<string, Map<string, VerifiedQuote>>();
+  for (const track of evidence.benchmarks) {
+    if (!allowed.has(track.id) || series.has(track.id) || track.convention !== "total-return-index" || !track.source?.trim()) {
+      throw new Error(`Unregistered or unverified total-return benchmark: ${track.id}.`);
+    }
+    const levels = new Map<string, VerifiedQuote>();
+    for (const quote of track.levels) {
+      if (levels.has(quote.session) || !quoteOn(quote, quote.session) || closedOn(calendar, quote.session) > Date.parse(evidence.observedAt)) {
+        throw new Error(`Invalid or duplicated benchmark level: ${track.id}/${quote.session}.`);
+      }
+      levels.set(quote.session, quote);
+    }
+    series.set(track.id, levels);
+  }
+  return series;
+}
+
+function wealthPath(row: ForecastRow, start: string, end: string, path: HoldingPath | undefined,
+  quote: VerifiedQuote | null, status: Parameters<typeof holdingWealth>[0]["fillStatus"],
+  benchmark: Map<string, VerifiedQuote> | undefined, calendar: ResearchCalendar, afterCost: boolean): Wealth {
+  if (status === "verified-unfilled" && quote === null) return { status: "unfilled", gross: 1, net: 1 };
+  if (!path || status !== "filled" || !quote || !row.costs) return { status: "unresolved", gross: null, net: null,
+    reason: status !== "filled" ? "unverified-entry" : "missing-verified-actions" };
+  if (path.from !== start || path.through !== end || !path.verifiedBy?.trim()) {
+    throw new Error(`The corporate-action coverage uses another holding window: ${row.securityId}.`);
+  }
+  const endQuotes = new Map(path.endQuotes.map(({ securityId, quote }) => [securityId, quote]));
+  if (endQuotes.size !== path.endQuotes.length || [...endQuotes.values()].some((quote) => !quoteOn(quote, end))) {
+    throw new Error(`Invalid verified terminal security quotes: ${row.securityId}.`);
+  }
+  for (const action of path.actions) {
+    if (!action.source?.trim() || action.session <= start || action.session > end) {
+      throw new Error(`Action outside its verified window: ${row.securityId}.`);
+    }
+    // Off-exchange legal delistings and bankruptcies can become effective on a
+    // non-trading date. Trades and distributions use the registered sessions.
+    if (action.type !== "exit") calendar.session(action.session);
+    if (action.type === "exit" && !isDate(action.session)) throw new Error("Invalid security exit date.");
+    if (action.type === "exit" && action.cash) {
+      const received = action.cash.receivedDate;
+      if (!received || !isDate(received) || received < action.session || received > end) {
+        return { status: "unresolved", gross: null, net: null, reason: "unverified-cash-receipt" };
+      }
+      const reinvestment = action.cash.benchmarkAtReceipt;
+      if (received === end && !reinvestment) continue;
+      if (!reinvestment || received === end || reinvestment.session !== calendar.nextSession(received).date) {
+        return { status: "unresolved", gross: null, net: null, reason: "unverified-cash-reinvestment-clock" };
+      }
+      const observed = benchmark?.get(reinvestment.session);
+      if (!observed || reinvestment.close !== observed.close) {
+        return { status: "unresolved", gross: null, net: null, reason: "missing-matched-benchmark-at-cash-receipt" };
+      }
+    }
+  }
+  return holdingWealth({
+    securityId: row.securityId, scheduledEntry: start, scheduledExit: end, fill: quote, fillStatus: status,
+    actions: path.actions, endQuotes, benchmarkEnd: benchmark?.get(end),
+    nextSessionAfterReceipt: (date) => calendar.nextSession(date).date,
+    costsBps: afterCost ? { entry: row.costs.entryBps, exit: row.costs.exitBps, reinvestment: row.costs.reinvestmentBps }
+      : { entry: 0, exit: 0, reinvestment: 0 },
+  });
+}
+
+function positionBenchmarks(row: Pick<ForecastRow, "broadBenchmark" | "sizeBenchmark">,
+  tracks: ReturnType<typeof benchmarkSeries>, from: string, through: string) {
+  const growth = (symbol: string | null) => {
+    if (!symbol) return null;
+    const track = tracks.get(symbol);
+    const start = track?.get(from);
+    const finish = track?.get(through);
+    return start && finish ? finish.close / start.close : null;
+  };
+  return { broad: growth(row.broadBenchmark), size: growth(row.sizeBenchmark) };
+}
+
+function portfolioCheckpoint(weights: Weights, rows: Map<string, {
+  path: Wealth; benchmarks: ReturnType<typeof positionBenchmarks>; bounds?: CheckpointRow["netBounds"];
+}>, years: number) {
+  const outcomes = new Map([...rows].map(([id, row]) => [id, row.path]));
+  const summary = summarizeSelectedWealth(weights, outcomes);
+  let matchedBroad = 0, matchedSize = 0, broadWeight = 0, sizeWeight = 0, bounded = 0;
+  let lower = summary.knownNetContribution, upper = summary.knownNetContribution;
+  const realized = [];
+  for (const { securityId, weight } of weights) {
+    const row = rows.get(securityId);
+    if (!row) throw new Error(`Intended position absent from the checkpoint roster: ${securityId}.`);
+    if (row.benchmarks.broad !== null) { matchedBroad += weight * row.benchmarks.broad; broadWeight += weight; }
+    if (row.benchmarks.size !== null) { matchedSize += weight * row.benchmarks.size; sizeWeight += weight; }
+    if (row.path.status === "unresolved") {
+      if (!row.bounds) continue;
+      bounded += weight;
+      lower += weight * row.bounds.lower;
+      upper += weight * row.bounds.upper;
+    } else if (row.path.status === "observed") realized.push({ growth: row.path.net, weight });
+  }
+  const complete = weights.length > 0;
+  const broad = complete && Math.abs(broadWeight - 1) < 1e-9 ? matchedBroad : null;
+  const size = complete && Math.abs(sizeWeight - 1) < 1e-9 ? matchedSize : null;
+  const winner = realized.toSorted((a, b) => b.growth - a.growth)[0];
+  const ordered = realized.map(({ growth }) => growth).sort((a, b) => a - b);
+  const median = ordered.length ? (ordered[Math.floor((ordered.length - 1) / 2)] + ordered[Math.floor(ordered.length / 2)]) / 2 : null;
+  const difference = (benchmark: number | null) => complete && benchmark !== null && summary.net !== null
+    ? annualize(summary.net, years) - annualize(benchmark, years) : null;
+  return {
+    ...summary, gross: complete ? summary.gross : null, net: complete ? summary.net : null, intended: weights.length,
+    broad, size, benchmarkCoverage: { broadWeight, sizeWeight }, vsBroadAnnualizedPctPoints: difference(broad),
+    vsSizeAnnualizedPctPoints: difference(size), medianStockWealth: median,
+    realizedStockWealthQuantiles: [0.10, 0.25, 0.5, 0.75, 0.90].map((p) => ({
+      p, wealth: ordered[Math.ceil(p * ordered.length) - 1] ?? null,
+    })),
+    leaveOneWinnerOut: winner && winner.weight < 1 && summary.net !== null
+      ? (summary.net - winner.growth * winner.weight) / (1 - winner.weight) : null,
+    boundedWeight: bounded,
+    documentedNetBounds: complete && Math.abs(summary.unresolvedWeight - bounded) < 1e-9 ? { lower, upper } : null,
+    requiredMeanUnresolvedWealthToMatchSize: size === null || summary.unresolvedWeight === 0 ? null
+      : (size - summary.knownNetContribution) / summary.unresolvedWeight,
+  };
+}
+
+export function scoreProspectiveCheckpoint(input: {
+  quarter: ProspectiveQuarter; calendar: ResearchCalendar; decisionManifestSha256: string; entrySha256: string;
+  forecasts: ForecastRow[]; portfolios: Record<string, { intended: Weights }>; entries: EntryRows;
+  evidence: CheckpointEvidence; directory: string; now: number; retainRaw: (bytes: Buffer) => string;
+  prior?: VerifiedParent;
+  findRetainedRaw?: (digest: string) => Buffer;
+}) {
+  const { evidence, calendar, quarter } = input;
+  const horizon = evidence.horizon;
+  if (evidence.schemaVersion !== 1 || evidence.quarter !== quarter.id || evidence.decisionManifestSha256 !== input.decisionManifestSha256 ||
+      evidence.entrySha256 !== input.entrySha256 || !Array.isArray(evidence.rows) || !Array.isArray(evidence.benchmarks) ||
+      !evidence.sources || !Number.isFinite(input.now)) throw new Error("Checkpoint evidence must bind to its exact decision and entry freeze.");
+  const dates = checkpointSessions(quarter, calendar, horizon);
+  const observedAt = Date.parse(evidence.observedAt);
+  const due = Date.parse((dates.execution ?? dates.decision).closeAt);
+  if (!(observedAt >= due && observedAt <= input.now) || input.now < due) {
+    throw new Error("Outcome evidence must be observed by review time and after the registered checkpoint close.");
+  }
+  if (input.prior && (input.prior.evidenceSha256 !== evidence.supersedes?.sha256 ||
+      input.prior.decisionManifestSha256 !== input.decisionManifestSha256 || input.prior.entrySha256 !== input.entrySha256 ||
+      input.prior.result.horizon !== horizon || Date.parse(input.prior.result.observedAt) > observedAt)) {
+    throw new Error("Only the verified parent checkpoint may supply unchanged filing evidence.");
+  }
+  const prior = new Map(input.prior?.result.rows.map((row) => [row.securityId, row.actual]));
+  const expected = new Set(input.forecasts.map(({ securityId }) => securityId));
+  const claims = new Map(evidence.rows.map((row) => [row.securityId, row]));
+  const entries = new Map(input.entries.map((row) => [row.securityId, row]));
+  if (expected.size !== input.forecasts.length || entries.size !== input.entries.length || entries.size !== expected.size ||
+      [...expected].some((id) => !entries.has(id)) || claims.size !== evidence.rows.length || [...claims.keys()].some((id) => !expected.has(id))) {
+    throw new Error("The checkpoint contains duplicate securities or a different formation roster.");
+  }
+  if ((evidence.benchmarks.length || evidence.rows.some((row) => row.decisionWealth || row.executionWealth || row.netBounds)) &&
+      (!observedSources(evidence.sources.wealth) || evidence.sources.wealth?.method !== "raw-closes-with-reconciled-actions" ||
+        !evidence.sources.wealth.usage?.trim() || dates.execution === null)) {
+    throw new Error("Wealth evidence needs a registered horizon and a pinned corporate-action-aware market source.");
+  }
+  const symbols = new Set(input.forecasts.flatMap(({ sizeBenchmark, broadBenchmark }) => sizeBenchmark ? [broadBenchmark, sizeBenchmark] : [broadBenchmark]));
+  const tracks = benchmarkSeries(evidence, symbols, calendar);
+  const wealthFrom = (row: ForecastRow, start: string, end: string, key: keyof Paths, quote: VerifiedQuote | null,
+    status: Parameters<typeof holdingWealth>[0]["fillStatus"]) =>
+    wealthPath(row, start, end, key === "decision" ? claims.get(row.securityId)?.decisionWealth : claims.get(row.securityId)?.executionWealth,
+      quote, status, row.sizeBenchmark ? tracks.get(row.sizeBenchmark) : undefined, calendar, key === "execution");
+  const details = input.forecasts.map((row) => {
+    const entry = entries.get(row.securityId)!;
+    if (entry.entryDate !== quarter.entry.date) throw new Error("The entry receipt uses another session.");
+    const claim = claims.get(row.securityId);
+    const previous = prior.get(row.securityId);
+    // The archived original report already hashed its SEC inputs and selected
+    // accessions. An unchanged filing claim can travel with the parent receipt
+    // when an independent wealth attachment is added on a fresh runner.
+    const actual = !claim?.actuals ? null :
+      previous && "target" in previous.reported && JSON.stringify(previous.source) === JSON.stringify(claim.actuals) ? previous :
+        firstReport(row, claim.actuals, evidence, quarter, input.directory, input.retainRaw, input.findRetainedRaw);
+    const bounds = claim?.netBounds;
+    if (bounds && (!finite(bounds.lower) || bounds.lower < 0 || !finite(bounds.upper) || bounds.upper < bounds.lower || !bounds.source?.trim())) {
+      throw new Error(`Invalid documented payoff bounds for ${row.securityId}.`);
+    }
+    const decisionQuote = row.quote.price === null ? null : { session: row.quote.quoteDate!, close: row.quote.price, source: "frozen-decision-close" };
+    const entryQuote = entry.price === null ? null : { session: entry.entryDate, close: entry.price, source: entry.source ?? "" };
+    const fromDecision = dates.execution ? wealthFrom(row, quarter.decision.date, dates.decision.date, "decision", decisionQuote,
+      decisionQuote ? "filled" : "unresolved") : null;
+    const fromExecution = dates.execution ? wealthFrom(row, quarter.entry.date, dates.execution.date, "execution", entryQuote,
+      entry.status === "filled" || entry.status === "verified-unfilled" ? entry.status : "unresolved") : null;
+    return { securityId: row.securityId, issuerId: row.issuerId, actual, fromDecision, fromExecution,
+      benchmarks: dates.execution ? positionBenchmarks(row, tracks, quarter.entry.date, dates.execution.date) : null, bounds };
+  });
+  const byId = new Map(details.map((row) => [row.securityId, row]));
+  const fundamentals = (metric: "revenue" | "cash") => summarize(input.forecasts.flatMap((row) => {
+    const reported = byId.get(row.securityId)?.actual;
+    return measuredFundamental(row, reported?.scopeChange ? undefined : reported?.reported, horizon, metric);
+  }));
+  const returnSamples = (field: (model: Evaluation) => number | null) => summarize(input.forecasts.flatMap((row) => {
+    const outcome = byId.get(row.securityId)?.fromDecision;
+    if (outcome?.status !== "observed") return [];
+    const actual = annualize(outcome.gross, yearsBetween(quarter.decision.date, dates.decision.date));
+    return [{ actual, before: field(row.incumbent), after: field(row.checkout), persistence: 10, normalized: row.controls?.returnPct ?? null }];
+  }));
+  const portfolioYears = dates.execution ? yearsBetween(quarter.entry.date, dates.execution.date) : 0;
+  const positions = new Map(details.flatMap((row) => row.fromExecution && row.benchmarks ? [[row.securityId, {
+    path: row.fromExecution, benchmarks: row.benchmarks, bounds: row.bounds,
+  }]] : []));
+  const portfolio = dates.execution ? Object.fromEntries(Object.entries(input.portfolios).map(([id, { intended }]) =>
+    [id, portfolioCheckpoint(intended, positions, portfolioYears)])) : null;
+  const sectorNeutral = portfolio ? Object.fromEntries(["fair-value-gap", "shareholder-irr"].map((strategy) => {
+    const equal = portfolio[`eligible-${strategy}-neutral`]?.net;
+    const relative = (label: string) => {
+      const outcome = portfolio[`${label}-${strategy}-neutral`]?.net;
+      return finite(outcome) && finite(equal) ? annualize(outcome, portfolioYears) - annualize(equal, portfolioYears) : null;
+    };
+    return [strategy, { incumbent: relative("incumbent"), checkout: relative("checkout") }];
+  })) : null;
+  // Both score streams use the identical realized shares. The published
+  // enterprise IRR has no shareholder-return error until enterprise payoffs exist.
+  const publishedEquity = (model: Evaluation) => model.publishedReturnBasis === "Equity IRR" ? model.irrPct : null;
+  return {
+    horizon, dates, observedAt: evidence.observedAt, rows: details, roster: expected.size,
+    fundamentals: horizon === 7 ? null : { revenue: fundamentals("revenue"), cashFlowPerShare: fundamentals("cash") },
+    shareholderReturns: dates.execution ? {
+      role: horizon === 5 ? "primary" : "sensitivity",
+      publishedEquity: returnSamples(publishedEquity),
+      modeledShareholder: returnSamples((model) => model.rankShareholderIrrPct),
+      unscoredEnterprise: Object.fromEntries((["incumbent", "checkout"] as ForecastField[]).map((model) =>
+        [model, input.forecasts.filter((row) => row[model].publishedReturnBasis === "Enterprise IRR" && row[model].irrPct !== null).length])),
+    } : null,
+    portfolio, sectorNeutral,
+  };
+}
+
+export function currentCheckpoints(receipts: CheckpointReceipt[]) {
+  const current = new Map<CheckpointHorizon, CheckpointReceipt>();
+  for (const [horizon, versions] of Map.groupBy(receipts, ({ result }) => result.horizon)) {
+    const records = new Map(versions.map((receipt) => [receipt.evidenceSha256, receipt]));
+    if (records.size !== versions.length) throw new Error("Duplicate prospective checkpoint evidence.");
+    const roots = versions.filter((receipt) => !receipt.supersedes);
+    const newer = new Map<string, CheckpointReceipt>();
+    for (const receipt of versions) {
+      const previous = receipt.supersedes;
+      if (!previous) continue;
+      const prior = records.get(previous.sha256);
+      if (!prior || !previous.reason?.trim() || newer.has(previous.sha256) ||
+          Date.parse(prior.result.observedAt) > Date.parse(receipt.result.observedAt) ||
+          Date.parse(prior.recordedAt) > Date.parse(receipt.recordedAt)) {
+        throw new Error("Checkpoint revisions must extend one observed history in order and record the reason.");
+      }
+      newer.set(previous.sha256, receipt);
+    }
+    if (roots.length !== 1) throw new Error("A prospective checkpoint requires one original evidence record.");
+    let head = roots[0];
+    let visited = 1;
+    while (newer.has(head.evidenceSha256) && visited <= versions.length) {
+      head = newer.get(head.evidenceSha256)!;
+      visited++;
+    }
+    if (visited !== versions.length) throw new Error("Prospective checkpoint revisions contain a fork or cycle.");
+    current.set(horizon, head);
+  }
+  return current;
+}
+
+type ReviewCohort = {
+  quarter: ProspectiveQuarter; digest: string; model: string; prior: string;
+  checkpoints: CheckpointReceipt[]; investigateDrift: boolean | null;
+};
+
+export function reviewMaturedCohorts(input: {
+  cohorts: ReviewCohort[]; calendar: ResearchCalendar; now: number; minimumMaturedCohorts: number;
+}) {
+  const { calendar, now, minimumMaturedCohorts } = input;
+  if (!Number.isFinite(now) || !Number.isSafeInteger(minimumMaturedCohorts) || minimumMaturedCohorts < 1) {
+    throw new Error("Invalid quarterly review clock or minimum cohort count.");
+  }
+  const sorted = input.cohorts.toSorted((a, b) => a.quarter.decision.date.localeCompare(b.quarter.decision.date));
+  const status = sorted.map((cohort) => {
+    const heads = currentCheckpoints(cohort.checkpoints.filter(({ recordedAt }) => Date.parse(recordedAt) <= now));
+    const horizons = ([1, 3, 5, 7] as const).map((horizon) => {
+      let due: ReturnType<typeof checkpointSessions> | null = null;
+      try {
+        due = checkpointSessions(cohort.quarter, calendar, horizon);
+      } catch (error) {
+        if (!(error instanceof Error) || !/Exchange schedule does not cover|No scheduled session through/.test(error.message)) throw error;
+      }
+      const receipt = heads.get(horizon);
+      if (receipt && receipt.decisionManifestSha256 !== cohort.digest) throw new Error("The checkpoint belongs to a different decision.");
+      const end = due ? (due.execution ?? due.decision).closeAt : null;
+      const staleCalendar = !!receipt && JSON.stringify(receipt.result.dates) !== JSON.stringify(due);
+      const anyMeasured = !!receipt && (receipt.result.rows.some(({ actual, fromDecision, fromExecution }) =>
+        actual && !actual.scopeChange && "revenue" in actual.reported &&
+          (actual.reported.revenue !== null || actual.reported.cashFlowPerFormationShare !== null) ||
+        fromDecision?.status === "observed" || fromExecution?.status === "observed"));
+      return {
+        horizon, due, receipt: receipt?.evidenceSha256 ?? null, outcome: staleCalendar ? null : receipt?.result ?? null,
+        status: staleCalendar ? "calendar-reconciliation-required" : receipt ? anyMeasured ? "measured" : "evidence-incomplete" :
+          !end ? "calendar-needed" : Date.parse(end) > now ? "awaiting-maturity" : "missing-evidence",
+      };
+    });
+    return { ...cohort, horizons };
+  });
+  const report = [];
+  for (const [pair, cohorts] of Map.groupBy(status, (cohort) => `${cohort.prior}/${cohort.model}`)) {
+    const [incumbent, checkout] = pair.split("/");
+    for (const horizon of [1, 3, 5, 7] as const) {
+      const checkpoints = cohorts.flatMap(({ quarter, horizons }) => {
+        const measured = horizons.find((item) => item.horizon === horizon)?.outcome;
+        return measured ? [{ quarter, measured }] : [];
+      });
+      const targets = ["revenue", "cash-flow-per-share", "published-equity-return", "modeled-shareholder-return",
+        "fair-value-gap-wealth", "shareholder-irr-wealth"] as const;
+      const summarizeTarget = (target: typeof targets[number]) => {
+        const differences = checkpoints.flatMap(({ quarter, measured }) => {
+          const portfolio = target === "fair-value-gap-wealth" || target === "shareholder-irr-wealth";
+          let difference: number | null = null;
+          if (portfolio) {
+            const strategy = target === "fair-value-gap-wealth" ? "fair-value-gap" : "shareholder-irr";
+            const before = measured.portfolio?.[`incumbent-${strategy}`]?.net;
+            const after = measured.portfolio?.[`checkout-${strategy}`]?.net;
+            if (finite(before) && finite(after) && measured.dates.execution) {
+              const years = yearsBetween(quarter.entry.date, measured.dates.execution.date);
+              difference = annualize(after, years) - annualize(before, years);
+            }
+          } else {
+            const result = target === "revenue" ? measured.fundamentals?.revenue :
+              target === "cash-flow-per-share" ? measured.fundamentals?.cashFlowPerShare :
+                target === "published-equity-return" ? measured.shareholderReturns?.publishedEquity : measured.shareholderReturns?.modeledShareholder;
+            if (result?.incumbent && result.checkout) difference = result.checkout.mae - result.incumbent.mae;
+          }
+          return difference === null ? [] : [{
+            quarter: quarter.id, from: portfolio ? quarter.entry.date : quarter.decision.date,
+            through: (portfolio ? measured.dates.execution! : measured.dates.decision).date, difference,
+          }];
+        });
+        let priorEnd = "";
+        const disjoint = differences.filter(({ from, through }) => {
+          if (from <= priorEnd) return false;
+          priorEnd = through;
+          return true;
+        });
+        const average = (rows: typeof differences) => rows.length
+          ? rows.reduce((sum, { difference }) => sum + difference, 0) / rows.length : null;
+        return {
+          target, cohorts: differences.length, minimumMaturedCohorts,
+          status: differences.length < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison",
+          checkoutMinusIncumbent: average(differences), disjointCheckoutMinusIncumbent: average(disjoint),
+          cohortDifferences: differences, disjointCohorts: disjoint.map(({ quarter }) => quarter),
+        };
+      };
+      report.push({ incumbent, checkout, horizon, targets: targets.map(summarizeTarget) });
+    }
+  }
+  return {
+    reviewedAt: new Date(now).toISOString(), minimumMaturedCohorts,
+    cohortStatus: status.map(({ quarter, digest, model, prior, investigateDrift, horizons }) => ({
+      quarter: quarter.id, decisionManifestSha256: digest, checkout: model, incumbent: prior, investigateDrift,
+      horizons: horizons.map(({ horizon, due, receipt, status }) => ({ horizon, due, receipt, status })),
+    })),
+    pairedEvidence: report,
+  };
+}

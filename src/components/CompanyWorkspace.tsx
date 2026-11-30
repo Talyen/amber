@@ -65,6 +65,7 @@ type ActiveTab = "overview" | "fcf" | "dcf" | "diffs" | "insiders";
 
 interface CompanyWorkspaceProps {
   company: CompanySnapshot;
+  valuationAsOf: number;
   insiderTrades?: InsiderTradeItem[];
   sectorBenchmark?: SectorBenchmark | null;
   sectorPeers?: SearchIndexEntry[];
@@ -73,6 +74,7 @@ interface CompanyWorkspaceProps {
 
 export function CompanyWorkspace({
   company,
+  valuationAsOf,
   insiderTrades = [],
   sectorBenchmark = null,
   sectorPeers = [],
@@ -192,7 +194,7 @@ export function CompanyWorkspace({
     }
   }, []);
 
-  const { series, latest, enterpriseValue, netDilutionCagr, reverseDcf } =
+  const { series, latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
     useMemo(() => computeCompanyValuation(company), [company]);
   const impliedGrowth = reverseDcf?.impliedRevenueCagrPct ?? null;
   const latestFy = useMemo(() => {
@@ -542,7 +544,7 @@ export function CompanyWorkspace({
               </div>
               <div className="text-[11px] text-[var(--text-muted)]">
                 {company.priceAsOf ? `Close ${company.priceAsOf}` : "Close date unavailable"}
-                {company.priceAsOf && !isFreshPriceDate(company.priceAsOf) && " · Stale quote"}
+                {company.priceAsOf && !isFreshPriceDate(company.priceAsOf, valuationAsOf) && " · Stale quote"}
               </div>
             </div>
             <div>
@@ -934,7 +936,7 @@ export function CompanyWorkspace({
                     period={latest}
                     fyPeriod={latestFy}
                   />}
-                  <MoatQualityCard company={company} series={series} />
+                  <MoatQualityCard company={company} series={series} wacc={defaultDcf.wacc} />
 
                   <SectorPeersTable
                     current={{
@@ -1046,9 +1048,9 @@ export function CompanyWorkspace({
                   </div>
 
                   {!reverseDcf || valuationMode === "scenario" ? (
-                    <ScenarioBuilder company={company} />
+                    <ScenarioBuilder company={company} valuationAsOf={valuationAsOf} />
                   ) : (
-                    <ReverseDcfStudio company={company} latest={latest} />
+                    <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} />
                   )}
 
                   <PriceVsFundamentalsChart company={company} series={series} />

@@ -169,10 +169,10 @@ describe("Phase 3: Capital Allocation & Balance Sheet Health", () => {
       {
         cashAndEquiv: 200,
         totalDebt: 1400,
-        defaultDcf: { wacc: 10, terminalMultiple: 20, targetFcfMargin: 25, sbcDragPct: 3 },
       },
       series[0],
-      22
+      22,
+      10,
     );
     assert.equal(health.isNetCash, false);
     assert.equal(health.netDebt, 1200);

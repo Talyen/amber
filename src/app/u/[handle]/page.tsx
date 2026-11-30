@@ -12,7 +12,7 @@ import {
 import { getSearchIndex } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
-import { formatPct, isScenarioLens } from "@/lib/finance";
+import { formatPct, isScenarioLens, scenarioIrrLabel } from "@/lib/finance";
 import {
   computePresetExpectedReturn,
   type SavedScenarioLens,
@@ -292,7 +292,7 @@ export default async function InvestorProfilePage({
                               : "text-[var(--negative)]"
                         }`}
                       >
-                        {formatPct(item.irrPct, true)}/yr
+                        {formatPct(item.irrPct, true)} {scenarioIrrLabel(item.lens)}
                       </span>
                     )}
                   </div>

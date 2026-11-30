@@ -24,7 +24,7 @@ export function EmbedChartFrame({ company, chart, theme }: EmbedChartFrameProps)
     }
   }, [theme]);
 
-  const { series, latest, reverseDcf } = computeCompanyValuation(company);
+  const { series, latest, reverseDcf, defaultDcf } = computeCompanyValuation(company);
   const fySeries = series.filter((s) => s.fiscalYear !== "TTM");
   const latestFy = fySeries[fySeries.length - 1] ?? latest;
   const unavailableChart = chart === "reverse-dcf" && !reverseDcf
@@ -51,7 +51,7 @@ export function EmbedChartFrame({ company, chart, theme }: EmbedChartFrameProps)
         ) : chart === "true-fcf" ? (
           <TrueFcfChart company={company} series={series} />
         ) : chart === "reverse-dcf" && reverseDcf ? (
-          <ReverseDcfStudio company={company} latest={latest} />
+          <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} />
         ) : (
           <RevenueSankey
             ticker={company.ticker}

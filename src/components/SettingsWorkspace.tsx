@@ -657,7 +657,7 @@ export function SettingsWorkspace({
                         }
                         className="accent-[var(--amber)]"
                       />
-                      Saved Thesis IRR Targets
+                      Saved Thesis IRR Targets (enterprise or equity by lens)
                     </label>
                     {digestPrefs.includeValuationTriggers && (
                       <div className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">

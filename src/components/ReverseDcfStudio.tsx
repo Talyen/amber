@@ -18,6 +18,7 @@ import { MetricHint } from "@/components/MetricHint";
 interface ReverseDcfStudioProps {
   company: CompanySnapshot;
   latest: ComputedAnnual;
+  defaults: CompanySnapshot["defaultDcf"];
 }
 
 function progressPct(value: number, min: number, max: number): string {
@@ -44,8 +45,7 @@ function readSharedValue(
   return Number.isFinite(value) && value >= min && value <= max ? value : fallback;
 }
 
-export function ReverseDcfStudio({ company, latest }: ReverseDcfStudioProps) {
-  const defaults = company.defaultDcf;
+export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudioProps) {
   const sbcMax = Math.max(25, Math.ceil(defaults.sbcDragPct * 2) / 2);
   const [sharedParams] = useState(
     () => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search)

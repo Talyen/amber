@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import type { MarketCommunityThesisItem } from "@/app/api/community-theses/route";
-import { formatPct } from "@/lib/finance";
+import { formatPct, scenarioIrrLabel } from "@/lib/finance";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 
 export function CommunityThesesPanel() {
@@ -90,7 +90,7 @@ export function CommunityThesesPanel() {
                             : "text-[var(--negative)]"
                       }`}
                     >
-                      {formatPct(irr, true)}/yr
+                      {formatPct(irr, true)} {scenarioIrrLabel(item.lens)}
                     </span>
                   )}
                 </div>

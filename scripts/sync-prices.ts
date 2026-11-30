@@ -16,9 +16,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { writeCompanyData } from "./write-company-data.ts";
 import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
-import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
-import { companies as companiesTable } from "../src/db/schema.ts";
+import { publishProductQuoteBatch } from "./valuation-research-live-source.ts";
+import { isProspectiveQuoteSession, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { isFreshPriceDate, meetsQuoteCoverage, MIN_QUOTE_COVERAGE } from "../src/lib/market-price.ts";
 import { listedShareCount, splitAdjustedValuationShares } from "../src/data/filing-supplements.ts";
 import type { EdgarSnapshot } from "./ingest-edgar.ts";
@@ -129,7 +128,6 @@ async function run() {
   );
 
   const dbUrl = process.env.DATABASE_URL;
-  const db = dbUrl ? drizzle(neon(dbUrl)) : null;
 
   const candidates: Array<{ company: EdgarSnapshot; closes: Close[] }> = [];
   const concurrency = 6;
@@ -185,34 +183,24 @@ async function run() {
     if (!company.edgarFallback) company.priceHistory = history.length >= 2 ? history : undefined;
   }
 
-  if (db) {
+  if (dbUrl && latestDate) {
     console.log(
       `[amber-prices] Updating ${refreshed.length} prices in Neon Postgres...`
     );
-    const chunkSize = 20;
-    for (let i = 0; i < refreshed.length; i += chunkSize) {
-      const slice = refreshed.slice(i, i + chunkSize);
-      await Promise.all(
-        slice.map(({ company: c }) =>
-          db
-            .update(companiesTable)
-            .set({
-              price: c.price,
-              priceAsOf: c.priceAsOf,
-              // A fallback's shares may be stale. Reprice the last persisted market cap.
-              marketCap: c.edgarFallback && c.ticker !== "SNDK" ? sql`case when ${companiesTable.price} > 0
-                then round(${companiesTable.marketCap} * ${c.price} / ${companiesTable.price})
-                else ${companiesTable.marketCap} end` : c.marketCap,
-              priceHistory: c.edgarFallback ? undefined : c.priceHistory ?? null,
-              updatedAt: new Date(),
-            })
-            .where(and(
-              eq(companiesTable.ticker, c.ticker),
-              or(isNull(companiesTable.priceAsOf), lte(companiesTable.priceAsOf, c.priceAsOf!)),
-            ))
-        )
-      );
+    let archive = false;
+    if (process.argv.includes("--archive-research-closes")) {
+      const metadata = new URL("../research/valuation/", import.meta.url);
+      const { schedule } = JSON.parse(fs.readFileSync(new URL("prospective-registration.json", metadata), "utf8"));
+      const calendar = readProspectiveCalendar(JSON.parse(fs.readFileSync(new URL(schedule.calendar, metadata), "utf8")));
+      archive = isProspectiveQuoteSession(calendar, latestDate, schedule.firstFormationClose.slice(0, 10));
     }
+    await publishProductQuoteBatch(neon(dbUrl), latestDate, refreshed.map(({ company: c }) => ({
+      ticker: c.ticker, exchange: c.exchange, cik: c.cik, price: c.price, marketCap: c.marketCap,
+      // Fallback shares may be stale. Reprice the last persisted market cap.
+      usePriorMarketCap: Boolean(c.edgarFallback && c.ticker !== "SNDK"),
+      retainPriorPriceHistory: Boolean(c.edgarFallback),
+      priceHistory: c.priceHistory ?? null,
+    })), archive);
   }
 
   writeCompanyData(outDir, snapshots);

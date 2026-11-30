@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { resolveLiveValuationInput } from "../src/data/live-valuation-inputs.ts";
 import {
   computeFinancialSectorMetrics,
   isFinancialInstitution,
@@ -47,6 +48,8 @@ describe("Sector-specific financial metrics", () => {
       sector: "Real Estate & REITs",
       price: 63.75,
       marketCap: 58_000,
+      cashAndEquiv: 0,
+      totalDebt: 0,
       annuals: [
         {
           fiscalYear: "FY25",
@@ -67,7 +70,7 @@ describe("Sector-specific financial metrics", () => {
     assert.equal(isFinancialInstitution(reit), true);
     assert.equal(isReit(reit), true);
 
-    const m = computeFinancialSectorMetrics(reit);
+    const m = computeFinancialSectorMetrics(resolveLiveValuationInput(reit));
     assert.equal(m.ffo, 3860.323);
     assert.equal(m.ffoPerShare, 4.25);
     assert.equal(m.priceToFfo, 15);
@@ -76,11 +79,11 @@ describe("Sector-specific financial metrics", () => {
     assert.equal(matchesReitPriceToFfo({ ...reit, priceToFfo: m.priceToFfo }, 15), true);
     assert.equal(matchesReitPriceToFfo({ sector: "Semiconductors", priceToFfo: 9 }, 15), false);
     assert.equal(matchesReitPriceToFfo({ ...reit, priceToFfo: null }, 15), false);
-    assert.equal(computeFinancialSectorMetrics({ ...reit, cik: "12345" }).priceToFfo, null);
+    assert.equal(computeFinancialSectorMetrics(resolveLiveValuationInput({ ...reit, cik: "12345" })).priceToFfo, null);
     assert.equal(computeFinancialSectorMetrics({ ...reit, sector: "Semiconductors" }).priceToFfo, null);
-    assert.equal(computeFinancialSectorMetrics({
+    assert.equal(computeFinancialSectorMetrics(resolveLiveValuationInput({
       ...reit,
       annuals: [...reit.annuals, { ...reit.annuals[0], fiscalYear: "FY26", periodEndDate: "2026-12-31" }],
-    }).priceToFfo, null);
+    })).priceToFfo, null);
   });
 });

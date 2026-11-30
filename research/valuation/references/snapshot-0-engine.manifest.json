@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "role": "pre-repair-reference",
+  "sourceSnapshotSha256": "3d94064bad0a12f4edc20aa3c44cdce185e5708b841dab4aafe0fa18087a31e9",
+  "sha256": "6fbf0f2401bea06d16ce987cc350c573264e0bb87daf4ab738811d7a6fde0c69",
+  "files": {
+    "data/filing-supplements.ts": "374bed417f17ab536e50f945f10e90bb084d82e1d33cc54f02911b77d3ba75a5",
+    "data/generated/valuation-business-facts.json": "b590a235f61085914156a1f3ec0c199bf23f01cd680a9fc732f53209f4ac3b54",
+    "data/reit-ffo.ts": "cd22945fb593779557a7a00bfa965424a67ed24ba60f458e8699d16e7cf82997",
+    "data/search-index.ts": "3eee335bfe7eac1dc11922fd9ed8c82b0b55d91b8625b81e2be102f391f12d5d",
+    "data/valuation-business-facts.ts": "ea4fa64c52ddb26c6132daa92f1630d7568134404d666bb971b41028be8544dd",
+    "lib/company-name.ts": "ba2fa70341ef31716a800b0ffa5b7d798cc6f59993fdd1b4a2691ea17cb5d409",
+    "lib/finance.ts": "7a59df27cc8a1dbc4ff8b7faa85d3bf54283830b6529c78ea247512a325a2f66",
+    "lib/market-price.ts": "1e8a7021c4622362baa283c753934cd25f835b04c1d9caf9d898b0a5b0b034fb",
+    "lib/valuation-business.ts": "961f0aeaa04fc1bd3d620949c9bed9b21b2f400a64f22776bdca08170d348aab"
+  }
+}

@@ -6,12 +6,23 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { searchIndexHealthErrors } from "../scripts/smoke-prod.ts";
+import { resolveLiveValuationInput } from "../src/data/live-valuation-inputs.ts";
 import { buildSearchIndexEntry } from "../src/data/search-index.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
-import { buildScenarioBasis, computeBaseCaseValuation, computeScenarioProjection } from "../src/lib/finance.ts";
+import { buildScenarioBasis, computeBaseCaseValuation, computeCompanyValuation, computeGroundedDefaultDcf,
+  computeScenarioProjection, evaluateValuationSnapshot, scenarioIrrLabel } from "../src/lib/finance.ts";
 import { computePresetExpectedReturn, evaluateValuationTriggers, type SavedValuationPreset } from "../src/lib/valuation-presets.ts";
+import { isFreshPriceDate } from "../src/lib/market-price.ts";
 
 const company = PILOT_TICKERS.find(({ ticker }) => ticker === "NVDA")!;
+const pilotAsOf = Date.parse(`${company.priceAsOf ?? "2026-11-25"}T21:00:00Z`);
+
+test("quote freshness advances at New York midnight including daylight saving time", () => {
+  assert.equal(isFreshPriceDate("2026-11-22", Date.parse("2026-11-30T04:59:59Z")), true);
+  assert.equal(isFreshPriceDate("2026-11-22", Date.parse("2026-11-30T05:00:00Z")), false);
+  assert.equal(isFreshPriceDate("2026-06-30", Date.parse("2026-06-30T03:59:59Z")), false);
+  assert.equal(isFreshPriceDate("2026-06-30", Date.parse("2026-06-30T04:00:00Z")), true);
+});
 
 test("scenario, saved thesis, and alert use the same share count and margin period", () => {
   const annual = {
@@ -36,11 +47,11 @@ test("scenario, saved thesis, and alert use the same share count and margin peri
     ticker: snapshot.ticker, lens: "ebit", revGrowth: 10, targetMargin: 25, exitMultiple: 20,
     updatedAt: "2026-11-25",
   };
-  const basis = buildScenarioBasis(snapshot);
+  const basis = buildScenarioBasis(snapshot, pilotAsOf);
   assert.equal(basis.dilutedShares, 100);
   assert.equal(basis.operatingMargin, 30);
   const studio = computeScenarioProjection(basis, preset)!;
-  const entry = buildSearchIndexEntry(snapshot);
+  const entry = buildSearchIndexEntry(snapshot, pilotAsOf);
   const saved = computePresetExpectedReturn(preset, entry)!;
   const hits = evaluateValuationTriggers([{ ...preset, id: "test" }], new Map([[entry.ticker, entry]]), studio.irrPct!);
   assert.equal(saved.irrPct, studio.irrPct);
@@ -50,14 +61,27 @@ test("scenario, saved thesis, and alert use the same share count and margin peri
 test("a verified bank uses the earnings lens across ticker and sector labels", () => {
   const annuals = company.annuals.map((annual) => ({ ...annual, netIncome: annual.revenue * 0.2 }));
   const bank = { ...company, ticker: "SYNTHETIC", cik: "9999999999", sector: "Fintech & Data", sic: 6021, annuals };
-  const indexEntry = buildSearchIndexEntry(bank);
+  const indexEntry = buildSearchIndexEntry(bank, pilotAsOf);
   assert.equal(indexEntry.impliedCagr, null);
   assert.equal(indexEntry.priceToFfo, null);
-  assert.equal(computeBaseCaseValuation(bank)?.lens, "pe");
-  assert.equal(computeBaseCaseValuation({ ...bank, ticker: "NEW", sector: "Industrials" })?.lens, "pe");
+  assert.equal(computeBaseCaseValuation(bank, pilotAsOf)?.lens, "pe");
+  assert.equal(computeBaseCaseValuation({ ...bank, ticker: "NEW", sector: "Industrials" }, pilotAsOf)?.lens, "pe");
   assert.equal(computeScenarioProjection(indexEntry.scenarioBasis, {
     lens: "fcf", revGrowth: 10, targetMargin: 20, exitMultiple: 15,
   }), null);
+});
+
+test("reverse and base cases derive their assumptions from the same resolved financial snapshot", () => {
+  const baseline = resolveLiveValuationInput(company);
+  const alternate = { ...baseline, defaultDcf: { wacc: 15, terminalMultiple: 39, targetFcfMargin: 54, sbcDragPct: 1 } };
+  const valuation = computeCompanyValuation(baseline);
+  assert.deepEqual(valuation, computeCompanyValuation(alternate));
+  assert.deepEqual(valuation.defaultDcf, computeGroundedDefaultDcf(baseline.annuals));
+  assert.deepEqual(evaluateValuationSnapshot(baseline, pilotAsOf), evaluateValuationSnapshot(alternate, pilotAsOf));
+  assert.equal(scenarioIrrLabel("fcf"), "Enterprise IRR");
+  assert.equal(scenarioIrrLabel("ebit"), "Enterprise IRR");
+  assert.equal(scenarioIrrLabel("pe"), "Equity IRR");
+  assert.equal(scenarioIrrLabel("ffo"), "Equity IRR");
 });
 
 test("smoke checks reject stale quotes, bank DCF, and non-REIT FFO", () => {
@@ -179,10 +203,13 @@ test("the dated Up-C share correction follows the filing rather than the ticker"
     ...company, ticker: "RENAMED", cik: "0001837240", annuals: [annual],
     lastFiling: { ...company.lastFiling, periodEnd: periodEndDate },
   };
-  const basis = buildScenarioBasis(snapshot);
+  const prepared = resolveLiveValuationInput(snapshot);
+  const basis = buildScenarioBasis(prepared, pilotAsOf);
   assert.equal(basis.dilutedShares, 605.70344);
   assert.equal(basis.earningsShares, 132);
-  assert.equal(buildScenarioBasis({ ...snapshot, cik: "9999999999" }).earningsShares, undefined);
+  assert.deepEqual(buildScenarioBasis({ ...prepared, cik: "9999999999" }, pilotAsOf), basis);
+  const withoutEvidence = resolveLiveValuationInput({ ...snapshot, cik: "9999999999" });
+  assert.equal(buildScenarioBasis(withoutEvidence, pilotAsOf).earningsShares, undefined);
 });
 
 test("reported REIT FFO supports the default and carries through a saved FFO thesis", () => {
