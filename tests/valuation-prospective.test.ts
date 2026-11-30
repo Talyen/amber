@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { Client } from "pg";
 import { isProspectiveQuoteSession, prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { packResearchArchive, unpackResearchArchive } from "../scripts/valuation-research-archive-store.ts";
@@ -51,6 +51,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
     operating_income: 22, net_income: 18, cash_and_equiv: 10, total_debt: 4,
   }));
   writeFileSync(fixture, `
+    import { readFileSync } from "node:fs";
     const quote = ${JSON.stringify(companies)};
     const financials = ${JSON.stringify(annuals)};
     const now = new Date(process.env.AMBER_FIXTURE_CLOCK);
@@ -58,11 +59,22 @@ test("prospective capture freezes the roster and rankings before entry and prese
     Date.now = () => now.getTime();
     const archiveFetch = globalThis.fetch;
     globalThis.fetch = async (resource, options) => {
+      const request = new URL(String(resource));
+      if (request.hostname === "data.sec.gov") {
+        if (!process.env.AMBER_FIXTURE_SEC_ISSUER) throw new Error("Unexpected SEC access.");
+        const requested = request.pathname.split("/").at(-1);
+        if (requested === "CIK" + process.env.AMBER_FIXTURE_SEC_ISSUER + ".json") {
+          const local = request.pathname.startsWith("/submissions/") ? process.env.AMBER_FIXTURE_SEC_CATALOG
+            : process.env.AMBER_FIXTURE_SEC_FACTS;
+          return new Response(readFileSync(local));
+        }
+        return Response.json({ cik: Number(requested.slice(3, 13)), filings: { recent: { accessionNumber: [] } } });
+      }
       if (String(resource) !== "https://api.amber-test.invalid/sql") throw new Error("Unexpected fixture request.");
       const { query, params } = JSON.parse(options.body);
-      if (query.includes("valuation_research_archives")) {
+      if (query.includes("valuation_research_archives") || query.includes("valuation_research_source_objects")) {
         if (!process.env.AMBER_BROWSER_TEST_DATABASE_URL) throw new Error("Unexpected prospective archive access.");
-        if (query.startsWith("insert into") && params[1] === process.env.AMBER_FIXTURE_INTERRUPT_STAGE) {
+        if (process.env.AMBER_FIXTURE_INTERRUPT_STAGE && query.startsWith("insert into") && params[1] === process.env.AMBER_FIXTURE_INTERRUPT_STAGE) {
           throw new Error("Simulated archive outage.");
         }
         return archiveFetch(resource, options);
@@ -242,7 +254,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
     try {
       await connection.connect();
       const migrations = ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
-        "0022_valuation_research_quote_batches.sql"]
+        "0022_valuation_research_quote_batches.sql", "0023_valuation_research_source_objects.sql"]
         .map((file) => readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
       for (let pass = 0; pass < 2; pass++) {
         for (const schema of migrations) await connection.query(schema);
@@ -313,11 +325,11 @@ test("prospective capture freezes the roster and rankings before entry and prese
         assert.equal(oldClose.status, 0, oldClose.stderr);
         assert.deepEqual(JSON.parse(oldClose.stdout), firstBatch);
       });
-      function scheduled(clock: string, label: string, options: Record<string, string> = {}, command = "scheduled") {
+      function scheduled(clock: string, label: string, options: Record<string, string> = {}, command = "scheduled", flags: string[] = []) {
         const root = join(directory, label);
         const run = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
           "--import", preload, "--import", fixture, cli, command, "2026q4", "--store", join(root, "store"),
-          "--ledger", join(root, "ledger")], {
+          "--ledger", join(root, "ledger"), ...flags], {
           encoding: "utf8", env: { ...process.env, DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
             AMBER_FIXTURE_CLOCK: clock, AMBER_BROWSER_TEST_DATABASE_URL: database.href, ...options },
         });
@@ -376,6 +388,59 @@ test("prospective capture freezes the roster and rankings before entry and prese
         assert.deepEqual(readFileSync(join(restore.root, "ledger", "2026q4", file)),
           readFileSync(join(recoveredQuarter, file)));
       }
+
+      const rawCatalogPath = join(directory, "raw-submissions.json");
+      const rawFactsPath = join(directory, "raw-company-facts.json");
+      const rawCatalog = readFileSync(join(directory, catalogName));
+      const rawFacts = gunzipSync(readFileSync(join(directory, factsName)));
+      writeFileSync(rawCatalogPath, rawCatalog);
+      writeFileSync(rawFactsPath, rawFacts);
+      const collected = scheduled(clock, "scheduled-collect", { AMBER_FIXTURE_SEC_ISSUER: issuer,
+        AMBER_FIXTURE_SEC_CATALOG: rawCatalogPath, AMBER_FIXTURE_SEC_FACTS: rawFactsPath },
+      "collect-fundamentals", ["--horizon", "1", "--archive"]);
+      assert.equal(collected.status, 0, collected.stderr);
+      const lines = collected.stdout.trim().split("\n").map((line) => JSON.parse(line));
+      const archivedStage = lines.at(-1).stage;
+      assert.match(archivedStage, /^checkpoint-1-/);
+      const restoredRun = scheduled(clock, "read-original-sec", {}, "restore");
+      assert.equal(restoredRun.status, 0, restoredRun.stderr);
+      const objectDir = join(restoredRun.root, "store", "objects");
+      const readObject = (digest: string) => readFileSync(join(objectDir, digest));
+      const stored = JSON.parse(readFileSync(join(restoredRun.root, "ledger", quarter.id, "checkpoints", archivedStage + ".json"), "utf8"));
+      assert.equal(stored.result.fundamentals.revenue.paired, 1);
+      assert.equal(stored.result.fundamentals.cashFlowPerShare.paired, 0);
+      const automaticEvidence = JSON.parse(readObject(stored.evidenceSha256).toString());
+      const initial = automaticEvidence.rows[0].actuals;
+      assert.deepEqual(readObject(initial.originalSecResponses.filings[0].sha256), rawCatalog);
+      assert.deepEqual(readObject(initial.originalSecResponses.companyFacts.sha256), rawFacts);
+
+      const revisedAt = "2028-01-02T22:00:00Z";
+      const revised = { ...automaticEvidence, observedAt: revisedAt,
+        supersedes: { sha256: stored.evidenceSha256, reason: "Reconcile share actions and validate stored SEC originals." } };
+      const revisionEvidence = join(directory, "automatic-revision.json");
+      const forged = pin("changed-company-facts.json.gz", gzipSync(Buffer.from("{}")));
+      const sourceProof = pin("class-split-proof.json", JSON.stringify({ source: "Fixture exchange action coverage", changes: [] }));
+      automaticEvidence.rows[0].actuals = { ...initial, companyFacts: { name: factsName, sha256: forged.sha256 },
+        splitCoverage: { through: "2027-12-31", source: "Fixture exchange action coverage", changes: [] }, supportingFiles: [sourceProof] };
+      // Filename stays bound to the issuer. The new artifact differs from the SEC response.
+      writeFileSync(join(directory, factsName), readFileSync(join(directory, forged.name)));
+      writeFileSync(revisionEvidence, JSON.stringify(revised));
+      const inconsistent = scheduled(revisedAt, "reject-mutated-copy", {}, "checkpoint", ["--archive", "--evidence", revisionEvidence]);
+      assert.equal(inconsistent.status, 1);
+      assert.match(inconsistent.stderr, /Compact filing inputs differ from their original SEC responses/);
+      rmSync(join(directory, factsName));
+      automaticEvidence.rows[0].actuals.companyFacts = initial.companyFacts;
+      writeFileSync(revisionEvidence, JSON.stringify(revised));
+      const supplement = scheduled(revisedAt, "append-share-proof", {}, "checkpoint", ["--archive", "--evidence", revisionEvidence]);
+      assert.equal(supplement.status, 0, supplement.stderr);
+      const final = scheduled(revisedAt, "restore-share-proof", {}, "restore");
+      assert.equal(final.status, 0, final.stderr);
+      const finalStage = JSON.parse(supplement.stdout).stage;
+      const finalReceipt = JSON.parse(readFileSync(join(final.root, "ledger", quarter.id, "checkpoints", finalStage + ".json"), "utf8"));
+      assert.equal(finalReceipt.result.fundamentals.cashFlowPerShare.paired, 1);
+      assert.equal(finalReceipt.result.rows.find((item: { securityId: string }) => item.securityId === rows[2].securityId).actual.reported.cashFlowPerFormationShare, 2.5);
+      assert.deepEqual(readFileSync(join(final.root, "store", "objects", sourceProof.sha256)),
+        readFileSync(join(directory, sourceProof.name)));
     } finally {
       await connection.end();
       await admin.query(`DROP DATABASE ${name}`);

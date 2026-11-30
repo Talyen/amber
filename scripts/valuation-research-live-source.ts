@@ -44,7 +44,9 @@ export async function verifyCaptureDatabase() {
       has_table_privilege('valuation_research_archives', 'SELECT') AS archive_read,
       has_table_privilege('valuation_research_archives', 'INSERT') AS archive_insert,
       has_table_privilege('valuation_research_quote_batches', 'SELECT') AS quotes_read,
-      has_table_privilege('valuation_research_quote_batches', 'INSERT') AS quotes_insert
+      has_table_privilege('valuation_research_quote_batches', 'INSERT') AS quotes_insert,
+      has_table_privilege('valuation_research_source_objects', 'SELECT') AS source_read,
+      has_table_privilege('valuation_research_source_objects', 'INSERT') AS source_insert
   `;
   if (!access || Object.values(access).some((allowed) => allowed !== true)) {
     throw new Error("The capture database role lacks required product or archive permissions.");

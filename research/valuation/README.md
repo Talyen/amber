@@ -11,3 +11,5 @@ pnpm valuation:prospective restore 2026q4
 ```
 
 For a late review of an archived entry, dispatch the workflow with the quarter and disable the readiness-only input. The [registration](prospective-registration.json) defines the execution policy, review deadlines and monitoring rules. The [calendar](prospective-calendar.json) covers exchange sessions through 2028 and needs the 2029 entry schedule before the 2028 year-end formation.
+
+The scheduled SEC checkpoint collector saves the original issuer submissions, catalog shards, and Company Facts responses by content hash. It verifies that those responses reproduce the compacted files before scoring the first comparable filing. A fresh runner can recover the original responses with `restore`. Independently verified split and comparability support can be attached to a checkpoint revision through `actuals.supportingFiles`.

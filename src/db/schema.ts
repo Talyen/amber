@@ -537,3 +537,12 @@ export const valuationResearchArchives = pgTable("valuation_research_archives", 
     .on(table.cohortKey, sql`split_part(${table.stage}, '-', 2)`, table.parentCheckpoint)
     .where(sql`${table.parentCheckpoint} is not null`),
 ]);
+
+export const valuationResearchSourceObjects = pgTable("valuation_research_source_objects", {
+  sourceSha256: text("source_sha256").primaryKey(),
+  gzipSha256: text("gzip_sha256").notNull(),
+  gzipBase64: text("gzip_base64").notNull(),
+}, (table) => [
+  check("valuation_research_source_digest", sql`${table.sourceSha256} ~ '^[a-f0-9]{64}$'
+    and ${table.gzipSha256} = encode(sha256(decode(${table.gzipBase64}, 'base64')), 'hex')`),
+]);

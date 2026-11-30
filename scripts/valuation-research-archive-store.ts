@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
@@ -105,25 +105,109 @@ export async function listCapturedQuarters() {
   return rows.map(({ cohort_key }) => String(cohort_key));
 }
 
+// Keep source payload batches comfortably within the SQL-over-HTTP request and response limit.
+const batchBytes = 8 * 1024 * 1024;
+const transportLimit = 48 * 1024 * 1024;
+
+function checkpointObjects(receipt: Record<string, unknown>): string[] {
+  const keys = receipt.sourceObjectSha256s ?? [];
+  if (!Array.isArray(keys) || keys.some((key) => typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key)) ||
+      new Set(keys).size !== keys.length) throw new Error("Invalid checkpoint source objects.");
+  return keys as string[];
+}
+
+function* sourceBatches<T>(rows: Iterable<T>, sizeOf: (row: T) => number): Generator<T[]> {
+  let batch: T[] = [];
+  let bytes = 0;
+  for (const row of rows) {
+    const size = sizeOf(row);
+    if (size > transportLimit) throw new Error("A checkpoint source exceeds the archive transport capacity.");
+    if (batch.length && bytes + size > batchBytes) {
+      yield batch;
+      batch = [];
+      bytes = 0;
+    }
+    batch.push(row);
+    bytes += size;
+  }
+  if (batch.length) yield batch;
+}
+
+async function persistCheckpointObjects(sql: ReturnType<typeof archiveConnection>, folders: ArchiveFolders, keys: string[]) {
+  if (!keys.length) return;
+  const present = await sql`select source_sha256 from valuation_research_source_objects
+    where source_sha256 = any(${keys}::text[])`;
+  const saved = new Set(present.map(({ source_sha256 }) => source_sha256));
+  function* pending() {
+    for (const key of keys.filter((key) => !saved.has(key))) {
+      const raw = readFileSync(resolve(folders.store, "objects", key));
+      if (sha256(raw) !== key) throw new Error("A checkpoint source object has changed.");
+      const compressed = gzipSync(raw);
+      yield { source_sha256: key, gzip_sha256: sha256(compressed), gzip_base64: compressed.toString("base64") };
+    }
+  }
+  for (const batch of sourceBatches(pending(), ({ gzip_base64 }) => gzip_base64.length + 200)) {
+    await sql`insert into valuation_research_source_objects (source_sha256, gzip_sha256, gzip_base64)
+      select source_sha256, gzip_sha256, gzip_base64
+      from jsonb_to_recordset(${JSON.stringify(batch)}::jsonb)
+        as src(source_sha256 text, gzip_sha256 text, gzip_base64 text)
+      on conflict (source_sha256) do nothing`;
+  }
+}
+
+async function restoreCheckpointObjects(sql: ReturnType<typeof archiveConnection>, folders: ArchiveFolders, keys: string[], writeOnce: WriteOnce) {
+  const missing = keys.filter((key) => {
+    const path = resolve(folders.store, "objects", key);
+    if (!existsSync(path)) return true;
+    if (sha256(readFileSync(path)) !== key) throw new Error("A local checkpoint source object has changed.");
+    return false;
+  });
+  if (!missing.length) return;
+  const sizes = await sql`select source_sha256, octet_length(gzip_base64) as payload_bytes
+    from valuation_research_source_objects where source_sha256 = any(${missing}::text[]) order by source_sha256`;
+  if (sizes.length !== missing.length) throw new Error("The private checkpoint archive is missing source objects.");
+  for (const batch of sourceBatches(sizes, ({ payload_bytes }) => Number(payload_bytes) + 200)) {
+    const ids = batch.map(({ source_sha256 }) => String(source_sha256));
+    const rows = await sql`select source_sha256, gzip_sha256, gzip_base64 from valuation_research_source_objects
+      where source_sha256 = any(${ids}::text[])`;
+    if (rows.length !== batch.length) throw new Error("The private checkpoint archive lost a source object.");
+    for (const row of rows) {
+      const compressed = Buffer.from(row.gzip_base64, "base64");
+      if (sha256(compressed) !== row.gzip_sha256) throw new Error("A compressed checkpoint source has changed.");
+      const raw = gunzipSync(compressed);
+      if (sha256(raw) !== row.source_sha256) throw new Error("An original checkpoint source has changed.");
+      writeOnce(resolve(folders.store, "objects", row.source_sha256), raw, true);
+    }
+  }
+}
+
 export async function persistResearchStage(folders: ArchiveFolders, quarter: string, stage: ArchiveStage) {
   const payload = packResearchArchive(folders, quarter, stage);
   const digest = sha256(payload);
   const sql = archiveConnection();
   let parent: string | null = null;
   let requiredStage: string | null = null;
+  let sourceObjects: string[] = [];
   if (isCheckpointStage(stage)) {
     const allowed = stagePaths(quarter, stage);
-    const receipt = JSON.parse(readFileSync(filePath(folders, allowed[0], allowed), "utf8")) as { supersedes?: { sha256: string } };
+    const receipt = JSON.parse(readFileSync(filePath(folders, allowed[0], allowed), "utf8")) as Record<string, unknown> &
+      { supersedes?: { sha256: string } };
     parent = receipt.supersedes?.sha256 ?? "root";
+    sourceObjects = checkpointObjects(receipt);
     if (parent !== "root" && !/^[a-f0-9]{64}$/.test(parent)) throw new Error("Invalid parent checkpoint.");
     requiredStage = parent === "root" ? "entry" : `${stage.slice(0, "checkpoint-1-".length)}${parent}`;
   }
   try {
+    await persistCheckpointObjects(sql, folders, sourceObjects);
+    const complete = sourceObjects.length
+      ? sql`and not exists (select 1 from unnest(${sourceObjects}::text[]) as expected(digest)
+          where not exists (select 1 from valuation_research_source_objects where source_sha256 = expected.digest))`
+      : sql``;
     await sql`insert into valuation_research_archives (cohort_key, stage, payload_sha256, payload_base64, parent_checkpoint)
       select ${quarter}, ${stage}, ${digest}, ${payload.toString("base64")}, ${parent}
-      where ${requiredStage}::text is null or exists (
+      where (${requiredStage}::text is null or exists (
         select 1 from valuation_research_archives where cohort_key = ${quarter} and stage = ${requiredStage}
-      )
+      )) ${complete}
       on conflict do nothing`;
   } catch (error) {
     // PostgreSQL can include the rejected row and its private payload in an error.
@@ -139,10 +223,25 @@ export async function persistResearchStage(folders: ArchiveFolders, quarter: str
   return digest;
 }
 
-export async function restoreResearchStage(folders: ArchiveFolders, quarter: string, stage: ArchiveStage, writeOnce: WriteOnce) {
+export async function restoreResearchStage(folders: ArchiveFolders, quarter: string, stage: ArchiveStage,
+  writeOnce: WriteOnce, options: { loadCheckpointSources?: boolean } = {}) {
   const sql = archiveConnection();
   const [row] = await sql`select payload_sha256, payload_base64 from valuation_research_archives
     where cohort_key = ${quarter} and stage = ${stage}`;
   if (!row) throw new Error(`No private ${stage} archive recorded for ${quarter}.`);
-  unpackResearchArchive(folders, quarter, stage, Buffer.from(row.payload_base64, "base64"), row.payload_sha256, writeOnce);
+  const payload = Buffer.from(row.payload_base64, "base64");
+  if (!isCheckpointStage(stage) || options.loadCheckpointSources === false) {
+    unpackResearchArchive(folders, quarter, stage, payload, row.payload_sha256, writeOnce);
+    return;
+  }
+  const allowed = stagePaths(quarter, stage);
+  const manifestPath = filePath(folders, allowed[0], allowed);
+  let manifest: Buffer | undefined;
+  unpackResearchArchive(folders, quarter, stage, payload, row.payload_sha256, (path, bytes, allowRepeat) => {
+    if (path === manifestPath) manifest = bytes;
+    else writeOnce(path, bytes, allowRepeat);
+  });
+  if (!manifest) throw new Error("Missing checkpoint receipt.");
+  await restoreCheckpointObjects(sql, folders, checkpointObjects(JSON.parse(manifest.toString("utf8"))), writeOnce);
+  writeOnce(manifestPath, manifest, true);
 }

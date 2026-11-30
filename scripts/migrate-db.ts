@@ -58,6 +58,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0020_valuation_research_archives.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0021_valuation_research_checkpoint_stages.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0022_valuation_research_quote_batches.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0023_valuation_research_source_objects.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -376,6 +377,24 @@ async function migrate() {
     throw new Error("Could not verify the completed valuation research quote batches.");
   }
   console.log("[amber-migrate] Verified completed valuation research quote batches.");
+
+  const [sourceArchive] = await sql`
+    select
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_source_objects') and contype = 'p' and convalidated
+          and pg_get_constraintdef(oid) = 'PRIMARY KEY (source_sha256)') as source_identity,
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_source_objects') and contype = 'c' and convalidated
+          and conname = 'valuation_research_source_digest'
+          and pg_get_constraintdef(oid) like '%sha256(decode(gzip_base64%') as payload_digest,
+      (select count(*)::int from information_schema.columns
+        where table_schema = 'public' and table_name = 'valuation_research_source_objects' and is_nullable = 'NO'
+          and data_type = 'text' and column_name in ('source_sha256', 'gzip_sha256', 'gzip_base64')) as required_columns
+  `;
+  if (!sourceArchive?.source_identity || !sourceArchive.payload_digest || sourceArchive.required_columns !== 3) {
+    throw new Error("Could not verify the valuation research source objects.");
+  }
+  console.log("[amber-migrate] Verified valuation research source objects.");
 }
 
 await migrate();

@@ -27,7 +27,8 @@ import {
   type ArchiveFolders, type ArchiveStage, type CheckpointStage,
 } from "./valuation-research-archive-store.ts";
 import {
-  checkpointSessions, currentCheckpoints, reviewMaturedCohorts, scoreProspectiveCheckpoint, type CheckpointEvidence, type CheckpointReceipt,
+  checkpointAttachmentPins, checkpointSessions, currentCheckpoints, reviewMaturedCohorts, scoreProspectiveCheckpoint,
+  type CheckpointEvidence, type CheckpointReceipt,
 } from "./valuation-research-checkpoint.ts";
 import {
   attachCollectedFundamentals, collectSecCheckpoint, createResearchEdgarDownload, unfinishedOperatingTargets,
@@ -668,27 +669,44 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
     evidence, directory: dirname(resolve(path)), now: Date.now(), retainRaw: (bytes) => retain(folders.store, bytes),
     findRetainedRaw: (digest) => readObject(folders.store, digest), prior: head,
   });
-  const preserved = new Set(previous.flatMap((receipt) => receipt.secSourceObjects ?? []));
-  const extracted = evidence.rows.flatMap(({ actuals }) => actuals?.originalSecResponses
-    ? [...actuals.filings.map(({ sha256 }) => sha256), actuals.companyFacts.sha256] : []);
-  const observation = evidence.secCollection?.observationSha256;
-  const secSourceObjects = [...new Set(observation ? [...extracted, observation] : extracted)]
-    .filter((digest) => !preserved.has(digest)).sort();
+  const archivedLegacySources = new Set(previous.flatMap((receipt) => receipt.secSourceObjects ?? []));
+  const observationSha = evidence.secCollection?.observationSha256;
+  const observation = observationSha ? readJson<{ quarter: string; horizon: Horizon; observedAt: string;
+    issuers: { evidence: { sha256: string }[] }[] }>(readObject(folders.store, observationSha)) : null;
+  if (observation && (observation.quarter !== quarter.id || observation.horizon !== evidence.horizon ||
+      observation.observedAt !== evidence.secCollection?.observedAt)) {
+    throw new Error("The SEC source observation belongs to a different checkpoint collection.");
+  }
+  const previousRows = new Map(head?.result.rows.map(({ securityId, actual }) => [securityId, actual]));
+  const sourceObjects = evidence.rows.flatMap(({ securityId, actuals }) => {
+    if (!actuals) return [];
+    const inherited = previousRows.get(securityId);
+    const hasLegacyManualParent = head && !head.sourceObjectSha256s && inherited &&
+      JSON.stringify(inherited.source) === JSON.stringify(actuals);
+    return checkpointAttachmentPins(actuals).map(({ sha256 }) => sha256)
+      .filter((digest) => !hasLegacyManualParent || archivedLegacySources.has(digest) ||
+        existsSync(resolve(folders.store, "objects", digest)));
+  });
+  if (observationSha && observation) {
+    const raw = observation.issuers.flatMap(({ evidence }) => evidence.map(({ sha256 }) => sha256));
+    sourceObjects.push(observationSha, ...raw.filter((digest) => !archivedLegacySources.has(observationSha) ||
+      existsSync(resolve(folders.store, "objects", digest))));
+  }
+  const sourceObjectSha256s = [...new Set(sourceObjects)].sort();
   const receipt: CheckpointReceipt = {
     schemaVersion: 1, quarter: quarter.id, decisionManifestSha256: decision.manifestSha256, entrySha256,
     evidenceSha256: retain(folders.store, evidenceBytes), recordedAt: new Date(Date.now()).toISOString(),
     calendarSha256: config.calendarSha256, scorerSha256: sourceFingerprint(), runtime: process.version,
-    supersedes: evidence.supersedes, secSourceObjects: secSourceObjects.length ? secSourceObjects : undefined, result: content,
+    supersedes: evidence.supersedes, sourceObjectSha256s: sourceObjectSha256s.length ? sourceObjectSha256s : undefined,
+    result: content,
   };
   currentCheckpoints([...previous, receipt]);
   const receiptBytes = JSON.stringify(receipt, null, 2) + "\n";
   if (useArchive) {
     const scratch = mkdtempSync(resolve(tmpdir(), "amber-checkpoint-archive-"));
-    const pending = { store: resolve(scratch, "store"), ledger: resolve(scratch, "ledger") };
+    const pending = { store: folders.store, ledger: resolve(scratch, "ledger") };
     try {
       writeOnce(archivePath(pending, quarter.id, stage), receiptBytes);
-      retain(pending.store, evidenceBytes);
-      for (const sha of secSourceObjects) retain(pending.store, readObject(folders.store, sha));
       await persistResearchStage(pending, quarter.id, stage);
     } finally {
       rmSync(scratch, { recursive: true, force: true });
@@ -781,7 +799,7 @@ async function monitor(folders: ArchiveFolders, config: ReturnType<typeof config
       const hasCheckpoints = [...remote].some(isCheckpointStage);
       for (const stage of ["decision", "review", ...(hasCheckpoints ? ["entry"] as const : []),
         ...[...remote].filter(isCheckpointStage)] as const) {
-        if (remote.has(stage)) await restoreResearchStage(folders, id, stage, writeOnce);
+        if (remote.has(stage)) await restoreResearchStage(folders, id, stage, writeOnce, { loadCheckpointSources: false });
       }
     }
     const quarter = prospectiveQuarter(config.calendar, id);
@@ -860,7 +878,7 @@ async function scheduled(folders: ArchiveFolders, explicitQuarter?: string) {
     const remote = await listResearchStages(id);
     async function hydrate(stages: readonly ArchiveStage[]) {
       for (const stage of stages) {
-        if (remote.has(stage)) await restoreResearchStage(folders, id, stage, writeOnce);
+        if (remote.has(stage)) await restoreResearchStage(folders, id, stage, writeOnce, { loadCheckpointSources: false });
       }
     }
     async function advance(stage: ArchiveStage, action: () => void | Promise<void>) {

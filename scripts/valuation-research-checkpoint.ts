@@ -1,13 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { exchangeDate } from "../src/lib/market-price.ts";
 import {
-  firstReportedTarget, parseActualFacts, parseOriginalFilings, type FiledShareScale, type Horizon,
+  compactCompanyFacts, compactFilingCatalog, firstReportedTarget, parseActualFacts, parseOriginalFilings, type FiledShareScale, type Horizon,
 } from "./valuation-research-actuals.ts";
 import { sha256 } from "./valuation-research-engine-archive.ts";
 import type { ProspectiveQuarter } from "./valuation-research-prospective-clock.ts";
 import type { Evaluation, ForecastRow, recordProspectiveEntries } from "./valuation-research-prospective.ts";
 import { isDate, type ResearchCalendar } from "./valuation-research-time.ts";
+import { checkpointCatalogShards, checkpointFilings, earliestCheckpointPeriod } from "./valuation-research-sec-checkpoints.ts";
 import { holdingWealth, summarizeSelectedWealth, type CorporateAction, type VerifiedQuote } from "./valuation-research-wealth.ts";
 
 export type CheckpointHorizon = Horizon | 7;
@@ -23,7 +25,8 @@ type HoldingPath = {
 export type TargetFiles = {
   filings: FilePin[];
   companyFacts: FilePin;
-  originalSecResponses?: { filings: FilePin[]; companyFacts: FilePin };
+  originalSecResponses?: { filings: FilePin[]; companyFacts: FilePin; periodFrom?: string; observedAt?: string };
+  supportingFiles?: FilePin[];
   splitCoverage?: { through: string; source: string; changes: { date: string; newPerOld: number; source: string }[] };
   filedShareScales?: FiledShareScale[];
   scopeChange?: { source: string; reason: string };
@@ -49,6 +52,7 @@ export type CheckpointReceipt = {
   evidenceSha256: string; recordedAt: string; calendarSha256: string; scorerSha256: string; runtime: string;
   supersedes?: CheckpointEvidence["supersedes"];
   secSourceObjects?: string[];
+  sourceObjectSha256s?: string[];
   result: ReturnType<typeof scoreProspectiveCheckpoint>;
 };
 
@@ -80,6 +84,38 @@ export function checkpointSessions(quarter: ProspectiveQuarter, calendar: Resear
   return { decision, execution: horizon === 1 ? null : calendar.anniversaryClose(quarter.entry.date, horizon) };
 }
 
+export function checkpointAttachmentPins(actuals: TargetFiles) {
+  const raw = actuals.originalSecResponses;
+  return [...actuals.filings, actuals.companyFacts, ...(actuals.supportingFiles ?? []),
+    ...(raw?.observedAt ? [...raw.filings, raw.companyFacts] : [])];
+}
+
+function verifyCollectedSecInputs(input: TargetFiles, issuer: string, anchor: string, horizon: Horizon,
+  observed: number, readFile: (pin: FilePin) => Buffer) {
+  const raw = input.originalSecResponses;
+  if (!raw || raw.periodFrom === undefined && raw.observedAt === undefined) return;
+  const { periodFrom, observedAt, filings, companyFacts } = raw;
+  const root = `CIK${issuer}.json`;
+  if (!periodFrom || !observedAt || !isDate(periodFrom) || !(Date.parse(observedAt) <= observed) ||
+      periodFrom > earliestCheckpointPeriod(anchor, horizon) || filings[0]?.name !== root ||
+      companyFacts.name !== root || input.filings.length !== 1 || input.filings[0].name !== root) {
+    throw new Error(`Invalid collection source window or SEC response pins: ${issuer}.`);
+  }
+  const first = readFile(filings[0]);
+  const shards = checkpointCatalogShards(issuer, first, periodFrom, observedAt);
+  if (JSON.stringify(filings.slice(1).map(({ name }) => name)) !== JSON.stringify(shards)) {
+    throw new Error(`Original SEC catalog shards are incomplete: ${issuer}.`);
+  }
+  const records = checkpointFilings(issuer, [{ name: root, bytes: first },
+    ...filings.slice(1).map((pin) => ({ name: pin.name, bytes: readFile(pin) }))], periodFrom, observedAt);
+  const compactFacts = compactCompanyFacts(readFile(companyFacts), issuer, records);
+  // Compare the JSON bytes so zlib upgrades can change gzip framing without changing the input.
+  if (sha256(compactFilingCatalog(issuer, records)) !== input.filings[0].sha256 ||
+      !gunzipSync(compactFacts).equals(gunzipSync(readFile(input.companyFacts)))) {
+    throw new Error(`Compact filing inputs differ from their original SEC responses: ${issuer}.`);
+  }
+}
+
 function firstReport(row: ForecastRow, input: TargetFiles, checkpoint: CheckpointEvidence,
   quarter: ProspectiveQuarter, directory: string, retainRaw: (bytes: Buffer) => string,
   findRetainedRaw?: (digest: string) => Buffer) {
@@ -107,6 +143,8 @@ function firstReport(row: ForecastRow, input: TargetFiles, checkpoint: Checkpoin
     throw new Error("A comparability change needs an identified source and reason.");
   }
   const observed = Date.parse(checkpoint.observedAt);
+  verifyCollectedSecInputs(input, issuerId, anchor.periodEnd, checkpoint.horizon, observed, readFile);
+  for (const pin of input.supportingFiles ?? []) readFile(pin);
   const filings = parseOriginalFilings(issuerId, input.filings.map((pin) => ({ name: pin.name, bytes: readFile(pin) })))
     .filter((filing) => Date.parse(filing.acceptedAt) <= observed);
   const facts = parseActualFacts(readFile(input.companyFacts), issuerId, filings, input.filedShareScales);
