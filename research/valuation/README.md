@@ -4,6 +4,8 @@ The [research workflow](../../.github/workflows/valuation-research.yml) archives
 
 Manual dispatch defaults to a read-only readiness check of the registered calendar, executable engine references, and product and archive database access. The runner keeps captured inputs, forecasts and execution artifacts in its hash-checked database archive.
 
+Archived research quotes require a completed regular-session price bar with positive reported volume for the scheduled date. A zero-volume or missing-volume bar leaves the research price unresolved. Verified exchange evidence can still identify an unfilled order.
+
 ```sh
 pnpm valuation:prospective schedule 2026q4
 pnpm valuation:prospective verify 2026q4

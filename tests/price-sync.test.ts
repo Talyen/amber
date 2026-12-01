@@ -16,13 +16,13 @@ test("only uses completed trading sessions and matches fiscal dates without look
       } },
     },
     timestamp: ["2026-11-24", "2026-11-25", "2026-11-27"].map((date) => seconds(`${date}T14:30:00Z`)),
-    indicators: { quote: [{ close: [102, 103, 108.126] }] },
+    indicators: { quote: [{ close: [102, 103, 108.126], volume: [1200, 0, 2000] }] },
   };
 
   const intraday = completedDailyCloses(chart, seconds("2026-11-27T17:00:00Z"));
-  assert.equal(intraday.at(-1)?.price, 103);
+  assert.deepEqual(intraday.at(-1), { date: "2026-11-25", price: 103, volume: 0 });
   const afterClose = completedDailyCloses(chart, seconds("2026-11-27T18:05:00Z"));
-  assert.equal(afterClose.at(-1)?.price, 108.13);
+  assert.deepEqual(afterClose.at(-1), { date: "2026-11-27", price: 108.13, volume: 2000 });
   assert.equal(closeAtPeriodEnd(afterClose, "2026-11-26"), 103);
   assert.equal(closeAtPeriodEnd(afterClose, "2026-11-28"), 108.13);
   assert.equal(closeAtPeriodEnd(afterClose, "2026-11-23"), undefined);
