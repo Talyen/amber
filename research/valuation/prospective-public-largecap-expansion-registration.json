@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "registeredAt": "2026-12-01T18:28:37Z",
+  "firstEligibleQuarter": "2027q1",
+  "referenceScreenSha256": "1edefefc25b6fdef4d0c2fef4de2e6d3e182c165a6152599e3f8a576da699986",
+  "purpose": "Add a public S&P 500 sleeve to the recurring mid- and small-cap research roster so a common decision compares all three capitalization bands.",
+  "funds": {
+    "primary": "SPY",
+    "corroboration": "IVV",
+    "reportDate": "Previous quarter end, disclosed before the forecast close"
+  },
+  "matchedClasses": "Require an exact CUSIP and canonical class identifier in both filings and an original USD Level 1 share mark. Use the issuer's dated ticker if available. Otherwise use exact CUSIP and ticker from a retained State Street SPY holdings sheet observed before the decision close. Corroborate unique CIK and listing venue in the SEC directory and confirm the class against original issuer evidence before admitting a quote.",
+  "coverage": "Count each exact share class once across every fund group. Apply the existing registered capitalization breakpoints and liquidity, forecast and timing rules to all holdings. Preserve all exclusions, price and filing coverage by sleeve and actual capitalization, and source hashes. Formation still requires positive closing volume, primary-listing prices, and independent price and share-basis checks.",
+  "comparisons": "Use the already registered matched model and normalized cash-yield comparisons, portfolio weights, size and industry controls, and independent benchmarks. Report the broader pooled results by their changed roster definition from the first eligible formation. Keep the previous roster as a coverage reference.",
+  "promotion": "Only compare observed returns on completed, verified wealth windows under the registered horizon and independence rules. The September roster screen supplies no payoff evidence."
+}

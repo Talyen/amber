@@ -2,20 +2,24 @@ import assert from "node:assert/strict";
 import {
   existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
-import { loadPublicShadowRegistration } from "./valuation-research-public-shadow-registration.ts";
+import { loadPublicShadowRegistration, publicShadowQuarterRegistrationFile } from "./valuation-research-public-shadow-registration.ts";
 import { verifiedPreparationMembers } from "./valuation-research-public-preparation-backup.ts";
 import { publicPreparationAvailable } from "./valuation-research-public-shadow-preparation.ts";
 import { mergePublicEntryAttempts, readPublicShadowEntryAttempts } from "./valuation-research-public-shadow-entry-merge.ts";
 
 export type PublicCaptureKind = "decision-attempt" | "decision" | "entry";
 export type PublicCaptureManifest = Record<string, string>;
+// The caller supplies these bytes from a separately verified preparation, never from the capture being restored.
+export type PublicCaptureTrust = { calendarBytes: Buffer; quarterRegistrationBytes: Buffer };
 type Stored = { sha256: string; bytes: Buffer };
 type Envelope = {
   schemaVersion: 1; kind: PublicCaptureKind; quarter: string; registrationSha256: string; calendarSha256: string;
+  quarterRegistrationSha256?: string;
   baseline: PublicCaptureManifest; manifest: PublicCaptureManifest; blobs: Record<string, string>;
 };
 
@@ -26,15 +30,26 @@ const maxUnpackedBytes = 384 * 1024 * 1024;
 const calendarFile = "research/valuation/prospective-calendar.json";
 const rosterFile = "research/valuation/prospective-universe-screen-2026q4.json";
 
-function registration(quarter: string) {
-  const bytes = readFileSync(calendarFile);
+function registration(quarter: string, trust?: PublicCaptureTrust) {
+  const bytes = trust?.calendarBytes ?? readFileSync(calendarFile);
   const calendar = readProspectiveCalendar(JSON.parse(bytes.toString("utf8")));
-  const scope = loadPublicShadowRegistration(calendar);
-  assert.equal(quarter, scope.quarter, "Capture must belong to the registered four-fund cohort.");
-  return { scope, calendarSha256: sha256(bytes), registrationSha256: sha256(scope.primaryBytes) };
+  const root = trust ? mkdtempSync(join(tmpdir(), "amber-capture-trust-")) : null;
+  try {
+    if (root && trust) writeFileSync(join(root, publicShadowQuarterRegistrationFile), trust.quarterRegistrationBytes, { mode: 0o600 });
+    const scope = loadPublicShadowRegistration(calendar, root ?? undefined);
+    assert.equal(quarter, scope.quarter, trust
+      ? "Capture must belong to the independently registered quarterly cohort."
+      : "Capture must belong to the registered four-fund cohort.");
+    if (trust) assert.ok(scope.quarterly, "A quarterly capture requires a registered quarterly preparation.");
+    return { scope, calendarSha256: sha256(bytes), registrationSha256: sha256(scope.primaryBytes),
+      ...(trust ? { quarterRegistrationSha256: sha256(trust.quarterRegistrationBytes) } : {}) };
+  } finally {
+    if (root) rmSync(root, { recursive: true, force: true });
+  }
 }
 
 function safePath(name: string) {
+  if (name === publicShadowQuarterRegistrationFile) return true;
   const parts = name.split("/");
   return parts.length >= 2 && roots.includes(parts[0]) && parts.every((part) =>
     /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(part) && part !== "." && part !== ".." && !part.endsWith(".part"));
@@ -64,7 +79,8 @@ function captureFiles(archive: string) {
       const raw = readFileSync(path);
       if (!inside) {
         const parts = name.split("/");
-        const expected = parts.length === 2 && ["decision", "decision-backup"].includes(parts[0]) && funds.get(parts[1]);
+        const expected = !existsSync(join(absolute, publicShadowQuarterRegistrationFile)) &&
+          parts.length === 2 && ["decision", "decision-backup"].includes(parts[0]) && funds.get(parts[1]);
         assert.ok(expected && sha256(raw) === expected, `Capture symlink escapes the archive: ${name}`);
       }
       files.set(name, raw);
@@ -81,6 +97,9 @@ function captureFiles(archive: string) {
       assert.ok(stat.isFile(), `Unsupported capture file: ${name}`);
       files.set(name, readFileSync(path));
     }
+  }
+  if (existsSync(join(absolute, publicShadowQuarterRegistrationFile))) {
+    walk(join(absolute, publicShadowQuarterRegistrationFile), publicShadowQuarterRegistrationFile);
   }
   for (const name of roots) if (existsSync(join(absolute, name))) walk(join(absolute, name), name);
   return files;
@@ -110,8 +129,25 @@ function checkPhase(kind: PublicCaptureKind, baseline: PublicCaptureManifest, ma
   }
 }
 
-function checkEnvelope(quarter: string, kind: PublicCaptureKind, bytes: Buffer): Envelope {
-  const trusted = registration(quarter);
+function checkQuarterSources(manifest: PublicCaptureManifest, trust?: PublicCaptureTrust) {
+  if (!trust) return;
+  const { fundReceipt } = JSON.parse(trust.quarterRegistrationBytes.toString("utf8")) as {
+    fundReceipt: { sources: Record<string, { sha256: string }> };
+  };
+  const receiptHash = sha256(JSON.stringify(fundReceipt, null, 2) + "\n");
+  const prepared = ["decision", "decision-backup"].filter((root) => manifest[`${root}/catalog-intake.json`]);
+  assert.ok(prepared.length, "Quarterly capture requires a completed preparation.");
+  for (const root of prepared) {
+    assert.equal(manifest[`${root}/fund-sources/receipt.json`], receiptHash, "Quarterly fund receipt is missing or changed.");
+    for (const [name, { sha256: hash }] of Object.entries(fundReceipt.sources)) {
+      assert.match(name, /^[a-z0-9][a-z0-9_.-]*$/);
+      assert.equal(manifest[`${root}/fund-sources/${name}`], hash, `Quarterly fund source is missing or changed: ${name}`);
+    }
+  }
+}
+
+function checkEnvelope(quarter: string, kind: PublicCaptureKind, bytes: Buffer, trust?: PublicCaptureTrust): Envelope {
+  const trusted = registration(quarter, trust);
   assert.ok(bytes.length > 0 && bytes.length <= maxPackedBytes, "Invalid capture bundle size.");
   const bundle = JSON.parse(gunzipSync(bytes, { maxOutputLength: maxUnpackedBytes }).toString("utf8")) as Envelope;
   assert.equal(bundle.schemaVersion, 1);
@@ -119,8 +155,16 @@ function checkEnvelope(quarter: string, kind: PublicCaptureKind, bytes: Buffer):
   assert.equal(bundle.quarter, quarter);
   assert.equal(bundle.registrationSha256, trusted.registrationSha256);
   assert.equal(bundle.calendarSha256, trusted.calendarSha256);
+  assert.equal(bundle.quarterRegistrationSha256, trusted.quarterRegistrationSha256);
   checkManifest(bundle.baseline);
   checkManifest(bundle.manifest);
+  assert.equal(bundle.manifest[publicShadowQuarterRegistrationFile], trusted.quarterRegistrationSha256,
+    "Capture must carry the independently verified quarterly registration.");
+  if (Object.keys(bundle.baseline).length && trust) {
+    assert.equal(bundle.baseline[publicShadowQuarterRegistrationFile], trusted.quarterRegistrationSha256,
+      "Prior capture must use the same quarterly registration.");
+  }
+  checkQuarterSources(bundle.manifest, trust);
   for (const [name, hash] of Object.entries(bundle.baseline)) {
     assert.equal(bundle.manifest[name], hash, `Capture changed an existing archived file: ${name}`);
   }
@@ -136,16 +180,20 @@ function checkEnvelope(quarter: string, kind: PublicCaptureKind, bytes: Buffer):
 }
 
 export function packPublicCaptureBundle(quarter: string, archive: string, kind: PublicCaptureKind,
-  baseline: PublicCaptureManifest = {}): Buffer {
-  const trusted = registration(quarter);
+  baseline: PublicCaptureManifest = {}, trust?: PublicCaptureTrust): Buffer {
+  const trusted = registration(quarter, trust);
   const files = captureFiles(archive);
   const manifest = Object.fromEntries([...files].map(([name, bytes]) => [name, sha256(bytes)]));
   checkManifest(baseline);
+  assert.equal(manifest[publicShadowQuarterRegistrationFile], trusted.quarterRegistrationSha256,
+    "Capture must carry the independently verified quarterly registration.");
+  if (Object.keys(baseline).length && trust) assert.equal(baseline[publicShadowQuarterRegistrationFile], trusted.quarterRegistrationSha256);
+  checkQuarterSources(manifest, trust);
   for (const [name, hash] of Object.entries(baseline)) {
     assert.equal(manifest[name], hash, `Capture changed an existing archived file: ${name}`);
   }
   checkPhase(kind, baseline, manifest);
-  verifyMaterialized(quarter, kind, archive, manifest);
+  verifyMaterialized(quarter, kind, archive, manifest, trust);
   const previous = new Set(Object.values(baseline));
   const blobs: Record<string, string> = {};
   for (const [name, bytes] of files) {
@@ -153,7 +201,9 @@ export function packPublicCaptureBundle(quarter: string, archive: string, kind: 
     if (!previous.has(hash)) blobs[hash] = bytes.toString("base64");
   }
   const bundle: Envelope = { schemaVersion: 1, kind, quarter, registrationSha256: trusted.registrationSha256,
-    calendarSha256: trusted.calendarSha256, baseline, manifest, blobs };
+    calendarSha256: trusted.calendarSha256,
+    ...(trusted.quarterRegistrationSha256 ? { quarterRegistrationSha256: trusted.quarterRegistrationSha256 } : {}),
+    baseline, manifest, blobs };
   const raw = Buffer.from(encode(bundle));
   assert.ok(raw.length <= maxUnpackedBytes, "Capture exceeds the unpacked size limit.");
   const packed = gzipSync(raw);
@@ -161,8 +211,8 @@ export function packPublicCaptureBundle(quarter: string, archive: string, kind: 
   return packed;
 }
 
-export function validatePublicCaptureBundle(quarter: string, kind: PublicCaptureKind, bytes: Buffer) {
-  const bundle = checkEnvelope(quarter, kind, bytes);
+export function validatePublicCaptureBundle(quarter: string, kind: PublicCaptureKind, bytes: Buffer, trust?: PublicCaptureTrust) {
+  const bundle = checkEnvelope(quarter, kind, bytes, trust);
   const digest = (manifest: PublicCaptureManifest) =>
     sha256(encode(Object.fromEntries(Object.entries(manifest).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0))));
   return { baselineSha256: digest(bundle.baseline), manifestSha256: digest(bundle.manifest) };
@@ -188,7 +238,8 @@ function verifiedExisting(root: string, name: string, hash: string) {
     const inside = target.startsWith(root + sep);
     if (!inside) {
       const parts = name.split("/");
-      const expected = parts.length === 2 && ["decision", "decision-backup"].includes(parts[0]) && fundDigests().get(parts[1]);
+      const expected = !existsSync(join(root, publicShadowQuarterRegistrationFile)) &&
+        parts.length === 2 && ["decision", "decision-backup"].includes(parts[0]) && fundDigests().get(parts[1]);
       assert.equal(expected, hash, `Capture symlink escapes the archive: ${name}`);
     }
     assert.ok(statSync(path).isFile(), `Capture link is not a file: ${name}`);
@@ -197,8 +248,10 @@ function verifiedExisting(root: string, name: string, hash: string) {
   return realpathSync(path);
 }
 
-function verifyMaterialized(quarter: string, kind: PublicCaptureKind, archive: string, manifest: PublicCaptureManifest) {
-  const { scope } = registration(quarter);
+function verifyMaterialized(quarter: string, kind: PublicCaptureKind, archive: string, manifest: PublicCaptureManifest,
+  trust?: PublicCaptureTrust) {
+  const { scope, quarterRegistrationSha256 } = registration(quarter, trust);
+  assert.equal(manifest[publicShadowQuarterRegistrationFile], quarterRegistrationSha256);
   const close = kind === "entry" ? scope.entry.closeAt : scope.decision.closeAt;
   assert.ok(Date.now() > Date.parse(close), "The capture session has not closed.");
   const prepared = (["regular", "early-backup"] as const).filter((basis) => publicPreparationAvailable(archive, basis));
@@ -323,9 +376,9 @@ function verifyMaterialized(quarter: string, kind: PublicCaptureKind, archive: s
 }
 
 export function installPublicCaptureBundle(quarter: string, archive: string, stored: Stored,
-  kind: PublicCaptureKind): PublicCaptureManifest {
+  kind: PublicCaptureKind, trust?: PublicCaptureTrust): PublicCaptureManifest {
   assert.equal(sha256(stored.bytes), stored.sha256, "Capture bundle checksum mismatch.");
-  const bundle = checkEnvelope(quarter, kind, stored.bytes);
+  const bundle = checkEnvelope(quarter, kind, stored.bytes, trust);
   mkdirSync(archive, { recursive: true, mode: 0o700 });
   const root = realpathSync(archive);
   const staging = mkdtempSync(join(root, ".public-capture-"));
@@ -350,7 +403,7 @@ export function installPublicCaptureBundle(quarter: string, archive: string, sto
       linkSync(source, target);
     }
     const assembled = join(staging, "materialized");
-    verifyMaterialized(quarter, kind, assembled, bundle.manifest);
+    verifyMaterialized(quarter, kind, assembled, bundle.manifest, trust);
     for (const [name, hash] of Object.entries(bundle.manifest)) {
       assertPortableParents(root, name);
       const target = join(root, name);

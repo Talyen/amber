@@ -3,12 +3,17 @@ name: Public valuation research preparation
 on:
   schedule:
     - cron: "23 15,16,18,19 31 12 *"
+    - cron: "23 14,15,17,18 31 3 *"
   workflow_dispatch:
     inputs:
       verify_only:
         description: "Verify the registered dates and private archive access"
         type: boolean
         default: true
+      quarter:
+        description: "Optional registered quarter, such as 2027q1"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -25,6 +30,29 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: Select the registered quarter
+        id: cohort
+        env:
+          REQUESTED_QUARTER: ${{ inputs.quarter }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            quarter="${REQUESTED_QUARTER:-2026q4}"
+          elif [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            case "$SCHEDULE" in
+              "23 15,16,18,19 31 12 *") quarter="2026q4" ;;
+              "23 14,15,17,18 31 3 *") quarter="2027q1" ;;
+              *) echo "Unrecognized preparation schedule." >&2; exit 1 ;;
+            esac
+          else
+            echo "Unrecognized preparation event." >&2
+            exit 1
+          fi
+          if [[ ! "$quarter" =~ ^[0-9]{4}q[1-4]$ ]]; then
+            echo "Invalid registered quarter." >&2
+            exit 1
+          fi
+          echo "quarter=$quarter" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -35,9 +63,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check the registered capture window
         id: plan
+        env:
+          QUARTER: ${{ steps.cohort.outputs.quarter }}
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
-            scripts/valuation-research-public-hosted-handoff.ts plan |
+            scripts/valuation-research-public-hosted-handoff.ts plan --quarter "$QUARTER" |
             tee "$RUNNER_TEMP/amber-preparation-plan.json"
           eligible=$(jq -er '.eligible | tostring' "$RUNNER_TEMP/amber-preparation-plan.json")
           echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
@@ -46,9 +76,10 @@ jobs:
         if: steps.plan.outputs.eligible == 'true' || inputs.verify_only == true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          QUARTER: ${{ steps.cohort.outputs.quarter }}
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
-            scripts/valuation-research-public-hosted-handoff.ts verify |
+            scripts/valuation-research-public-hosted-handoff.ts verify --quarter "$QUARTER" |
             tee "$RUNNER_TEMP/amber-preparation-archive.json"
           stored=$(jq -er '(.storedSha256 != null) | tostring' "$RUNNER_TEMP/amber-preparation-archive.json")
           echo "stored=$stored" >> "$GITHUB_OUTPUT"
@@ -57,13 +88,15 @@ jobs:
         if: steps.plan.outputs.eligible == 'true' && steps.archive.outputs.stored == 'false' && inputs.verify_only != true
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'AmberStocks research@amberstocks.com' }}
+          QUARTER: ${{ steps.cohort.outputs.quarter }}
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
-            scripts/valuation-research-public-hosted-handoff.ts collect "$RUNNER_TEMP/amber-public-preparation"
+            scripts/valuation-research-public-hosted-handoff.ts collect "$RUNNER_TEMP/amber-public-preparation" --quarter "$QUARTER"
       - name: Publish the verified preparation to the private archive
         if: steps.collect.outcome == 'success'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          QUARTER: ${{ steps.cohort.outputs.quarter }}
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
-            scripts/valuation-research-public-hosted-handoff.ts publish "$RUNNER_TEMP/amber-public-preparation"
+            scripts/valuation-research-public-hosted-handoff.ts publish "$RUNNER_TEMP/amber-public-preparation" --quarter "$QUARTER"

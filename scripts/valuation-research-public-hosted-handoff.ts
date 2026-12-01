@@ -1,16 +1,24 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { exchangeDate } from "../src/lib/market-price.ts";
-import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
+import { prospectiveQuarter, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { packHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
 import { loadPublicShadowRegistration } from "./valuation-research-public-shadow-registration.ts";
 
-const [command, folder] = process.argv.slice(2);
-assert.ok(command === "plan" || command === "verify" || (command === "collect" || command === "publish") && folder,
-  "Use plan, verify, collect ARCHIVE, or publish ARCHIVE.");
+const { positionals: [command, folder, ...extra], values } = parseArgs({
+  allowPositionals: true, options: { quarter: { type: "string" } },
+});
+assert.ok(!extra.length && ((command === "plan" || command === "verify") && !folder ||
+  (command === "collect" || command === "publish") && folder),
+"Use plan, verify, collect ARCHIVE, or publish ARCHIVE, optionally with --quarter YYYYqN.");
 const calendar = readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8")));
-const { quarter, decision, entry } = loadPublicShadowRegistration(calendar);
+const first = loadPublicShadowRegistration(calendar);
+const quarter = values.quarter ?? first.quarter;
+const recurring = quarter !== first.quarter;
+assert.ok(quarter >= first.quarter, "The public schedule starts with the registered December 2026 cohort.");
+const { decision, entry } = recurring ? prospectiveQuarter(calendar, quarter) : first;
 const now = Date.now();
 const eligible = exchangeDate(now) === decision.date && now < Date.parse(decision.closeAt);
 
@@ -18,8 +26,17 @@ if (command === "plan") {
   console.log(JSON.stringify({ quarter, decision, entry, eligible }));
 } else if (command === "collect") {
   assert.ok(eligible, "Hosted preparation runs only on the registered decision date before the close.");
-  const { collectHostedPublicPreparation } = await import("./valuation-research-public-hosted-prepare.ts");
-  await collectHostedPublicPreparation(resolve(folder));
+  const archive = resolve(folder);
+  if (recurring) {
+    const { registerHostedPublicQuarter, collectHostedQuarterlyPreparation } =
+      await import("./valuation-research-public-hosted-quarterly-prepare.ts");
+    await registerHostedPublicQuarter(quarter, archive);
+    const { fundRosterReceiptSha256 } = await collectHostedQuarterlyPreparation(quarter, archive);
+    console.log(JSON.stringify({ status: "prepared", quarter, fundRosterReceiptSha256 }));
+  } else {
+    const { collectHostedPublicPreparation } = await import("./valuation-research-public-hosted-prepare.ts");
+    await collectHostedPublicPreparation(archive);
+  }
 } else {
   const { hostedPublicPreparationDigest, saveHostedPublicPreparation,
     verifyHostedPublicPreparationAccess } = await import("./valuation-research-public-preparation-store.ts");
