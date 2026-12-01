@@ -136,7 +136,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
   const { quarter } = scope;
   const phase = publicHostedCapturePhase(scope, reviewWithinDays, Date.now(), Boolean(local && fundSources));
   if (phase === "prepare" && local && fundSources) {
-    const capture = await runShadow(local, fundSources);
+    const capture = await runShadow(local, fundSources, "prepare-registered");
     if (!capture.succeeded) throw new Error("Local public preparation could not finish.");
     return;
   }

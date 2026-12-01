@@ -25,9 +25,11 @@ type EngineCoverage = { pairedRanking: { eligibleIssuers: number } };
 type EngineReport = { roster: EngineCoverage; marketCapGroups: Record<string, EngineCoverage> };
 
 const [mode, archivePath, sourcePath, entryPath] = process.argv.slice(2);
-assert.ok(archivePath && sourcePath && (mode === "status" || mode === "capture" || mode === "register" || (mode === "replay" && entryPath) ||
+const preparationOnly = mode === "prepare-registered";
+const scheduled = mode === "capture" || mode === "status" || preparationOnly;
+assert.ok(archivePath && sourcePath && (scheduled || mode === "register" || (mode === "replay" && entryPath) ||
   (mode === "prepare" && (entryPath === undefined || entryPath === "replay"))),
-  "Supply status, capture, register, or prepare, a private shadow archive, and the fund source directory. " +
+  "Supply status, capture, register, prepare, or prepare-registered, a private shadow archive, and the fund source directory. " +
   "Replay accepts a decision and an entry source directory. Prepare accepts an optional replay flag for archived SEC inputs.");
 const archive = resolve(archivePath);
 const rosterSources = resolve(sourcePath);
@@ -36,15 +38,15 @@ const calendar = readProspectiveCalendar(json("research/valuation/prospective-ca
 const scope = mode === "register" ? await registerPublicShadowQuarter(archive, rosterSources, calendar) :
   loadPublicShadowRegistration(calendar, archive);
 const { registration, decision, entry } = scope;
-const equalWeightRegistrationSha256 = mode === "capture" || mode === "status" || mode === "register"
+const equalWeightRegistrationSha256 = scheduled || mode === "register"
   ? publicEqualWeightPolicy(decision.closeAt) : undefined;
-const incumbentRankingRegistrationSha256 = mode === "capture" || mode === "status" || mode === "register"
+const incumbentRankingRegistrationSha256 = scheduled || mode === "register"
   ? publicIncumbentRankingPolicy(decision.closeAt).registrationSha256 : undefined;
-const actualCoverageRegistrationSha256 = mode === "capture" || mode === "status" || mode === "register"
+const actualCoverageRegistrationSha256 = scheduled || mode === "register"
   ? publicActualCoveragePolicy(decision.closeAt).registrationSha256 : undefined;
-const rankWeightRegistrationSha256 = mode === "capture" || mode === "status" || mode === "register"
+const rankWeightRegistrationSha256 = scheduled || mode === "register"
   ? publicRankWeightPolicy(decision.closeAt).registrationSha256 : undefined;
-if (mode === "capture" || mode === "status") {
+if (scheduled) {
   const quarterlyReceipt = join(rosterSources, "receipt.json");
   if (scope.quarterly) {
     assert.equal(digest(quarterlyReceipt), registration.fundRosterReceiptSha256, "The fund source receipt differs from the quarter registration.");
@@ -334,7 +336,7 @@ if (mode === "register") {
     equalWeightRegistrationSha256, incumbentRankingRegistrationSha256, actualCoverageRegistrationSha256, rankWeightRegistrationSha256,
     ...(scope.roster.largeCap ? { largeCap: scope.roster.largeCap } : {}),
     preparationAvailable: { regular: publicPreparationAvailable(archive, "regular"), earlyBackup: publicPreparationAvailable(archive, "early-backup") } }));
-  if (mode === "capture" && phase === "prepare") {
+  if ((mode === "capture" || preparationOnly) && phase === "prepare") {
     const basis = now < Date.parse(decision.closeAt) - publicPreparationWindow ? "early-backup" : "regular";
     await prepareDecision(publicPreparationDirectory(archive, basis), scope.quarterly);
     console.log(JSON.stringify({ status: "preparation-retained", basis }));

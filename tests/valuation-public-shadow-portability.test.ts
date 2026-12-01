@@ -40,7 +40,7 @@ function frozen(archive: string, paths: "root" | "step", extraPins: Record<strin
   return { ledger, receipt };
 }
 
-function run(archive: string, mode: "status" | "capture", clock: string, cwd = repo, python = "/usr/bin/false") {
+function run(archive: string, mode: "status" | "capture" | "prepare-registered", clock: string, cwd = repo, python = "/usr/bin/false") {
   const preload = join(archive, "clock.mjs");
   writeFileSync(preload, `Date.now = () => Date.parse(${JSON.stringify(clock)});\n`);
   return spawnSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
@@ -48,6 +48,21 @@ function run(archive: string, mode: "status" | "capture", clock: string, cwd = r
     cwd, encoding: "utf8", env: { ...process.env, AMBER_SHADOW_PYTHON: python },
   });
 }
+
+test("an explicitly preparation-only tick cannot capture a decision or entry if it starts late", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "amber-public-preparation-window-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const decision = run(root, "prepare-registered", "2026-12-31T21:00:00.001Z");
+  assert.equal(decision.status, 0, decision.stderr);
+  assert.equal(JSON.parse(decision.stdout).status, "decision");
+  assert.equal(existsSync(join(root, "decision")), false);
+
+  frozen(root, "step");
+  const entry = run(root, "prepare-registered", "2027-01-04T21:00:00.001Z");
+  assert.equal(entry.status, 0, entry.stderr);
+  assert.equal(JSON.parse(entry.stdout).status, "entry");
+  assert.equal(existsSync(join(root, "entry")), false);
+});
 
 test("a restored freeze accepts byte-identical files and rejects mismatched or incomplete evidence", (t) => {
   const root = mkdtempSync(join("/tmp", "amber-public-portability-"));
