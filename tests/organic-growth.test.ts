@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { buildSearchIndexEntry } from "../src/data/search-index.ts";
 import {
   buildPublicCompanyPayload,
   formatCompanyMarkdown,
   sectorSlug,
 } from "../src/lib/agentic-data.ts";
 import { computeCompanyValuation, reverseDcfTargetMargin, type CompanySnapshot } from "../src/lib/finance.ts";
+import { buildCompanyBriefing } from "../src/lib/insights.ts";
 import { extractSiteHost } from "../src/lib/site.ts";
 
 test("extractSiteHost cleanly derives bare host for watermarks and embeds", () => {
@@ -83,6 +85,8 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.ok(payload.urls.valuation.endsWith("/t/NVDA/valuation"));
   assert.ok(payload.urls.rss.endsWith("/t/NVDA/feed.xml"));
   const { defaultDcf, reverseDcf } = computeCompanyValuation(company);
+  const now = Date.parse("2026-12-01T21:00:00Z");
+  assert.equal(buildSearchIndexEntry(company, now).impliedCagr, Number(reverseDcf!.impliedRevenueCagrPct.toFixed(1)));
   assert.deepEqual(payload.metrics.reverse_dcf, {
     status: "solved",
     implied_revenue_cagr_pct: reverseDcf!.impliedRevenueCagrPct,
@@ -97,14 +101,27 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.ok(md.includes("# NVIDIA Corporation (NVDA)"));
   assert.ok(md.includes("True FCF (FCF − SBC)"));
   assert.ok(md.includes("/t/NVDA/valuation"));
-  const aboveRange = buildPublicCompanyPayload({ ...company, marketCap: 1_000_000_000 });
+  const high = { ...company, marketCap: 1_000_000_000 };
+  const aboveRange = buildPublicCompanyPayload(high);
   assert.equal(aboveRange.metrics.implied_10y_revenue_cagr_pct, 85);
   assert.equal(aboveRange.metrics.reverse_dcf?.status, "high");
+  assert.equal(buildSearchIndexEntry(high, now).impliedCagr, null);
   assert.match(formatCompanyMarkdown(aboveRange), /Reverse DCF Priced-In 10Y Growth \| >85\.0%\/yr/);
-  const noEnterpriseValue = buildPublicCompanyPayload({ ...company, marketCap: 1 });
+  const low = { ...company, marketCap: 1, cashAndEquiv: 0, totalDebt: 0 };
+  const belowRange = buildPublicCompanyPayload(low);
+  assert.equal(belowRange.metrics.reverse_dcf?.status, "low");
+  assert.equal(buildSearchIndexEntry(low, now).impliedCagr, null);
+  assert.match(formatCompanyMarkdown(belowRange), /Reverse DCF Priced-In 10Y Growth \| <-25\.0%\/yr/);
+  const unresolved = { ...company, marketCap: 1 };
+  const noEnterpriseValue = buildPublicCompanyPayload(unresolved);
   assert.equal(noEnterpriseValue.metrics.reverse_dcf?.status, "negative-ev");
   assert.equal(noEnterpriseValue.metrics.reverse_dcf?.implied_revenue_cagr_pct, null);
+  assert.equal(noEnterpriseValue.metrics.implied_10y_revenue_cagr_pct, null);
+  assert.equal(buildSearchIndexEntry(unresolved, now).impliedCagr, null);
   assert.match(formatCompanyMarkdown(noEnterpriseValue), /Reverse DCF Priced-In 10Y Growth \| N\/A/);
+  const briefing = buildCompanyBriefing(low, computeCompanyValuation(low).series, null, []);
+  assert.equal(briefing.pillars.find(({ id }) => id === "expectations")?.verdict, "Priced-in growth unavailable");
+  assert.ok(briefing.pillars.some(({ id }) => id === "cash"));
   const roundingBoundary = buildPublicCompanyPayload({ ...company, marketCap: 3_224_000 });
   assert.equal(roundingBoundary.metrics.implied_10y_revenue_cagr_pct, 15.85);
   assert.match(formatCompanyMarkdown(roundingBoundary), /Reverse DCF Priced-In 10Y Growth \| 15\.9%\/yr/);

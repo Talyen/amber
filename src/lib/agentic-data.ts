@@ -155,7 +155,7 @@ export function buildPublicCompanyPayload(
       diluted_shares_m: Number(latest.dilutedShares.toFixed(1)),
       net_dilution_4y_cagr_pct: Number(netDilutionCagr.toFixed(2)),
       implied_10y_revenue_cagr_pct:
-        reverseDcf?.impliedRevenueCagrPct != null
+        reverseDcf && reverseDcf.clamped !== "negative-ev"
           ? Number(reverseDcf.impliedRevenueCagrPct.toFixed(2))
           : null,
       reverse_dcf: reverseDcf ? {

@@ -10,6 +10,7 @@ import {
   scenarioIrrLabel,
 } from "@/lib/finance";
 import { SITE_HOST } from "@/lib/site";
+import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 
 export type CardDeliveryMode = "copy" | "download";
 export type CardDeliveryResult = "copied" | "downloaded" | "failed";
@@ -371,23 +372,28 @@ export function exportReverseDcfCard(
 
   ctx.fillStyle = theme.amber;
   ctx.font = '700 72px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText(formatPct(result.impliedRevenueCagrPct, false, 1), 84, 276);
+  ctx.fillText(formatReverseDcfGrowth(result.impliedRevenueCagrPct, result.clamped), 84, 276);
 
   ctx.fillStyle = theme.textMuted;
   ctx.font = '400 14px "Inter", system-ui, -apple-system, sans-serif';
   ctx.fillText(
-    `Required annual growth to justify ${formatCurrencyCompact(params.enterpriseValue)} EV`,
+    result.clamped === "negative-ev" ? "Starting enterprise value or revenue is non-positive"
+      : result.clamped ? "Implied growth is outside the solver range"
+        : `Required annual growth to justify ${formatCurrencyCompact(params.enterpriseValue)} EV`,
     84,
     324
   );
 
   // Right column: Model Assumptions & Implied Year-10 State
+  const atSolverLimit = result.clamped === "high" || result.clamped === "low";
   const stats = [
     { label: "Discount Rate (WACC)", value: formatPct(params.waccPct) },
     { label: "Terminal Multiple (True FCF)", value: `${params.terminalMultiple.toFixed(0)}x` },
     { label: "Target Year-10 True FCF Margin", value: formatPct(params.targetTrueFcfMarginPct) },
-    { label: "Implied Year-10 Revenue", value: formatCurrencyCompact(result.year10Revenue) },
-    { label: "Implied Year-10 True FCF", value: formatCurrencyCompact(result.year10TrueFcf) },
+    { label: atSolverLimit ? "Year-10 Revenue at Solver Limit" : "Implied Year-10 Revenue",
+      value: result.clamped === "negative-ev" ? "—" : formatCurrencyCompact(result.year10Revenue) },
+    { label: atSolverLimit ? "Year-10 True FCF at Solver Limit" : "Implied Year-10 True FCF",
+      value: result.clamped === "negative-ev" ? "—" : formatCurrencyCompact(result.year10TrueFcf) },
   ];
 
   stats.forEach((row, i) => {

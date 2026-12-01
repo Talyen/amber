@@ -35,7 +35,7 @@ import {
   isReit as checkIsReit,
 } from "@/lib/finance";
 import { isFreshPriceDate } from "@/lib/market-price";
-import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
+import { formatReverseDcfGrowth, solvedReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { valuationModelFromUrl } from "@/lib/valuation-link";
 import { useWatchlist } from "@/lib/watchlist";
 import type { SearchIndexEntry } from "@/data/search-index";
@@ -197,7 +197,7 @@ export function CompanyWorkspace({
 
   const { series, latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
     useMemo(() => computeCompanyValuation(company), [company]);
-  const impliedGrowth = reverseDcf?.impliedRevenueCagrPct ?? null;
+  const impliedGrowth = solvedReverseDcfGrowth(reverseDcf);
   const latestFy = useMemo(() => {
     const fy = series.filter((s) => s.fiscalYear !== "TTM");
     return fy[fy.length - 1] ?? latest;

@@ -28,7 +28,7 @@ const insiderBuy = {
 const companyMetrics = {
   sbc_pct_revenue: number, net_dilution_4y_cagr_pct: number,
   true_fcf_m: nullableNumber, true_fcf_margin_pct: nullableNumber,
-  implied_10y_revenue_cagr_pct: nullableNumber,
+  implied_10y_revenue_cagr_pct: { ...nullableNumber, description: "Solved annual revenue growth. Null when there is no solution within the model's range." },
 };
 
 const schemas = {
@@ -42,6 +42,7 @@ const schemas = {
     metrics: fields({
       ...companyMetrics, revenue_m: integer, reported_fcf_m: nullableNumber,
       sbc_m: integer, diluted_shares_m: number,
+      implied_10y_revenue_cagr_pct: { ...nullableNumber, description: "Baseline growth or its solver bound rounded to two decimal places. The reverse_dcf.status gives the interpretation." },
       reverse_dcf: {
         description: "Baseline assumptions shared with Valuation Studio. Null when Reverse DCF does not apply.",
         anyOf: [fields({

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getCompanySnapshot } from "@/data/repository";
 import { SITE_HOST } from "@/lib/site";
+import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import {
   computeCompanyValuation,
   computeFinancialSectorMetrics,
@@ -84,7 +85,7 @@ export default async function OpenGraphImage({
     },
     {
       label: "IMPLIED 10Y REV CAGR",
-      value: formatPct(reverseDcf?.impliedRevenueCagrPct),
+      value: reverseDcf ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : "—",
       sub: reverseDcf ? `${formatPct(defaultDcf.wacc)} WACC | ${defaultDcf.terminalMultiple}x exit` : "Sector-specific valuation",
       accent: "#E5A03C",
     },

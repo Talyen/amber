@@ -333,7 +333,7 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
       }
       return res;
     },
-    ["amber-search-index-v10", exchangeDate(now)],
+    ["amber-search-index-v11", exchangeDate(now)],
     {
       revalidate: 3600,
       tags: ["companies"],
