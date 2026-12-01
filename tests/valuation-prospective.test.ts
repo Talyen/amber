@@ -106,11 +106,12 @@ test("prospective capture freezes the roster and rankings before entry and prese
         const reused = entry ? index === 4 : index === 1;
         const date = missing ? "2026-12-30" : entry ? "2027-01-04" : "2026-12-31";
         return { ticker: company.ticker, exchange: company.exchange, cik: reused ? "55555" : company.cik,
-          price: entry ? 21 : 20, priceAsOf: date, marketCap: entry ? 210 : 200 };
+          price: entry ? 21 : 20, priceAsOf: date, marketCap: entry ? 210 : 200,
+          volume: now.toISOString().includes("2026-12-31T21:10") || entry && index === 53 ? 0 : 1000 };
       });
       return Response.json({
         fields: [{ name: "observed_at", dataTypeID: 1184 }, { name: "quotes", dataTypeID: 3802 }],
-        rows: [[postgresTimestamp, now.toISOString().includes("2026-12-31T21:10") ? null : JSON.stringify(rows)]],
+        rows: [[postgresTimestamp, JSON.stringify(rows)]],
         rowCount: 1, command: "SELECT",
       });
     };
@@ -165,6 +166,8 @@ test("prospective capture freezes the roster and rankings before entry and prese
   assert.equal(entry.rows[3].status, "unresolved");
   assert.equal(entry.rows[4].status, "unresolved");
   assert.equal(entry.rows[5].price, 21);
+  assert.equal(entry.rows[53].status, "unresolved");
+  assert.equal(entry.rows[53].price, null);
   assert.deepEqual(["forecasts.jsonl", "portfolios.json", "manifest.json"].map(fileHash), hashes);
   const review = success("review", "2027-01-05T12:00:00Z");
   assert.equal(review.roster, 54);
@@ -370,6 +373,8 @@ test("prospective capture freezes the roster and rankings before entry and prese
           INSERT INTO companies (ticker, exchange, cik, price, price_as_of, market_cap, price_history) VALUES
             ('A', 'NYSE', '12345', 10, '2026-12-30', 30, '[{"fiscalYear":"2025","price":9}]'),
             ('B', 'NYSE', '56789', 10, '2026-12-30', 30, NULL),
+            ('HALTED', 'NYSE', '77777', 10, '2026-12-30', 30, NULL),
+            ('NO-VOLUME', 'NYSE', '66666', 10, '2026-12-30', 30, NULL),
             ('REUSED', 'NYSE', '22222', 10, '2026-12-30', 30, NULL),
             ('NEWER', 'NYSE', '33333', 40, '2027-01-05', 120, NULL);
         `);
@@ -382,8 +387,8 @@ test("prospective capture freezes the roster and rankings before entry and prese
           if (raw) await publishProductQuoteBatch(neon(process.env.DATABASE_URL), date, JSON.parse(raw), archive === "true");
           console.log(JSON.stringify(await loadProductQuotes(date)));
         `;
-        const row = (ticker: string, cik: string, price: number, fallback = false) => ({
-          ticker, cik, exchange: "NYSE", price, marketCap: price * 2,
+        const row = (ticker: string, cik: string, price: number, fallback = false, volume: number | null = 1000) => ({
+          ticker, cik, exchange: "NYSE", price, marketCap: price * 2, volume,
           usePriorMarketCap: fallback, retainPriorPriceHistory: fallback, priceHistory: null,
         });
         function quoteRun(date: string, prices?: ReturnType<typeof row>[], archive = true) {
@@ -399,18 +404,24 @@ test("prospective capture freezes the roster and rankings before entry and prese
         assert.notEqual(rejected.status, 0);
         const [before] = (await connection.query("SELECT price FROM companies WHERE ticker = 'A'")).rows;
         assert.equal(before.price, 10);
-        const pending = quoteRun("2026-12-31");
+        const pending = quoteRun("2026-12-31", [
+          row("HALTED", "77777", 12, false, 0), row("NO-VOLUME", "66666", 13, false, null),
+        ]);
         assert.equal(pending.status, 0, pending.stderr);
         assert.deepEqual(JSON.parse(pending.stdout).quotes, []);
+        const pendingPrices = (await connection.query("SELECT price FROM companies WHERE ticker IN ('HALTED', 'NO-VOLUME') ORDER BY ticker")).rows;
+        assert.deepEqual(pendingPrices.map(({ price }) => price), [12, 13]);
 
         const published = quoteRun("2026-12-31", [
-          row("A", "0000012345", 20, true), row("B", "56789", 21), row("REUSED", "11111", 22), row("NEWER", "33333", 23),
+          row("A", "0000012345", 20, true), row("B", "56789", 21), row("REUSED", "11111", 22),
+          row("NEWER", "33333", 23), row("HALTED", "77777", 12, false, 0),
         ]);
         assert.equal(published.status, 0, published.stderr);
         const firstBatch = JSON.parse(published.stdout);
-        assert.deepEqual(firstBatch.quotes.map(({ ticker, price, marketCap, priceAsOf }: {
-          ticker: string; price: number; marketCap: number; priceAsOf: string;
-        }) => [ticker, price, marketCap, priceAsOf]), [["A", 20, 60, "2026-12-31"], ["B", 21, 42, "2026-12-31"]]);
+        assert.deepEqual(firstBatch.quotes.map(({ ticker, price, marketCap, priceAsOf, volume }: {
+          ticker: string; price: number; marketCap: number; priceAsOf: string; volume: number;
+        }) => [ticker, price, marketCap, priceAsOf, volume]),
+        [["A", 20, 60, "2026-12-31", 1000], ["B", 21, 42, "2026-12-31", 1000]]);
         const [fallback] = (await connection.query("SELECT price_history FROM companies WHERE ticker = 'A'")).rows;
         assert.deepEqual(fallback.price_history, [{ fiscalYear: "2025", price: 9 }]);
 

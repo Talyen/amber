@@ -36,10 +36,10 @@ interface YahooChartResult {
     currentTradingPeriod?: { regular?: { start: number; end: number } };
   };
   timestamp?: number[];
-  indicators?: { quote?: Array<{ close?: Array<number | null> }> };
+  indicators?: { quote?: Array<{ close?: Array<number | null>; volume?: Array<number | null> }> };
 }
 
-type Close = { date: string; price: number };
+type Close = { date: string; price: number; volume?: number };
 
 export function completedDailyCloses(result: YahooChartResult, now: number): Close[] {
   const timezone = result.meta?.exchangeTimezoneName;
@@ -52,17 +52,21 @@ export function completedDailyCloses(result: YahooChartResult, now: number): Clo
   const today = marketDate(now);
   const sessionCompleted = session && Number.isFinite(session.start) && Number.isFinite(session.end) &&
     session.end > session.start && marketDate(session.start) === today && now >= session.end;
-  const close = result.indicators?.quote?.[0]?.close ?? [];
+  const quote = result.indicators?.quote?.[0];
   const closes: Close[] = [];
 
   for (const [index, timestamp] of (result.timestamp ?? []).entries()) {
-    const price = close[index];
+    const price = quote?.close?.[index];
     if (typeof price !== "number" || !Number.isFinite(price) || price <= 0 ||
       !Number.isFinite(timestamp) || timestamp > now) continue;
     const date = marketDate(timestamp);
     if (date > today || (date === today && !sessionCompleted)) continue;
     const rounded = Number(price.toFixed(2));
-    if (rounded > 0) closes.push({ date, price: rounded });
+    if (rounded > 0) {
+      const volume = quote?.volume?.[index];
+      closes.push(typeof volume === "number" && Number.isFinite(volume) && volume >= 0 ?
+        { date, price: rounded, volume } : { date, price: rounded });
+    }
   }
   return closes.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -194,8 +198,9 @@ async function run() {
       const calendar = readProspectiveCalendar(JSON.parse(fs.readFileSync(new URL(schedule.calendar, metadata), "utf8")));
       archive = isProspectiveQuoteSession(calendar, latestDate, schedule.firstFormationClose.slice(0, 10));
     }
-    await publishProductQuoteBatch(neon(dbUrl), latestDate, refreshed.map(({ company: c }) => ({
+    await publishProductQuoteBatch(neon(dbUrl), latestDate, refreshed.map(({ company: c, closes }) => ({
       ticker: c.ticker, exchange: c.exchange, cik: c.cik, price: c.price, marketCap: c.marketCap,
+      volume: closes.at(-1)!.volume ?? null,
       // Fallback shares may be stale. Reprice the last persisted market cap.
       usePriorMarketCap: Boolean(c.edgarFallback && c.ticker !== "SNDK"),
       retainPriorPriceHistory: Boolean(c.edgarFallback),

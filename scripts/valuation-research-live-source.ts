@@ -6,7 +6,7 @@ export type ProductInputs = { provenance: string; observedAt: string; companies:
 
 export type ProductQuote = {
   ticker: string; exchange: string; cik: string;
-  price: number; priceAsOf: string | null; marketCap: number;
+  price: number; priceAsOf: string | null; marketCap: number; volume?: number | null;
 };
 export type ProductQuoteSnapshot = {
   provenance: string;
@@ -14,7 +14,8 @@ export type ProductQuoteSnapshot = {
   quotes: ProductQuote[];
 };
 
-export type CompletedPriceUpdate = Omit<ProductQuote, "priceAsOf"> & {
+export type CompletedPriceUpdate = Omit<ProductQuote, "priceAsOf" | "volume"> & {
+  volume: number | null;
   usePriorMarketCap: boolean;
   retainPriorPriceHistory: boolean;
   priceHistory: { fiscalYear: string; price: number }[] | null;
@@ -93,9 +94,10 @@ export async function loadProductQuotes(session: string): Promise<ProductQuoteSn
   return {
     provenance: batch.quotes === null
       ? "No completed Amber product quote batch for the scheduled session"
-      : "Amber product database, completed regular-session EOD batch from sync:prices",
+      : "Amber product database, completed regular-session EOD quotes with reported trading volume",
     observedAt: timestamp(batch.observed_at),
-    quotes: batch.quotes ?? [],
+    quotes: ((batch.quotes ?? []) as ProductQuote[]).filter(({ volume }) =>
+      typeof volume === "number" && Number.isFinite(volume) && volume > 0),
   };
 }
 
@@ -112,9 +114,10 @@ export async function publishProductQuoteBatch(
     SELECT $1::date, statement_timestamp(),
       jsonb_agg(jsonb_build_object(
         'ticker', ticker, 'exchange', exchange, 'cik', cik, 'price', price,
-        'priceAsOf', price_as_of::text, 'marketCap', market_cap
+        'priceAsOf', price_as_of::text, 'marketCap', market_cap, 'volume', volume
       ) ORDER BY ticker COLLATE "C")
     FROM written
+    WHERE volume > 0 AND volume < 'Infinity'::double precision
     HAVING count(*) > 0
     ON CONFLICT (session_date) DO NOTHING
   ` : "SELECT count(*) FROM written";
@@ -130,14 +133,15 @@ export async function publishProductQuoteBatch(
           ELSE incoming."priceHistory" END,
         updated_at = statement_timestamp()
       FROM jsonb_to_recordset($2::jsonb) AS incoming(
-        ticker text, exchange text, cik text, price double precision, "marketCap" double precision,
+        ticker text, exchange text, cik text, price double precision, "marketCap" double precision, volume double precision,
         "usePriorMarketCap" boolean, "retainPriorPriceHistory" boolean, "priceHistory" jsonb
       )
       WHERE company.ticker = incoming.ticker
         AND ltrim(company.cik, '0') = ltrim(incoming.cik, '0')
         AND upper(btrim(company.exchange)) = upper(btrim(incoming.exchange))
         AND (company.price_as_of IS NULL OR company.price_as_of <= $1::date)
-      RETURNING company.ticker, company.exchange, company.cik, company.price, company.price_as_of, company.market_cap
+      RETURNING company.ticker, company.exchange, company.cik, company.price, company.price_as_of, company.market_cap,
+        incoming.volume
     )
     ${finish}
   `, [session, JSON.stringify(prices)]);
