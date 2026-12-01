@@ -1,0 +1,41 @@
+name: Daily valuation research split evidence
+
+on:
+  schedule:
+    - cron: "34 15 * * *"
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Verify access and replay the latest archived split snapshot"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-valuation-market-splits
+  cancel-in-progress: false
+
+jobs:
+  splits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - name: Archive the latest public revision
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+        run: |
+          mode=hosted-collect
+          if [[ "$VERIFY_ONLY" == true ]]; then mode=hosted-verify; fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-market-split-archive.ts "$mode"
