@@ -28,7 +28,7 @@ interface YahooChartResponse {
   };
 }
 
-interface YahooChartResult {
+export interface YahooChartResult {
   meta?: {
     currency?: string;
     instrumentType?: string;

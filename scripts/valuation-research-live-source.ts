@@ -8,7 +8,7 @@ export type ProductInputs = { provenance: string; observedAt: string; companies:
 
 export type ProductQuote = {
   ticker: string; exchange: string; cik: string;
-  price: number; priceAsOf: string | null; marketCap: number; volume?: number | null;
+  price: number; priceAsOf: string | null; marketCap: number; volume?: number | null; source?: string;
 };
 export type ProductQuoteSnapshot = {
   provenance: string;
@@ -16,7 +16,7 @@ export type ProductQuoteSnapshot = {
   quotes: ProductQuote[];
 };
 
-export type CompletedPriceUpdate = Omit<ProductQuote, "priceAsOf" | "volume"> & {
+export type CompletedPriceUpdate = Omit<ProductQuote, "priceAsOf" | "volume" | "source"> & {
   volume: number | null;
   usePriorMarketCap: boolean;
   retainPriorPriceHistory: boolean;
@@ -93,14 +93,29 @@ export async function loadProductQuotes(session: string): Promise<ProductQuoteSn
     FROM (VALUES (${session}::date)) AS requested(session_date)
     LEFT JOIN valuation_research_quote_batches AS batch USING (session_date)
   `;
+  const quotes = ((batch.quotes ?? []) as ProductQuote[]).filter(({ volume }) =>
+    typeof volume === "number" && Number.isFinite(volume) && volume > 0);
   return {
     provenance: batch.quotes === null
       ? "No completed Amber product quote batch for the scheduled session"
-      : "Amber product database, completed regular-session EOD quotes with reported trading volume",
+      : quotes[0]?.source ?? "Amber product database, completed regular-session EOD quotes with reported trading volume",
     observedAt: timestamp(batch.observed_at),
-    quotes: ((batch.quotes ?? []) as ProductQuote[]).filter(({ volume }) =>
-      typeof volume === "number" && Number.isFinite(volume) && volume > 0),
+    quotes,
   };
+}
+
+export async function publishResearchOnlyQuotes(session: string, quotes: ProductQuote[]) {
+  if (!quotes.length || new Set(quotes.map(({ ticker }) => ticker)).size !== quotes.length ||
+      quotes.some(({ priceAsOf, price, volume, source }) => priceAsOf !== session ||
+        !Number.isFinite(price) || price <= 0 || (typeof volume !== "number" || !Number.isFinite(volume) || volume <= 0) || !source)) {
+    throw new Error("Research close archives require one source-backed, positive-volume quote per security.");
+  }
+  await connection()`
+    INSERT INTO valuation_research_quote_batches (session_date, observed_at, quotes)
+    VALUES (${session}::date, statement_timestamp(), ${JSON.stringify(quotes)}::jsonb)
+    ON CONFLICT (session_date) DO NOTHING
+  `;
+  return loadProductQuotes(session);
 }
 
 export async function publishProductQuoteBatch(

@@ -4,6 +4,9 @@ on:
   schedule:
     # Backup and near-close captures for both standard time and DST, including early closes.
     - cron: "13,39,49 16,17,19,20 24-31 3,6,9,12 *"
+    # Independent quote capture after the close, without waiting for ingestion.
+    - cron: "19,43 18,20,21,23 24-31 3,6,9,12 *"
+    - cron: "19,43 18,20,21,23 1-7 1,4,7,10 *"
     # Retry once the product's existing overnight EOD pipeline has run.
     - cron: "37 8,13,18 26-31 3,6,9,12 *"
     - cron: "37 8,13,18 1-15 1,4,7,10 *"
