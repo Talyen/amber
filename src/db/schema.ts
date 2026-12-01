@@ -15,6 +15,7 @@ import {
   uuid,
   index,
   check,
+  customType,
 } from "drizzle-orm/pg-core";
 
 export interface DefaultDcfJson {
@@ -545,6 +546,22 @@ export const valuationResearchSourceObjects = pgTable("valuation_research_source
 }, (table) => [
   check("valuation_research_source_digest", sql`${table.sourceSha256} ~ '^[a-f0-9]{64}$'
     and ${table.gzipSha256} = encode(sha256(decode(${table.gzipBase64}, 'base64')), 'hex')`),
+]);
+
+const researchPreparationBytes = customType<{ data: Buffer }>({
+  dataType: () => "bytea",
+});
+
+export const valuationResearchHostedPreparations = pgTable("valuation_research_hosted_preparations", {
+  quarter: text("quarter").primaryKey(),
+  payloadSha256: text("payload_sha256").notNull(),
+  payload: researchPreparationBytes("payload").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  check("valuation_research_hosted_preparation_quarter", sql`${table.quarter} ~ '^[0-9]{4}q[1-4]$'`),
+  check("valuation_research_hosted_preparation_size", sql`octet_length(${table.payload}) between 1 and 67108864`),
+  check("valuation_research_hosted_preparation_digest",
+    sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
 ]);
 
 export const valuationResearchDelistingIndexes = pgTable("valuation_research_delisting_indexes", {

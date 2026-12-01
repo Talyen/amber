@@ -61,6 +61,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0023_valuation_research_source_objects.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0024_valuation_research_delisting_indexes.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0025_valuation_research_close_preparation.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0026_valuation_research_hosted_preparations.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -398,6 +399,37 @@ async function migrate() {
     throw new Error("Could not verify the valuation research source objects.");
   }
   console.log("[amber-migrate] Verified valuation research source objects.");
+
+  const [hostedPreparations] = await sql`
+    select
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_hosted_preparations') and contype = 'p' and convalidated
+          and pg_get_constraintdef(oid) = 'PRIMARY KEY (quarter)') as quarter_identity,
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_hosted_preparations') and contype = 'c' and convalidated
+          and conname = 'valuation_research_hosted_preparation_quarter'
+          and pg_get_constraintdef(oid) like '%quarter ~%[0-9]{4}q[1-4]%') as quarter_format,
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_hosted_preparations') and contype = 'c' and convalidated
+          and conname = 'valuation_research_hosted_preparation_size'
+          and pg_get_constraintdef(oid) like '%octet_length(payload) >= 1%'
+          and pg_get_constraintdef(oid) like '%octet_length(payload) <= 67108864%') as payload_size,
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_hosted_preparations') and contype = 'c' and convalidated
+          and conname = 'valuation_research_hosted_preparation_digest'
+          and pg_get_constraintdef(oid) like '%payload_sha256 = encode(sha256(payload)%') as payload_digest,
+      (select count(*)::int from information_schema.columns
+        where table_schema = 'public' and table_name = 'valuation_research_hosted_preparations' and is_nullable = 'NO'
+          and ((column_name in ('quarter', 'payload_sha256') and udt_name = 'text')
+            or (column_name = 'payload' and udt_name = 'bytea')
+            or (column_name = 'recorded_at' and udt_name = 'timestamptz'))) as required_columns
+  `;
+  if (!hostedPreparations?.quarter_identity || !hostedPreparations.quarter_format ||
+      !hostedPreparations.payload_size || !hostedPreparations.payload_digest ||
+      hostedPreparations.required_columns !== 4) {
+    throw new Error("Could not verify hosted valuation research preparations.");
+  }
+  console.log("[amber-migrate] Verified hosted valuation research preparations.");
 
   const [delistingArchive] = await sql`
     select

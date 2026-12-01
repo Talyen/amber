@@ -1,0 +1,69 @@
+name: Public valuation research preparation
+
+on:
+  schedule:
+    - cron: "23 15,16,18,19 31 12 *"
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Verify the registered dates and private archive access"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-public-valuation-preparation
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - name: Check the registered capture window
+        id: plan
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-public-hosted-handoff.ts plan |
+            tee "$RUNNER_TEMP/amber-preparation-plan.json"
+          eligible=$(jq -er '.eligible | tostring' "$RUNNER_TEMP/amber-preparation-plan.json")
+          echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
+      - name: Check the private preparation archive
+        id: archive
+        if: steps.plan.outputs.eligible == 'true' || inputs.verify_only == true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-public-hosted-handoff.ts verify |
+            tee "$RUNNER_TEMP/amber-preparation-archive.json"
+          stored=$(jq -er '(.storedSha256 != null) | tostring' "$RUNNER_TEMP/amber-preparation-archive.json")
+          echo "stored=$stored" >> "$GITHUB_OUTPUT"
+      - name: Collect the original SEC preparation evidence
+        id: collect
+        if: steps.plan.outputs.eligible == 'true' && steps.archive.outputs.stored == 'false' && inputs.verify_only != true
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'AmberStocks research@amberstocks.com' }}
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-public-hosted-handoff.ts collect "$RUNNER_TEMP/amber-public-preparation"
+      - name: Publish the verified preparation to the private archive
+        if: steps.collect.outcome == 'success'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-public-hosted-handoff.ts publish "$RUNNER_TEMP/amber-public-preparation"

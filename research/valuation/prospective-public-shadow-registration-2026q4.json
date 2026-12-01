@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "status": "registered-awaiting-close",
+  "registeredAt": "2026-12-01T06:10:47+00:00",
+  "scope": "First expanded public-source operating-company shadow comparison for Amber valuation research.",
+  "baseRegistrationSha256": "87bf46aa162a938183c27112039b3acb0afd2f583c302b8260e18863a5d963ec",
+  "fundRosterReceiptSha256": "215b623e630e17b43bade24dfc529243d6cf7e4f6b9edd87834bfd736d931101",
+  "decisionClose": "2026-12-31T21:00:00Z",
+  "entryClose": "2027-01-04T21:00:00Z",
+  "universe": [
+    "September 2026 IJH and MDY common classes corroborated by exact identifiers.",
+    "September 2026 IJR and SPSM common classes corroborated by exact identifiers.",
+    "Use original listed filing share counts and the base plan's dollar capitalization thresholds."
+  ],
+  "financialCutoff": "Run the original filing and acceptance-date reconciliation. The production engine withholds unverified formation-day filing vintages.",
+  "marketInputs": {
+    "NYSE": "Same-session CTA primary participant close and conservative consolidated volume.",
+    "NASDAQ": "Same-session Nasdaq Official Closing Price and dated Nasdaq historical display volume.",
+    "availability": "Require checked official prices from both listing venues before the expanded freeze.",
+    "crossCheck": "Require agreement with the independent daily close to the cent and a reported split-free window back through the older filing period or original cover share date.",
+    "minimumDailyNotionalUsd": 1000000
+  },
+  "comparison": {
+    "minimumDistinctPairedIssuers": 50,
+    "selectionFraction": 0.2,
+    "strategies": [
+      "checkout-shareholder-irr",
+      "normalized-cash-yield"
+    ],
+    "grouping": [
+      "combined",
+      "large",
+      "mid",
+      "small"
+    ],
+    "controls": "Use the same eligible issuers for both ranks in each group. Form only groups clearing the registered count, and retain empty results for others."
+  },
+  "execution": "Freeze dated input hashes, forecast rows, paired ranking and intended weights before the registered entry close. Record observed entry closes after the fact. Use the base registration's entry, cost, benchmark and maturity policy."
+}
