@@ -8,7 +8,8 @@ import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts"
 import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { loadPublicShadowRegistration } from "../scripts/valuation-research-public-shadow-registration.ts";
 import {
-  loadPublicCaptureRecord, publicCaptureHead, savePublicCaptureRecord, verifyPublicCaptureAccess, withPublicCaptureLock,
+  listHostedPublicCaptureQuarters, loadPublicCaptureRecord, publicCaptureHead, savePublicCaptureRecord,
+  verifyPublicCaptureAccess, withPublicCaptureLock,
   type PublicCaptureKind,
 } from "../scripts/valuation-research-public-capture-store.ts";
 
@@ -79,9 +80,12 @@ test("public capture storage keeps one recoverable chain and releases advisory l
     const receipt = "decision/steps/forecast/decision-forecast-intake.json";
     const frozen = bundle("decision", winning.manifest, { [forecast]: "forecast", [receipt]: "receipt" });
     const decision = await savePublicCaptureRecord("2026q4", "decision", winner.sha256, frozen.bytes);
+    assert.deepEqual(await listHostedPublicCaptureQuarters(), ["2026q4"]);
+    assert.deepEqual(await listHostedPublicCaptureQuarters("entry"), []);
     const entered = bundle("entry", frozen.manifest, { "entry/price-attempts/attempt-a/entry.json": "entry" });
     await assert.rejects(savePublicCaptureRecord("2026q4", "entry", winner.sha256, entered.bytes), /parent is missing/);
     const entry = await savePublicCaptureRecord("2026q4", "entry", decision.sha256, entered.bytes);
+    assert.deepEqual(await listHostedPublicCaptureQuarters("entry"), ["2026q4"]);
     assert.equal(entry.sequence, 3);
     assert.equal((await publicCaptureHead("2026q4"))?.sha256, entry.sha256);
     assert.equal((await savePublicCaptureRecord("2026q4", "decision", winner.sha256, frozen.bytes)).status, "already-stored");

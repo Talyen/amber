@@ -64,6 +64,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0026_valuation_research_hosted_preparations.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0027_valuation_research_public_capture.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0028_valuation_research_monthly_backups.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0030_valuation_research_holding_attempts.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -491,6 +492,14 @@ async function migrate() {
     throw new Error("Could not verify hosted monthly valuation backups.");
   }
   console.log("[amber-migrate] Verified hosted monthly valuation backups.");
+
+  const [holdingAttempts] = await sql`
+    select exists (select 1 from information_schema.columns where table_schema = 'public'
+      and table_name = 'valuation_research_monthly_backups'
+      and column_name = 'holding_attempts' and udt_name = 'jsonb') as present
+  `;
+  if (!holdingAttempts?.present) throw new Error("Could not verify the hosted holding attempt index.");
+  console.log("[amber-migrate] Verified hosted holding attempts.");
 
   const [delistingArchive] = await sql`
     select
