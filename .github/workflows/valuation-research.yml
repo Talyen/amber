@@ -15,19 +15,66 @@ jobs:
         shell: bash
         run: |
           python3 -u - <<'PY'
-          from datetime import date
+          from datetime import date, datetime, timezone
+          from decimal import Decimal
           from hashlib import sha256
           import json
           import re
-          from runpy import run_path
           from time import monotonic, sleep
           from urllib.error import HTTPError
           from urllib.request import Request, urlopen
 
-          nasdaq = run_path("scripts/valuation-research-prospective-nasdaq-intake.py")
+          HEADERS = {
+              "User-Agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                             "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"),
+              "Accept": "application/json, text/plain, */*",
+              "Origin": "https://www.nasdaq.com",
+              "Referer": "https://www.nasdaq.com/",
+          }
+
+
+          def close_and_volume(raw, ticker, day):
+              document = json.loads(raw)
+              data = document.get("data")
+              if document["status"]["rCode"] != 200 or not data or data["symbol"] != ticker:
+                  return None
+              rows = data["tradesTable"]["rows"]
+              if not rows or len(rows) != data["totalRecords"]:
+                  return None
+              days = [datetime.strptime(row["date"], "%m/%d/%Y").date() for row in rows]
+              if len(set(days)) != len(rows) or any(session > day for session in days) or day not in days:
+                  return None
+              target = rows[days.index(day)]
+              price = Decimal(target["close"].removeprefix("$").replace(",", ""))
+              volume = int(target["volume"].replace(",", ""))
+              if price.is_finite() and price > 0 and volume > 0:
+                  return price, volume
+              return None
+
+
+          def official_close(raw, ticker, day):
+              document = json.loads(raw)
+              data = document.get("data")
+              if document["status"]["rCode"] != 200 or not data or data["headers"] != {
+                      "date": "Trade Date", "price": "Nasdaq Closing Price"}:
+                  return None
+              table = data["nocp"]["nocpTable"]
+              chart = data["nocp"]["nocpChart"]
+              prices = {Decimal(row["price"].removeprefix("$").replace(",", ""))
+                        for row in table if datetime.strptime(row["date"], "%m/%d/%Y").date() == day}
+              plotted = [point for point in chart if datetime.fromtimestamp(point["x"], tz=timezone.utc).date() == day]
+              if len(prices) != 1 or not plotted:
+                  return None
+              price, = prices
+              for point in plotted:
+                  name, separator, amount = point["z"]["details"].partition(" Close Price: ")
+                  if not separator or name.upper() != ticker or Decimal(point["y"]) != price or (
+                          Decimal(amount.removeprefix("$").replace(",", "")) != price):
+                      return None
+              return price if price.is_finite() and price > 0 else None
           day = date(2026, 11, 27)
           sec_headers = {"User-Agent": "AmberStocks research research@amberstocks.com", "Accept-Encoding": "identity"}
-          chart_headers = {"User-Agent": nasdaq["HEADERS"]["User-Agent"]}
+          chart_headers = {"User-Agent": HEADERS["User-Agent"]}
           cta_headers = {"Range": "bytes=0-65535", "Accept-Encoding": "identity"}
 
           def cta_headers_ok(headers):
@@ -46,9 +93,9 @@ jobs:
               ("cta-session-file-range", "https://ftp.nyse.com/cts_summary_files/CTA.Summary.EODSUM.20261127.csv", cta_headers, 206,
                lambda body, headers: cta_headers_ok(headers) and b"Nov 27" in body.splitlines()[0]),
               ("nasdaq-display-close", "https://api.nasdaq.com/api/quote/AAPL/historical?assetclass=stocks&fromdate=2026-11-24&todate=2026-11-27&limit=5",
-               nasdaq["HEADERS"], 200, lambda body, _: nasdaq["close_and_volume"](body, "AAPL", day) is not None),
+               HEADERS, 200, lambda body, _: close_and_volume(body, "AAPL", day) is not None),
               ("nasdaq-official-close", "https://api.nasdaq.com/api/company/AAPL/historical-nocp?timeframe=m1",
-               nasdaq["HEADERS"], 200, lambda body, _: nasdaq["official_close"](body, "AAPL", day) is not None),
+               HEADERS, 200, lambda body, _: official_close(body, "AAPL", day) is not None),
               ("yahoo-chart-crosscheck", "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?period1=1795478400&period2=1795824000&interval=1d&events=splits",
                chart_headers, 200, lambda body, _: bool(json.loads(body)["chart"]["result"][0]["timestamp"])),
           ]
