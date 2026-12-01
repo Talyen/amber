@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 import { exchangeDate } from "../src/lib/market-price.ts";
 import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { installHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
@@ -15,6 +17,7 @@ const manifestPath = "decision/steps/forecast/decision-forecast-intake.json";
 const mirrorReceipt = ".shared-public-capture.json";
 const shadowScript = "scripts/valuation-research-public-shadow.ts";
 const day = 24 * 60 * 60 * 1000;
+const captureBudget = 40 * 60 * 1000;
 
 function configuration() {
   const calendar = readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8")));
@@ -28,12 +31,14 @@ function configuration() {
 }
 
 export function publicHostedCapturePhase(scope: Pick<ReturnType<typeof loadPublicShadowRegistration>, "decision" | "entry">,
-  reviewWithinDays: number, now: number) {
+  reviewWithinDays: number, now: number, localMirror = false) {
   const decision = Date.parse(scope.decision.closeAt);
   const entry = Date.parse(scope.entry.closeAt);
+  const reviewEnds = decision + reviewWithinDays * day;
   if (exchangeDate(now) === scope.decision.date && now < decision) return "prepare";
   if (now > decision && now < entry) return "decision";
-  if (now > entry && now <= decision + reviewWithinDays * day) return "entry";
+  if (now > entry && now <= reviewEnds) return "entry";
+  if (localMirror && now > entry && now > reviewEnds) return "restore";
   return null;
 }
 
@@ -43,20 +48,45 @@ function notices(value: unknown) {
 
 type ChildReceipt = { status?: string };
 
-function runShadow(archive: string, sources: string, command = "capture") {
+export async function runPublicCaptureProcess(executable: string, args: readonly string[],
+  env: NodeJS.ProcessEnv, budget: number) {
+  const child = spawn(executable, args, { env, detached: true, stdio: ["ignore", "pipe", "ignore"] });
+  const receipts: ChildReceipt[] = [];
+  const lines = createInterface({ input: child.stdout });
+  lines.on("line", line => {
+    try {
+      const receipt = JSON.parse(line) as ChildReceipt | null;
+      if (typeof receipt?.status === "string") receipts.push({ status: receipt.status });
+    } catch { /* The child also writes non-JSON progress. */ }
+  });
+  let timedOut = false;
+  let signalFailure: unknown;
+  const timer = setTimeout(() => {
+    if (child.pid === undefined) return;
+    timedOut = true;
+    // The capture starts more Node and Python processes that must stop before archiving.
+    try { process.kill(-child.pid, "SIGKILL"); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") signalFailure = error; }
+  }, budget);
+  try {
+    const [status] = await once(child, "close");
+    if (signalFailure) throw signalFailure;
+    return { receipts, succeeded: status === 0 && !timedOut, timedOut };
+  } finally {
+    clearTimeout(timer);
+    lines.close();
+  }
+}
+
+async function runShadow(archive: string, sources: string, command = "capture") {
   const publicEnvironment = { ...process.env };
   delete publicEnvironment.DATABASE_URL;
-  const result = spawnSync(process.execPath, [
+  const result = await runPublicCaptureProcess(process.execPath, [
     "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types", shadowScript, command, archive, sources,
-  ], { encoding: "utf8", env: publicEnvironment, maxBuffer: 4 * 1024 * 1024 });
-  if (result.error) throw result.error;
-  const receipts = result.stdout.trim().split("\n").flatMap(line => {
-    try { return [JSON.parse(line) as ChildReceipt]; } catch { return []; }
-  });
-  for (const receipt of receipts) {
-    if (typeof receipt.status === "string") notices({ status: receipt.status });
-  }
-  return { receipts, succeeded: result.status === 0 };
+  ], publicEnvironment, command === "status" ? 30_000 : captureBudget);
+  for (const receipt of result.receipts) notices(receipt);
+  if (result.timedOut) notices({ status: "capture-process-timed-out" });
+  return result;
 }
 
 function copyLocalPreparation(local: string, archive: string, scope: ReturnType<typeof loadPublicShadowRegistration>) {
@@ -93,13 +123,13 @@ function publishMirrorReceipt(archive: string, sha256: string) {
 export async function runPublicHostedCapture(local?: string, fundSources?: string) {
   const { scope, reviewWithinDays } = configuration();
   const { quarter } = scope;
-  const phase = publicHostedCapturePhase(scope, reviewWithinDays, Date.now());
+  const phase = publicHostedCapturePhase(scope, reviewWithinDays, Date.now(), Boolean(local && fundSources));
   if (phase === "prepare" && local && fundSources) {
-    const capture = runShadow(local, fundSources);
+    const capture = await runShadow(local, fundSources);
     if (!capture.succeeded) throw new Error("Local public preparation could not finish.");
     return;
   }
-  if (phase !== "decision" && phase !== "entry") {
+  if (phase !== "decision" && phase !== "entry" && phase !== "restore") {
     notices({ status: "waiting-for-capture-window", quarter });
     return;
   }
@@ -114,11 +144,15 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
       return;
     }
     if (phase === "entry" && local && fundSources && mirrored && mirrored === head?.sha256 &&
-        runShadow(local, fundSources, "status").receipts.some(({ status }) => status === "entry-complete")) {
+        (await runShadow(local, fundSources, "status")).receipts.some(({ status }) => status === "entry-complete")) {
       return;
     }
-    if (phase === "entry" && !hasDecision) {
+    if ((phase === "entry" || phase === "restore") && !hasDecision) {
       notices({ status: "missed-decision-freeze-window", quarter });
+      return;
+    }
+    if (phase === "restore" && mirrored === head?.sha256) {
+      notices({ status: "local-capture-mirror-current", quarter });
       return;
     }
     const scratch = mkdtempSync(join(tmpdir(), "amber-public-capture-"));
@@ -149,6 +183,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
           }
         } else {
           // Install a complete verified tree before allowing local checkpoint readers to see it.
+          mkdirSync(local, { recursive: true, mode: 0o700 });
           const temp = mkdtempSync(join(local, ".shared-public-capture-"));
           try {
             for (const record of chain) bundles.installPublicCaptureBundle(quarter, temp, record, record.kind);
@@ -165,6 +200,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
             rmSync(temp, { recursive: true, force: true });
           }
         }
+        notices({ status: "local-capture-mirror-synchronized", quarter, sha256: latest.sha256 });
       }
 
       if (phase === "decision" && !head && !(local && copyLocalPreparation(local, archive, scope))) {
@@ -175,9 +211,9 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
         }
         installHostedPublicPreparation(quarter, archive, preparation);
       }
-      if (!(phase === "decision" && hasDecision) &&
+      if (phase !== "restore" && !(phase === "decision" && hasDecision) &&
           publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) === phase) {
-        const shadow = runShadow(archive, fundSources ?? archive);
+        const shadow = await runShadow(archive, fundSources ?? archive);
         if (phase === "entry" && publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) !== "entry") {
           mirror();
           notices({ status: "entry-review-window-ended", quarter });
@@ -219,7 +255,7 @@ if (import.meta.main) {
         assert.equal(python.status, 0, "Python is required for the exchange evidence collectors.");
         const scratch = mkdtempSync(join(tmpdir(), "amber-public-capture-verify-"));
         try {
-          assert.ok(runShadow(scratch, scratch, "status").succeeded, "The public shadow runner could not read its registration.");
+          assert.ok((await runShadow(scratch, scratch, "status")).succeeded, "The public shadow runner could not read its registration.");
         } finally {
           rmSync(scratch, { recursive: true, force: true });
         }
