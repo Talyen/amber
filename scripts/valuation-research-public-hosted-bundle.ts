@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
+import { initialCalendarSha256, retainedCalendar } from "./valuation-research-calendar-custody.ts";
 import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { preparationBackupMember, verifiedPreparationMembers } from "./valuation-research-public-preparation-backup.ts";
 import { publicPreparationAvailable, publicPreparationDirectory } from "./valuation-research-public-shadow-preparation.ts";
@@ -18,10 +19,11 @@ type StoredBundle = { sha256: string; bytes: Buffer };
 type Preparation = ReturnType<typeof verifiedPreparationMembers>;
 type Basis = Preparation["verified"]["basis"];
 type Bundle = { schemaVersion: 1; kind: "hosted-public-preparation"; quarter: string; registrationSha256: string;
-  calendarSha256: string; verified: Preparation["verified"]; members: Record<string, { sha256: string; data: string }> };
+  calendarSha256: string; calendarData?: string; verified: Preparation["verified"]; members: Record<string, { sha256: string; data: string }> };
 
 function trustedPreparation(quarter: string, archive: string) {
   const calendarBytes = readFileSync(calendarFile);
+  retainedCalendar(initialCalendarSha256, calendarBytes);
   const calendar = readProspectiveCalendar(JSON.parse(calendarBytes.toString("utf8")));
   const scope = loadPublicShadowRegistration(calendar, archive);
   assert.equal(quarter, scope.quarter, "The hosted preparation must use its registered cohort.");
@@ -51,7 +53,7 @@ export function packHostedPublicPreparation(quarter: string, archive: string, ba
   assert.ok(verified.catalogIssuers > 0, "Hosted preparation must include original issuer catalogs.");
   verifyRecurringRoster(scope, archive, basis);
   const bundle: Bundle = { schemaVersion: 1, kind: "hosted-public-preparation", quarter,
-    registrationSha256, calendarSha256, verified,
+    registrationSha256, calendarSha256, calendarData: readFileSync(calendarFile).toString("base64"), verified,
     members: Object.fromEntries([...members].sort(([left], [right]) => left.localeCompare(right))
       .map(([name, bytes]) => [name, { sha256: sha256(bytes), data: bytes.toString("base64") }])) };
   const payload = Buffer.from(encode(bundle));
@@ -79,10 +81,10 @@ function unpack(quarter: string, staging: string, bytes: Buffer) {
     mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
     writeFileSync(target, raw, { flag: "wx", mode: 0o600 });
   }
-  const { scope, calendarSha256, registrationSha256 } = trustedPreparation(quarter, staging);
+  const { scope, registrationSha256 } = trustedPreparation(quarter, staging);
   assert.ok(basis === "early-backup" || scope.quarterly, "The first cohort uses the original hosted backup basis.");
   assert.equal(bundle.registrationSha256, registrationSha256);
-  assert.equal(bundle.calendarSha256, calendarSha256);
+  assert.equal(sha256(retainedCalendar(bundle.calendarSha256, undefined, bundle.calendarData)), bundle.calendarSha256);
   const { members, verified } = verifiedPreparationMembers(staging, basis, scope, "preparation", Date.now());
   assert.ok(verified.catalogIssuers > 0, "Hosted preparation must include original issuer catalogs.");
   verifyRecurringRoster(scope, staging, basis);
