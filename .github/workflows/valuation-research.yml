@@ -1,78 +1,75 @@
 name: Prospective valuation research
 
-on:
-  schedule:
-    # Backup and near-close captures for both standard time and DST, including early closes.
-    - cron: "13,39,49 16,17,19,20 24-31 3,6,9,12 *"
-    # Independent quote capture after the close, without waiting for ingestion.
-    - cron: "19,43 18,20,21,23 24-31 3,6,9,12 *"
-    - cron: "19,43 18,20,21,23 1-7 1,4,7,10 *"
-    # Retry once the product's existing overnight EOD pipeline has run.
-    - cron: "37 8,13,18 26-31 3,6,9,12 *"
-    - cron: "37 8,13,18 1-15 1,4,7,10 *"
-    # Late quote batches still have a retry before regular and early entry closes.
-    - cron: "37 16,19 1-7 1,4,7,10 *"
-    # Collect one matured SEC cohort per run, separate from the closing clock.
-    - cron: "47 14 * * 1,4"
-    # Record published daily EDGAR indexes after the prior night's release.
-    - cron: "17 9 * * 1-6"
-  workflow_dispatch:
-    inputs:
-      verify_only:
-        description: "Check private archive access and engine references without capturing data"
-        type: boolean
-        default: true
-      quarter:
-        description: "Optional registered quarter, e.g. 2026q4"
-        type: string
-        required: false
-      delisting_notices:
-        description: "Run the public EDGAR delisting index collector"
-        type: boolean
-        default: false
+on: workflow_dispatch
 
 permissions:
   contents: read
 
-concurrency:
-  group: amber-prospective-valuation
-  cancel-in-progress: false
-
 jobs:
-  capture:
+  public-source-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24.18.0"
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-      - run: pnpm install --frozen-lockfile
-      - name: Capture due phases in the private research archive
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          AMBER_RESEARCH_QUARTER: ${{ inputs.quarter }}
-          AMBER_RESEARCH_SCHEDULE: ${{ github.event.schedule }}
-          AMBER_RESEARCH_VERIFY: ${{ inputs.verify_only }}
-          AMBER_RESEARCH_DELISTINGS: ${{ inputs.delisting_notices }}
-          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'AmberStocks research@amberstocks.com' }}
+      - name: Check public inputs from a hosted runner
+        shell: bash
         run: |
-          args=(--store "$RUNNER_TEMP/amber-research-objects" --ledger "$RUNNER_TEMP/amber-research-ledger")
-          if [ "$AMBER_RESEARCH_DELISTINGS" = true ] || [ "$AMBER_RESEARCH_SCHEDULE" = '17 9 * * 1-6' ]; then
-            if [ "$AMBER_RESEARCH_VERIFY" = true ]; then
-              pnpm valuation:delisting-notices
-            else
-              pnpm valuation:delisting-notices --archive
-            fi
-          elif [ "$AMBER_RESEARCH_VERIFY" = true ]; then
-            pnpm valuation:prospective verify "${AMBER_RESEARCH_QUARTER:-2026q4}"
-          elif [ "$AMBER_RESEARCH_SCHEDULE" = '47 14 * * 1,4' ]; then
-            pnpm valuation:prospective scheduled-fundamentals "${args[@]}"
-          elif [ -n "$AMBER_RESEARCH_QUARTER" ]; then
-            pnpm valuation:prospective scheduled "$AMBER_RESEARCH_QUARTER" "${args[@]}"
-          else
-            pnpm valuation:prospective scheduled "${args[@]}"
-          fi
+          python3 -u - <<'PY'
+          from datetime import date
+          from hashlib import sha256
+          import json
+          import re
+          from runpy import run_path
+          from time import monotonic, sleep
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          nasdaq = run_path("scripts/valuation-research-prospective-nasdaq-intake.py")
+          day = date(2026, 11, 27)
+          sec_headers = {"User-Agent": "AmberStocks research research@amberstocks.com", "Accept-Encoding": "identity"}
+          chart_headers = {"User-Agent": nasdaq["HEADERS"]["User-Agent"]}
+          cta_headers = {"Range": "bytes=0-65535", "Accept-Encoding": "identity"}
+
+          def cta_headers_ok(headers):
+              return bool(re.fullmatch(r"bytes 0-65535/\d+", headers.get("Content-Range", "")) and
+                          headers.get("ETag") and headers.get("Last-Modified"))
+
+          sources = [
+              ("sec-listing-directory", "https://www.sec.gov/files/company_tickers_exchange.json", sec_headers, 200,
+               lambda body, _: len(json.loads(body)["data"]) > 1000),
+              ("sec-current-quarter-index", "https://www.sec.gov/Archives/edgar/full-index/2026/QTR4/master.gz", sec_headers, 200,
+               lambda body, _: body.startswith(b"\x1f\x8b")),
+              ("sec-submissions", "https://data.sec.gov/submissions/CIK0000320193.json", sec_headers, 200,
+               lambda body, _: bool(json.loads(body)["filings"]["recent"]["accessionNumber"])),
+              ("sec-companyfacts", "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json", sec_headers, 200,
+               lambda body, _: bool(json.loads(body)["facts"]["us-gaap"])),
+              ("cta-session-file-range", "https://ftp.nyse.com/cts_summary_files/CTA.Summary.EODSUM.20261127.csv", cta_headers, 206,
+               lambda body, headers: cta_headers_ok(headers) and b"Nov 27" in body.splitlines()[0]),
+              ("nasdaq-display-close", "https://api.nasdaq.com/api/quote/AAPL/historical?assetclass=stocks&fromdate=2026-11-24&todate=2026-11-27&limit=5",
+               nasdaq["HEADERS"], 200, lambda body, _: nasdaq["close_and_volume"](body, "AAPL", day) is not None),
+              ("nasdaq-official-close", "https://api.nasdaq.com/api/company/AAPL/historical-nocp?timeframe=m1",
+               nasdaq["HEADERS"], 200, lambda body, _: nasdaq["official_close"](body, "AAPL", day) is not None),
+              ("yahoo-chart-crosscheck", "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?period1=1795478400&period2=1795824000&interval=1d&events=splits",
+               chart_headers, 200, lambda body, _: bool(json.loads(body)["chart"]["result"][0]["timestamp"])),
+          ]
+          cap = 20 * 1024 * 1024
+          failures = []
+          for source, url, headers, status, verify in sources:
+              started = monotonic()
+              result = {"source": source, "valid": False}
+              try:
+                  with urlopen(Request(url, headers=headers), timeout=14) as response:
+                      body = response.read(cap + 1)
+                      result.update(http=response.status, bytes=len(body), sha256=sha256(body).hexdigest())
+                      result["valid"] = response.status == status and 0 < len(body) <= cap and bool(verify(body, response.headers))
+              except HTTPError as exc:
+                  result.update(http=exc.code, reason="http-error")
+              except Exception as exc:
+                  result.update(reason=type(exc).__name__)
+              result["milliseconds"] = round(1000 * (monotonic() - started))
+              print("SOURCE_PROBE " + json.dumps(result, sort_keys=True))
+              if not result["valid"]:
+                  failures.append(source)
+              sleep(0.25)
+          print("SOURCE_PROBE_SUMMARY " + json.dumps({"checked": len(sources), "unavailable": failures}))
+          PY
