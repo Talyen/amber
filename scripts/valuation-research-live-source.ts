@@ -1,8 +1,10 @@
 import { neon } from "@neondatabase/serverless";
 import type { CompanySnapshot } from "../src/lib/finance.ts";
+import type { FormationFilingCatalogs } from "./valuation-research-formation-filings.ts";
 
 export type SourceCompany = CompanySnapshot & { updatedAt?: string };
-export type ProductInputs = { provenance: string; observedAt: string; companies: SourceCompany[] };
+export type ProductInputs = { provenance: string; observedAt: string; companies: SourceCompany[];
+  formationFilingCatalogs?: FormationFilingCatalogs };
 
 export type ProductQuote = {
   ticker: string; exchange: string; cik: string;
