@@ -5,8 +5,10 @@ import {
   formatCurrencyCompact,
   formatPct,
   isFinancialInstitution,
+  reverseDcfTargetMargin,
   type CompanySnapshot,
 } from "./finance.ts";
+import { formatReverseDcfGrowth } from "./reverse-dcf-display.ts";
 import { formatInsiderName, formatInsiderTitle } from "./insider-format.ts";
 import { DISCOVERY_LENSES, type LensFilterContext } from "./insights.ts";
 import { SITE_NAME, SITE_URL } from "./site.ts";
@@ -49,6 +51,15 @@ export interface PublicCompanyPayload {
     diluted_shares_m: number;
     net_dilution_4y_cagr_pct: number;
     implied_10y_revenue_cagr_pct: number | null;
+    reverse_dcf: {
+      status: "solved" | "low" | "high" | "negative-ev";
+      implied_revenue_cagr_pct: number | null;
+      wacc_pct: number;
+      terminal_ev_to_true_fcf: number;
+      year_10_reported_fcf_margin_pct: number;
+      sbc_drag_pct: number;
+      year_10_true_fcf_margin_pct: number;
+    } | null;
   };
   recent_filing_diffs: Array<{
     id: string;
@@ -85,7 +96,7 @@ export function buildPublicCompanyPayload(
   company: CompanySnapshot,
   insiderTrades: InsiderTradeItem[] = []
 ): PublicCompanyPayload {
-  const { latest, enterpriseValue, netDilutionCagr, reverseDcf } =
+  const { latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
     computeCompanyValuation(company);
   const netCash = company.cashAndEquiv - company.totalDebt;
   const equityLensOnly = isFinancialInstitution(company);
@@ -147,6 +158,15 @@ export function buildPublicCompanyPayload(
         reverseDcf?.impliedRevenueCagrPct != null
           ? Number(reverseDcf.impliedRevenueCagrPct.toFixed(2))
           : null,
+      reverse_dcf: reverseDcf ? {
+        status: reverseDcf.clamped ?? "solved",
+        implied_revenue_cagr_pct: reverseDcf.clamped === "negative-ev" ? null : reverseDcf.impliedRevenueCagrPct,
+        wacc_pct: defaultDcf.wacc,
+        terminal_ev_to_true_fcf: defaultDcf.terminalMultiple,
+        year_10_reported_fcf_margin_pct: defaultDcf.targetFcfMargin,
+        sbc_drag_pct: defaultDcf.sbcDragPct,
+        year_10_true_fcf_margin_pct: reverseDcfTargetMargin(defaultDcf.targetFcfMargin, defaultDcf.sbcDragPct),
+      } : null,
     },
     recent_filing_diffs: recentDiffs,
     recent_insider_buys: recentBuys,
@@ -165,6 +185,9 @@ export function buildPublicCompanyPayload(
 
 export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
   const m = payload.metrics;
+  const reverse = m.reverse_dcf;
+  const growth = reverse?.implied_revenue_cagr_pct != null
+    ? formatReverseDcfGrowth(reverse.implied_revenue_cagr_pct, reverse.status === "solved" ? null : reverse.status) : "N/A";
   const netBalanceLabel =
     payload.net_cash_m >= 0
       ? `+${formatCurrencyCompact(payload.net_cash_m)} net cash`
@@ -187,9 +210,13 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
     `| Stock-Based Compensation (SBC) | ${formatCurrencyCompact(m.sbc_m)} (${formatPct(m.sbc_pct_revenue)} of revenue) |`,
     `| **True FCF (FCF − SBC)** | ${m.true_fcf_m === null ? "N/A (Sector-native lens)" : `**${formatCurrencyCompact(m.true_fcf_m)} (${formatPct(m.true_fcf_margin_pct)} margin)**`} |`,
     `| 4Y Share Count Trend | ${formatPct(m.net_dilution_4y_cagr_pct, true)}/yr (${m.diluted_shares_m.toLocaleString()}M diluted shares) |`,
-    `| Reverse DCF Priced-In 10Y Growth | ${m.implied_10y_revenue_cagr_pct !== null ? `${formatPct(m.implied_10y_revenue_cagr_pct)}/yr` : "N/A (Sector-native lens)"} |`,
+    `| Reverse DCF Priced-In 10Y Growth | ${growth === "N/A" ? growth : `${growth}/yr`} |`,
     "",
   ];
+
+  if (reverse) {
+    lines.push(`Reverse DCF assumptions use ${formatPct(reverse.wacc_pct)} WACC, a ${reverse.terminal_ev_to_true_fcf}x terminal EV/True FCF multiple, and a ${formatPct(reverse.year_10_true_fcf_margin_pct)} year-10 True FCF margin (${formatPct(reverse.year_10_reported_fcf_margin_pct)} reported FCF margin and ${formatPct(reverse.sbc_drag_pct)} SBC drag).`, "");
+  }
 
   if (payload.recent_filing_diffs.length > 0) {
     lines.push("## Recent SEC Filing Diffs");

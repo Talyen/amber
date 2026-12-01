@@ -143,6 +143,35 @@ test("agent instructions, crawl discovery and REST contracts agree with real res
   expect(await company.text()).toContain("NVDA");
 });
 
+test("Reverse DCF Studio matches the baseline assumptions from REST and MCP", async ({ request, page }) => {
+  const companyPath = "/api/v1/t/NVDA";
+  const response = await request.get(companyPath);
+  expect(response.ok()).toBeTruthy();
+  const { metrics } = await response.json();
+  const baseline = metrics.reverse_dcf;
+  expect(baseline.status).toBe("solved");
+  const markdownResponse = await request.get(companyPath, { headers: markdown });
+  const text = await markdownResponse.text();
+  const mcp = await request.post("/api/mcp", { data: {
+    jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: { name: "amber_get_company", arguments: { ticker: "NVDA" } },
+  } });
+  expect(mcp.ok()).toBeTruthy();
+  expect((await mcp.json()).result.content[0].text).toBe(text);
+  expect(text).toContain(`${baseline.year_10_true_fcf_margin_pct.toFixed(1)}% year-10 True FCF margin`);
+
+  await page.goto("/t/NVDA/valuation?model=reverse");
+  await expect(page.getByRole("slider", { name: "Discount Rate (WACC)" })).toHaveValue(String(baseline.wacc_pct));
+  await expect(page.getByRole("slider", { name: "Terminal Multiple (EV / True FCF)" }))
+    .toHaveValue(String(baseline.terminal_ev_to_true_fcf));
+  await expect(page.getByRole("slider", { name: "Year-10 Reported FCF Margin" }))
+    .toHaveValue(String(baseline.year_10_reported_fcf_margin_pct));
+  await expect(page.getByRole("slider", { name: "Long-Term SBC Drag (% Revenue)" })).toHaveValue(String(baseline.sbc_drag_pct));
+
+  await page.getByRole("button", { name: "5-Year Scenario", exact: true }).click();
+  await expect(page.getByText("Enterprise IRR / yr", { exact: true })).toBeVisible();
+});
+
 test("REST request errors stay JSON even when an agent asks for Markdown", async ({ request }) => {
   for (const [path, status, code] of [
     ["/api", 404, "endpoint_not_found"],

@@ -42,6 +42,16 @@ const schemas = {
     metrics: fields({
       ...companyMetrics, revenue_m: integer, reported_fcf_m: nullableNumber,
       sbc_m: integer, diluted_shares_m: number,
+      reverse_dcf: {
+        description: "Baseline assumptions shared with Valuation Studio. Null when Reverse DCF does not apply.",
+        anyOf: [fields({
+          status: { type: "string", enum: ["solved", "low", "high", "negative-ev"],
+            description: "Low and high indicate growth outside the solver range. The implied growth number then gives the bound. Negative-ev indicates that the model could not use the starting enterprise value or revenue." },
+          implied_revenue_cagr_pct: { ...nullableNumber, description: "Growth or its bound at model precision. Null when the starting value is invalid." },
+          wacc_pct: number, terminal_ev_to_true_fcf: number, year_10_reported_fcf_margin_pct: number,
+          sbc_drag_pct: number, year_10_true_fcf_margin_pct: number,
+        }), { type: "null" }],
+      },
     }),
     recent_filing_diffs: array(fields(filingDiff)),
     recent_insider_buys: array(fields(insiderBuy)),

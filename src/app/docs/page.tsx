@@ -73,6 +73,9 @@ export default function DocsPage() {
                 <p className="mt-1.5">
                   Returns SEC-verified revenue, reported FCF, Stock-Based Compensation (SBC), True FCF (FCF minus SBC), 4-year net share dilution, Reverse DCF implied 10-year revenue growth, recent 10-K/10-Q prose diffs, and open-market Form 4 insider buys. Pass <code className="font-mono-num text-xs">?format=markdown</code> or <code className="font-mono-num text-xs">Accept: text/markdown</code> for Markdown.
                 </p>
+                <p>
+                  <code className="font-mono-num text-xs">metrics.reverse_dcf</code> contains the Valuation Studio’s baseline assumptions and solver status. A <code className="font-mono-num text-xs">low</code> or <code className="font-mono-num text-xs">high</code> status means the implied-growth value is a bound. With <code className="font-mono-num text-xs">negative-ev</code>, the solver has no usable starting value.
+                </p>
                 <pre className="mt-2.5 overflow-x-auto rounded bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
 {`curl -s "${SITE_URL}/api/v1/t/NVDA"
 curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
