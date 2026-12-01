@@ -142,3 +142,75 @@ jobs:
             console.log("NATIVE_CHART_PROBE " + JSON.stringify({valid: false, reason: error.name}));
           }
           JS
+  hosted-preparation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SEC_USER_AGENT: AmberStocks research@amberstocks.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - name: Rehearse the registered public cohort SEC preparation
+        shell: bash
+        run: |
+          set -euo pipefail
+          prep="$RUNNER_TEMP/amber-public-preparation"
+          mkdir -m 700 "$prep"
+          node --input-type=module - "$prep" <<'JS'
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          import { join } from "node:path";
+          const target = process.argv[2];
+          const inputs = JSON.parse(readFileSync("research/valuation/prospective-universe-screen-2026q4.json"));
+          for (const fund of inputs.funds) {
+            const ticker = fund.ticker.toLowerCase();
+            for (const [file, saved, expected] of [
+              [fund.accession + "-index.htm", ticker + "-index.html", fund.indexSha256],
+              ["primary_doc.xml", ticker + "-september.xml", fund.filingSha256],
+            ]) {
+              const url = new URL(file, fund.directory);
+              if (url.origin !== "https://www.sec.gov") throw new Error("Unexpected filing host");
+              const response = await fetch(url, {
+                headers: { "User-Agent": process.env.SEC_USER_AGENT },
+                signal: AbortSignal.timeout(30000),
+              });
+              if (!response.ok) throw new Error("SEC fund filing HTTP " + response.status);
+              const bytes = Buffer.from(await response.arrayBuffer());
+              if (createHash("sha256").update(bytes).digest("hex") !== expected) throw new Error("Registered fund source changed " + saved);
+              writeFileSync(join(target, saved), bytes, {flag: "wx", mode: 0o600});
+              await new Promise((resolve) => setTimeout(resolve, 250));
+            }
+          }
+          console.log("FUNDS_REHEARSED " + JSON.stringify({funds: inputs.funds.length, verifiedFiles: inputs.funds.length * 2}));
+          JS
+          start=$(date +%s)
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-prospective-equity-intake.ts "$prep" "$prep/equity-ledger.json" collect > "$prep/identity-intake.json"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-prospective-issuer-catalogs.ts "$prep" collect "$prep/cat-ledger.json" > "$prep/catalog-intake.json"
+          elapsed=$(($(date +%s)-start))
+          node --input-type=module - "$prep" "$elapsed" <<'JS'
+          import { readFileSync, statSync, readdirSync } from "node:fs";
+          import { join } from "node:path";
+          import { createHash } from "node:crypto";
+          const target = process.argv[2];
+          const raw = readFileSync(join(target, "cat-ledger.json"));
+          const receipt = JSON.parse(readFileSync(join(target, "catalog-intake.json")));
+          const digest = createHash("sha256").update(raw).digest("hex");
+          if (digest !== receipt.outputLedgerSha256 || !receipt.archivedCatalogs || !receipt.requestedIssuers) {
+            throw new Error("Invalid rehearsal catalog ledger");
+          }
+          const bytes = readdirSync(target, {recursive:true}).map((name) => statSync(join(target,name)))
+            .filter((file) => file.isFile()).reduce((sum, file) => sum + file.size, 0);
+          console.log("PREPARATION_REHEARSED " + JSON.stringify({
+            elapsedSeconds: Number(process.argv[3]), requestedIssuers: receipt.requestedIssuers,
+            archivedCatalogs: receipt.archivedCatalogs, observedThrough: receipt.observedThrough,
+            catalogLedgerSha256: digest, localEvidenceBytes: bytes, summaries: receipt.summaries,
+          }));
+          JS

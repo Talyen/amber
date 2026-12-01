@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { join } from "node:path";
+import { exchangeDate } from "../src/lib/market-price.ts";
 import { isDate } from "./valuation-research-time.ts";
 
 export type Horizon = 1 | 3 | 5;
@@ -13,6 +14,17 @@ export interface OriginalFiling {
   filed: string;
   acceptedAt: string;
   source: string;
+}
+
+export type ReviewedSplitCoverage = { through: string; source: string; changes: { date: string; newPerOld: number; source: string }[] };
+
+export function reviewedSplitFactor(filing: OriginalFiling, coverage: ReviewedSplitCoverage | undefined) {
+  const accepted = exchangeDate(Date.parse(filing.acceptedAt));
+  if (!coverage || accepted > coverage.through) return null;
+  const changes = coverage.changes.filter(({ date }) => date <= accepted);
+  if (changes.some(({ date }) => date > filing.periodEnd)) return null;
+  const factor = changes.reduce((product, { newPerOld }) => product * newPerOld, 1);
+  return Number.isFinite(factor) && factor > 0 ? factor : null;
 }
 
 type Fact = { accn: string; start?: string; end: string; val: number };
@@ -230,7 +242,7 @@ export function firstReportedTarget(input: {
   let annual: OriginalFiling | undefined;
   let annualMetrics: Components | undefined;
   let prior: Components | undefined;
-  const mode = fiscalPeriod === "FY" ? "fiscal" : "TTM";
+  const mode: "fiscal" | "TTM" = fiscalPeriod === "FY" ? "fiscal" : "TTM";
   if (mode === "TTM") {
     // The target filing supplies its prior YTD comparative. The annual anchor
     // must end immediately before the current YTD starts.

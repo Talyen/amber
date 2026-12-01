@@ -63,6 +63,14 @@ export function isFreezeTime(quarter: ProspectiveQuarter, now: number) {
   return now >= Date.parse(quarter.decision.closeAt) && now < Date.parse(quarter.entry.closeAt);
 }
 
+export function isRegisteredPublicFreezeTime(quarter: ProspectiveQuarter,
+  registration: { registeredAt: string; decisionClose: string; entryClose: string }, now: number) {
+  const decision = Date.parse(quarter.decision.closeAt);
+  const entry = Date.parse(quarter.entry.closeAt);
+  return Date.parse(registration.decisionClose) === decision && Date.parse(registration.entryClose) === entry &&
+    Date.parse(registration.registeredAt) < decision && now > decision && now < entry;
+}
+
 export function isProspectiveQuoteSession(calendar: ResearchCalendar, session: string, firstFormation: string) {
   if (!isDate(session) || session < firstFormation || session < calendar.from || session > calendar.through) return false;
   const [year, month] = session.split("-").map(Number);

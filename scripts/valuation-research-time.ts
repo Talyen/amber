@@ -52,23 +52,14 @@ export class ResearchCalendar {
   }
 
   anniversaryClose(date: string, years: number): ExchangeSession {
-    return this.#firstSession(this.#anniversary(date, years), true);
+    return this.#firstSession(calendarAnniversaryDate(date, years), true);
   }
 
   coveredAnniversaryClose(date: string, years: number): ExchangeSession | null {
-    const anniversary = this.#anniversary(date, years);
+    const anniversary = calendarAnniversaryDate(date, years);
     if (anniversary < this.from || anniversary > this.through) return null;
     const session = this.#sessions.find((row) => row.date >= anniversary);
     return session ? { ...session } : null;
-  }
-
-  #anniversary(date: string, years: number): string {
-    if (!isDate(date) || !Number.isInteger(years) || years < 1) throw new Error("Invalid anniversary.");
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)!;
-    const [, y, m, d] = match;
-    const anniversaryYear = Number(y) + years;
-    const endOfMonth = new Date(Date.UTC(anniversaryYear, Number(m), 0)).getUTCDate();
-    return `${anniversaryYear}-${m}-${String(Math.min(Number(d), endOfMonth)).padStart(2, "0")}`;
   }
 
   #firstSession(date: string, inclusive: boolean) {
@@ -83,6 +74,15 @@ export class ResearchCalendar {
       throw new Error(`Exchange schedule does not cover ${from} through ${through}`);
     }
   }
+}
+
+export function calendarAnniversaryDate(date: string, years: number): string {
+  if (!isDate(date) || !Number.isInteger(years) || years < 1) throw new Error("Invalid anniversary.");
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)!;
+  const [, y, m, d] = match;
+  const anniversaryYear = Number(y) + years;
+  const endOfMonth = new Date(Date.UTC(anniversaryYear, Number(m), 0)).getUTCDate();
+  return `${anniversaryYear}-${m}-${String(Math.min(Number(d), endOfMonth)).padStart(2, "0")}`;
 }
 
 export function isDate(value: string): boolean {

@@ -1,9 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import {
   compactCompanyFacts, compactFilingCatalog, expectedFundamentalPeriodEnd, findOriginalTarget, firstReportedTarget,
-  parseActualFacts, parseOriginalFilings, type Horizon,
+  parseActualFacts, parseOriginalFilings, reviewedSplitFactor, type Horizon, type ReviewedSplitCoverage,
 } from "./valuation-research-actuals.ts";
 import type { CheckpointEvidence, CheckpointReceipt, CheckpointRow, TargetFiles } from "./valuation-research-checkpoint.ts";
 import { sha256 } from "./valuation-research-engine-archive.ts";
@@ -12,7 +13,8 @@ import { isDate } from "./valuation-research-time.ts";
 
 type Comparable = NonNullable<ForecastRow["fundamentalAnchor"]>;
 type ReportedTarget = Extract<ReturnType<typeof firstReportedTarget>, { facts: object }>;
-export type Target = { securityId: string; issuerId: string; anchor: Comparable; previous?: ReportedTarget };
+export type Target = { securityId: string; issuerId: string; anchor: Comparable; previous?: ReportedTarget;
+  splitCoverage?: ReviewedSplitCoverage };
 type Pin = { name: string; sha256: string };
 type IssuerOutcome = {
   issuerId: string; status: "observed" | "waiting-filing" | "no-new-comparable-fundamentals" | "source-unavailable";
@@ -113,15 +115,18 @@ function hasCashComponents(actual: ReportedTarget) {
   return cashFields.every((field) => actual.facts[field]?.length);
 }
 
-function addsComparableFundamentals(actual: ReturnType<typeof firstReportedTarget>, previous?: ReportedTarget) {
+function addsComparableFundamentals(actual: ReturnType<typeof firstReportedTarget>, previous?: ReportedTarget,
+  splitCoverage?: ReviewedSplitCoverage) {
   if (!actual.facts || actual.scopeChanged) return false;
-  if (!previous) return actual.revenue !== null || hasCashComponents(actual);
+  if (!previous) return !splitCoverage && (actual.revenue !== null || hasCashComponents(actual));
   if (actual.target.accession !== previous.target.accession || actual.target.acceptedAt !== previous.target.acceptedAt ||
-      (previous.annual && previous.annual.accession !== actual.annual?.accession)) return false;
+      actual.target.periodEnd !== previous.target.periodEnd || (previous.annual &&
+        (previous.annual.accession !== actual.annual?.accession || previous.annual.periodEnd !== actual.annual.periodEnd))) return false;
   const addsRevenue = previous.revenue === null && actual.revenue !== null;
-  const addsCash = !hasCashComponents(previous) && hasCashComponents(actual);
+  const addsCash = splitCoverage ? previous.cashFlowPerFormationShare === null && actual.cashFlowPerFormationShare !== null :
+    !hasCashComponents(previous) && hasCashComponents(actual);
   if (!addsRevenue && !addsCash) return false;
-  for (const field of ["revenue", ...cashFields] as const) {
+  for (const field of ["revenue", ...cashFields, "dilutedShares"] as const) {
     const pinned = previous.facts[field];
     if (!pinned) continue;
     const current = actual.facts[field];
@@ -129,7 +134,7 @@ function addsComparableFundamentals(actual: ReturnType<typeof firstReportedTarge
       current[i].accn !== accn || current[i].tag !== tag || current[i].start !== start ||
       current[i].end !== end || current[i].val !== val)) return false;
   }
-  return true;
+  return !previous.facts.discontinuingIncome || isDeepStrictEqual(previous.facts.discontinuingIncome, actual.facts.discontinuingIncome);
 }
 
 export function unfinishedOperatingTargets(forecasts: readonly ForecastRow[], previous?: CheckpointReceipt) {
@@ -138,10 +143,12 @@ export function unfinishedOperatingTargets(forecasts: readonly ForecastRow[], pr
     if (!row.fundamentalAnchor || !row.issuerId || !/^\d{10}$/.test(row.issuerId) ||
         (row.incumbent.route !== "operating" && row.checkout.route !== "operating")) return [];
     const existing = prior.get(row.securityId);
-    if (existing && (existing.source.splitCoverage || existing.source.filedShareScales?.length || existing.scopeChange)) return [];
+    if (existing && (existing.source.filedShareScales?.length || existing.scopeChange)) return [];
     const report = existing?.reported.facts ? existing.reported : undefined;
-    if (report && (report.scopeChanged || report.revenue !== null && hasCashComponents(report))) return [];
-    return [{ securityId: row.securityId, issuerId: row.issuerId, anchor: row.fundamentalAnchor, previous: report }];
+    const splitCoverage = existing?.source.splitCoverage;
+    const missingReviewedShares = splitCoverage && report?.shareWithholding === "missing-aligned-diluted-shares";
+    if (report && (report.scopeChanged || report.revenue !== null && hasCashComponents(report) && !missingReviewedShares)) return [];
+    return [{ securityId: row.securityId, issuerId: row.issuerId, anchor: row.fundamentalAnchor, previous: report, splitCoverage }];
   });
 }
 
@@ -201,18 +208,21 @@ export async function collectSecCheckpoint(input: {
       const compressed = compactCompanyFacts(rawFacts, cik, filings);
       const facts = parseActualFacts(compressed, cik, filings);
       const measured = [];
-      for (const { securityId, anchor, previous } of targets) {
+      for (const { securityId, anchor, previous, splitCoverage } of targets) {
         const actual = firstReportedTarget({
           filings, facts, formationPeriod: anchor.periodEnd, fiscalPeriod: anchor.fiscalPeriod, horizon: input.horizon,
-          formationDate: input.formationDate, formationShares: anchor.shares, splitFactor: () => null,
+          formationDate: input.formationDate, formationShares: anchor.shares,
+          splitFactor: (filing) => reviewedSplitFactor(filing, splitCoverage),
         });
-        if (addsComparableFundamentals(actual, previous)) measured.push(securityId);
+        if (addsComparableFundamentals(actual, previous, splitCoverage)) measured.push({ securityId, splitCoverage });
       }
       if (measured.length) {
         const files: TargetFiles = { filings: [save(name, compactFilingCatalog(cik, filings))],
           companyFacts: save(name + ".gz", compressed),
           originalSecResponses: { filings: sourceCatalogs, companyFacts: originalFacts, periodFrom: eligibleFrom, observedAt: input.observedAt } };
-        for (const securityId of measured) rows.push({ securityId, actuals: files });
+        for (const { securityId, splitCoverage } of measured) {
+          rows.push({ securityId, actuals: splitCoverage ? { ...files, splitCoverage } : files });
+        }
       }
       return finish(rows.length ? "observed" : "no-new-comparable-fundamentals");
     } catch (error) {
@@ -245,10 +255,14 @@ export function attachCollectedFundamentals(
   const rows = new Map(old?.rows.map((row) => [row.securityId, row]));
   for (const added of collection.rows) {
     const earlier = rows.get(added.securityId);
-    if (earlier?.actuals && (earlier.actuals.splitCoverage || earlier.actuals.filedShareScales?.length || earlier.actuals.scopeChange)) {
+    const { actuals } = added;
+    if (!actuals || earlier?.actuals?.filedShareScales?.length || earlier?.actuals?.scopeChange ||
+        !isDeepStrictEqual(earlier?.actuals?.splitCoverage, actuals.splitCoverage)) {
       throw new Error("Automatic SEC collection cannot replace independently reconciled filing evidence.");
     }
-    rows.set(added.securityId, { ...earlier, ...added });
+    const supportingFiles = earlier?.actuals?.supportingFiles;
+    rows.set(added.securityId, { ...earlier, ...added,
+      actuals: supportingFiles?.length ? { ...actuals, supportingFiles } : actuals });
   }
   return {
     ...old, ...binding, schemaVersion: 1,
