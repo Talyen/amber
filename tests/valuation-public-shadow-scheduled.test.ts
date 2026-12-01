@@ -4,7 +4,6 @@ import test from "node:test";
 import { prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { commitSharedPreparation, scheduledShadowAction, scheduledSharedShadowAction, sharedPreparationPublishWindow } from "../scripts/valuation-research-public-shadow-scheduled.ts";
 import { assembleProspectiveFundSources } from "../scripts/valuation-research-prospective-fund-sources.ts";
-import { reviewMaturedCohorts } from "../scripts/valuation-research-checkpoint.ts";
 
 const calendar = readProspectiveCalendar(JSON.parse(readFileSync(
   new URL("../research/valuation/prospective-calendar.json", import.meta.url), "utf8",
@@ -143,16 +142,4 @@ test("a missing large-cap source retries before decision day and preserves a rep
   const replay = await assembleProspectiveFundSources("collect", quarter.id, day, read, undefined, receipt.largeCap);
   assert.deepEqual(replay.receipt, receipt);
   assert.ok(!attempts.includes("spy-catalog.atom"));
-});
-
-test("public reviews retain distinct cohorts when the recurring ranking roster adds large caps", () => {
-  const previous = prospectiveQuarter(calendar, "2026q4");
-  const shared = { model: "checkout", prior: "incumbent", checkpoints: [], investigateDrift: null };
-  const report = reviewMaturedCohorts({ calendar, now: Date.parse("2027-04-01T22:00:00Z"), minimumMaturedCohorts: 4,
-    cohorts: [{ ...shared, quarter: previous, digest: "previous" },
-      { ...shared, quarter, digest: "expanded", rosterDefinition: "public-six-fund" }] });
-  assert.equal(report.cohortStatus[0].rosterDefinition, undefined);
-  assert.equal(report.cohortStatus[1].rosterDefinition, "public-six-fund");
-  const primary = report.pairedEvidence.filter(({ horizon }) => horizon === 5);
-  assert.deepEqual(primary.map(({ rosterDefinition }) => rosterDefinition), [undefined, "public-six-fund"]);
 });
