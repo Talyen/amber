@@ -78,8 +78,8 @@ type VerifiedParent = {
 };
 type Wealth = ReturnType<typeof holdingWealth>;
 type ForecastField = "incumbent" | "checkout";
-type Scalar = { actual: number; before: number | null; after: number | null; persistence: number | null;
-  normalized: number | null; availableAt?: string };
+type Scalar = { issuerId: string | null; actual: number; before: number | null; after: number | null;
+  persistence: number | null; normalized: number | null; availableAt?: string };
 const observedSources = (source: Source | undefined) => !!source?.source?.trim() && !!source.vintage?.trim();
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const quoteOn = (quote: VerifiedQuote | undefined, date: string) =>
@@ -259,6 +259,14 @@ function summarize(rows: Scalar[]) {
   const withheld = rows.filter(({ after, persistence, normalized }) => after === null && persistence !== null && normalized !== null);
   const score = (cohort: Scalar[], side: "before" | "after" | "persistence" | "normalized") =>
     statistic(cohort.map((row) => row[side]! - row.actual));
+  const identified = matched.filter(({ issuerId }) => issuerId !== null && /^\d{10}$/.test(issuerId));
+  const issuerErrors = [...Map.groupBy(identified, ({ issuerId }) => issuerId!).entries()].map(([issuerId, cohort]) => ({
+    issuerId, observations: cohort.length,
+    incumbent: average(cohort, (row) => Math.abs(row.before! - row.actual))!,
+    checkout: average(cohort, (row) => Math.abs(row.after! - row.actual))!,
+    primary: average(cohort, (row) => Math.abs(row.persistence! - row.actual))!,
+    normalized: average(cohort, (row) => Math.abs(row.normalized! - row.actual))!,
+  }));
   return {
     observedOutcomes: rows.length, paired: matched.length, incumbent: score(matched, "before"), checkout: score(matched, "after"),
     latestPairedAvailableAt: matched.flatMap(({ availableAt }) =>
@@ -266,6 +274,7 @@ function summarize(rows: Scalar[]) {
     controls: { primary: score(matched, "persistence"), normalized: score(matched, "normalized") },
     coverage: { incumbent: rows.filter(({ before }) => before !== null).length, checkout: rows.filter(({ after }) => after !== null).length },
     controlsOnWithheld: { rows: withheld.length, primary: score(withheld, "persistence"), normalized: score(withheld, "normalized") },
+    issuerErrors,
   };
 }
 
@@ -290,7 +299,7 @@ function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horiz
     ? controls?.normalizedRevenueGrowth == null ? null : percent(base.revenue * (1 + controls.normalizedRevenueGrowth) ** horizon)
     : controls?.normalizedCash == null ? null : percent(controls.normalizedCash * 1.03 ** horizon);
   return [{
-    actual: percent(realized), before: forecast(row.incumbent), after: forecast(row.checkout),
+    issuerId: row.issuerId, actual: percent(realized), before: forecast(row.incumbent), after: forecast(row.checkout),
     persistence: revenue ? 100 : controls ? percent(controls.persistenceCash) : null, normalized,
     availableAt: actual.target.acceptedAt,
   }];
@@ -537,7 +546,8 @@ export function scoreProspectiveCheckpoint(input: {
     const outcome = byId.get(row.securityId)?.fromDecision;
     if (outcome?.status !== "observed") return [];
     const actual = annualize(outcome.gross, yearsBetween(quarter.decision.date, dates.decision.date));
-    return [{ actual, before: field(row.incumbent), after: field(row.checkout), persistence: 10, normalized: row.controls?.returnPct ?? null }];
+    return [{ issuerId: row.issuerId, actual, before: field(row.incumbent), after: field(row.checkout),
+      persistence: 10, normalized: row.controls?.returnPct ?? null }];
   }));
   const portfolioYears = dates.execution ? yearsBetween(quarter.entry.date, dates.execution.date) : 0;
   const positions = new Map(details.flatMap((row) => row.fromExecution && row.benchmarks ? [[row.securityId, {
@@ -635,6 +645,40 @@ function average<T>(rows: T[], value: (row: T) => number) {
   return rows.length ? rows.reduce((sum, row) => sum + value(row), 0) / rows.length : null;
 }
 
+function issuerSensitivity(cohorts: ReturnType<typeof summarize>[]) {
+  const withIdentities = cohorts.filter((cohort) => Array.isArray(cohort.issuerErrors));
+  if (!withIdentities.length) return null;
+  const issuerFormations = withIdentities.flatMap(({ issuerErrors }) => issuerErrors);
+  const grouped = [...Map.groupBy(issuerFormations, ({ issuerId }) => issuerId).values()];
+  // Scoring averages securities within each issuer and formation. Here each
+  // issuer averages its formation scores and contributes once to the review.
+  const errors = grouped.map((issuer) => ({
+    incumbent: average(issuer, (row) => row.incumbent)!,
+    checkout: average(issuer, (row) => row.checkout)!,
+    primary: average(issuer, (row) => row.primary)!,
+    normalized: average(issuer, (row) => row.normalized)!,
+  }));
+  const differences = errors.map(({ incumbent, checkout }) => checkout - incumbent);
+  const total = differences.reduce((sum, value) => sum + value, 0);
+  const identified = issuerFormations.reduce((sum, row) => sum + row.observations, 0);
+  const paired = withIdentities.reduce((sum, row) => sum + row.paired, 0);
+  const leaveOneIssuerOut = differences.length > 1 ? {
+    lower: (total - Math.max(...differences)) / (differences.length - 1),
+    upper: (total - Math.min(...differences)) / (differences.length - 1),
+  } : null;
+  const control = (key: "primary" | "normalized") => ({
+    incumbentMinusControl: average(errors, (row) => row.incumbent - row[key]),
+    checkoutMinusControl: average(errors, (row) => row.checkout - row[key]),
+  });
+  return {
+    cohortsWithIssuerEvidence: withIdentities.length, issuers: grouped.length,
+    repeatedIssuers: grouped.filter((issuer) => issuer.length > 1).length,
+    identifiedPairedObservations: identified, unidentifiedPairedObservations: paired - identified,
+    checkoutMinusIncumbent: average(differences, (value) => value), leaveOneIssuerOut,
+    controls: { primary: control("primary"), normalized: control("normalized") },
+  };
+}
+
 function benchmarkExcessBounds(portfolio: ReturnType<typeof portfolioCheckpoint> | undefined, years: number) {
   const bounds = portfolio?.documentedNetBounds;
   if (!portfolio || !bounds) return null;
@@ -701,6 +745,10 @@ export function reviewMaturedCohorts(input: {
           fundamental ? "mae-pct-of-formation-scale" : "annualized-return-mae-pct-points";
         const primaryControl = portfolioStrategy ? "eligible-equal-weight" : fundamental ? "persistence" : "flat-10-percent";
         const normalizedControl = fundamental ? "normalized-fundamental" : "normalized-cash-yield";
+        const forecastSummary = (measured: CheckpointReceipt["result"]) =>
+          target === "revenue" ? measured.fundamentals?.revenue :
+            target === "cash-flow-per-share" ? measured.fundamentals?.cashFlowPerShare :
+              target === "published-equity-return" ? measured.shareholderReturns?.publishedEquity : measured.shareholderReturns?.modeledShareholder;
         const differences = checkpoints.flatMap(({ quarter, measured }) => {
           const from = portfolioStrategy ? quarter.entry : quarter.decision;
           const exit = portfolioStrategy ? measured.dates.execution : measured.dates.decision;
@@ -722,9 +770,7 @@ export function reviewMaturedCohorts(input: {
             primary = value(primaryControl);
             normalized = value(normalizedControl);
           } else {
-            const result = target === "revenue" ? measured.fundamentals?.revenue :
-              target === "cash-flow-per-share" ? measured.fundamentals?.cashFlowPerShare :
-                target === "published-equity-return" ? measured.shareholderReturns?.publishedEquity : measured.shareholderReturns?.modeledShareholder;
+            const result = forecastSummary(measured);
             before = result?.incumbent?.mae ?? null;
             after = result?.checkout?.mae ?? null;
             primary = result?.controls?.primary?.mae ?? null;
@@ -768,6 +814,10 @@ export function reviewMaturedCohorts(input: {
           disjointCheckoutMinusIncumbent: average(disjoint, (row) => row.difference),
           controls: { [primaryControl]: controls("primary"), [normalizedControl]: controls("normalized") },
           cohortDifferences: differences, disjointCohorts: disjoint.map(({ quarter }) => quarter),
+          issuerSensitivity: portfolioStrategy ? null : issuerSensitivity(checkpoints.flatMap(({ measured }) => {
+            const result = forecastSummary(measured);
+            return result?.paired ? [result] : [];
+          })),
           benchmarkExcessBounds: portfolioStrategy ? checkpoints.flatMap(({ quarter, measured }) => {
             const exit = measured.dates.execution;
             if (!exit || !measured.portfolio) return [];
