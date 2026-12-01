@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { preparationBackupMember, verifiedPreparationMembers } from "./valuation-research-public-preparation-backup.ts";
 import { publicPreparationAvailable, publicPreparationDirectory } from "./valuation-research-public-shadow-preparation.ts";
-import { loadPublicShadowRegistration } from "./valuation-research-public-shadow-registration.ts";
+import { loadPublicShadowRegistration, publicShadowQuarterRegistrationFile } from "./valuation-research-public-shadow-registration.ts";
 
 const basis = "early-backup";
 const calendarFile = "research/valuation/prospective-calendar.json";
@@ -18,18 +20,35 @@ type Preparation = ReturnType<typeof verifiedPreparationMembers>;
 type Bundle = { schemaVersion: 1; kind: "hosted-public-preparation"; quarter: string; registrationSha256: string;
   calendarSha256: string; verified: Preparation["verified"]; members: Record<string, { sha256: string; data: string }> };
 
-function trustedPreparation(quarter: string) {
+function trustedPreparation(quarter: string, archive: string) {
   const calendarBytes = readFileSync(calendarFile);
   const calendar = readProspectiveCalendar(JSON.parse(calendarBytes.toString("utf8")));
-  const scope = loadPublicShadowRegistration(calendar);
-  assert.equal(quarter, scope.quarter, "The hosted preparation must use the registered four-fund cohort.");
+  const scope = loadPublicShadowRegistration(calendar, archive);
+  assert.equal(quarter, scope.quarter, "The hosted preparation must use its registered cohort.");
   return { scope, calendarSha256: sha256(calendarBytes), registrationSha256: sha256(scope.primaryBytes) };
 }
 
+function verifyRecurringRoster(scope: ReturnType<typeof loadPublicShadowRegistration>, archive: string) {
+  if (!scope.quarterly) return;
+  const funds = join(publicPreparationDirectory(archive, basis), "fund-sources");
+  let replayed: Buffer;
+  try {
+    replayed = execFileSync(process.execPath, [
+      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
+      fileURLToPath(new URL("./valuation-research-prospective-fund-sources.ts", import.meta.url)),
+      "replay", scope.quarter, funds,
+    ], { maxBuffer: 4 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+  } catch {
+    throw new Error("The recurring fund roster failed replay.");
+  }
+  assert.deepEqual(replayed, readFileSync(join(funds, "receipt.json")), "The recurring fund roster did not reproduce.");
+}
+
 export function packHostedPublicPreparation(quarter: string, archive: string): Buffer {
-  const { scope, calendarSha256, registrationSha256 } = trustedPreparation(quarter);
+  const { scope, calendarSha256, registrationSha256 } = trustedPreparation(quarter, archive);
   const { members, verified } = verifiedPreparationMembers(archive, basis, scope, "preparation", Date.now());
   assert.ok(verified.catalogIssuers > 0, "Hosted preparation must include original issuer catalogs.");
+  verifyRecurringRoster(scope, archive);
   const bundle: Bundle = { schemaVersion: 1, kind: "hosted-public-preparation", quarter,
     registrationSha256, calendarSha256, verified,
     members: Object.fromEntries([...members].sort(([left], [right]) => left.localeCompare(right))
@@ -42,24 +61,26 @@ export function packHostedPublicPreparation(quarter: string, archive: string): B
 }
 
 function unpack(quarter: string, staging: string, bytes: Buffer) {
-  const { scope, calendarSha256, registrationSha256 } = trustedPreparation(quarter);
   assert.ok(bytes.length > 0 && bytes.length <= maxPackedBytes, "Invalid hosted preparation size.");
   const bundle = JSON.parse(gunzipSync(bytes, { maxOutputLength: maxUnpackedBytes }).toString("utf8")) as Bundle;
   assert.equal(bundle.schemaVersion, 1);
   assert.equal(bundle.kind, "hosted-public-preparation");
   assert.equal(bundle.quarter, quarter);
-  assert.equal(bundle.registrationSha256, registrationSha256);
-  assert.equal(bundle.calendarSha256, calendarSha256);
   for (const [name, member] of Object.entries(bundle.members)) {
-    assert.ok(name.startsWith("decision-backup/") && preparationBackupMember.test(name), name);
+    assert.ok((name === publicShadowQuarterRegistrationFile || name.startsWith("decision-backup/")) &&
+      preparationBackupMember.test(name), name);
     const raw = Buffer.from(member.data, "base64");
     assert.equal(sha256(raw), member.sha256, name);
     const target = join(staging, name);
     mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
     writeFileSync(target, raw, { flag: "wx", mode: 0o600 });
   }
+  const { scope, calendarSha256, registrationSha256 } = trustedPreparation(quarter, staging);
+  assert.equal(bundle.registrationSha256, registrationSha256);
+  assert.equal(bundle.calendarSha256, calendarSha256);
   const { members, verified } = verifiedPreparationMembers(staging, basis, scope, "preparation", Date.now());
   assert.ok(verified.catalogIssuers > 0, "Hosted preparation must include original issuer catalogs.");
+  verifyRecurringRoster(scope, staging);
   assert.deepEqual(verified, bundle.verified);
   assert.deepEqual([...members.keys()].sort(), Object.keys(bundle.members).sort(), "Unexpected files in the hosted preparation.");
 }
@@ -82,6 +103,20 @@ export function installHostedPublicPreparation(quarter: string, archive: string,
   try {
     unpack(quarter, staging, stored.bytes);
     if (hasLocalPreparation()) return false;
+    const registration = join(staging, publicShadowQuarterRegistrationFile);
+    const localRegistration = join(archive, publicShadowQuarterRegistrationFile);
+    if (existsSync(registration)) {
+      try {
+        linkSync(registration, localRegistration);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        assert.ok(lstatSync(localRegistration).isFile(), "The local quarterly registration must be a regular file.");
+        assert.deepEqual(readFileSync(localRegistration), readFileSync(registration),
+          "Hosted preparation conflicts with the local quarterly registration.");
+      }
+    } else {
+      assert.ok(!existsSync(localRegistration), "Hosted preparation conflicts with the local quarterly registration.");
+    }
     const destination = publicPreparationDirectory(archive, basis);
     if (lstatSync(destination, { throwIfNoEntry: false })) {
       // Preserve evidence from an interrupted local capture for inspection.

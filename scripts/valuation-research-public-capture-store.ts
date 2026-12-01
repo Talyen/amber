@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Client } from "pg";
 import { encode } from "./valuation-research-engine-archive.ts";
-import { validatePublicCaptureBundle } from "./valuation-research-public-capture-bundle.ts";
+import { validatePublicCaptureBundle, type PublicCaptureTrust } from "./valuation-research-public-capture-bundle.ts";
 
 export type PublicCaptureKind = "decision-attempt" | "decision" | "entry";
 export type PublicCaptureHead = {
@@ -42,7 +42,7 @@ function digest(bytes: Buffer) {
 }
 
 export async function savePublicCaptureRecord(quarter: string, kind: PublicCaptureKind,
-  parentSha256: string | null, bytes: Buffer): Promise<PublicCaptureReceipt> {
+  parentSha256: string | null, bytes: Buffer, trust?: PublicCaptureTrust): Promise<PublicCaptureReceipt> {
   checkQuarter(quarter);
   if (!["decision-attempt", "decision", "entry"].includes(kind)) throw new Error("Invalid public capture stage.");
   if (parentSha256 !== null && !hashPattern.test(parentSha256) || parentSha256 === null && kind === "entry") {
@@ -51,7 +51,7 @@ export async function savePublicCaptureRecord(quarter: string, kind: PublicCaptu
   if (!Buffer.isBuffer(bytes) || bytes.length === 0 || bytes.length > maximumPayloadBytes) {
     throw new Error("The public capture must be a nonempty archive of at most 128 MiB.");
   }
-  const { baselineSha256, manifestSha256 } = validatePublicCaptureBundle(quarter, kind, bytes);
+  const { baselineSha256, manifestSha256 } = validatePublicCaptureBundle(quarter, kind, bytes, trust);
   if (!hashPattern.test(baselineSha256) || !hashPattern.test(manifestSha256)) {
     throw new Error("The public capture has invalid manifest digests.");
   }

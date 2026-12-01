@@ -5,13 +5,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { parseArgs } from "node:util";
 import { exchangeDate } from "../src/lib/market-price.ts";
-import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
+import { prospectiveQuarter, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
+import type { PublicCaptureTrust } from "./valuation-research-public-capture-bundle.ts";
 import { installHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
 import { loadHostedPublicPreparation, verifyHostedPublicPreparationAccess } from "./valuation-research-public-preparation-store.ts";
 import { verifiedPreparationMembers } from "./valuation-research-public-preparation-backup.ts";
 import { publicPreparationAvailable } from "./valuation-research-public-shadow-preparation.ts";
-import { loadPublicShadowRegistration } from "./valuation-research-public-shadow-registration.ts";
+import { loadPublicShadowRegistration, publicShadowQuarterRegistrationFile } from "./valuation-research-public-shadow-registration.ts";
 
 const manifestPath = "decision/steps/forecast/decision-forecast-intake.json";
 const mirrorReceipt = ".shared-public-capture.json";
@@ -19,15 +21,20 @@ const shadowScript = "scripts/valuation-research-public-shadow.ts";
 const day = 24 * 60 * 60 * 1000;
 const captureBudget = 40 * 60 * 1000;
 
-function configuration() {
-  const calendar = readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8")));
-  const scope = loadPublicShadowRegistration(calendar);
+function configuration(requestedQuarter?: string) {
+  const calendarBytes = readFileSync("research/valuation/prospective-calendar.json");
+  const calendar = readProspectiveCalendar(JSON.parse(calendarBytes.toString("utf8")));
+  const firstScope = loadPublicShadowRegistration(calendar);
+  const quarter = requestedQuarter ?? firstScope.quarter;
+  const recurring = quarter !== firstScope.quarter;
+  assert.ok(quarter >= firstScope.quarter, "The public capture schedule starts with the December 2026 cohort.");
+  const { decision, entry } = recurring ? prospectiveQuarter(calendar, quarter) : firstScope;
   const base = JSON.parse(readFileSync("research/valuation/prospective-registration.json", "utf8")) as {
     baselineReview: { reviewWithinDays: number };
   };
   const reviewWithinDays = base.baselineReview.reviewWithinDays;
   assert.ok(Number.isSafeInteger(reviewWithinDays) && reviewWithinDays > 0);
-  return { scope, reviewWithinDays };
+  return { scope: { quarter, decision, entry }, firstScope, recurring, reviewWithinDays, calendarBytes };
 }
 
 export function publicHostedCapturePhase(scope: Pick<ReturnType<typeof loadPublicShadowRegistration>, "decision" | "entry">,
@@ -120,8 +127,8 @@ function publishMirrorReceipt(archive: string, sha256: string) {
   }
 }
 
-export async function runPublicHostedCapture(local?: string, fundSources?: string) {
-  const { scope, reviewWithinDays } = configuration();
+export async function runPublicHostedCapture(local?: string, fundSources?: string, requestedQuarter?: string) {
+  const { scope, firstScope, recurring, reviewWithinDays, calendarBytes } = configuration(requestedQuarter);
   const { quarter } = scope;
   const phase = publicHostedCapturePhase(scope, reviewWithinDays, Date.now(), Boolean(local && fundSources));
   if (phase === "prepare" && local && fundSources) {
@@ -144,7 +151,8 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
       return;
     }
     if (phase === "entry" && local && fundSources && mirrored && mirrored === head?.sha256 &&
-        (await runShadow(local, fundSources, "status")).receipts.some(({ status }) => status === "entry-complete")) {
+        (await runShadow(local, recurring ? join(local, "decision-backup", "fund-sources") : fundSources, "status"))
+          .receipts.some(({ status }) => status === "entry-complete")) {
       return;
     }
     if ((phase === "entry" || phase === "restore") && !hasDecision) {
@@ -159,6 +167,17 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
     const archive = join(scratch, "cohort");
     mkdirSync(archive, { mode: 0o700 });
     try {
+      const preparedDirectory = join(scratch, "trusted-preparation");
+      let trust: PublicCaptureTrust | undefined;
+      if (recurring) {
+        const preparation = await loadHostedPublicPreparation(quarter);
+        if (!preparation) {
+          notices({ status: "waiting-for-hosted-preparation", quarter });
+          return;
+        }
+        installHostedPublicPreparation(quarter, preparedDirectory, preparation);
+        trust = { calendarBytes, quarterRegistrationBytes: readFileSync(join(preparedDirectory, publicShadowQuarterRegistrationFile)) };
+      }
       const chain: NonNullable<Awaited<ReturnType<typeof store.loadPublicCaptureRecord>>>[] = [];
       for (let digest = head?.sha256 ?? null, expected = head?.sequence ?? -1; digest !== null; expected--) {
         const record = await store.loadPublicCaptureRecord(quarter, digest);
@@ -167,7 +186,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
         digest = record.parentSha256;
       }
       assert.equal(chain.length, (head?.sequence ?? -1) + 1, "Incomplete hosted capture history.");
-      for (const record of chain) bundles.installPublicCaptureBundle(quarter, archive, record, record.kind);
+      for (const record of chain) bundles.installPublicCaptureBundle(quarter, archive, record, record.kind, trust);
       const baseline = bundles.capturePublicSnapshotManifest(archive);
 
       function mirror() {
@@ -178,7 +197,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
           const index = chain.findIndex((record) => record.sha256 === mirrored);
           assert.ok(index >= 0, "The local mirror does not belong to the hosted capture chain.");
           for (const record of chain.slice(index + 1)) {
-            bundles.installPublicCaptureBundle(quarter, local, record, record.kind);
+            bundles.installPublicCaptureBundle(quarter, local, record, record.kind, trust);
             publishMirrorReceipt(local, record.sha256);
           }
         } else {
@@ -186,11 +205,12 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
           mkdirSync(local, { recursive: true, mode: 0o700 });
           const temp = mkdtempSync(join(local, ".shared-public-capture-"));
           try {
-            for (const record of chain) bundles.installPublicCaptureBundle(quarter, temp, record, record.kind);
-            const directories = ["decision-backup", "decision", "entry"].filter((name) => existsSync(join(temp, name)));
-            const preserve = directories.some((name) => existsSync(join(local, name)))
+            for (const record of chain) bundles.installPublicCaptureBundle(quarter, temp, record, record.kind, trust);
+            const members = [publicShadowQuarterRegistrationFile, "decision-backup", "decision", "entry"]
+              .filter((name) => existsSync(join(temp, name)));
+            const preserve = members.some((name) => existsSync(join(local, name)))
               ? mkdtempSync(join(local, ".retained-local-capture-")) : null;
-            for (const name of directories) {
+            for (const name of members) {
               const target = join(local, name);
               if (preserve && existsSync(target)) renameSync(target, join(preserve, name));
               renameSync(join(temp, name), target);
@@ -203,17 +223,23 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
         notices({ status: "local-capture-mirror-synchronized", quarter, sha256: latest.sha256 });
       }
 
-      if (phase === "decision" && !head && !(local && copyLocalPreparation(local, archive, scope))) {
-        const preparation = await loadHostedPublicPreparation(quarter);
-        if (!preparation) {
-          notices({ status: "waiting-for-hosted-preparation", quarter });
-          return;
+      if (phase === "decision" && !head) {
+        if (recurring) {
+          for (const name of [publicShadowQuarterRegistrationFile, "decision-backup"]) {
+            renameSync(join(preparedDirectory, name), join(archive, name));
+          }
+        } else if (!(local && copyLocalPreparation(local, archive, firstScope))) {
+          const preparation = await loadHostedPublicPreparation(quarter);
+          if (!preparation) {
+            notices({ status: "waiting-for-hosted-preparation", quarter });
+            return;
+          }
+          installHostedPublicPreparation(quarter, archive, preparation);
         }
-        installHostedPublicPreparation(quarter, archive, preparation);
       }
       if (phase !== "restore" && !(phase === "decision" && hasDecision) &&
           publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) === phase) {
-        const shadow = await runShadow(archive, fundSources ?? archive);
+        const shadow = await runShadow(archive, recurring ? join(archive, "decision-backup", "fund-sources") : fundSources ?? archive);
         if (phase === "entry" && publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) !== "entry") {
           mirror();
           notices({ status: "entry-review-window-ended", quarter });
@@ -222,8 +248,8 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
         const frozen = existsSync(join(archive, manifestPath));
         const kind = phase === "entry" ? "entry" : frozen ? "decision" : "decision-attempt";
         if (JSON.stringify(bundles.capturePublicSnapshotManifest(archive)) !== JSON.stringify(baseline)) {
-          const bytes = bundles.packPublicCaptureBundle(quarter, archive, kind, baseline);
-          const saved = await store.savePublicCaptureRecord(quarter, kind, head?.sha256 ?? null, bytes);
+          const bytes = bundles.packPublicCaptureBundle(quarter, archive, kind, baseline, trust);
+          const saved = await store.savePublicCaptureRecord(quarter, kind, head?.sha256 ?? null, bytes, trust);
           chain.push({ ...saved, kind, parentSha256: head?.sha256 ?? null, bytes });
           notices({ status: saved.status, quarter, kind, sha256: saved.sha256, bytes: bytes.length });
         }
@@ -240,12 +266,15 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
 }
 
 if (import.meta.main) {
-  const [command, local, fundSources] = process.argv.slice(2);
   try {
-    assert.ok(command === "plan" || command === "verify" || command === "run" && (!!local === !!fundSources),
-      "Use plan, verify, or run [LOCAL_ARCHIVE FUND_SOURCES].");
+    const { positionals: [command, local, fundSources, ...extra], values } = parseArgs({
+      allowPositionals: true, options: { quarter: { type: "string" } },
+    });
+    assert.ok(!extra.length && ((command === "plan" || command === "verify") && !local ||
+      command === "run" && (!!local === !!fundSources)),
+      "Use plan, verify, or run [LOCAL_ARCHIVE FUND_SOURCES], optionally with --quarter YYYYqN.");
     if (command === "plan" || command === "verify") {
-      const { scope, reviewWithinDays } = configuration();
+      const { scope, recurring, reviewWithinDays } = configuration(values.quarter);
       if (command === "verify") {
         const { verifyPublicCaptureAccess, withPublicCaptureLock } = await import("./valuation-research-public-capture-store.ts");
         await Promise.all([verifyPublicCaptureAccess(), verifyHostedPublicPreparationAccess()]);
@@ -255,7 +284,14 @@ if (import.meta.main) {
         assert.equal(python.status, 0, "Python is required for the exchange evidence collectors.");
         const scratch = mkdtempSync(join(tmpdir(), "amber-public-capture-verify-"));
         try {
-          assert.ok((await runShadow(scratch, scratch, "status")).succeeded, "The public shadow runner could not read its registration.");
+          const preparation = recurring ? await loadHostedPublicPreparation(scope.quarter) : null;
+          if (preparation) installHostedPublicPreparation(scope.quarter, scratch, preparation);
+          if (!recurring || preparation) {
+            const sources = recurring ? join(scratch, "decision-backup", "fund-sources") : scratch;
+            assert.ok((await runShadow(scratch, sources, "status")).succeeded, "The public shadow runner could not read its registration.");
+          } else {
+            notices({ status: "waiting-for-hosted-preparation", quarter: scope.quarter });
+          }
         } finally {
           rmSync(scratch, { recursive: true, force: true });
         }
@@ -263,7 +299,7 @@ if (import.meta.main) {
       notices({ status: command === "verify" ? "ready" : "plan", quarter: scope.quarter, decision: scope.decision,
         entry: scope.entry, phase: publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) });
     } else {
-      await runPublicHostedCapture(local ? resolve(local) : undefined, fundSources ? resolve(fundSources) : undefined);
+      await runPublicHostedCapture(local ? resolve(local) : undefined, fundSources ? resolve(fundSources) : undefined, values.quarter);
     }
   } catch (error) {
     const code = (error as { code?: unknown })?.code;

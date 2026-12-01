@@ -173,3 +173,144 @@ test("capture deltas restore the frozen cohort and preserve verified prior evide
   symlinkSync(external, join(source, "entry", "escape"));
   assert.throws(() => capturePublicSnapshotManifest(source), /symlink escapes/);
 });
+
+test("quarterly captures require independently trusted registration and all registered fund sources", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "amber-quarterly-capture-test-"));
+  const previous = process.cwd();
+  t.after(() => { process.chdir(previous); rmSync(directory, { recursive: true, force: true }); });
+  let now = Date.parse("2027-03-31T20:10:00.000Z");
+  t.mock.method(Date, "now", () => now);
+  const source = fixture(directory, observedAt);
+  cpSync(join(repo, "research/valuation/prospective-public-neutral-registration-2026q4.json"),
+    join(directory, "research/valuation/prospective-public-neutral-registration-2026q4.json"));
+  process.chdir(directory);
+
+  const preparation = join(source, "decision-backup");
+  rmSync(preparation, { recursive: true });
+  const quarterly = "2027q1";
+  const decision = { date: "2027-03-31", closeAt: "2027-03-31T20:00:00.000Z" };
+  const entry = { date: "2027-04-01", closeAt: "2027-04-01T20:00:00.000Z" };
+  const capturedAt = "2027-03-31T15:00:00.000Z";
+  const registeredAt = "2027-03-30T15:00:00.000Z";
+  const funds = ["IJR", "SPSM", "IJH", "MDY", "SPY", "IVV"];
+  const sourceNames = [...funds.map((fund) => `${fund.toLowerCase()}-filing.xml`), "largecap-workbook.xlsx"];
+  const fundSources = Object.fromEntries(sourceNames.map((name) => [name, {
+    sha256: write(join(preparation, "fund-sources", name), `file ${name}`),
+  }]));
+  const fundReceipt = { schemaVersion: 1, mode: "collect", quarter: quarterly, reportDate: "2026-12-31",
+    decisionClose: decision.closeAt, observedAt: "2027-03-29T15:00:00.000Z",
+    funds: funds.map((ticker) => ({ ticker })), largeCap: { status: "included" }, sources: fundSources };
+  const fundReceiptBytes = JSON.stringify(fundReceipt, null, 2) + "\n";
+  write(join(preparation, "fund-sources", "receipt.json"), fundReceiptBytes);
+  const primary = JSON.parse(readFileSync("research/valuation/prospective-public-shadow-registration-2026q4.json", "utf8"));
+  Object.assign(primary, { quarter: quarterly, registeredAt, decisionClose: decision.closeAt, entryClose: entry.closeAt,
+    fundRosterReceiptSha256: sha256(fundReceiptBytes),
+    scope: "Quarterly expanded public-source operating-company shadow comparison for Amber valuation research.",
+    universe: [
+      "2026-12-31 IJH and MDY common classes corroborated by exact identifiers.",
+      "2026-12-31 IJR and SPSM common classes corroborated by exact identifiers.",
+      "2026-12-31 SPY and IVV common classes corroborated by exact identifiers and original USD marks.",
+      "Use original listed filing share counts and the base plan's dollar capitalization thresholds.",
+    ],
+  });
+  const neutral = JSON.parse(readFileSync("research/valuation/prospective-public-neutral-registration-2026q4.json", "utf8"));
+  Object.assign(neutral, { registeredAt, baseShadowRegistrationSha256: sha256(encode(primary)) });
+  const registration = Buffer.from(encode({ schemaVersion: 1, primary, neutral, fundReceipt }));
+  write(join(source, "quarter-registration.json"), registration);
+
+  const files = ["sec-company-tickers-exchange.json", "2026q4-master.gz", "2027q1-master.gz"];
+  const sources = Object.fromEntries(files.map((name) => [name, {
+    source: `https://example.test/${name}`, sha256: write(join(preparation, name), `fixture ${name}`),
+  }]));
+  const deliverySha = json(join(preparation, "identity-source-capture.json"), { observedAt: capturedAt, sources });
+  const ledgerSha = json(join(preparation, "equity-ledger.json"), []);
+  const identitySha = json(join(preparation, "identity-intake.json"), {
+    observedAt: capturedAt, decisionClose: decision.closeAt, sourceDeliverySha256: deliverySha,
+    ledgerSha256: ledgerSha, fundSourceReceiptSha256: sha256(fundReceiptBytes),
+  });
+  const cik = "0000000123";
+  const catalogName = `CIK${cik}.json`;
+  const raw = Buffer.from('{"cik":"123"}');
+  const pin = { source: `https://data.sec.gov/submissions/${catalogName}`, observedAt: capturedAt, sha256: sha256(raw) };
+  json(join(preparation, "issuer-catalogs", `${catalogName}.pin`), pin);
+  write(join(preparation, "issuer-catalogs", `${catalogName}.gz`), gzipSync(raw));
+  const catalogSha = json(join(preparation, "cat-ledger.json"), [{ cik, catalog: pin }]);
+  json(join(preparation, "catalog-intake.json"), {
+    intakeSha256: identitySha, inputLedgerSha256: ledgerSha, outputLedgerSha256: catalogSha, archivedCatalogs: 1,
+  });
+  const trust = { calendarBytes: readFileSync("research/valuation/prospective-calendar.json"), quarterRegistrationBytes: registration };
+  assert.throws(() => packPublicCaptureBundle(quarterly, source, "decision-attempt"), /registered four-fund cohort/);
+  const attempt = packPublicCaptureBundle(quarterly, source, "decision-attempt", {}, trust);
+  const attemptProof = validatePublicCaptureBundle(quarterly, "decision-attempt", attempt, trust);
+  const restored = join(directory, "restored-quarter");
+  const first = installPublicCaptureBundle(quarterly, restored, { bytes: attempt, sha256: sha256(attempt) }, "decision-attempt", trust);
+  assert.equal(first["quarter-registration.json"], sha256(registration));
+  assert.equal(first["decision-backup/fund-sources/largecap-workbook.xlsx"], fundSources["largecap-workbook.xlsx"].sha256);
+
+  const missingRegistration = JSON.parse(gunzipSync(attempt).toString("utf8"));
+  delete missingRegistration.blobs[missingRegistration.manifest["quarter-registration.json"]];
+  delete missingRegistration.manifest["quarter-registration.json"];
+  assert.throws(() => validatePublicCaptureBundle(quarterly, "decision-attempt",
+    gzipSync(Buffer.from(encode(missingRegistration))), trust), /independently verified quarterly registration/);
+  const workbook = join(preparation, "fund-sources", "largecap-workbook.xlsx");
+  write(workbook, "changed");
+  assert.throws(() => packPublicCaptureBundle(quarterly, source, "decision-attempt", {}, trust), /fund source is missing or changed/);
+  write(workbook, "file largecap-workbook.xlsx");
+
+  const omitted = JSON.parse(gunzipSync(attempt).toString("utf8"));
+  const omittedName = "decision-backup/fund-sources/largecap-workbook.xlsx";
+  delete omitted.blobs[omitted.manifest[omittedName]];
+  delete omitted.manifest[omittedName];
+  assert.throws(() => validatePublicCaptureBundle(quarterly, "decision-attempt", gzipSync(Buffer.from(encode(omitted))), trust),
+    /fund source is missing or changed/);
+  const substituted = JSON.parse(gunzipSync(attempt).toString("utf8"));
+  delete substituted.blobs[substituted.manifest[omittedName]];
+  substituted.manifest[omittedName] = sha256("altered workbook");
+  substituted.blobs[sha256("altered workbook")] = Buffer.from("altered workbook").toString("base64");
+  assert.throws(() => validatePublicCaptureBundle(quarterly, "decision-attempt", gzipSync(Buffer.from(encode(substituted))), trust),
+    /fund source is missing or changed/);
+  assert.throws(() => validatePublicCaptureBundle(quarterly, "decision-attempt", attempt,
+    { ...trust, calendarBytes: Buffer.concat([trust.calendarBytes, Buffer.from(" ")]) }));
+  assert.throws(() => validatePublicCaptureBundle("2027q2", "decision-attempt", attempt, trust), /registered quarterly cohort/);
+  const otherReceipt = structuredClone(fundReceipt);
+  otherReceipt.sources["largecap-workbook.xlsx"].sha256 = sha256("a different registered workbook");
+  const otherPrimary = { ...primary, fundRosterReceiptSha256: sha256(JSON.stringify(otherReceipt, null, 2) + "\n") };
+  const otherNeutral = { ...neutral, baseShadowRegistrationSha256: sha256(encode(otherPrimary)) };
+  const otherRegistration = Buffer.from(encode({ schemaVersion: 1, primary: otherPrimary, neutral: otherNeutral, fundReceipt: otherReceipt }));
+  assert.throws(() => validatePublicCaptureBundle(quarterly, "decision-attempt", attempt,
+    { ...trust, quarterRegistrationBytes: otherRegistration }));
+
+  now = Date.parse("2027-03-31T20:30:00.000Z");
+  const frozenAt = new Date(now).toISOString();
+  const securityId = "ISIN:US0000000001";
+  const forecast = encode({ rows: [{ securityId, ticker: "FIX" }],
+    freeze: { frozenAt, entry, shadowRegistrationSha256: sha256(encode(primary)) } });
+  const forecastDirectory = join(source, "decision/steps/forecast");
+  write(join(forecastDirectory, "decision-forecast-ledger.json"), forecast);
+  json(join(forecastDirectory, "decision-forecast-intake.json"), { decision, frozenAt, forecastLedgerSha256: sha256(forecast) });
+  const frozen = packPublicCaptureBundle(quarterly, source, "decision", first, trust);
+  assert.equal(validatePublicCaptureBundle(quarterly, "decision", frozen, trust).baselineSha256, attemptProof.manifestSha256);
+  const second = installPublicCaptureBundle(quarterly, restored, { bytes: frozen, sha256: sha256(frozen) }, "decision", trust);
+  now = Date.parse("2027-04-01T20:30:00.000Z");
+  write(join(source, "entry/price-attempts/attempt-first/raw.json"), "partial reply");
+  const partial = packPublicCaptureBundle(quarterly, source, "entry", second, trust);
+  const third = installPublicCaptureBundle(quarterly, restored, { bytes: partial, sha256: sha256(partial) }, "entry", trust);
+  assert.equal(readFileSync(join(restored, "entry/price-attempts/attempt-first/raw.json"), "utf8"), "partial reply");
+  const quoteDirectory = join(source, "entry/price-attempts/attempt-first/steps/checked");
+  const quoteLedger = encode([]);
+  write(join(quoteDirectory, "quote-crosscheck-official-ledger.json"), quoteLedger);
+  const quoteReceipt = encode({ decision: entry, ledgerSha256: sha256(quoteLedger), shaBySource: {} });
+  write(join(quoteDirectory, "quote-crosscheck-official-intake.json"), quoteReceipt);
+  const entriesDirectory = join(source, "entry/price-attempts/attempt-first/steps/entries");
+  const portfolios = { sample: { intended: [{ securityId, weight: 1 }] } };
+  const entries = [{ securityId, ticker: "FIX", status: "unresolved", entryDate: entry.date, price: null, quoteDate: null }];
+  const entryLedger = encode({ decision, entry, decisionLedgerSha256: sha256(forecast), portfolios, entries });
+  write(join(entriesDirectory, "entry-ledger.json"), entryLedger);
+  json(join(entriesDirectory, "entry-intake.json"), { mode: "registered-public-shadow-entry", decision,
+    decisionLedgerSha256: sha256(forecast), entryLedgerSha256: sha256(entryLedger), entryStates: {},
+    forecastReceiptSha256: sha256(readFileSync(join(forecastDirectory, "decision-forecast-intake.json"))),
+    entryReceiptSha256: sha256(quoteReceipt), sourceQuoteLedgerSha256: sha256(quoteLedger) });
+  const completed = packPublicCaptureBundle(quarterly, source, "entry", third, trust);
+  const finalManifest = installPublicCaptureBundle(quarterly, restored, { bytes: completed, sha256: sha256(completed) }, "entry", trust);
+  assert.deepEqual(finalManifest, capturePublicSnapshotManifest(source));
+});
