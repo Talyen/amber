@@ -109,6 +109,7 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
       effectiveTargetTrueMargin,
     ]
   );
+  const atSolverLimit = result.clamped === "high" || result.clamped === "low";
 
   // 5x5 Sensitivity Matrix centered around current sliders (clamping center so rows/cols never duplicate)
   const waccCenter = Math.max(WACC_MIN + 1.5, Math.min(WACC_MAX - 1.5, wacc));
@@ -337,11 +338,11 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
                 </span>
                 <span className="text-xs text-[var(--text-muted)]">
                   {result.clamped === "negative-ev"
-                    ? "Net cash exceeds market cap"
+                    ? "Starting enterprise value or revenue is non-positive"
                     : "/ yr through Year 10"}
                 </span>
               </div>
-              {result.clamped && result.clamped !== "negative-ev" && (
+              {atSolverLimit && (
                 <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                   Reached solver bound ({result.clamped === "high" ? "+85%" : "-25%"}) under current assumptions.
                 </p>
@@ -379,18 +380,18 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
             </div>
             <div>
               <div className="text-[11px] text-[var(--text-muted)]">
-                Implied Year-10 Revenue
+                {atSolverLimit ? "Year-10 Revenue at Solver Limit" : "Implied Year-10 Revenue"}
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
-                {formatCurrencyCompact(result.year10Revenue)}
+                {result.clamped === "negative-ev" ? "—" : formatCurrencyCompact(result.year10Revenue)}
               </div>
             </div>
             <div>
               <div className="text-[11px] text-[var(--text-muted)]">
-                Implied Year-10 True FCF
+                {atSolverLimit ? "Year-10 True FCF at Solver Limit" : "Implied Year-10 True FCF"}
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
-                {formatCurrencyCompact(result.year10TrueFcf)}
+                {result.clamped === "negative-ev" ? "—" : formatCurrencyCompact(result.year10TrueFcf)}
               </div>
             </div>
           </div>

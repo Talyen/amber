@@ -6,6 +6,7 @@ import {
   computeRevenueCagr,
   formatCurrencyCompact,
   formatPct,
+  getValuationBusiness,
   isFinancialInstitution,
 } from "./finance.ts";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
@@ -55,6 +56,7 @@ export function buildCompanyBriefing(
   const dilutionCagr = computeNetDilutionCagr(company.annuals);
   const netCash = company.cashAndEquiv - company.totalDebt;
   const capexPctRev = latest.revenue > 0 ? (latest.capex / latest.revenue) * 100 : 0;
+  const usesSectorValuation = isFinancialInstitution(company) || getValuationBusiness(company) === "financing-exposed";
 
   // 1. Growth Pillar
   const growthPillar: BriefingPillar = {
@@ -145,7 +147,7 @@ export function buildCompanyBriefing(
     id: "expectations",
     question: "What is the stock pricing in?",
     verdict:
-      impliedCagr === null ? "Sector-specific valuation" : impliedCagr >= 22
+      impliedCagr === null ? usesSectorValuation ? "Sector-specific valuation" : "Priced-in growth unavailable" : impliedCagr >= 22
         ? "Priced for Perfection"
         : growthGap > 4
           ? "Expects Acceleration"
@@ -153,7 +155,10 @@ export function buildCompanyBriefing(
             ? "Conservative Bar"
             : "In Line With History",
     headlineStat: impliedCagr === null ? "—" : `${formatPct(impliedCagr)} / yr`,
-    explanation: impliedCagr === null ? "Use sector-specific metrics and the earnings scenario for this company." : `Today's price implies ${formatPct(impliedCagr)} annual revenue growth for the next 10 years, compared to ${formatPct(revenueCagr)}/yr historically.`,
+    explanation: impliedCagr === null ? usesSectorValuation
+      ? "Use sector-specific metrics and the earnings scenario for this company."
+      : "See Reverse DCF for the baseline assumptions and solver status."
+      : `Today's price implies ${formatPct(impliedCagr)} annual revenue growth for the next 10 years, compared to ${formatPct(revenueCagr)}/yr historically.`,
     tone:
       (impliedCagr !== null && impliedCagr >= 22) || growthGap > 6
         ? "amber"
@@ -298,7 +303,7 @@ export function buildCompanyBriefing(
     netCash,
     capexPctRev,
     realityCheckSummary,
-    pillars: impliedCagr === null ? [growthPillar, expectationsPillar] : [growthPillar, cashPillar, balancePillar, expectationsPillar],
+    pillars: usesSectorValuation ? [growthPillar, expectationsPillar] : [growthPillar, cashPillar, balancePillar, expectationsPillar],
     standouts: standouts.slice(0, 4),
   };
 }

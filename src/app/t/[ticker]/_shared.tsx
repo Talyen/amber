@@ -14,6 +14,7 @@ import {
   isFinancialInstitution,
 } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
+import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 
 export type TickerWedgeView = "overview" | "sbc" | "valuation" | "filings";
 
@@ -34,12 +35,14 @@ export async function buildTickerMetadata(
   }
 
   const { latest, netDilutionCagr, reverseDcf } = computeCompanyValuation(company);
+  const impliedGrowth = reverseDcf && reverseDcf.clamped !== "negative-ev"
+    ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : null;
   const sectorNative = isFinancialInstitution(company);
   const path = view === "overview" ? `/t/${company.ticker}` : `/t/${company.ticker}/${view}`;
   const canonicalUrl = `${SITE_URL}${path}`;
 
   let title = `${company.ticker} | ${company.name} Valuation, SEC Filings & Insiders`;
-  let description = `${company.name} (${company.ticker}): ${reverseDcf ? `${formatPct(reverseDcf.impliedRevenueCagrPct)}/yr implied 10Y growth, ` : ""}${formatCurrencyCompact(latest.trueFcf)} True FCF (${formatPct(latest.trueFcfMargin)} margin), ${formatPct(netDilutionCagr, true)}/yr share count trend, and SEC ${company.lastFiling.type} filing diffs.`;
+  let description = `${company.name} (${company.ticker}): ${impliedGrowth ? `${impliedGrowth}/yr implied 10Y growth, ` : ""}${formatCurrencyCompact(latest.trueFcf)} True FCF (${formatPct(latest.trueFcfMargin)} margin), ${formatPct(netDilutionCagr, true)}/yr share count trend, and SEC ${company.lastFiling.type} filing diffs.`;
   if (sectorNative) {
     description = `${company.name} (${company.ticker}): sector-specific valuation, ${formatPct(netDilutionCagr, true)}/yr share count trend, and SEC ${company.lastFiling.type} filing diffs.`;
   }
@@ -52,8 +55,8 @@ export async function buildTickerMetadata(
       : `${sbc}, reducing headline FCF to ${formatCurrencyCompact(latest.trueFcf)} True FCF (${formatPct(latest.trueFcfMargin)} margin) with ${formatPct(netDilutionCagr, true)}/yr 4Y share change.`;
   } else if (view === "valuation") {
     title = `${company.ticker} ${reverseDcf ? "Reverse DCF & " : ""}5-Year Valuation Model | ${company.name}`;
-    description = reverseDcf
-      ? `At $${company.price.toFixed(2)}, Reverse DCF implies ${formatPct(reverseDcf.impliedRevenueCagrPct)}/yr 10-year revenue growth for ${company.name}.`
+    description = impliedGrowth
+      ? `At $${company.price.toFixed(2)}, Reverse DCF implies ${impliedGrowth}/yr 10-year revenue growth for ${company.name}.`
       : `Explore a 5-year valuation scenario for ${company.name} using SEC ${company.lastFiling.type} filings.`;
   } else if (view === "filings") {
     title = `${company.ticker} SEC 10-K/10-Q Filing Changes & Insider Trades | ${company.name}`;
@@ -96,6 +99,8 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
 
   const { latest, enterpriseValue, netDilutionCagr, reverseDcf } =
     computeCompanyValuation(company);
+  const impliedGrowth = reverseDcf && reverseDcf.clamped !== "negative-ev"
+    ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : null;
   const sectorNative = isFinancialInstitution(company);
   const latestFilingDiff = company.filingDiffs.find(
     (diff) => diff.accessionNumber === company.lastFiling.accessionNumber
@@ -105,14 +110,14 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: [
-      ...(reverseDcf
+      ...(impliedGrowth
         ? [
             {
               "@type": "Question",
               name: `What growth rate is ${company.ticker} stock pricing in?`,
               acceptedAnswer: {
                 "@type": "Answer",
-                text: `At $${company.price.toFixed(2)} (${formatCurrencyCompact(enterpriseValue)} Enterprise Value), ${company.name} (${company.ticker}) is pricing in approximately ${formatPct(reverseDcf.impliedRevenueCagrPct)} annual revenue growth over the next 10 years under baseline Reverse DCF assumptions.`,
+                text: `At $${company.price.toFixed(2)} (${formatCurrencyCompact(enterpriseValue)} Enterprise Value), ${company.name} (${company.ticker}) is pricing in ${impliedGrowth} annual revenue growth over the next 10 years under baseline Reverse DCF assumptions.`,
               },
             },
           ]

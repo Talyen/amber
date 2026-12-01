@@ -10,6 +10,7 @@ import {
 } from "../lib/finance.ts";
 import { resolveLiveValuationInput } from "./live-valuation-inputs.ts";
 import { normalizeCompanyName } from "../lib/company-name.ts";
+import { solvedReverseDcfGrowth } from "../lib/reverse-dcf-display.ts";
 import type { ValuationBusiness } from "../lib/valuation-business.ts";
 
 export interface SearchIndexEntry {
@@ -110,6 +111,7 @@ type SearchIndexCompany = Pick<
 export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): SearchIndexEntryWithBaseScenario {
   const company = resolveLiveValuationInput(raw);
   const { latest, netDilutionCagr, reverseDcf } = computeCompanyValuation(company);
+  const impliedGrowth = solvedReverseDcfGrowth(reverseDcf);
   const { route, basis: scenarioBasis, base: { valuation: baseCase, issue } } = evaluateValuationSnapshot(company, now);
   const revenueCagr = computeRevenueCagr(company.annuals);
   const shareholderYield = computeShareholderYieldMetrics(company);
@@ -140,7 +142,7 @@ export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): Sea
     sbcPctRevenue: Number(latest.sbcPctRevenue.toFixed(1)),
     sbcPctReportedFcf: latest.sbcPctReportedFcf === null ? null : Number(latest.sbcPctReportedFcf.toFixed(1)),
     netDilutionCagr: Number(netDilutionCagr.toFixed(2)),
-    impliedCagr: reverseDcf ? Number(reverseDcf.impliedRevenueCagrPct.toFixed(1)) : null,
+    impliedCagr: impliedGrowth === null ? null : Number(impliedGrowth.toFixed(1)),
     fairValue: baseCase?.fairValue,
     fairValueUpsidePct: baseCase?.upsidePct,
     fairValueLow: baseCase?.fairValueLow,
