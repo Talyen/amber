@@ -601,6 +601,21 @@ function average<T>(rows: T[], value: (row: T) => number) {
   return rows.length ? rows.reduce((sum, row) => sum + value(row), 0) / rows.length : null;
 }
 
+function benchmarkExcessBounds(portfolio: ReturnType<typeof portfolioCheckpoint> | undefined, years: number) {
+  const bounds = portfolio?.documentedNetBounds;
+  if (!portfolio || !bounds) return null;
+  const lower = annualize(bounds.lower, years);
+  const upper = annualize(bounds.upper, years);
+  const excess = (benchmark: number | null) => {
+    if (!finite(benchmark)) return null;
+    const reference = annualize(benchmark, years);
+    return { lower: lower - reference, upper: upper - reference };
+  };
+  const broad = excess(portfolio.broad);
+  const size = excess(portfolio.size);
+  return broad || size ? { broad, size, unresolvedWeight: portfolio.unresolvedWeight } : null;
+}
+
 export function reviewMaturedCohorts(input: {
   cohorts: ReviewCohort[]; calendar: ResearchCalendar; now: number; minimumMaturedCohorts: number;
 }) {
@@ -719,6 +734,18 @@ export function reviewMaturedCohorts(input: {
           disjointCheckoutMinusIncumbent: average(disjoint, (row) => row.difference),
           controls: { [primaryControl]: controls("primary"), [normalizedControl]: controls("normalized") },
           cohortDifferences: differences, disjointCohorts: disjoint.map(({ quarter }) => quarter),
+          benchmarkExcessBounds: portfolioStrategy ? checkpoints.flatMap(({ quarter, measured }) => {
+            const exit = measured.dates.execution;
+            if (!exit || !measured.portfolio) return [];
+            const years = yearsBetween(quarter.entry.date, exit.date);
+            const range = (id: string) => benchmarkExcessBounds(measured.portfolio?.[id], years);
+            const incumbent = range(`incumbent-${portfolioStrategy}`);
+            const checkout = range(`checkout-${portfolioStrategy}`);
+            const normalizedCashYield = range(normalizedControl);
+            const eligibleEqualWeight = range(primaryControl);
+            return incumbent || checkout || normalizedCashYield || eligibleEqualWeight ?
+              [{ quarter: quarter.id, incumbent, checkout, normalizedCashYield, eligibleEqualWeight }] : [];
+          }) : [],
           terminalNetWealthDifferences: portfolioStrategy
             ? checkpoints.flatMap(({ quarter, measured }) => {
               const comparisons = measured.terminalNetWealthDifferences?.[portfolioStrategy];

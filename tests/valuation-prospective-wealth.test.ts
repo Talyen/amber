@@ -139,10 +139,24 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
         calendarSha256: pin.sha256, scorerSha256: pin.sha256, runtime: process.version, result }],
     }],
   }).pairedEvidence.find((row) => row.horizon === horizon)!.targets;
+  const annualize = (growth: number) => 100 * (growth ** (
+    365.2425 * 86_400_000 / (Date.parse(portfolioEnd) - Date.parse(entry.date))
+  ) - 1);
+  const boundedReview = inspect(incomplete).find(({ target }) => target === "fair-value-gap-wealth");
+  const benchmarkBounds = boundedReview?.benchmarkExcessBounds[0];
+  assert.equal(benchmarkBounds?.quarter, quarter.id);
+  same(benchmarkBounds?.checkout?.unresolvedWeight, 0.2);
+  same(benchmarkBounds?.checkout?.broad?.lower,
+    annualize(unsettled.knownNetContribution + 0.02) - annualize(1.4));
+  same(benchmarkBounds?.checkout?.size?.upper,
+    annualize(unsettled.knownNetContribution + 0.04) - annualize(1.5));
+  assert.ok(benchmarkBounds?.normalizedCashYield?.size);
   const review = inspect(unbounded).find(({ target }) => target === "fair-value-gap-wealth");
   assert.equal(review?.checkoutMinusIncumbent, null);
   assert.equal(review?.controls["eligible-equal-weight"].cohorts, 0);
   assert.deepEqual(review?.terminalNetWealthDifferences, [{ quarter: quarter.id, ...limits }]);
+  assert.equal(review?.benchmarkExcessBounds[0].checkout, null);
+  assert.ok(review?.benchmarkExcessBounds[0].eligibleEqualWeight?.broad);
   evidence.rows[1].executionWealth = {
     from: entry.date, through: portfolioEnd, verifiedBy: "Synthetic cash settlement",
     actions: [{ type: "exit", session: portfolioEnd, securityId: "cash", cash: { dollarsPerOld: 15, receivedDate: portfolioEnd },
@@ -157,9 +171,7 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   same(settled.terminalNetWealthDifferences?.["fair-value-gap"].checkoutMinusIncumbent?.lower, spread);
   const completeReview = inspect(settled);
   const completeRanking = completeReview.find(({ target }) => target === "fair-value-gap-wealth");
-  const annualValue = (id: string) => 100 * (settled.portfolio![id].net! ** (
-    365.2425 * 86_400_000 / (Date.parse(portfolioEnd) - Date.parse(entry.date))
-  ) - 1);
+  const annualValue = (id: string) => annualize(settled.portfolio![id].net!);
   assert.equal(completeRanking?.measure, "annualized-return-pct-points");
   same(completeRanking?.controls["eligible-equal-weight"].checkoutMinusControl,
     annualValue("checkout-fair-value-gap") - annualValue("eligible-equal-weight"));
@@ -168,4 +180,8 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   const calibratedReturn = completeReview.find(({ target }) => target === "modeled-shareholder-return");
   const rawReturn = settled.shareholderReturns!.modeledShareholder;
   same(calibratedReturn?.controls["flat-10-percent"].checkoutMinusControl, rawReturn.checkout!.mae - rawReturn.controls.primary!.mae);
+  evidence.benchmarks = evidence.benchmarks.filter(({ id }) => id !== "MDY");
+  const withoutSize = inspect(score((digest) => retained.get(digest)!)).find(({ target }) => target === "fair-value-gap-wealth");
+  assert.equal(withoutSize?.benchmarkExcessBounds[0].checkout?.size, null);
+  same(withoutSize?.benchmarkExcessBounds[0].checkout?.broad?.lower, annualValue("checkout-fair-value-gap") - annualize(1.4));
 });
