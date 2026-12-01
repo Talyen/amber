@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { scoreProspectiveCheckpoint, type CheckpointEvidence } from "../scripts/valuation-research-checkpoint.ts";
+import { reviewMaturedCohorts, scoreProspectiveCheckpoint, type CheckpointEvidence } from "../scripts/valuation-research-checkpoint.ts";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import type { Evaluation, ForecastRow } from "../scripts/valuation-research-prospective.ts";
 import { ResearchCalendar } from "../scripts/valuation-research-time.ts";
@@ -73,7 +73,18 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   const weights = [{ securityId: "parent", weight: 0.5 }, { securityId: "unfilled", weight: 0.3 }, { securityId: "cash", weight: 0.2 }];
   const score = (findRetainedRaw?: (digest: string) => Buffer) => scoreProspectiveCheckpoint({
     quarter, calendar, decisionManifestSha256: evidence.decisionManifestSha256, entrySha256: evidence.entrySha256,
-    forecasts, portfolios: { frozen: { intended: weights } }, entries, evidence, directory,
+    forecasts, entries, evidence, directory, portfolios: {
+      "checkout-fair-value-gap": { intended: weights },
+      "incumbent-fair-value-gap": { intended: [
+        { securityId: "parent", weight: 0.3 }, { securityId: "unfilled", weight: 0.5 }, weights[2],
+      ] },
+      "normalized-cash-yield": { intended: [
+        { securityId: "parent", weight: 0.3 }, weights[1], { securityId: "cash", weight: 0.4 },
+      ] },
+      "eligible-equal-weight": { intended: [
+        { securityId: "parent", weight: 0.5 }, { securityId: "unfilled", weight: 0.5 },
+      ] },
+    },
     now: Date.parse(evidence.observedAt), findRetainedRaw,
     retainRaw(bytes) {
       const digest = sha256(bytes);
@@ -96,7 +107,7 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   assert.equal(incomplete.shareholderReturns?.unscoredEnterprise.checkout, 3);
   assert.equal(incomplete.shareholderReturns?.publishedEquity.checkout, null);
   assert.equal(incomplete.shareholderReturns?.modeledShareholder.paired, 1);
-  const unsettled = incomplete.portfolio!.frozen;
+  const unsettled = incomplete.portfolio!["checkout-fair-value-gap"];
   assert.equal(unsettled.net, null);
   same(unsettled.unfilledWeight, 0.3);
   same(unsettled.unresolvedWeight, 0.2);
@@ -104,6 +115,32 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   same(unsettled.size, 1.5);
   same(unsettled.documentedNetBounds?.lower, unsettled.knownNetContribution + 0.02);
   same(unsettled.documentedNetBounds?.upper, unsettled.knownNetContribution + 0.04);
+  const parent = incomplete.rows[0].fromExecution!.net!;
+  const spread = 0.2 * (parent - 1);
+  const bounded = incomplete.terminalNetWealthDifferences!["fair-value-gap"];
+  same(bounded.checkoutMinusIncumbent?.lower, spread);
+  same(bounded.checkoutMinusIncumbent?.upper, spread);
+  same(bounded.checkoutMinusNormalized?.lower, 0.2 * (parent - 0.2));
+  same(bounded.checkoutMinusNormalized?.upper, 0.2 * (parent - 0.1));
+  delete evidence.rows[1].netBounds;
+  const unbounded = score();
+  const limits = unbounded.terminalNetWealthDifferences!["fair-value-gap"];
+  assert.deepEqual(limits.checkoutMinusIncumbent, bounded.checkoutMinusIncumbent);
+  assert.equal(limits.checkoutMinusNormalized?.lower, null);
+  same(limits.checkoutMinusNormalized?.upper, 0.2 * parent);
+  same(limits.checkoutMinusNormalized?.unboundedReferenceWeight, 0.2);
+  same(limits.checkoutMinusEqual?.lower, -0.2);
+  assert.equal(limits.checkoutMinusEqual?.upper, null);
+  same(limits.checkoutMinusEqual?.unboundedCandidateWeight, 0.2);
+  const review = reviewMaturedCohorts({ calendar, now: Date.parse(evidence.observedAt), minimumMaturedCohorts: 4,
+    cohorts: [{ quarter, digest: evidence.decisionManifestSha256, model: "checkout", prior: "incumbent", investigateDrift: false,
+      checkpoints: [{ schemaVersion: 1, quarter: quarter.id, decisionManifestSha256: evidence.decisionManifestSha256,
+        entrySha256: evidence.entrySha256, evidenceSha256: sha256(JSON.stringify(evidence)), recordedAt: evidence.observedAt,
+        calendarSha256: pin.sha256, scorerSha256: pin.sha256, runtime: process.version, result: unbounded }],
+    }],
+  }).pairedEvidence.find((row) => row.horizon === horizon)?.targets.find(({ target }) => target === "fair-value-gap-wealth");
+  assert.equal(review?.checkoutMinusIncumbent, null);
+  assert.deepEqual(review?.terminalNetWealthDifferences, [{ quarter: quarter.id, ...limits }]);
   evidence.rows[1].executionWealth = {
     from: entry.date, through: portfolioEnd, verifiedBy: "Synthetic cash settlement",
     actions: [{ type: "exit", session: portfolioEnd, securityId: "cash", cash: { dollarsPerOld: 15, receivedDate: portfolioEnd },
@@ -113,6 +150,7 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   rmSync(file);
   const settled = score((digest) => retained.get(digest)!);
   same(settled.rows[2].fromExecution?.gross, 0.15);
-  same(settled.portfolio?.frozen.net, unsettled.knownNetContribution + 0.2 * 0.15 / 1.001);
-  same(settled.portfolio?.frozen.unresolvedWeight, 0);
+  same(settled.portfolio?.["checkout-fair-value-gap"].net, unsettled.knownNetContribution + 0.2 * 0.15 / 1.001);
+  same(settled.portfolio?.["checkout-fair-value-gap"].unresolvedWeight, 0);
+  same(settled.terminalNetWealthDifferences?.["fair-value-gap"].checkoutMinusIncumbent?.lower, spread);
 });

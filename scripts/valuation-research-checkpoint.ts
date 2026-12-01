@@ -10,7 +10,7 @@ import type { ProspectiveQuarter } from "./valuation-research-prospective-clock.
 import type { Evaluation, ForecastRow, recordProspectiveEntries } from "./valuation-research-prospective.ts";
 import { isDate, type ResearchCalendar } from "./valuation-research-time.ts";
 import { checkpointCatalogShards, checkpointFilings, earliestCheckpointPeriod } from "./valuation-research-sec-checkpoints.ts";
-import { holdingWealth, summarizeSelectedWealth, type CorporateAction, type VerifiedQuote } from "./valuation-research-wealth.ts";
+import { holdingWealth, pairedNetWealthBounds, summarizeSelectedWealth, type CorporateAction, type VerifiedQuote } from "./valuation-research-wealth.ts";
 
 export type CheckpointHorizon = Horizon | 7;
 type Weights = { securityId: string; weight: number }[];
@@ -451,6 +451,18 @@ export function scoreProspectiveCheckpoint(input: {
   }]] : []));
   const portfolio = dates.execution ? Object.fromEntries(Object.entries(input.portfolios).map(([id, { intended }]) =>
     [id, portfolioCheckpoint(intended, positions, portfolioYears)])) : null;
+  const terminalNetWealthDifferences = portfolio ? Object.fromEntries(["fair-value-gap", "shareholder-irr"].map((strategy) => {
+    const checkout = input.portfolios[`checkout-${strategy}`]?.intended ?? [];
+    const compareWealth = (reference: string) => pairedNetWealthBounds(checkout, input.portfolios[reference]?.intended ?? [], (id) => {
+      const position = positions.get(id);
+      return position && { net: position.path.net, bounds: position.bounds };
+    });
+    return [strategy, {
+      checkoutMinusIncumbent: compareWealth(`incumbent-${strategy}`),
+      checkoutMinusNormalized: compareWealth("normalized-cash-yield"),
+      checkoutMinusEqual: compareWealth("eligible-equal-weight"),
+    }];
+  })) : null;
   const sectorNeutral = portfolio ? Object.fromEntries(["fair-value-gap", "shareholder-irr"].map((strategy) => {
     const equal = portfolio[`eligible-${strategy}-neutral`]?.net;
     const relative = (label: string) => {
@@ -472,7 +484,7 @@ export function scoreProspectiveCheckpoint(input: {
       unscoredEnterprise: Object.fromEntries((["incumbent", "checkout"] as ForecastField[]).map((model) =>
         [model, input.forecasts.filter((row) => row[model].publishedReturnBasis === "Enterprise IRR" && row[model].irrPct !== null).length])),
     } : null,
-    portfolio, sectorNeutral,
+    portfolio, sectorNeutral, terminalNetWealthDifferences,
   };
 }
 
@@ -556,18 +568,18 @@ export function reviewMaturedCohorts(input: {
       const targets = ["revenue", "cash-flow-per-share", "published-equity-return", "modeled-shareholder-return",
         "fair-value-gap-wealth", "shareholder-irr-wealth"] as const;
       const summarizeTarget = (target: typeof targets[number]) => {
+        const portfolioStrategy = target === "fair-value-gap-wealth" ? "fair-value-gap" :
+          target === "shareholder-irr-wealth" ? "shareholder-irr" : null;
+        const fundamental = target === "revenue" || target === "cash-flow-per-share";
         const differences = checkpoints.flatMap(({ quarter, measured }) => {
-          const portfolio = target === "fair-value-gap-wealth" || target === "shareholder-irr-wealth";
-          const fundamental = target === "revenue" || target === "cash-flow-per-share";
-          const from = portfolio ? quarter.entry : quarter.decision;
-          const exit = portfolio ? measured.dates.execution : measured.dates.decision;
+          const from = portfolioStrategy ? quarter.entry : quarter.decision;
+          const exit = portfolioStrategy ? measured.dates.execution : measured.dates.decision;
           if (!exit) return [];
           let difference: number | null = null;
           let availableAt = Date.parse(exit.closeAt);
-          if (portfolio) {
-            const strategy = target === "fair-value-gap-wealth" ? "fair-value-gap" : "shareholder-irr";
-            const before = measured.portfolio?.[`incumbent-${strategy}`]?.net;
-            const after = measured.portfolio?.[`checkout-${strategy}`]?.net;
+          if (portfolioStrategy) {
+            const before = measured.portfolio?.[`incumbent-${portfolioStrategy}`]?.net;
+            const after = measured.portfolio?.[`checkout-${portfolioStrategy}`]?.net;
             if (finite(before) && finite(after) && measured.dates.execution) {
               const years = yearsBetween(quarter.entry.date, measured.dates.execution.date);
               difference = annualize(after, years) - annualize(before, years);
@@ -603,6 +615,11 @@ export function reviewMaturedCohorts(input: {
           status: differences.length < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison",
           checkoutMinusIncumbent: average(differences), disjointCheckoutMinusIncumbent: average(disjoint),
           cohortDifferences: differences, disjointCohorts: disjoint.map(({ quarter }) => quarter),
+          terminalNetWealthDifferences: portfolioStrategy
+            ? checkpoints.flatMap(({ quarter, measured }) => {
+              const comparisons = measured.terminalNetWealthDifferences?.[portfolioStrategy];
+              return comparisons?.checkoutMinusIncumbent ? [{ quarter: quarter.id, ...comparisons }] : [];
+            }) : [],
         };
       };
       report.push({ incumbent, checkout, horizon, targets: targets.map(summarizeTarget) });

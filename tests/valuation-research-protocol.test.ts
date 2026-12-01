@@ -117,6 +117,9 @@ test("version 2 portfolios retain selected missing weights and match both benchm
   assert.equal(byGap(incomplete).candidate.afterCostWealth, null);
   assert.ok(Math.abs(byGap(incomplete).candidate.unresolvedWeight - 1 / 50) < 1e-9);
   assert.equal(byGap(incomplete).candidate.broadWealth, byGap(start).candidate.broadWealth);
+  assert.deepEqual(byGap(incomplete).terminalNetWealthDifferences.candidateMinusIncumbent, {
+    lower: 0, upper: 0, sharedUnresolvedWeight: 1 / 50, unboundedCandidateWeight: 0, unboundedReferenceWeight: 0,
+  });
 });
 
 test("validation preflight requires dated coverage and a comparison that can meet its registered margin", () => {
