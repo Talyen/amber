@@ -12,7 +12,7 @@ import type { PublicCaptureTrust } from "./valuation-research-public-capture-bun
 import { installHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
 import { loadHostedPublicPreparation, verifyHostedPublicPreparationAccess } from "./valuation-research-public-preparation-store.ts";
 import { verifiedPreparationMembers } from "./valuation-research-public-preparation-backup.ts";
-import { publicPreparationAvailable } from "./valuation-research-public-shadow-preparation.ts";
+import { publicPreparationAvailable, publicPreparationDirectory } from "./valuation-research-public-shadow-preparation.ts";
 import { loadPublicShadowRegistration, publicShadowQuarterRegistrationFile } from "./valuation-research-public-shadow-registration.ts";
 
 const manifestPath = "decision/steps/forecast/decision-forecast-intake.json";
@@ -108,6 +108,10 @@ function copyLocalPreparation(local: string, archive: string, scope: ReturnType<
   return true;
 }
 
+function recurringPreparationDirectory(archive: string) {
+  return publicPreparationDirectory(archive, publicPreparationAvailable(archive, "regular") ? "regular" : "early-backup");
+}
+
 function mirrorReceiptFor(archive: string) {
   const path = join(archive, mirrorReceipt);
   if (!existsSync(path)) return null;
@@ -151,7 +155,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
       return;
     }
     if (phase === "entry" && local && fundSources && mirrored && mirrored === head?.sha256 &&
-        (await runShadow(local, recurring ? join(local, "decision-backup", "fund-sources") : fundSources, "status"))
+        (await runShadow(local, recurring ? join(recurringPreparationDirectory(local), "fund-sources") : fundSources, "status"))
           .receipts.some(({ status }) => status === "entry-complete")) {
       return;
     }
@@ -225,9 +229,9 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
 
       if (phase === "decision" && !head) {
         if (recurring) {
-          for (const name of [publicShadowQuarterRegistrationFile, "decision-backup"]) {
-            renameSync(join(preparedDirectory, name), join(archive, name));
-          }
+          const basis = publicPreparationAvailable(preparedDirectory, "regular") ? "regular" : "early-backup";
+          renameSync(join(preparedDirectory, publicShadowQuarterRegistrationFile), join(archive, publicShadowQuarterRegistrationFile));
+          renameSync(recurringPreparationDirectory(preparedDirectory), publicPreparationDirectory(archive, basis));
         } else if (!(local && copyLocalPreparation(local, archive, firstScope))) {
           const preparation = await loadHostedPublicPreparation(quarter);
           if (!preparation) {
@@ -239,7 +243,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
       }
       if (phase !== "restore" && !(phase === "decision" && hasDecision) &&
           publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) === phase) {
-        const shadow = await runShadow(archive, recurring ? join(archive, "decision-backup", "fund-sources") : fundSources ?? archive);
+        const shadow = await runShadow(archive, recurring ? join(recurringPreparationDirectory(archive), "fund-sources") : fundSources ?? archive);
         if (phase === "entry" && publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) !== "entry") {
           mirror();
           notices({ status: "entry-review-window-ended", quarter });
@@ -287,7 +291,7 @@ if (import.meta.main) {
           const preparation = recurring ? await loadHostedPublicPreparation(scope.quarter) : null;
           if (preparation) installHostedPublicPreparation(scope.quarter, scratch, preparation);
           if (!recurring || preparation) {
-            const sources = recurring ? join(scratch, "decision-backup", "fund-sources") : scratch;
+            const sources = recurring ? join(recurringPreparationDirectory(scratch), "fund-sources") : scratch;
             assert.ok((await runShadow(scratch, sources, "status")).succeeded, "The public shadow runner could not read its registration.");
           } else {
             notices({ status: "waiting-for-hosted-preparation", quarter: scope.quarter });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -369,7 +369,8 @@ test("private Postgres preserves immutable preparations and restores a recurring
   const setTime = (stamp: string) => t.mock.timers.setTime(Date.parse(stamp));
   setTime("2027-03-31T15:30:00.000Z");
   const marchSource = await recurringFixture(join(directory, "march"), true);
-  const preparation = packHostedPublicPreparation(march, marchSource);
+  renameSync(join(marchSource, "decision-backup"), join(marchSource, "decision"));
+  const preparation = packHostedPublicPreparation(march, marchSource, "regular");
   assert.equal((await saveHostedPublicPreparation(march, preparation)).status, "stored");
   const trust = { calendarBytes: readFileSync("research/valuation/prospective-calendar.json"),
     quarterRegistrationBytes: readFileSync(join(marchSource, "quarter-registration.json")) };
@@ -396,6 +397,7 @@ test("private Postgres preserves immutable preparations and restores a recurring
   const absentLocalSources = join(directory, "absent-local-roster");
   await runPublicHostedCapture(lateMac, absentLocalSources, march);
   assert.deepEqual(capturePublicSnapshotManifest(lateMac), capturePublicSnapshotManifest(marchSource));
+  assert.ok(existsSync(join(lateMac, "decision/fund-sources/spy-sponsor-holdings.xlsx")));
   await runPublicHostedCapture(lateMac, absentLocalSources, march);
   assert.equal((await publicCaptureHead(march))?.sha256, entered.sha256);
 });
