@@ -5,6 +5,7 @@ import { exchangeDate } from "../src/lib/market-price.ts";
 import {
   compactCompanyFacts, compactFilingCatalog, firstReportedTarget, parseActualFacts, parseOriginalFilings, type FiledShareScale, type Horizon,
 } from "./valuation-research-actuals.ts";
+import { pairedAbsoluteErrorBounds } from "./valuation-research-calibration.ts";
 import { sha256 } from "./valuation-research-engine-archive.ts";
 import type { ProspectiveQuarter } from "./valuation-research-prospective-clock.ts";
 import type { Evaluation, ForecastRow, recordProspectiveEntries } from "./valuation-research-prospective.ts";
@@ -634,13 +635,42 @@ export function scoreProspectiveCheckpoint(input: {
       ? summarizeCashDrivers(cash.flatMap(({ drivers }) => drivers), cashFlowPerShare.paired) : null;
     return { revenue, cashFlowPerShare, ...(cashFlowErrorDrivers ? { cashFlowErrorDrivers } : {}) };
   };
-  const returnSamples = (field: (model: Evaluation) => number | null) => summarize(input.forecasts.flatMap((row) => {
-    const outcome = byId.get(row.securityId)?.fromDecision;
-    if (outcome?.status !== "observed") return [];
-    const actual = annualize(outcome.gross, yearsBetween(quarter.decision.date, dates.decision.date));
-    return [{ issuerId: row.issuerId, actual, before: field(row.incumbent), after: field(row.checkout),
-      persistence: 10, normalized: row.controls?.returnPct ?? null }];
-  }));
+  const returnSamples = (field: (model: Evaluation) => number | null) => {
+    const years = yearsBetween(quarter.decision.date, dates.decision.date);
+    const rows = input.forecasts.map((row) => {
+      const outcome = byId.get(row.securityId)?.fromDecision;
+      return { issuerId: row.issuerId, actual: outcome?.status === "observed" ? annualize(outcome.gross, years) : null,
+        before: field(row.incumbent), after: field(row.checkout), persistence: 10, normalized: row.controls?.returnPct ?? null };
+    });
+    const observed = rows.flatMap((row) => row.actual === null ? [] : [{ ...row, actual: row.actual }]);
+    const common = rows.flatMap((row) => finite(row.before) && finite(row.after) && finite(row.normalized)
+      ? [{ ...row, before: row.before, after: row.after, normalized: row.normalized }] : []);
+    const compare = (first: "before" | "after" | "normalized", second: "before" | "persistence" | "normalized") =>
+      pairedAbsoluteErrorBounds(common.map((row) => ({ first: row[first], second: row[second], actual: row.actual })));
+    const unresolved = common.filter(({ actual }) => actual === null).length;
+    return {
+      observed: summarize(observed),
+      calibration: {
+        formationCoverage: {
+          incumbent: rows.filter(({ before }) => finite(before)).length,
+          checkout: rows.filter(({ after }) => finite(after)).length,
+          newlyCovered: rows.filter(({ before, after }) => !finite(before) && finite(after)).length,
+          newlyWithheld: rows.filter(({ before, after }) => finite(before) && !finite(after)).length,
+        },
+        commonSampleSecurities: common.length,
+        commonSampleDistinctIssuers: new Set(common.flatMap(({ issuerId }) => issuerId && /^\d{10}$/.test(issuerId) ? [issuerId] : [])).size,
+        unresolvedSecurities: unresolved,
+        comparisons: {
+          checkoutMinusIncumbent: compare("after", "before"),
+          checkoutMinusFlat: compare("after", "persistence"),
+          checkoutMinusNormalized: compare("after", "normalized"),
+          incumbentMinusFlat: compare("before", "persistence"),
+          incumbentMinusNormalized: compare("before", "normalized"),
+          normalizedMinusFlat: compare("normalized", "persistence"),
+        },
+      },
+    };
+  };
   const portfolioYears = dates.execution ? yearsBetween(quarter.entry.date, dates.execution.date) : 0;
   const positions = new Map(details.flatMap((row) => row.fromExecution && row.benchmarks ? [[row.securityId, {
     path: row.fromExecution, benchmarks: row.benchmarks, bounds: row.bounds,
@@ -669,14 +699,18 @@ export function scoreProspectiveCheckpoint(input: {
   })) : null;
   // Both score streams use the identical realized shares. The published
   // enterprise IRR has no shareholder-return error until enterprise payoffs exist.
-  const publishedEquity = (model: Evaluation) => model.publishedReturnBasis === "Equity IRR" ? model.irrPct : null;
+  const publishedEquity = dates.execution ? returnSamples((model) => model.publishedReturnBasis === "Equity IRR" ? model.irrPct : null) : null;
+  const modeledShareholder = dates.execution ? returnSamples((model) => model.rankShareholderIrrPct) : null;
   return {
     horizon, dates, observedAt: evidence.observedAt, rows: details, roster: expected.size,
     fundamentals: horizon === 7 ? null : fundamentals(),
-    shareholderReturns: dates.execution ? {
+    shareholderReturns: publishedEquity && modeledShareholder ? {
       role: horizon === 5 ? "primary" : "sensitivity",
-      publishedEquity: returnSamples(publishedEquity),
-      modeledShareholder: returnSamples((model) => model.rankShareholderIrrPct),
+      publishedEquity: publishedEquity.observed,
+      modeledShareholder: modeledShareholder.observed,
+      ...(input.forecasts.length ? { calibration: {
+        publishedEquity: publishedEquity.calibration, modeledShareholder: modeledShareholder.calibration,
+      } } : {}),
       unscoredEnterprise: Object.fromEntries((["incumbent", "checkout"] as ForecastField[]).map((model) =>
         [model, input.forecasts.filter((row) => row[model].publishedReturnBasis === "Enterprise IRR" && row[model].irrPct !== null).length])),
     } : null,
@@ -735,6 +769,57 @@ function disjointWindows<T extends { fromAt: string; throughAt: string }>(cohort
 
 function average<T>(rows: T[], value: (row: T) => number) {
   return rows.length ? rows.reduce((sum, row) => sum + value(row), 0) / rows.length : null;
+}
+
+function disjointAverageRange<T extends { fromAt: string; throughAt: string }>(cohorts: T[], value: (row: T) => number) {
+  const windows = cohorts.map((row) => ({ from: Date.parse(row.fromAt), through: Date.parse(row.throughAt), effect: value(row) }))
+    .sort((a, b) => a.through - b.through || a.from - b.from);
+  // For each prefix, retain the largest disjoint cohort count and the extreme sums at that count.
+  const best = [{ count: 0, low: 0, high: 0 }];
+  for (const [index, window] of windows.entries()) {
+    const compatible = windows.findLastIndex(({ through }, earlier) => earlier < index && through < window.from);
+    const previous = best[compatible + 1];
+    const include = { count: previous.count + 1, low: previous.low + window.effect, high: previous.high + window.effect };
+    const exclude = best[index];
+    best.push(include.count > exclude.count ? include : include.count < exclude.count ? exclude :
+      { count: include.count, low: Math.min(include.low, exclude.low), high: Math.max(include.high, exclude.high) });
+  }
+  const { count, low, high } = best.at(-1)!;
+  return { cohorts: count, low: count ? low / count : null, high: count ? high / count : null };
+}
+
+type ReturnCalibration = NonNullable<NonNullable<CheckpointReceipt["result"]["shareholderReturns"]>["calibration"]>["publishedEquity"];
+
+function summarizeReturnCalibration(rows: { fromAt: string; throughAt: string; calibration: ReturnCalibration }[],
+  minimumMaturedCohorts: number) {
+  const sampled = rows.filter(({ calibration }) => calibration.commonSampleSecurities > 0);
+  if (!sampled.length) return null;
+  const observed = sampled.filter(({ calibration }) => calibration.unresolvedSecurities < calibration.commonSampleSecurities);
+  const disjointObserved = disjointWindows(observed);
+  const keys = Object.keys(sampled[0].calibration.comparisons) as (keyof ReturnCalibration["comparisons"])[];
+  const comparisons = Object.fromEntries(keys.map((key) => {
+    const cohorts = sampled.flatMap(({ fromAt, throughAt, calibration }) => {
+      const bounds = calibration.comparisons[key]?.fullSampleMaeDifferenceBoundsPctPoints;
+      return bounds ? [{ fromAt, throughAt, ...bounds }] : [];
+    });
+    const lower = disjointAverageRange(cohorts, (row) => row.lower);
+    const upper = disjointAverageRange(cohorts, (row) => row.upper);
+    return [key, {
+      cohortsWithBounds: cohorts.length,
+      averageMaeDifferenceBoundsPctPoints: { lower: average(cohorts, (row) => row.lower), upper: average(cohorts, (row) => row.upper) },
+      disjointAverageMaeDifferenceBoundsPctPoints: { cohorts: lower.cohorts, lower: lower.low, upper: upper.high },
+    }];
+  }));
+  return {
+    weighting: "equal-cohort",
+    cohortsWithCommonForecasts: sampled.length,
+    cohortsWithObservedCommonReturns: observed.length,
+    fullyObservedCohorts: observed.filter(({ calibration }) => calibration.unresolvedSecurities === 0).length,
+    disjointCohortsWithObservedCommonReturns: disjointObserved.length,
+    minimumMaturedCohorts,
+    status: observed.length < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison",
+    comparisons,
+  };
 }
 
 function issuerSensitivity(cohorts: ReturnType<typeof summarize>[]) {
@@ -841,6 +926,13 @@ export function reviewMaturedCohorts(input: {
           target === "revenue" ? measured.fundamentals?.revenue :
             target === "cash-flow-per-share" ? measured.fundamentals?.cashFlowPerShare :
               target === "published-equity-return" ? measured.shareholderReturns?.publishedEquity : measured.shareholderReturns?.modeledShareholder;
+        const calibrationFor = (measured: CheckpointReceipt["result"]) => target === "published-equity-return"
+          ? measured.shareholderReturns?.calibration?.publishedEquity
+          : target === "modeled-shareholder-return" ? measured.shareholderReturns?.calibration?.modeledShareholder : undefined;
+        const returnCalibration = summarizeReturnCalibration(checkpoints.flatMap(({ quarter, measured }) => {
+          const calibration = calibrationFor(measured);
+          return calibration ? [{ fromAt: quarter.decision.closeAt, throughAt: measured.dates.decision.closeAt, calibration }] : [];
+        }), minimumMaturedCohorts);
         const differences = checkpoints.flatMap(({ quarter, measured }) => {
           const from = portfolioStrategy ? quarter.entry : quarter.decision;
           const exit = portfolioStrategy ? measured.dates.execution : measured.dates.decision;
@@ -887,6 +979,15 @@ export function reviewMaturedCohorts(input: {
           const drivers = measured.fundamentals?.cashFlowErrorDrivers;
           return drivers ? [{ quarter: quarter.id, ...drivers }] : [];
         }) : [];
+        const forecastDiagnostics = portfolioStrategy ? [] : checkpoints.flatMap(({ quarter, measured }) => {
+          const result = forecastSummary(measured);
+          if (!result) return [];
+          const { observedOutcomes, paired, incumbent, checkout, controls, coverage, controlsOnWithheld } = result;
+          const calibration = calibrationFor(measured);
+          return [{ quarter: quarter.id, observedOutcomes, paired, incumbent, checkout, coverage, controlsOnWithheld,
+            controls: { [primaryControl]: controls?.primary ?? null, [normalizedControl]: controls?.normalized ?? null },
+            ...(calibration ? { calibration } : {}) }];
+        });
         const disjoint = disjointWindows(differences);
         const statusFor = (count: number) => count < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison";
         const controls = (kind: "primary" | "normalized") => {
@@ -911,6 +1012,10 @@ export function reviewMaturedCohorts(input: {
           controls: { [primaryControl]: controls("primary"), [normalizedControl]: controls("normalized") },
           cohortDifferences: differences, disjointCohorts: disjoint.map(({ quarter }) => quarter),
           ...(errorDrivers.length ? { errorDrivers } : {}),
+          ...(forecastDiagnostics.length ? { forecastDiagnostics } : {}),
+          ...(returnCalibration ? { returnCalibration: {
+            role: horizon === 5 ? "primary-five-year" : "horizon-sensitivity", ...returnCalibration,
+          } } : {}),
           issuerSensitivity: portfolioStrategy ? null : issuerSensitivity(checkpoints.flatMap(({ measured }) => {
             const result = forecastSummary(measured);
             return result?.paired ? [result] : [];
