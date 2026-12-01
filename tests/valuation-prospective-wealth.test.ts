@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { reviewMaturedCohorts, scoreProspectiveCheckpoint, type CheckpointEvidence } from "../scripts/valuation-research-checkpoint.ts";
+import type { BenchmarkInputs } from "../scripts/valuation-research-benchmark-track.ts";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import type { Evaluation, ForecastRow } from "../scripts/valuation-research-prospective.ts";
 import { ResearchCalendar } from "../scripts/valuation-research-time.ts";
@@ -184,4 +185,51 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   const withoutSize = inspect(score((digest) => retained.get(digest)!)).find(({ target }) => target === "fair-value-gap-wealth");
   assert.equal(withoutSize?.benchmarkExcessBounds[0].checkout?.size, null);
   same(withoutSize?.benchmarkExcessBounds[0].checkout?.broad?.lower, annualValue("checkout-fair-value-gap") - annualize(1.4));
+
+  const actionsSource = Buffer.from("Sponsor disclosure for the distribution and split.");
+  const actionsPin = { name: "sponsor.txt", sha256: sha256(actionsSource) };
+  writeFileSync(join(directory, actionsPin.name), actionsSource);
+  const mdy: BenchmarkInputs = {
+    schemaVersion: 1, id: "MDY", currency: "USD", closeBasis: "nominal-regular-session-close",
+    cashBasis: "post-split-share", closeSource: "Cross-checked closing prices", actionSource: "Sponsor distributions and splits",
+    closeSourceSha256s: [pin.sha256], actionSourceSha256s: [actionsPin.sha256],
+    actionCoverage: { from: decision.date, through: portfolioEnd },
+    closes: [decision.date, entry.date, distributed, forecastEnd, portfolioEnd].map((session, index) =>
+      ({ session, close: [100, 110, 55, 55, 75][index] })),
+    actions: [{ session: decision.date, cashPerShare: 2 }, { session: distributed, newPerOld: 2, cashPerShare: 5.5 }],
+  };
+  const attachBenchmark = (input: BenchmarkInputs) => {
+    const bytes = Buffer.from(JSON.stringify(input));
+    const benchmark = { name: "MDY-inputs.json", sha256: sha256(bytes) };
+    writeFileSync(join(directory, benchmark.name), bytes);
+    evidence.benchmarkInputs = [benchmark];
+    evidence.sources.wealth!.supportingFiles = [pin, actionsPin, benchmark];
+    return benchmark;
+  };
+  const benchmark = attachBenchmark(mdy);
+  evidence.rows[1].executionWealth = {
+    from: entry.date, through: portfolioEnd, verifiedBy: "Synthetic early cash settlement",
+    actions: [{ type: "exit", session: distributed, securityId: "cash", cash: { dollarsPerOld: 15, receivedDate: distributed },
+      source: "Synthetic transaction documents and verified account disbursement" }],
+    endQuotes: [],
+  };
+  const fromRaw = score((digest) => retained.get(digest)!);
+  assert.deepEqual(fromRaw.benchmarkReconstruction, [{ id: "MDY", from: decision.date, through: portfolioEnd, sessions: 5,
+    distributions: 2, splits: 1, inputSha256: benchmark.sha256 }]);
+  assert.ok(retained.has(actionsPin.sha256) && retained.has(benchmark.sha256));
+  same(fromRaw.portfolio!["checkout-fair-value-gap"].size, 1.5);
+  const cashGrowth = (15 / 100) * (75 / 55);
+  same(fromRaw.rows[2].fromExecution?.gross, cashGrowth);
+  same(fromRaw.rows[2].fromExecution?.net, cashGrowth * (1 - 0.001) / ((1 + 0.001) * (1 + 0.0005)));
+  rmSync(join(directory, benchmark.name));
+  rmSync(join(directory, actionsPin.name));
+  assert.deepEqual(score((digest) => retained.get(digest)!), fromRaw);
+
+  attachBenchmark({ ...mdy, closes: mdy.closes.filter(({ session }) => session !== distributed) });
+  assert.throws(() => score((digest) => retained.get(digest)!), /cover each registered session/);
+  attachBenchmark({ ...mdy, actionSourceSha256s: ["f".repeat(64)] });
+  assert.throws(() => score((digest) => retained.get(digest)!), /records are missing or unpinned/);
+  attachBenchmark(mdy);
+  evidence.benchmarks.push({ id: "MDY", convention: "total-return-index", source: "Supplied track", levels: [] });
+  assert.throws(() => score((digest) => retained.get(digest)!), /Unregistered or unverified total-return benchmark/);
 });

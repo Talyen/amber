@@ -435,7 +435,7 @@ function sourceFingerprint() {
     "scripts/sync-prices.ts",
     "scripts/valuation-research-archive-store.ts",
     "scripts/valuation-research-checkpoint.ts", "scripts/valuation-research-actuals.ts", "scripts/valuation-research-wealth.ts",
-    "scripts/valuation-research-sec-checkpoints.ts",
+    "scripts/valuation-research-sec-checkpoints.ts", "scripts/valuation-research-benchmark-track.ts",
     "scripts/valuation-research-scoring.ts", "scripts/valuation-research-portfolio.ts",
     "scripts/valuation-research-time.ts", "src/lib/market-price.ts",
     "src/lib/valuation-business.ts",
