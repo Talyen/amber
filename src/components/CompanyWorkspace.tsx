@@ -35,6 +35,7 @@ import {
   isReit as checkIsReit,
 } from "@/lib/finance";
 import { isFreshPriceDate } from "@/lib/market-price";
+import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { valuationModelFromUrl } from "@/lib/valuation-link";
 import { useWatchlist } from "@/lib/watchlist";
 import type { SearchIndexEntry } from "@/data/search-index";
@@ -733,7 +734,8 @@ export function CompanyWorkspace({
             </div>
             <div className="mt-1 flex items-baseline justify-between gap-2">
               <span className="font-mono-num text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-                {reverseDcf ? formatPct(impliedGrowth) : sectorValuationMultiple == null ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
+                {reverseDcf ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped)
+                  : sectorValuationMultiple == null ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
               </span>
               <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                 Hist {formatPct(briefing.revenueCagr)}/yr

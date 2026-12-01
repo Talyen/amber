@@ -12,6 +12,7 @@ import {
   solveReverseDcf,
 } from "@/lib/finance";
 import { exportReverseDcfCard } from "@/lib/export-card";
+import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { ChartShareBar } from "@/components/ChartShareBar";
 import { MetricHint } from "@/components/MetricHint";
 
@@ -259,7 +260,7 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
               type="range"
               min={MARGIN_MIN}
               max={MARGIN_MAX}
-              step={0.5}
+              step={0.1}
               value={targetFcfMargin}
               onChange={(e) => setTargetFcfMargin(parseFloat(e.target.value))}
               className="amber-range"
@@ -294,7 +295,7 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
               type="range"
               min={0}
               max={sbcMax}
-              step={0.5}
+              step={0.1}
               value={sbcDrag}
               onChange={(e) => setSbcDrag(parseFloat(e.target.value))}
               className="amber-range"
@@ -332,13 +333,7 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
               </div>
               <div className="mt-1 flex flex-wrap items-baseline gap-3">
                 <span className="font-mono-num text-4xl font-semibold tracking-[-0.03em] text-[var(--amber)] sm:text-5xl">
-                  {result.clamped === "negative-ev"
-                    ? "N/A"
-                    : result.clamped === "high"
-                      ? `>${formatPct(result.impliedRevenueCagrPct)}`
-                      : result.clamped === "low"
-                        ? `<${formatPct(result.impliedRevenueCagrPct)}`
-                        : formatPct(result.impliedRevenueCagrPct)}
+                  {formatReverseDcfGrowth(result.impliedRevenueCagrPct, result.clamped)}
                 </span>
                 <span className="text-xs text-[var(--text-muted)]">
                   {result.clamped === "negative-ev"
@@ -456,7 +451,7 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
                         <td key={`c-${rIdx}-${cIdx}`} className="p-0">
                           <button
                             type="button"
-                            aria-label={`Set WACC to ${formatPct(w, false, 2)} and exit multiple to ${multSteps[cIdx]}x: implied growth ${formatPct(cell.impliedRevenueCagrPct)}`}
+                            aria-label={`Set WACC to ${formatPct(w, false, 2)} and exit multiple to ${multSteps[cIdx]}x: implied growth ${formatReverseDcfGrowth(cell.impliedRevenueCagrPct, cell.clamped)}`}
                             onClick={() => {
                               setWacc(w);
                               setTerminalMultiple(multSteps[cIdx]);
@@ -467,7 +462,7 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
                                 : "bg-[var(--surface-subtle)] text-[var(--text-primary)] hover:bg-[var(--border)]"
                             }`}
                           >
-                            {formatPct(cell.impliedRevenueCagrPct)}
+                            {formatReverseDcfGrowth(cell.impliedRevenueCagrPct, cell.clamped)}
                           </button>
                         </td>
                       );
