@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { createHash } from "node:crypto";
 import type { CompanySnapshot } from "../src/lib/finance.ts";
 import type { FormationFilingCatalogs } from "./valuation-research-formation-filings.ts";
 
@@ -14,7 +15,56 @@ export type ProductQuoteSnapshot = {
   provenance: string;
   observedAt: string;
   quotes: ProductQuote[];
+  listingDirectory?: ListingDirectory;
 };
+
+export type ListingDirectory = { source: string; observedAt: string; sha256: string; payload: string };
+const listingSource = "https://www.sec.gov/files/company_tickers_exchange.json";
+const listingKey = (ticker: string, exchange: string) =>
+  `${ticker.trim().toUpperCase().replaceAll(".", "-")}/${exchange.trim().toUpperCase()}`;
+const listingDigest = (payload: string) => createHash("sha256").update(payload, "utf8").digest("hex");
+
+export async function captureSecListingDirectory(): Promise<ListingDirectory> {
+  const response = await fetch(listingSource, {
+    headers: { "User-Agent": process.env.SEC_USER_AGENT || "AmberStocks research@amberstocks.com", Accept: "application/json" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new Error(`SEC listing directory returned HTTP ${response.status}.`);
+  const payload = await response.text();
+  return { source: listingSource, observedAt: new Date(Date.now()).toISOString(), sha256: listingDigest(payload), payload };
+}
+
+export async function corroborateProductQuoteListings(snapshot: ProductQuoteSnapshot): Promise<ProductQuoteSnapshot> {
+  return snapshot.quotes.length ? { ...snapshot, listingDirectory: await captureSecListingDirectory() } : snapshot;
+}
+
+export function productQuoteListingCheck(snapshot: Pick<ProductQuoteSnapshot, "listingDirectory" | "observedAt">) {
+  const evidence = snapshot.listingDirectory;
+  // Frozen rehearsals and capture receipts created before this check carry no directory.
+  if (!evidence) return () => true;
+  if (evidence.source !== listingSource || listingDigest(evidence.payload) !== evidence.sha256 ||
+    !(Date.parse(evidence.observedAt) >= Date.parse(snapshot.observedAt))) {
+    throw new Error("Invalid SEC listing evidence for the captured quote batch.");
+  }
+  const directory = JSON.parse(evidence.payload) as { fields: unknown; data: unknown };
+  if (JSON.stringify(directory.fields) !== '["cik","name","ticker","exchange"]' || !Array.isArray(directory.data) ||
+    !directory.data.length) throw new Error("Unexpected SEC listing directory format.");
+  const byListing = new Map<string, Set<string>>();
+  for (const [cik, , ticker, exchange] of directory.data as [number, string, string, string | null][]) {
+    if (!exchange) continue;
+    if (!Number.isSafeInteger(cik) || cik <= 0 || typeof ticker !== "string" || typeof exchange !== "string") {
+      throw new Error("The SEC listing directory contains an invalid listing.");
+    }
+    const key = listingKey(ticker, exchange);
+    const issuers = byListing.get(key) ?? new Set<string>();
+    issuers.add(String(cik));
+    byListing.set(key, issuers);
+  }
+  return ({ ticker, exchange, cik }: Pick<ProductQuote, "ticker" | "exchange" | "cik">) => {
+    const issuers = byListing.get(listingKey(ticker, exchange));
+    return issuers?.size === 1 && issuers.has(cik.replace(/^0+/, ""));
+  };
+}
 
 export type CompletedPriceUpdate = Omit<ProductQuote, "priceAsOf" | "volume" | "source"> & {
   volume: number | null;
