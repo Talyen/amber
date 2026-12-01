@@ -11,7 +11,7 @@ import type { Evaluation, ForecastRow, recordProspectiveEntries } from "./valuat
 import { isDate, type ResearchCalendar } from "./valuation-research-time.ts";
 import { checkpointCatalogShards, checkpointFilings, earliestCheckpointPeriod } from "./valuation-research-sec-checkpoints.ts";
 import { holdingWealth, pairedNetWealthBounds, summarizeSelectedWealth, type CorporateAction, type VerifiedQuote } from "./valuation-research-wealth.ts";
-import { reconstructBenchmark, type BenchmarkInputs, type BenchmarkTrack } from "./valuation-research-benchmark-track.ts";
+import { reconstructBenchmarkWindows, type BenchmarkInputs, type BenchmarkTrack } from "./valuation-research-benchmark-track.ts";
 
 export type CheckpointHorizon = Horizon | 7;
 type Weights = { securityId: string; weight: number }[];
@@ -496,15 +496,24 @@ export function scoreProspectiveCheckpoint(input: {
   const reconstructions = [];
   if (benchmarkFiles.length && dates.execution) {
     const normalized = new Set(benchmarkFiles.map(({ sha256 }) => sha256));
+    if (normalized.size !== benchmarkFiles.length) throw new Error("Duplicate normalized benchmark attachment.");
     const originalSources = new Set(marketFiles.map(({ sha256 }) => sha256).filter((digest) => !normalized.has(digest)));
-    const sessions = calendar.sessionsBetween(quarter.decision.date, dates.execution.date);
-    for (const pin of benchmarkFiles) {
+    const benchmarkWindows = benchmarkFiles.map((pin) => {
       if (!marketFiles.some((market) => market.name === pin.name && market.sha256 === pin.sha256)) {
         throw new Error(`Unpinned normalized benchmark attachment: ${pin.name}.`);
       }
       const bytes = readPinnedAttachment(pin, input.directory, "Market", input.retainRaw, input.findRetainedRaw);
-      const result = reconstructBenchmark(JSON.parse(bytes.toString("utf8")) as BenchmarkInputs, sessions, originalSources);
-      reconstructions.push({ ...result, inputSha256: pin.sha256 });
+      const normalizedInput = JSON.parse(bytes.toString("utf8")) as BenchmarkInputs;
+      if (typeof normalizedInput?.id !== "string" || !normalizedInput.id.trim()) {
+        throw new Error(`A normalized benchmark attachment lacks a fund identifier: ${pin.name}.`);
+      }
+      return { normalized: normalizedInput, sha256: pin.sha256 };
+    });
+    for (const windows of Map.groupBy(benchmarkWindows, ({ normalized }) => normalized.id).values()) {
+      const result = reconstructBenchmarkWindows(windows.map(({ normalized }) => normalized), calendar, quarter.decision.date,
+        dates.execution.date, observedAt, originalSources);
+      const digests = windows.map(({ sha256 }) => sha256);
+      reconstructions.push({ ...result, inputPins: digests.length === 1 ? { inputSha256: digests[0] } : { inputSha256s: digests.sort() } });
     }
   }
   const derived = reconstructions.map(({ track }) => track);
@@ -589,8 +598,8 @@ export function scoreProspectiveCheckpoint(input: {
         [model, input.forecasts.filter((row) => row[model].publishedReturnBasis === "Enterprise IRR" && row[model].irrPct !== null).length])),
     } : null,
     portfolio, sectorNeutral, terminalNetWealthDifferences,
-    ...(reconstructions.length ? { benchmarkReconstruction: reconstructions.map(({ coverage, inputSha256 }) => ({
-      ...coverage, inputSha256,
+    ...(reconstructions.length ? { benchmarkReconstruction: reconstructions.map(({ coverage, inputPins }) => ({
+      ...coverage, ...inputPins,
     })) } : {}),
   };
 }
