@@ -11,6 +11,7 @@ import type { Evaluation, ForecastRow, recordProspectiveEntries } from "./valuat
 import { isDate, type ResearchCalendar } from "./valuation-research-time.ts";
 import { checkpointCatalogShards, checkpointFilings, earliestCheckpointPeriod } from "./valuation-research-sec-checkpoints.ts";
 import { holdingWealth, pairedNetWealthBounds, summarizeSelectedWealth, type CorporateAction, type VerifiedQuote } from "./valuation-research-wealth.ts";
+import { reconstructBenchmark, type BenchmarkInputs, type BenchmarkTrack } from "./valuation-research-benchmark-track.ts";
 
 export type CheckpointHorizon = Horizon | 7;
 type Weights = { securityId: string; weight: number }[];
@@ -49,7 +50,8 @@ export type CheckpointEvidence = {
   schemaVersion: 1; quarter: string; horizon: CheckpointHorizon; observedAt: string;
   decisionManifestSha256: string; entrySha256: string; supersedes?: { sha256: string; reason: string };
   sources: { fundamentals?: FundamentalSource; wealth?: MarketSource };
-  benchmarks: { id: string; source: string; convention: "total-return-index"; levels: VerifiedQuote[] }[];
+  benchmarks: BenchmarkTrack[];
+  benchmarkInputs?: FilePin[];
   rows: CheckpointRow[];
   secCollection?: { observedAt: string; issuerStatuses: Record<string, number>; securitiesAdded: number; observationSha256?: string };
 };
@@ -294,27 +296,30 @@ function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horiz
   }];
 }
 
-function benchmarkSeries(evidence: CheckpointEvidence, allowed: Set<string>, calendar: ResearchCalendar) {
-  const series = new Map<string, Map<string, VerifiedQuote>>();
-  for (const track of evidence.benchmarks) {
+type BenchmarkSeries = { levels: Map<string, VerifiedQuote>; reconstructed: boolean };
+
+function benchmarkSeries(benchmarks: BenchmarkTrack[], reconstructed: ReadonlySet<string>, observedAt: number,
+  allowed: Set<string>, calendar: ResearchCalendar) {
+  const series = new Map<string, BenchmarkSeries>();
+  for (const track of benchmarks) {
     if (!allowed.has(track.id) || series.has(track.id) || track.convention !== "total-return-index" || !track.source?.trim()) {
       throw new Error(`Unregistered or unverified total-return benchmark: ${track.id}.`);
     }
     const levels = new Map<string, VerifiedQuote>();
     for (const quote of track.levels) {
-      if (levels.has(quote.session) || !quoteOn(quote, quote.session) || closedOn(calendar, quote.session) > Date.parse(evidence.observedAt)) {
+      if (levels.has(quote.session) || !quoteOn(quote, quote.session) || closedOn(calendar, quote.session) > observedAt) {
         throw new Error(`Invalid or duplicated benchmark level: ${track.id}/${quote.session}.`);
       }
       levels.set(quote.session, quote);
     }
-    series.set(track.id, levels);
+    series.set(track.id, { levels, reconstructed: reconstructed.has(track.id) });
   }
   return series;
 }
 
 function wealthPath(row: ForecastRow, start: string, end: string, path: HoldingPath | undefined,
   quote: VerifiedQuote | null, status: Parameters<typeof holdingWealth>[0]["fillStatus"],
-  benchmark: Map<string, VerifiedQuote> | undefined, calendar: ResearchCalendar, afterCost: boolean): Wealth {
+  benchmark: BenchmarkSeries | undefined, calendar: ResearchCalendar, afterCost: boolean): Wealth {
   if (status === "verified-unfilled" && quote === null) return { status: "unfilled", gross: 1, net: 1 };
   if (!path || status !== "filled" || !quote || !row.costs) return { status: "unresolved", gross: null, net: null,
     reason: status !== "filled" ? "unverified-entry" : "missing-verified-actions" };
@@ -325,6 +330,7 @@ function wealthPath(row: ForecastRow, start: string, end: string, path: HoldingP
   if (endQuotes.size !== path.endQuotes.length || [...endQuotes.values()].some((quote) => !quoteOn(quote, end))) {
     throw new Error(`Invalid verified terminal security quotes: ${row.securityId}.`);
   }
+  const actions: CorporateAction[] = [];
   for (const action of path.actions) {
     if (!action.source?.trim() || action.session <= start || action.session > end) {
       throw new Error(`Action outside its verified window: ${row.securityId}.`);
@@ -333,25 +339,33 @@ function wealthPath(row: ForecastRow, start: string, end: string, path: HoldingP
     // non-trading date. Trades and distributions use the registered sessions.
     if (action.type !== "exit") calendar.session(action.session);
     if (action.type === "exit" && !isDate(action.session)) throw new Error("Invalid security exit date.");
+    let verifiedAction = action;
     if (action.type === "exit" && action.cash) {
       const received = action.cash.receivedDate;
       if (!received || !isDate(received) || received < action.session || received > end) {
         return { status: "unresolved", gross: null, net: null, reason: "unverified-cash-receipt" };
       }
       const reinvestment = action.cash.benchmarkAtReceipt;
-      if (received === end && !reinvestment) continue;
-      if (!reinvestment || received === end || reinvestment.session !== calendar.nextSession(received).date) {
-        return { status: "unresolved", gross: null, net: null, reason: "unverified-cash-reinvestment-clock" };
-      }
-      const observed = benchmark?.get(reinvestment.session);
-      if (!observed || reinvestment.close !== observed.close) {
-        return { status: "unresolved", gross: null, net: null, reason: "missing-matched-benchmark-at-cash-receipt" };
+      if (received !== end || reinvestment) {
+        if (received === end || !reinvestment && !benchmark?.reconstructed) {
+          return { status: "unresolved", gross: null, net: null, reason: "unverified-cash-reinvestment-clock" };
+        }
+        const session = calendar.nextSession(received).date;
+        if (reinvestment && reinvestment.session !== session) {
+          return { status: "unresolved", gross: null, net: null, reason: "unverified-cash-reinvestment-clock" };
+        }
+        const observed = benchmark?.levels.get(session);
+        if (!observed || reinvestment && reinvestment.close !== observed.close) {
+          return { status: "unresolved", gross: null, net: null, reason: "missing-matched-benchmark-at-cash-receipt" };
+        }
+        if (!reinvestment) verifiedAction = { ...action, cash: { ...action.cash, benchmarkAtReceipt: observed } };
       }
     }
+    actions.push(verifiedAction);
   }
   return holdingWealth({
     securityId: row.securityId, scheduledEntry: start, scheduledExit: end, fill: quote, fillStatus: status,
-    actions: path.actions, endQuotes, benchmarkEnd: benchmark?.get(end),
+    actions, endQuotes, benchmarkEnd: benchmark?.levels.get(end),
     nextSessionAfterReceipt: (date) => calendar.nextSession(date).date,
     costsBps: afterCost ? { entry: row.costs.entryBps, exit: row.costs.exitBps, reinvestment: row.costs.reinvestmentBps }
       : { entry: 0, exit: 0, reinvestment: 0 },
@@ -362,9 +376,9 @@ function positionBenchmarks(row: Pick<ForecastRow, "broadBenchmark" | "sizeBench
   tracks: ReturnType<typeof benchmarkSeries>, from: string, through: string) {
   const growth = (symbol: string | null) => {
     if (!symbol) return null;
-    const track = tracks.get(symbol);
-    const start = track?.get(from);
-    const finish = track?.get(through);
+    const levels = tracks.get(symbol)?.levels;
+    const start = levels?.get(from);
+    const finish = levels?.get(through);
     return start && finish ? finish.close / start.close : null;
   };
   return { broad: growth(row.broadBenchmark), size: growth(row.sizeBenchmark) };
@@ -450,8 +464,10 @@ export function scoreProspectiveCheckpoint(input: {
   }
   const marketSource = evidence.sources.wealth;
   const marketFiles = marketSource?.supportingFiles ?? [];
+  const benchmarkFiles = evidence.benchmarkInputs ?? [];
   if (!Array.isArray(marketFiles)) throw new Error("The market source files must be an array.");
-  if (marketFiles.length || evidence.benchmarks.length ||
+  if (!Array.isArray(benchmarkFiles)) throw new Error("The benchmark input files must be an array.");
+  if (marketFiles.length || evidence.benchmarks.length || benchmarkFiles.length ||
       evidence.rows.some((row) => row.decisionWealth || row.executionWealth || row.netBounds)) {
     if (!observedSources(marketSource) || marketSource?.method !== "raw-closes-with-reconciled-actions" ||
         !marketSource.usage?.trim() || dates.execution === null || !marketFiles.length) {
@@ -468,7 +484,22 @@ export function scoreProspectiveCheckpoint(input: {
     }
   }
   const symbols = new Set(input.forecasts.flatMap(({ sizeBenchmark, broadBenchmark }) => sizeBenchmark ? [broadBenchmark, sizeBenchmark] : [broadBenchmark]));
-  const tracks = benchmarkSeries(evidence, symbols, calendar);
+  const reconstructions = [];
+  if (benchmarkFiles.length && dates.execution) {
+    const normalized = new Set(benchmarkFiles.map(({ sha256 }) => sha256));
+    const originalSources = new Set(marketFiles.map(({ sha256 }) => sha256).filter((digest) => !normalized.has(digest)));
+    const sessions = calendar.sessionsBetween(quarter.decision.date, dates.execution.date);
+    for (const pin of benchmarkFiles) {
+      if (!marketFiles.some((market) => market.name === pin.name && market.sha256 === pin.sha256)) {
+        throw new Error(`Unpinned normalized benchmark attachment: ${pin.name}.`);
+      }
+      const bytes = readPinnedAttachment(pin, input.directory, "Market", input.retainRaw, input.findRetainedRaw);
+      const result = reconstructBenchmark(JSON.parse(bytes.toString("utf8")) as BenchmarkInputs, sessions, originalSources);
+      reconstructions.push({ ...result, inputSha256: pin.sha256 });
+    }
+  }
+  const derived = reconstructions.map(({ track }) => track);
+  const tracks = benchmarkSeries([...evidence.benchmarks, ...derived], new Set(derived.map(({ id }) => id)), observedAt, symbols, calendar);
   const wealthFrom = (row: ForecastRow, start: string, end: string, key: keyof Paths, quote: VerifiedQuote | null,
     status: Parameters<typeof holdingWealth>[0]["fillStatus"]) =>
     wealthPath(row, start, end, key === "decision" ? claims.get(row.securityId)?.decisionWealth : claims.get(row.securityId)?.executionWealth,
@@ -548,6 +579,9 @@ export function scoreProspectiveCheckpoint(input: {
         [model, input.forecasts.filter((row) => row[model].publishedReturnBasis === "Enterprise IRR" && row[model].irrPct !== null).length])),
     } : null,
     portfolio, sectorNeutral, terminalNetWealthDifferences,
+    ...(reconstructions.length ? { benchmarkReconstruction: reconstructions.map(({ coverage, inputSha256 }) => ({
+      ...coverage, inputSha256,
+    })) } : {}),
   };
 }
 

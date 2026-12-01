@@ -46,6 +46,11 @@ export class ResearchCalendar {
     return { ...found };
   }
 
+  sessionsBetween(from: string, through: string): ExchangeSession[] {
+    this.#requireCoverage(from, through);
+    return this.#sessions.filter(({ date }) => date >= from && date <= through).map((session) => ({ ...session }));
+  }
+
   anniversaryClose(date: string, years: number): ExchangeSession {
     return this.#firstSession(this.#anniversary(date, years), true);
   }
