@@ -198,15 +198,18 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
       ({ session, close: [100, 110, 55, 55, 75][index] })),
     actions: [{ session: decision.date, cashPerShare: 2 }, { session: distributed, newPerOld: 2, cashPerShare: 5.5 }],
   };
-  const attachBenchmark = (input: BenchmarkInputs) => {
-    const bytes = Buffer.from(JSON.stringify(input));
-    const benchmark = { name: "MDY-inputs.json", sha256: sha256(bytes) };
-    writeFileSync(join(directory, benchmark.name), bytes);
-    evidence.benchmarkInputs = [benchmark];
-    evidence.sources.wealth!.supportingFiles = [pin, actionsPin, benchmark];
-    return benchmark;
+  const attachBenchmarks = (...inputs: BenchmarkInputs[]) => {
+    const benchmarks = inputs.map((input, index) => {
+      const bytes = Buffer.from(JSON.stringify(input));
+      const benchmark = { name: `MDY-inputs-${index}.json`, sha256: sha256(bytes) };
+      writeFileSync(join(directory, benchmark.name), bytes);
+      return benchmark;
+    });
+    evidence.benchmarkInputs = benchmarks;
+    evidence.sources.wealth!.supportingFiles = [pin, actionsPin, ...benchmarks];
+    return benchmarks;
   };
-  const benchmark = attachBenchmark(mdy);
+  const [benchmark] = attachBenchmarks(mdy);
   evidence.rows[1].executionWealth = {
     from: entry.date, through: portfolioEnd, verifiedBy: "Synthetic early cash settlement",
     actions: [{ type: "exit", session: distributed, securityId: "cash", cash: { dollarsPerOld: 15, receivedDate: distributed },
@@ -225,11 +228,36 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   rmSync(join(directory, actionsPin.name));
   assert.deepEqual(score((digest) => retained.get(digest)!), fromRaw);
 
-  attachBenchmark({ ...mdy, closes: mdy.closes.filter(({ session }) => session !== distributed) });
+  const window = (from: string, through: string) => ({
+    ...mdy, actionCoverage: { from, through },
+    closes: mdy.closes.filter(({ session }) => from <= session && session <= through),
+    actions: mdy.actions.filter(({ session }) => from <= session && session <= through),
+  });
+  const early = window(decision.date, distributed);
+  const late = window(distributed, portfolioEnd);
+  const segments = attachBenchmarks(late, early);
+  const stitched = score((digest) => retained.get(digest)!);
+  assert.deepEqual(stitched.benchmarkReconstruction, [{ id: "MDY", from: decision.date, through: portfolioEnd, sessions: 5,
+    distributions: 2, splits: 1, inputSha256s: segments.map(({ sha256 }) => sha256).sort() }]);
+  assert.deepEqual(stitched.portfolio, fromRaw.portfolio);
+  assert.deepEqual(stitched.rows, fromRaw.rows);
+  for (const segment of segments) rmSync(join(directory, segment.name));
+  assert.deepEqual(score((digest) => retained.get(digest)!), stitched);
+
+  attachBenchmarks(window(decision.date, entry.date), late);
+  assert.deepEqual(score((digest) => retained.get(digest)!).portfolio, fromRaw.portfolio);
+  attachBenchmarks(window(decision.date, entry.date), window(forecastEnd, portfolioEnd));
+  assert.throws(() => score((digest) => retained.get(digest)!), /omit a registered session/);
+  attachBenchmarks(early, { ...late, actions: [] });
+  assert.throws(() => score((digest) => retained.get(digest)!), /windows disagree/);
+  attachBenchmarks(early, { ...late, closes: [{ session: distributed, close: 56 }, ...late.closes.slice(1)] });
+  assert.throws(() => score((digest) => retained.get(digest)!), /windows disagree/);
+
+  attachBenchmarks({ ...mdy, closes: mdy.closes.filter(({ session }) => session !== distributed) });
   assert.throws(() => score((digest) => retained.get(digest)!), /cover each registered session/);
-  attachBenchmark({ ...mdy, actionSourceSha256s: ["f".repeat(64)] });
+  attachBenchmarks({ ...mdy, actionSourceSha256s: ["f".repeat(64)] });
   assert.throws(() => score((digest) => retained.get(digest)!), /records are missing or unpinned/);
-  attachBenchmark(mdy);
+  attachBenchmarks(mdy);
   evidence.benchmarks.push({ id: "MDY", convention: "total-return-index", source: "Supplied track", levels: [] });
   assert.throws(() => score((digest) => retained.get(digest)!), /Unregistered or unverified total-return benchmark/);
 });
