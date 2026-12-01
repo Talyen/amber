@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "registeredAt": "2026-12-01T11:28:00Z",
+  "baseShadowRegistrationSha256": "f9c148865568365b2a6cfa541592876f4b18ee8f0647a30b03dd7deed9511451",
+  "neutralRegistrationTemplateSha256": "cfaaea32d0a8ae37e50304f601d6180a5ebbe968ad30bbd5e9aba52409f9e66d",
+  "firstQuarter": "2026q4",
+  "selection": "same-frozen-rank-orders-and-boundary-ties",
+  "weighting": "distinct-selected-scores-linearly-spaced-multipliers-2-through-1",
+  "neutralExposure": "same-frozen-group-budgets-and-unranked-small-groups",
+  "equalWeightControl": "retain-registered-weights",
+  "purpose": "Use the June 2020 pilot rank-weight sensitivity on the same frozen orders, entries, benchmarks and costs. Report it as a sensitivity of portfolio construction."
+}

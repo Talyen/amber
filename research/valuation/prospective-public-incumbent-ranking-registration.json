@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "registeredAt": "2026-12-01T11:02:38Z",
+  "baseShadowRegistrationSha256": "f9c148865568365b2a6cfa541592876f4b18ee8f0647a30b03dd7deed9511451",
+  "neutralRegistrationTemplateSha256": "cfaaea32d0a8ae37e50304f601d6180a5ebbe968ad30bbd5e9aba52409f9e66d",
+  "firstQuarter": "2026q4",
+  "universe": "paired-eligible-classes-with-finite-incumbent-shareholder-irr",
+  "weighting": "registered-top-fifth-and-boundary-ties",
+  "neutralExposure": "same-frozen-size-checkout-route-and-dated-sic-groups",
+  "execution": "Freeze the matched incumbent and checkout orders on the common roster before entry. Use the registered formation floor, next-session close, costs, and missing-payoff bounds."
+}

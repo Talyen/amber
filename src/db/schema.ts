@@ -12,6 +12,8 @@ import {
   timestamp,
   primaryKey,
   uniqueIndex,
+  unique,
+  foreignKey,
   uuid,
   index,
   check,
@@ -562,6 +564,34 @@ export const valuationResearchHostedPreparations = pgTable("valuation_research_h
   check("valuation_research_hosted_preparation_size", sql`octet_length(${table.payload}) between 1 and 67108864`),
   check("valuation_research_hosted_preparation_digest",
     sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
+]);
+
+export const valuationResearchPublicCapture = pgTable("valuation_research_public_capture", {
+  quarter: text("quarter").notNull(),
+  sequence: integer("sequence").notNull(),
+  kind: text("kind").notNull(),
+  parentSha256: text("parent_sha256"),
+  baselineSha256: text("baseline_sha256").notNull(),
+  manifestSha256: text("manifest_sha256").notNull(),
+  payloadSha256: text("payload_sha256").notNull(),
+  payload: researchPreparationBytes("payload").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.quarter, table.sequence], name: "valuation_research_public_capture_pkey" }),
+  unique("valuation_research_public_capture_digest_unique").on(table.quarter, table.payloadSha256),
+  unique("valuation_research_public_capture_parent_unique").on(table.quarter, table.parentSha256),
+  foreignKey({ columns: [table.quarter, table.parentSha256], foreignColumns: [table.quarter, table.payloadSha256],
+    name: "valuation_research_public_capture_parent" }),
+  check("valuation_research_public_capture_quarter", sql`${table.quarter} ~ '^[0-9]{4}q[1-4]$'`),
+  check("valuation_research_public_capture_stage", sql`(${table.sequence} = 0 and ${table.parentSha256} is null
+    and ${table.kind} in ('decision-attempt', 'decision')) or (${table.sequence} > 0 and ${table.parentSha256} is not null
+    and ${table.kind} in ('decision-attempt', 'decision', 'entry'))`),
+  check("valuation_research_public_capture_parent_format", sql`${table.baselineSha256} ~ '^[a-f0-9]{64}$'
+    and ${table.manifestSha256} ~ '^[a-f0-9]{64}$' and (${table.parentSha256} is null
+      or (${table.parentSha256} ~ '^[a-f0-9]{64}$' and ${table.parentSha256} <> ${table.payloadSha256}))`),
+  check("valuation_research_public_capture_size", sql`octet_length(${table.payload}) between 1 and 134217728`),
+  check("valuation_research_public_capture_digest", sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
+  uniqueIndex("valuation_research_public_capture_one_decision_idx").on(table.quarter).where(sql`${table.kind} = 'decision'`),
 ]);
 
 export const valuationResearchDelistingIndexes = pgTable("valuation_research_delisting_indexes", {

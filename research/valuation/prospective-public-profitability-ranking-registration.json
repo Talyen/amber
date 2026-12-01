@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "registeredAt": "2026-12-01T18:08:32Z",
+  "firstDecision": "2026-12-31",
+  "scope": "Prospective expanded public cohort research comparison using the eligible operating-company pool.",
+  "formationScreenSha256": "3f8fd6220958f088bb58e0ae8d45a375a141ea980958e5d2261d3c6260a3ee92",
+  "historicalPolicySha256": "0a636ca0e4c98603e93fd71fc975efd6ad1cbcc976be6fb4d496049d7e7ba007",
+  "minimumDistinctIssuers": 50,
+  "universe": "Freeze one pooled common roster with the two filed profitability ratios, incumbent fair-value gap, incumbent shareholder IRR and normalized cash yield. Count distinct issuers for the floor. Retain the frozen security classes and registered size categories. Report eligible and paired issuer counts overall and by capitalization band at every formation.",
+  "facts": "Use only original public pre-close 10-K facts admissible under the November screen. Withhold a fiscal year with an already available amendment and withhold missing or conflicting inputs. Use the last eligible original annual period and opening total assets. Preserve the accession and underlying source pins.",
+  "ranking": "Combine equal-weight midranks of the incumbent fair-value gap and cash-flow-statement operating profitability divided by opening assets. The closest reference blends the same gap with operating cash flow divided by opening assets. Also freeze unblended fair-value-gap, shareholder-IRR and normalized-cash-yield top fifths, and the equal-weight common roster. Share boundary ties in accordance with the standard top-fifth rule.",
+  "outcomes": "Freeze portfolios before next-session entry. Use the expanded cohort's registered costs, cash and action accounting, and benchmark matching. Compare after-cost executed wealth at five years, with three- and seven-year sensitivities. Track missing differential weight and concentration under the existing quarterly review rules. Report the portfolio comparisons as research evidence.",
+  "promotion": "Require the plan's independent ranking decision and a registered shadow check before a product change. The feasibility screen supplies coverage and selection evidence only."
+}

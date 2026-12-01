@@ -75,7 +75,9 @@ type ExecutionPolicy = {
   largeMinimumMarketCapUsdMillions: number; midMinimumMarketCapUsdMillions: number;
   broadBenchmark: string; sizeBenchmarks: Record<Size, string>; costsBySize: Record<Size, Costs>;
 };
-export type ForecastRow = Omit<ReturnType<typeof evaluateRow>, "modelInput">;
+export type ForecastRow = Omit<ReturnType<typeof evaluateRow>, "modelInput"> & {
+  cashConversionBasis?: import("./valuation-research-cash-conversion.ts").FormationCashConversion;
+};
 export type DecisionLedger = ReturnType<typeof buildProspectiveForecasts>;
 type DecisionManifest = {
   schemaVersion: 1; mode: "prospective"; quarter: ProspectiveQuarter; frozenAt: string;
@@ -272,7 +274,7 @@ function evaluateRow(company: SourceCompany, quote: IndexedQuote | undefined, qu
   };
 }
 
-function allFormedPortfolios(rows: ForecastRow[]) {
+export function allFormedPortfolios(rows: ForecastRow[]) {
   const rank = (score: (row: ForecastRow) => number | null): PortfolioSelection =>
     selectTopFifth(rows.flatMap((row) => row.issuerId ? [{ securityId: row.securityId, issuerId: row.issuerId, score: score(row) }] : []), 50);
   const strategies = {
@@ -348,7 +350,8 @@ export function buildProspectiveForecasts(
 
 export function recordProspectiveEntries(
   quarter: ProspectiveQuarter, forecasts: Pick<ForecastRow, "ticker" | "securityId">[],
-  portfolios: DecisionLedger["portfolios"], quotes: ProductQuoteSnapshot, unfilled: VerifiedUnfilled[] = [],
+  portfolios: Readonly<Record<string, { intended: readonly { securityId: string; weight: number }[] }>>,
+  quotes: ProductQuoteSnapshot, unfilled: VerifiedUnfilled[] = [],
 ) {
   if (!(Date.parse(quotes.observedAt) >= Date.parse(quarter.entry.closeAt))) throw new Error("The scheduled entry session has not closed.");
   const prices = indexedQuotes(quotes);
@@ -490,6 +493,29 @@ function replay(
         ]);
         return buildProspectiveForecasts(quarter, inputs, quotes, { legacy, incumbent, checkout }, policy);
       })));
+}
+
+export type ResearchForecastReplay = {
+  quarter: ProspectiveQuarter;
+  inputs: ProductInputs;
+  quotes: ProductQuoteSnapshot;
+  policy: ExecutionPolicy;
+  bundles: Parameters<typeof replay>[0];
+};
+
+export function replayArchivedResearchForecasts({ bundles, quarter, inputs, quotes, policy }: ResearchForecastReplay) {
+  return replay(bundles, quarter, inputs, quotes, policy);
+}
+
+export async function replayResearchForecasts(quarter: ProspectiveQuarter, inputs: ProductInputs, quotes: ProductQuoteSnapshot,
+  retainInputs?: (state: ResearchForecastReplay) => void) {
+  const config = configuration("2026q4");
+  const bundles = { ...referenceBundles(config.registration), checkout: currentBundle() };
+  const engineSha256 = Object.fromEntries(Object.entries(bundles).map(([name, { bytes }]) => [name, sha256(bytes)]));
+  const state = { bundles, quarter, inputs, quotes, policy: config.registration.formation.executionPolicy };
+  const ledger = await replayArchivedResearchForecasts(state);
+  retainInputs?.(state);
+  return { engineSha256, registrationSha256: config.registrationSha256, ledger };
 }
 
 function preparationPath(store: string, id: string, stage: PreparationStage) {
