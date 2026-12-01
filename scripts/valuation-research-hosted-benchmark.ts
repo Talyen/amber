@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import {
+  collectBenchmarkMonth, completedBenchmarkMonths, firstBenchmarkMonth, verifyBenchmarkArchiveWindow,
+} from "./valuation-research-benchmark-archive.ts";
+import { syncMarketBackups } from "./valuation-research-market-backup.ts";
+import {
+  listHostedMarketBackups, saveHostedMarketBackup, verifyHostedMarketBackupAccess,
+} from "./valuation-research-monthly-backup-store.ts";
+import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
+
+const calendarFile = "research/valuation/prospective-calendar.json";
+const benchmarkDirectory = "prospective-benchmark-monthly";
+
+const [command, month, folder, ...extra] = process.argv.slice(2);
+assert.ok(!extra.length && ((command === "plan" || command === "verify") && !month ||
+  (command === "collect" || command === "publish") && month && folder),
+  "Use plan, verify, collect MONTH WORKSPACE, or publish MONTH WORKSPACE.");
+const calendar = readProspectiveCalendar(JSON.parse(readFileSync(calendarFile, "utf8")));
+const windows = completedBenchmarkMonths(calendar, firstBenchmarkMonth, Date.now());
+
+try {
+  if (command === "plan" || command === "verify") {
+    if (command === "verify") await verifyHostedMarketBackupAccess();
+    const archived = windows.length ? await listHostedMarketBackups("registered") : [];
+    const benchmarks = new Set(archived.filter((backup) => backup.benchmark).map((backup) => backup.month));
+    const due = windows.find((window) => !benchmarks.has(window.month));
+    console.log(JSON.stringify({ status: command === "verify" ? "ready" : due ? "due" : "waiting-for-completed-month", next: due ?? null }));
+  } else {
+    const window = windows.find((candidate) => candidate.month === month);
+    assert.ok(window, "Benchmark collection requires a completed month from the registered calendar.");
+    const root = resolve(folder);
+    const archive = join(root, benchmarkDirectory);
+    const target = join(archive, window.month);
+    if (command === "collect") {
+      const result = collectBenchmarkMonth(archive, calendarFile, window.month);
+      verifyBenchmarkArchiveWindow(target, calendar, Date.now(), window);
+      console.log(JSON.stringify(result));
+    } else {
+      verifyBenchmarkArchiveWindow(target, calendar, Date.now(), window);
+      const staging = mkdtempSync(join(tmpdir(), "amber-hosted-benchmark-"));
+      try {
+        const { staged } = syncMarketBackups(root, staging);
+        assert.equal(staged.length, 1, "Publish one verified benchmark month per hosted run.");
+        const [backup] = staged;
+        assert.ok(backup.month === month && backup.benchmark);
+        const saved = await saveHostedMarketBackup("registered", window.month, readFileSync(backup.file));
+        console.log(JSON.stringify({ month, ...saved }));
+      } finally {
+        rmSync(staging, { recursive: true, force: true });
+      }
+    }
+  }
+} catch (error) {
+  const code = (error as { code?: unknown })?.code;
+  console.error(typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)
+    ? `Hosted benchmark archive operation failed (SQLSTATE ${code}).`
+    : error instanceof Error ? error.message : "Hosted benchmark archive operation failed.");
+  process.exitCode = 1;
+}

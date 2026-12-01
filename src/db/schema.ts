@@ -566,6 +566,25 @@ export const valuationResearchHostedPreparations = pgTable("valuation_research_h
     sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
 ]);
 
+export const valuationResearchMonthlyBackups = pgTable("valuation_research_monthly_backups", {
+  kind: text("kind").notNull(),
+  month: text("month").notNull(),
+  selectionSha256: text("selection_sha256").notNull(),
+  payloadSha256: text("payload_sha256").notNull(),
+  payload: researchPreparationBytes("payload").notNull(),
+  benchmark: boolean("benchmark").notNull(),
+  holdingReceipts: integer("holding_receipts").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.kind, table.month, table.selectionSha256] }),
+  check("valuation_research_monthly_kind", sql`${table.kind} in ('registered', 'rehearsal')`),
+  check("valuation_research_monthly_month", sql`${table.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+  check("valuation_research_monthly_selection", sql`${table.selectionSha256} ~ '^[a-f0-9]{64}$'`),
+  check("valuation_research_monthly_holding_count", sql`${table.holdingReceipts} between 0 and 10000`),
+  check("valuation_research_monthly_size", sql`octet_length(${table.payload}) between 1 and 16777216`),
+  check("valuation_research_monthly_digest", sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
+]);
+
 export const valuationResearchPublicCapture = pgTable("valuation_research_public_capture", {
   quarter: text("quarter").notNull(),
   sequence: integer("sequence").notNull(),

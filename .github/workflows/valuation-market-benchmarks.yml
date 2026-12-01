@@ -1,0 +1,90 @@
+name: Monthly valuation research benchmarks
+
+on:
+  schedule:
+    - cron: "29 16 1-10 * *"
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Check the private archive and collector dependencies"
+        type: boolean
+        default: true
+      rehearse_sources:
+        description: "Replay November 2026 public benchmark collection in a temporary workspace"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-valuation-benchmarks
+  cancel-in-progress: false
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - name: Select the next completed benchmark month
+        id: plan
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+        run: |
+          mode=plan
+          if [[ "$VERIFY_ONLY" == true ]]; then mode=verify; fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-hosted-benchmark.ts "$mode" |
+            tee "$RUNNER_TEMP/amber-benchmark-plan.json"
+          month=$(jq -r '.next.month // ""' "$RUNNER_TEMP/amber-benchmark-plan.json")
+          echo "month=$month" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.plan.outputs.month != '' || inputs.verify_only == true
+        with:
+          python-version: "3.12"
+      - name: Verify benchmark collector dependencies
+        if: steps.plan.outputs.month != '' || inputs.verify_only == true
+        run: |
+          python3 -m pip install 'lxml==6.2.1' 'openpyxl==3.1.5'
+          python3 -c 'import lxml.etree, openpyxl'
+      - name: Rehearse public benchmark sources
+        if: inputs.verify_only == true && inputs.rehearse_sources == true
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --input-type=module - <<'NODE'
+          import assert from 'node:assert/strict';
+          import { join } from 'node:path';
+          import { collectBenchmarkMonth } from './scripts/valuation-research-benchmark-archive.ts';
+          const rehearsal = collectBenchmarkMonth(join(process.env.RUNNER_TEMP, 'amber-benchmark-rehearsal'),
+            'research/valuation/prospective-calendar.json', '2026-11');
+          assert.equal(rehearsal.status, 'archived');
+          assert.equal(rehearsal.month, '2026-11');
+          console.log(JSON.stringify(rehearsal));
+          NODE
+      - name: Collect original benchmark evidence
+        id: collect
+        if: steps.plan.outputs.month != '' && inputs.verify_only != true
+        env:
+          MONTH: ${{ steps.plan.outputs.month }}
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-hosted-benchmark.ts collect "$MONTH" "$RUNNER_TEMP/amber-benchmark-work"
+      - name: Publish the verified month to the private archive
+        if: steps.collect.outcome == 'success'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MONTH: ${{ steps.plan.outputs.month }}
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-hosted-benchmark.ts publish "$MONTH" "$RUNNER_TEMP/amber-benchmark-work"
