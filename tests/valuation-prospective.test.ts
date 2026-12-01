@@ -223,19 +223,44 @@ test("prospective capture freezes the roster and rankings before entry and prese
     receipt.quarter = formation.id;
     receipt.result.dates = checkpointSessions(formation, reviewCalendar, 1);
     receipt.result.fundamentals.revenue.latestPairedAvailableAt = filingAt;
+    const revenue = receipt.result.fundamentals.revenue;
+    if (formation.id === quarter.id) {
+      revenue.incumbent.mae = 8;
+      revenue.checkout.mae = 6;
+      revenue.controls.primary.mae = 10;
+      revenue.controls.normalized = null;
+    } else {
+      revenue.incumbent.mae = 6;
+      revenue.checkout.mae = 9;
+      revenue.controls.primary.mae = 8;
+      revenue.controls.normalized.mae = 7;
+    }
     receipt.result.observedAt = filingAt;
     receipt.recordedAt = filingAt;
     return { quarter: formation, digest: receipt.decisionManifestSha256, prior: "incumbent", model: "checkout",
       checkpoints: [receipt], investigateDrift: false };
   };
   const laterCohort = monitoredCohort(secondQuarter, "2029-04-16T21:00:00Z");
-  const disjoint = (filingAt: string) => reviewMaturedCohorts({
+  const compareCohorts = (filingAt: string) => reviewMaturedCohorts({
     cohorts: [monitoredCohort(quarter, filingAt), laterCohort], calendar: reviewCalendar,
     now: Date.parse("2029-04-17T21:00:00Z"), minimumMaturedCohorts: 2,
-  }).pairedEvidence.find(({ horizon }) => horizon === 1)!.targets[0].disjointCohorts;
+  }).pairedEvidence.find(({ horizon }) => horizon === 1)!.targets[0];
   const secondClose = Date.parse(secondQuarter.decision.closeAt);
-  assert.deepEqual(disjoint(new Date(secondClose - 60_000).toISOString()), [quarter.id, secondQuarter.id]);
-  assert.deepEqual(disjoint(new Date(secondClose + 60_000).toISOString()), [quarter.id]);
+  const nonoverlap = compareCohorts(new Date(secondClose - 60_000).toISOString());
+  assert.deepEqual(nonoverlap.disjointCohorts, [quarter.id, secondQuarter.id]);
+  assert.equal(nonoverlap.controls.persistence.disjointCheckoutMinusControl, -1.5);
+  const overlap = compareCohorts(new Date(secondClose + 60_000).toISOString());
+  assert.deepEqual(overlap.disjointCohorts, [quarter.id]);
+  assert.equal(overlap.checkoutMinusIncumbent, 0.5);
+  assert.equal(overlap.measure, "mae-pct-of-formation-scale");
+  assert.deepEqual(overlap.controls.persistence, {
+    cohorts: 2, status: "descriptive-cohort-comparison", incumbentMinusControl: -2, checkoutMinusControl: -1.5,
+    disjointIncumbentMinusControl: -2, disjointCheckoutMinusControl: -4, disjointCohorts: [quarter.id],
+  });
+  assert.deepEqual(overlap.controls["normalized-fundamental"], {
+    cohorts: 1, status: "below-monitoring-floor", incumbentMinusControl: -1, checkoutMinusControl: 2,
+    disjointIncumbentMinusControl: -1, disjointCheckoutMinusControl: 2, disjointCohorts: [secondQuarter.id],
+  });
 
   const revisionPath = join(directory, "revision.json");
   writeFileSync(revisionPath, JSON.stringify({ ...evidence, supersedes: { sha256: "0".repeat(64), reason: "Correct source inventory" } }));
@@ -248,6 +273,10 @@ test("prospective capture freezes the roster and rankings before entry and prese
   const monitor = success("monitor", clock);
   assert.equal(monitor.cohortStatus[0].horizons[0].receipt, updated.stage.slice("checkpoint-1-".length));
   assert.equal(monitor.pairedEvidence[0].targets[0].status, "below-monitoring-floor");
+  const cashReview = monitor.pairedEvidence[0].targets.find(({ target }: { target: string }) => target === "cash-flow-per-share");
+  const rawCashScore = firstScore.result.fundamentals.cashFlowPerShare;
+  assert.equal(cashReview.cohortDifferences[0].pairedObservations, 1);
+  assert.equal(cashReview.controls.persistence.incumbentMinusControl, rawCashScore.incumbent.mae - rawCashScore.controls.primary.mae);
 
   const recovered = { store: join(directory, "recovered-objects"), ledger: join(directory, "recovered-ledger") };
   const create = (path: string, bytes: Buffer) => {
