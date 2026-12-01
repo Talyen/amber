@@ -526,7 +526,7 @@ export const valuationResearchArchives = pgTable("valuation_research_archives", 
 }, (table) => [
   primaryKey({ columns: [table.cohortKey, table.stage] }),
   check("valuation_research_archive_cohort", sql`${table.cohortKey} ~ '^[0-9]{4}q[1-4]$'`),
-  check("valuation_research_archive_stage", sql`${table.stage} in ('prepared', 'decision', 'entry', 'review', 'monitor')
+  check("valuation_research_archive_stage", sql`${table.stage} in ('prepared', 'prepared-close', 'decision', 'entry', 'review', 'monitor')
     or ${table.stage} ~ '^checkpoint-[1357]-[a-f0-9]{64}$'`),
   check("valuation_research_archive_digest", sql`${table.payloadSha256} = encode(sha256(decode(${table.payloadBase64}, 'base64')), 'hex')`),
   check("valuation_research_checkpoint_parent", sql`case when ${table.stage} like 'checkpoint-%'
