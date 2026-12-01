@@ -574,6 +574,7 @@ export const valuationResearchMonthlyBackups = pgTable("valuation_research_month
   payload: researchPreparationBytes("payload").notNull(),
   benchmark: boolean("benchmark").notNull(),
   holdingReceipts: integer("holding_receipts").notNull(),
+  holdingAttempts: jsonb("holding_attempts"),
   recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   primaryKey({ columns: [table.kind, table.month, table.selectionSha256] }),

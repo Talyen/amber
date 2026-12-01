@@ -116,6 +116,19 @@ export async function publicCaptureHead(quarter: string): Promise<PublicCaptureH
   }
 }
 
+export async function listHostedPublicCaptureQuarters(kind: "decision" | "entry" = "decision"): Promise<string[]> {
+  const client = database();
+  try {
+    await client.connect();
+    const result = await client.query<{ quarter: string }>(
+      "select distinct quarter from valuation_research_public_capture where kind = $1 order by quarter", [kind],
+    );
+    return result.rows.map(({ quarter }) => quarter);
+  } finally {
+    await client.end();
+  }
+}
+
 export async function loadPublicCaptureRecord(quarter: string, sha256: string): Promise<PublicCaptureRecord | null> {
   checkQuarter(quarter);
   if (!hashPattern.test(sha256)) throw new Error("Invalid public capture digest.");

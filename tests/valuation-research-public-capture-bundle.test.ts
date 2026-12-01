@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
+import { restoreHostedPublicDecisionInput, restoreHostedPublicHoldingInput } from "../scripts/valuation-research-hosted-holding-input.ts";
 import {
   capturePublicSnapshotManifest, installPublicCaptureBundle, packPublicCaptureBundle, validatePublicCaptureBundle,
 } from "../scripts/valuation-research-public-capture-bundle.ts";
@@ -71,7 +72,7 @@ function fixture(root: string, observed: string) {
   return archive;
 }
 
-test("capture deltas restore the frozen cohort and preserve verified prior evidence", (t) => {
+test("capture deltas restore the frozen cohort and preserve verified prior evidence", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "amber-public-capture-test-"));
   const previous = process.cwd();
   t.after(() => { process.chdir(previous); rmSync(directory, { recursive: true, force: true }); });
@@ -139,6 +140,33 @@ test("capture deltas restore the frozen cohort and preserve verified prior evide
   const entryBundle = packPublicCaptureBundle(quarter, source, "entry", partialManifest);
   const third = installPublicCaptureBundle(quarter, destination, { bytes: entryBundle, sha256: sha256(entryBundle) }, "entry");
   assert.deepEqual(third, capturePublicSnapshotManifest(source));
+
+  const records = [attempt, frozen, partial, entryBundle].map((bytes, sequence, all) => ({
+    sequence, bytes, sha256: sha256(bytes), parentSha256: sequence ? sha256(all[sequence - 1]) : null,
+    kind: sequence === 0 ? "decision-attempt" as const : sequence === 1 ? "decision" as const : "entry" as const,
+  }));
+  const dependencies = {
+    head: async () => records.at(-1)!,
+    record: async (_quarter: string, hash: string) => records.find((record) => record.sha256 === hash) ?? null,
+    preparation: async () => null,
+  };
+  const holdingRoot = join(directory, "hosted-worker");
+  const restoredHolding = await restoreHostedPublicHoldingInput(holdingRoot, quarter, dependencies);
+  assert.equal(restoredHolding.status, "restored");
+  assert.deepEqual(capturePublicSnapshotManifest(join(holdingRoot, "prospective-public-live-2026q4")), third);
+  await assert.rejects(restoreHostedPublicHoldingInput(holdingRoot, quarter, dependencies), /fresh hosted/);
+  const incomplete = join(directory, "incomplete-hosted-worker");
+  assert.equal((await restoreHostedPublicHoldingInput(incomplete, quarter, { ...dependencies, head: async () => records[2] })).status,
+    "awaiting-entry-evidence");
+  const decisionOnly = await restoreHostedPublicDecisionInput(join(directory, "decision-only"), quarter,
+    { ...dependencies, head: async () => records[1] });
+  assert.equal(decisionOnly.status, "restored");
+  assert.deepEqual(capturePublicSnapshotManifest(decisionOnly.path), second);
+  assert.equal((await restoreHostedPublicDecisionInput(join(directory, "draft-only"), quarter,
+    { ...dependencies, head: async () => records[0] })).status, "awaiting-decision-evidence");
+  assert.equal(existsSync(join(incomplete, "prospective-public-live-2026q4")), false);
+  await assert.rejects(restoreHostedPublicHoldingInput(join(directory, "missing-link"), quarter,
+    { ...dependencies, record: async () => null }), /chain is incomplete/);
 
   const absent = join(directory, "absent");
   assert.throws(() => installPublicCaptureBundle(quarter, absent, { bytes: frozen, sha256: sha256(frozen) }, "decision"),

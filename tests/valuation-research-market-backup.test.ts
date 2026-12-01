@@ -35,6 +35,7 @@ test("market backups retain each original monthly receipt and reject modified pi
   writeFileSync(join(input, reportFolder, `report-${sha256(report)}.json`), report);
   const receipt = { schemaVersion: 1, mode: "collect", quarter: "2026q4", month: "2026-11", from: "2026-11-02",
     through: "2026-11-30", observedAt: "2026-12-01T11:00:00Z", reportSha256: sha256(report),
+    status: "missing-source-responses", missingSourceResponses: 1,
     sourceReceiptsSha256: sha256(encode([[sourceName, sha256(source)]])) };
   writeFileSync(join(input, reportFolder, "2026-12-01.json"), encode(receipt));
 

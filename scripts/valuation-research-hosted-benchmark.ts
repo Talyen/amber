@@ -7,7 +7,7 @@ import {
 } from "./valuation-research-benchmark-archive.ts";
 import { syncMarketBackups } from "./valuation-research-market-backup.ts";
 import {
-  listHostedMarketBackups, saveHostedMarketBackup, verifyHostedMarketBackupAccess,
+  listHostedMarketBackups, verifyHostedMarketBackupAccess, withHostedMarketMonthLock,
 } from "./valuation-research-monthly-backup-store.ts";
 import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 
@@ -46,8 +46,9 @@ try {
         assert.equal(staged.length, 1, "Publish one verified benchmark month per hosted run.");
         const [backup] = staged;
         assert.ok(backup.month === month && backup.benchmark);
-        const saved = await saveHostedMarketBackup("registered", window.month, readFileSync(backup.file));
-        console.log(JSON.stringify({ month, ...saved }));
+      const bytes = readFileSync(backup.file);
+      const locked = await withHostedMarketMonthLock(window.month, (save) => save("registered", bytes));
+      console.log(JSON.stringify(locked.acquired ? { month, ...locked.result } : { month, status: "monthly-writer-running" }));
       } finally {
         rmSync(staging, { recursive: true, force: true });
       }

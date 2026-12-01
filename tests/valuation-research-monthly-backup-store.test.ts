@@ -10,7 +10,7 @@ import { Client } from "pg";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { syncMarketBackups } from "../scripts/valuation-research-market-backup.ts";
 import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
-import { listHostedMarketBackups, loadHostedMarketBackup, saveHostedMarketBackup,
+import { listHostedHoldingAttempts, listHostedMarketBackups, loadHostedMarketBackup, saveHostedMarketBackup, withHostedMarketMonthLock,
   verifyHostedMarketBackupAccess } from "../scripts/valuation-research-monthly-backup-store.ts";
 
 const url = process.env.AMBER_TEST_POSTGRES_URL;
@@ -29,7 +29,13 @@ test("verified monthly backups retain revisions and drive hosted benchmark catch
   const client = new Client({ connectionString: parsed.href });
   await client.connect();
   const migration = readFileSync(new URL("../drizzle/0028_valuation_research_monthly_backups.sql", import.meta.url), "utf8");
-  try { await client.query(migration); await client.query(migration); }
+  const projection = readFileSync(new URL("../drizzle/0030_valuation_research_holding_attempts.sql", import.meta.url), "utf8");
+  try {
+    await client.query(migration);
+    await client.query(migration);
+    await client.query(projection);
+    await client.query(projection);
+  }
   finally { await client.end(); }
   const oldUrl = process.env.DATABASE_URL;
   process.env.DATABASE_URL = parsed.href;
@@ -49,6 +55,7 @@ test("verified monthly backups retain revisions and drive hosted benchmark catch
   writeFileSync(join(src, reports, `report-${sha256(report)}.json`), report);
   const receipt = { schemaVersion: 1, mode: "collect", quarter: "2026q4", month: "2026-11", from: "2026-11-02",
     through: "2026-11-30", observedAt: "2026-12-01T11:00:00Z", reportSha256: sha256(report),
+    status: "missing-source-responses", missingSourceResponses: 1,
     sourceReceiptsSha256: sha256(encode([["chart-AAA.json", sha256(source)]])) };
   writeFileSync(join(src, reports, "2026-12-01.json"), encode(receipt));
   const [first] = syncMarketBackups(src, out).staged;
@@ -60,6 +67,17 @@ test("verified monthly backups retain revisions and drive hosted benchmark catch
   assert.equal(results[0].holdingReceipts, 1);
   assert.equal(results[0].benchmark, false);
   assert.deepEqual((await loadHostedMarketBackup("registered", "2026-11", results[0].selectionSha256))?.bytes, bytes);
+  const locked = await withHostedMarketMonthLock("2026-11", async (save) => {
+    assert.deepEqual(await withHostedMarketMonthLock("2026-11", async () => true), { acquired: false });
+    const otherMonth = await withHostedMarketMonthLock("2026-12", async () => true);
+    assert.ok(otherMonth.acquired);
+    return save("registered", bytes);
+  });
+  assert.ok(locked.acquired);
+  assert.equal(locked.result.status, "already-saved");
+  assert.ok((await withHostedMarketMonthLock("2026-11", async () => true)).acquired);
+  await assert.rejects(withHostedMarketMonthLock("2026-11", async () => { throw new Error("fixture error"); }), /fixture error/);
+  assert.ok((await withHostedMarketMonthLock("2026-11", async () => true)).acquired);
   assert.equal(await loadHostedMarketBackup("rehearsal", "2026-11", results[0].selectionSha256), null);
   await assert.rejects(saveHostedMarketBackup("registered", "2026-12", bytes));
   await assert.rejects(saveHostedMarketBackup("registered", "2026-11", Buffer.from("invalid")));
@@ -69,12 +87,20 @@ test("verified monthly backups retain revisions and drive hosted benchmark catch
   writeFileSync(join(src, reports, "2026-12-02.json"), encode({ ...receipt, observedAt: "2026-12-02T11:00:00Z" }));
   const [second] = syncMarketBackups(src, out).staged;
   await saveHostedMarketBackup("registered", "2026-11", readFileSync(second.file));
+  const attempts = await listHostedHoldingAttempts();
+  assert.deepEqual(attempts.map(({ month, quarter, series, day, status }) => ({ month, quarter, series, day, status })),
+    ["2026-12-01", "2026-12-02"].map((day) => ({
+      month: "2026-11", quarter: "2026q4", series: "public", day, status: "missing-source-responses",
+    })));
   assert.equal((await listHostedMarketBackups("registered", "2026-11")).length, 2);
   assert.equal((await listHostedMarketBackups("registered")).length, 2);
   assert.equal((await listHostedMarketBackups("registered", "2026-12")).length, 0);
   const invalid = new Client({ connectionString: parsed.href });
   await invalid.connect();
   try {
+    await invalid.query("update valuation_research_monthly_backups set holding_attempts = null where selection_sha256 = $1",
+      [results[0].selectionSha256]);
+    assert.deepEqual(await listHostedHoldingAttempts(), attempts);
     await assert.rejects(invalid.query(`insert into valuation_research_monthly_backups
       (kind, month, selection_sha256, payload_sha256, payload, benchmark, holding_receipts)
       values ('registered', '2026-11', $1, $2, $3, false, 0)`, ["a".repeat(64), "b".repeat(64), Buffer.from("x")]));
