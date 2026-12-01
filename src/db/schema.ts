@@ -546,3 +546,14 @@ export const valuationResearchSourceObjects = pgTable("valuation_research_source
   check("valuation_research_source_digest", sql`${table.sourceSha256} ~ '^[a-f0-9]{64}$'
     and ${table.gzipSha256} = encode(sha256(decode(${table.gzipBase64}, 'base64')), 'hex')`),
 ]);
+
+export const valuationResearchDelistingIndexes = pgTable("valuation_research_delisting_indexes", {
+  indexDate: date("index_date").notNull(),
+  sourceSha256: text("source_sha256").notNull(),
+  notices: jsonb("notices").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.indexDate, table.sourceSha256] }),
+  check("valuation_research_delisting_index_evidence",
+    sql`${table.sourceSha256} ~ '^[a-f0-9]{64}$' and jsonb_typeof(${table.notices}) = 'array'`),
+]);
