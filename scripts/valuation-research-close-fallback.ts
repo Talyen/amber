@@ -1,7 +1,7 @@
 import { MIN_QUOTE_COVERAGE, isFreshPriceDate, meetsQuoteCoverage } from "../src/lib/market-price.ts";
 import { completedDailyCloses, type YahooChartResult } from "./sync-prices.ts";
 import {
-  loadProductQuotes, publishResearchOnlyQuotes,
+  loadProductQuotes, productQuoteListingCheck, publishResearchOnlyQuotes,
   type ProductQuote, type ProductQuoteSnapshot, type SourceCompany,
 } from "./valuation-research-live-source.ts";
 import type { ExchangeSession, ResearchCalendar } from "./valuation-research-time.ts";
@@ -22,6 +22,40 @@ type ResearchChart = YahooChartResult & {
   meta?: { symbol?: string; exchangeName?: string };
   events?: { splits?: Record<string, unknown> };
 };
+
+export function matchingResearchQuotes(
+  snapshot: ProductQuoteSnapshot, roster: readonly QuoteSecurity[], session: ExchangeSession,
+) {
+  const companies = new Map(roster.map((company) => [company.ticker, company]));
+  if (!roster.length || companies.size !== roster.length) throw new Error("The research quote roster must contain unique securities.");
+  const confirmListing = productQuoteListingCheck(snapshot);
+  const matched = new Map<string, ProductQuote>();
+  for (const quote of snapshot.quotes) {
+    const company = companies.get(quote.ticker);
+    if (!company || !/^\d{1,10}$/.test(quote.cik) || !/^\d{1,10}$/.test(company.cik) ||
+        Number(quote.cik) === 0 || Number(quote.cik) !== Number(company.cik) ||
+        quote.exchange !== company.exchange || quote.priceAsOf !== session.date ||
+        !Number.isFinite(quote.price) || quote.price <= 0 ||
+        !Number.isFinite(quote.volume) || quote.volume! <= 0 || !confirmListing(quote)) continue;
+    const originalShares = company.marketCap / company.price;
+    const quotedShares = quote.marketCap / quote.price;
+    if (!Number.isFinite(originalShares) || originalShares <= 0 || !Number.isFinite(quotedShares) ||
+        quotedShares / originalShares < 2 / 3 || quotedShares / originalShares > 1.5) continue;
+    if (matched.has(quote.ticker)) throw new Error("The research quote snapshot repeats a security.");
+    matched.set(quote.ticker, quote);
+  }
+  return matched;
+}
+
+export function requireResearchQuoteCoverage(
+  snapshot: ProductQuoteSnapshot, roster: readonly QuoteSecurity[], session: ExchangeSession,
+) {
+  const quotes = matchingResearchQuotes(snapshot, roster, session);
+  if (!meetsQuoteCoverage(quotes.size, roster.length)) {
+    throw new Error(`Research quote fallback verified ${quotes.size}/${roster.length} closes for ${session.date}; ${MIN_QUOTE_COVERAGE * 100}% required.`);
+  }
+  return quotes;
+}
 
 function fallbackWindow(session: ExchangeSession, calendar: ResearchCalendar, now: number) {
   const close = Date.parse(session.closeAt);
@@ -83,26 +117,40 @@ export async function loadScheduledResearchQuotes(
   loadRoster: () => readonly QuoteSecurity[] | Promise<readonly QuoteSecurity[]>,
 ): Promise<ProductQuoteSnapshot> {
   const existing = await loadProductQuotes(session.date);
-  if (existing.quotes.length) return existing;
-  const startedAt = Date.now();
-  if (!fallbackWindow(session, calendar, startedAt)) return existing;
   const roster = await loadRoster();
-  const quotes: ProductQuote[] = [];
+  const accepted = matchingResearchQuotes(existing, roster, session);
+  if (meetsQuoteCoverage(accepted.size, roster.length)) return existing;
+  const startedAt = Date.now();
+  if (!fallbackWindow(session, calendar, startedAt)) {
+    requireResearchQuoteCoverage(existing, roster, session);
+  }
+  const missing = roster.filter(({ ticker }) => !accepted.has(ticker));
+  const quotes: ProductQuote[] = [...accepted.values()];
   const concurrency = 6;
-  for (let start = 0; start < roster.length; start += concurrency) {
+  for (let start = 0; start < missing.length; start += concurrency) {
     const now = Date.now();
-    if (!fallbackWindow(session, calendar, now)) return loadProductQuotes(session.date);
+    if (!fallbackWindow(session, calendar, now)) break;
     if (now - startedAt >= captureBudget) break;
-    const group = await Promise.all(roster.slice(start, start + concurrency).map((issuer) => fetchClose(issuer, session, startedAt)));
+    const group = await Promise.all(missing.slice(start, start + concurrency).map((issuer) => fetchClose(issuer, session, startedAt)));
     quotes.push(...group.filter((quote) => quote !== null));
     await new Promise((ready) => setTimeout(ready, 250));
   }
   // A normally scheduled product sync can win the archive race while the
   // fallback is gathering its own quotes.
   const completed = await loadProductQuotes(session.date);
-  if (completed.quotes.length || !fallbackWindow(session, calendar, Date.now())) return completed;
-  if (!meetsQuoteCoverage(quotes.length, roster.length)) {
-    throw new Error(`Research quote fallback verified ${quotes.length}/${roster.length} closes for ${session.date}; ${MIN_QUOTE_COVERAGE * 100}% required.`);
-  }
-  return publishResearchOnlyQuotes(session.date, quotes);
+  const completedQuotes = matchingResearchQuotes(completed, roster, session);
+  if (meetsQuoteCoverage(completedQuotes.size, roster.length)) return completed;
+  for (const quote of quotes) if (!completedQuotes.has(quote.ticker)) completedQuotes.set(quote.ticker, quote);
+  const combined: ProductQuoteSnapshot = {
+    provenance: "Completed product and direct research closing quotes",
+    observedAt: new Date(Date.now()).toISOString(),
+    quotes: [...completedQuotes.values()],
+  };
+  requireResearchQuoteCoverage(combined, roster, session);
+  if (completed.quotes.length) return combined;
+  const published = await publishResearchOnlyQuotes(session.date, combined.quotes);
+  const publishedQuotes = matchingResearchQuotes(published, roster, session);
+  if (meetsQuoteCoverage(publishedQuotes.size, roster.length)) return published;
+  for (const quote of combined.quotes) if (!publishedQuotes.has(quote.ticker)) publishedQuotes.set(quote.ticker, quote);
+  return { ...combined, quotes: [...publishedQuotes.values()] };
 }

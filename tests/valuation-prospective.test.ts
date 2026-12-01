@@ -78,6 +78,12 @@ test("prospective capture freezes the roster and rankings before entry and prese
     const archiveFetch = globalThis.fetch;
     globalThis.fetch = async (resource, options) => {
       const request = new URL(String(resource));
+      if (request.href === "https://www.sec.gov/files/company_tickers_exchange.json") {
+        const entry = now.toISOString().startsWith("2027-01-04");
+        const reused = process.env.AMBER_FIXTURE_REUSED_LISTING ? (entry ? 11 : 10) : -1;
+        return Response.json({ fields: ["cik", "name", "ticker", "exchange"], data: quote.map((row, index) =>
+          [index === reused ? 1803696 : Number(row.cik), row.name, row.ticker, row.exchange]) });
+      }
       if (request.hostname === "data.sec.gov") {
         if (process.env.AMBER_FIXTURE_NEW_FILING) {
           const cik = Number(request.pathname.split("/").at(-1).slice(3, 13));
@@ -540,11 +546,33 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(thin.status, 1, thin.stdout);
       assert.match(thin.stderr, /Research quote fallback verified 41\/54 closes/);
       assert.equal((await connection.query("SELECT count(*) FROM valuation_research_quote_batches")).rows[0].count, "0");
+      const partial = [{ ticker: "FIXTURE0", exchange: "NASDAQ", cik: "1", price: 20,
+        priceAsOf: "2026-12-31", marketCap: 200, volume: 1000, source: "Original partial batch" }];
+      await connection.query(
+        "INSERT INTO valuation_research_quote_batches (session_date, observed_at, quotes) VALUES ($1, $2, $3::jsonb)",
+        ["2026-12-31", "2026-12-31T21:19:00Z", JSON.stringify(partial)],
+      );
+      const thinExisting = scheduled("2026-12-31T21:20:00Z", "scheduled-partial-batch",
+        { AMBER_FIXTURE_DIRECT_QUOTES: "thin" });
+      assert.equal(thinExisting.status, 1, thinExisting.stdout);
+      assert.match(thinExisting.stderr, /Research quote fallback verified 42\/54 closes/);
+      assert.equal((await archiveDigests()).decision, undefined);
+      const supplemental = scheduled("2026-12-31T21:20:00Z", "scheduled-supplemented-batch",
+        { AMBER_FIXTURE_DIRECT_QUOTES: "1" });
+      assert.equal(supplemental.status, 0, supplemental.stderr);
+      const supplemented = JSON.parse(readFileSync(join(supplemental.root, "ledger", "2026q4", "manifest.json"), "utf8"));
+      const supplementalEvidence = JSON.parse(readFileSync(join(supplemental.root, "store", "objects", supplemented.quotesSha256), "utf8"));
+      assert.ok(supplementalEvidence.quotes.length >= 49);
+      const [unchangedPartial] = (await connection.query("SELECT quotes FROM valuation_research_quote_batches WHERE session_date = '2026-12-31'")).rows;
+      assert.deepEqual(unchangedPartial.quotes, partial);
+      await connection.query("DELETE FROM valuation_research_archives WHERE stage = 'decision'");
+      await connection.query("DELETE FROM valuation_research_quote_batches WHERE session_date = '2026-12-31'");
       const lateQuotes = scheduled("2027-01-04T15:00:00Z", "scheduled-late-quotes", { AMBER_FIXTURE_DIRECT_QUOTES: "1" });
       assert.equal(lateQuotes.status, 1, lateQuotes.stdout);
-      assert.match(lateQuotes.stderr, /no verified decision-session closes/);
+      assert.match(lateQuotes.stderr, /Research quote fallback verified 0\/54 closes/);
       assert.equal((await connection.query("SELECT count(*) FROM valuation_research_quote_batches")).rows[0].count, "0");
-      const freeze = scheduled("2026-12-31T21:20:00Z", "scheduled-freeze", { AMBER_FIXTURE_DIRECT_QUOTES: "1" });
+      const freeze = scheduled("2026-12-31T21:20:00Z", "scheduled-freeze",
+        { AMBER_FIXTURE_DIRECT_QUOTES: "1", AMBER_FIXTURE_REUSED_LISTING: "1" });
       assert.equal(freeze.status, 0, freeze.stderr);
       const [archivedBatch] = (await connection.query("SELECT quotes FROM valuation_research_quote_batches WHERE session_date = '2026-12-31'")).rows;
       assert.equal(archivedBatch.quotes.length, 51);
@@ -557,6 +585,13 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(frozenInputs.companies[2].lastFiling.accessionNumber, formationFilings[2].accession);
       const frozenForecasts = readFileSync(join(freeze.root, "ledger", "2026q4", "forecasts.jsonl"), "utf8")
         .trim().split("\n").map((line) => JSON.parse(line));
+      const decisionEvidence = JSON.parse(readFileSync(join(freeze.root, "store", "objects", manifest.quotesSha256), "utf8"));
+      const observedDirectory = decisionEvidence.listingDirectory;
+      assert.equal(createHash("sha256").update(observedDirectory.payload).digest("hex"), observedDirectory.sha256);
+      assert.equal(observedDirectory.observedAt, "2026-12-31T21:20:00.000Z");
+      assert.equal(frozenForecasts[10].checkout.withholding, "decision-quote-unmatched-identity");
+      assert.equal(frozenForecasts[10].quote.price, null);
+      assert.equal(frozenForecasts[11].quote.status, "fresh");
       const verifiedCatalog = frozenInputs.formationFilingCatalogs["0000000003"];
       const originalCatalog = Buffer.from(verifiedCatalog.payloadBase64, "base64");
       assert.equal(createHash("sha256").update(originalCatalog).digest("hex"), verifiedCatalog.sha256);
@@ -573,17 +608,33 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(noEntry.status, 1, noEntry.stdout);
       assert.match(noEntry.stderr, /Late review.*requires an archived entry receipt/);
       assert.deepEqual(Object.keys(await archiveDigests()), ["decision", "prepared", "prepared-close"]);
+      const partialEntry = [{ ticker: "FIXTURE0", exchange: "NASDAQ", cik: "1", price: 21,
+        priceAsOf: "2027-01-04", marketCap: 210, volume: 1000, source: "Original partial entry" }];
+      await connection.query(
+        "INSERT INTO valuation_research_quote_batches (session_date, observed_at, quotes) VALUES ($1, $2, $3::jsonb)",
+        ["2027-01-04", "2027-01-04T21:29:00Z", JSON.stringify(partialEntry)],
+      );
+      const partialEntryRun = scheduled("2027-01-04T21:30:00Z", "scheduled-partial-entry",
+        { AMBER_FIXTURE_DIRECT_QUOTES: "thin" });
+      assert.equal(partialEntryRun.status, 1, partialEntryRun.stdout);
+      assert.match(partialEntryRun.stderr, /Research quote fallback verified 42\/54 closes/);
+      assert.equal((await archiveDigests()).entry, undefined);
       const interruption = scheduled("2027-01-04T21:30:00Z", "scheduled-entry",
-        { AMBER_FIXTURE_INTERRUPT_STAGE: "review", AMBER_FIXTURE_DIRECT_QUOTES: "1" });
+        { AMBER_FIXTURE_INTERRUPT_STAGE: "review", AMBER_FIXTURE_DIRECT_QUOTES: "1", AMBER_FIXTURE_REUSED_LISTING: "1" });
       assert.equal(interruption.status, 1, interruption.stdout);
       assert.match(interruption.stderr, /Could not write the private review valuation archive/);
       assert.doesNotMatch(interruption.stderr, /Simulated archive outage/);
       const recorded = await archiveDigests();
       assert.deepEqual(Object.keys(recorded), ["decision", "entry", "prepared", "prepared-close"]);
       const fallbackEntry = JSON.parse(readFileSync(join(interruption.root, "ledger", "2026q4", "entry.json"), "utf8"));
+      assert.equal(fallbackEntry.rows[0].source, "Original partial entry");
       assert.equal(fallbackEntry.rows[5].price, 21);
       assert.match(fallbackEntry.rows[5].source, /captured directly/);
+      assert.equal(fallbackEntry.rows[11].reason, "unmatched-identity");
+      assert.equal(fallbackEntry.rows[11].price, null);
       assert.equal(fallbackEntry.rows[53].status, "unresolved");
+      const [unchangedEntry] = (await connection.query("SELECT quotes FROM valuation_research_quote_batches WHERE session_date = '2027-01-04'")).rows;
+      assert.deepEqual(unchangedEntry.quotes, partialEntry);
 
       const recoveredRun = scheduled("2027-01-16T12:00:00Z", "scheduled-recovery", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
       assert.equal(recoveredRun.status, 0, recoveredRun.stderr);
