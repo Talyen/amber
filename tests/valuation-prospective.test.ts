@@ -239,6 +239,18 @@ test("prospective capture freezes the roster and rankings before entry and prese
   const firstScore = JSON.parse(firstBytes.toString("utf8"));
   assert.equal(firstScore.result.fundamentals.revenue.paired, 1);
   assert.equal(firstScore.result.fundamentals.cashFlowPerShare.paired, 1);
+  const firstDrivers = firstScore.result.fundamentals.cashFlowErrorDrivers;
+  assert.equal(firstDrivers.pairedCashForecasts, 1);
+  assert.equal(firstDrivers.observations, 1);
+  for (const model of ["incumbent", "checkout"] as const) {
+    const measure = firstDrivers[model];
+    const signedContribution = (driver: string) => measure.byDriver[driver].contribution.signedMean;
+    const actualError = firstScore.result.fundamentals.cashFlowPerShare[model].signedMean;
+    assert.equal(signedContribution("dilutedShares"), 0);
+    assert.ok(Math.abs(signedContribution("revenue") + signedContribution("netCashMargin") - actualError) < 1e-10);
+    assert.ok(Math.abs(measure.byDriver.dilutedShares.errorAtRealizedDriver.signedMean - actualError) < 1e-10);
+    assert.ok(Math.abs(measure.forecastError.signedMean - actualError) < 1e-10);
+  }
   const actual = firstScore.result.rows.find((row: { securityId: string }) => row.securityId === rows[2].securityId).actual.reported;
   assert.equal(actual.target.accession, original);
   assert.equal(actual.revenue, 140);
@@ -306,6 +318,12 @@ test("prospective capture freezes the roster and rankings before entry and prese
     { issuerId: "0000000001", observations: 1, incumbent: 6, checkout: 9, primary: 8, normalized: 7 },
     { issuerId: "0000000003", observations: 1, incumbent: 1, checkout: 2, primary: 3, normalized: 1 },
   ] });
+  delete issuerCohorts[1].checkpoints[0].result.fundamentals.cashFlowErrorDrivers;
+  const driverReview = reviewMaturedCohorts({ cohorts: issuerCohorts, calendar: reviewCalendar,
+    now: Date.parse("2029-04-17T21:00:00Z"), minimumMaturedCohorts: 2,
+  }).pairedEvidence.find(({ horizon }) => horizon === 1)!.targets.find(({ target }) => target === "cash-flow-per-share")!;
+  assert.deepEqual(driverReview.errorDrivers, [{ quarter: quarter.id, ...firstDrivers }]);
+
   const issuerReview = () => reviewMaturedCohorts({ cohorts: issuerCohorts, calendar: reviewCalendar,
     now: Date.parse("2029-04-17T21:00:00Z"), minimumMaturedCohorts: 2,
   }).pairedEvidence.find(({ horizon }) => horizon === 1)!.targets[0];
@@ -565,6 +583,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
       const stored = JSON.parse(readFileSync(join(restoredRun.root, "ledger", quarter.id, "checkpoints", archivedStage + ".json"), "utf8"));
       assert.equal(stored.result.fundamentals.revenue.paired, 1);
       assert.equal(stored.result.fundamentals.cashFlowPerShare.paired, 0);
+      assert.equal(stored.result.fundamentals.cashFlowErrorDrivers, undefined);
       const automaticEvidence = JSON.parse(readObject(stored.evidenceSha256).toString());
       const initial = automaticEvidence.rows[0].actuals;
       assert.deepEqual(readObject(initial.originalSecResponses.filings[0].sha256), rawCatalog);
@@ -722,6 +741,11 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(threeYearActual.target.accession, threeYearAccession);
       assert.equal(threeYearActual.actualSharesInFormationUnits, 5);
       assert.equal(threeYearActual.cashFlowPerFormationShare, 5);
+      const threeYearDrivers = threeYearResult.fundamentals.cashFlowErrorDrivers.checkout;
+      const threeYearCashError = threeYearResult.fundamentals.cashFlowPerShare.checkout.signedMean;
+      assert.ok(threeYearDrivers.byDriver.dilutedShares.contribution.signedMean < 0);
+      assert.ok(Math.abs(threeYearDrivers.byDriver.dilutedShares.errorAtRealizedDriver.signedMean - threeYearCashError) > 0.1);
+      assert.ok(Math.abs(threeYearDrivers.forecastError.signedMean - threeYearCashError) < 1e-10);
       assert.equal(threeYearResult.rows.find((item: { securityId: string }) => item.securityId === securityId).fromExecution.gross, 2);
     } finally {
       await connection.end();

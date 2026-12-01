@@ -253,9 +253,12 @@ function statistic(values: number[]) {
   };
 }
 
+function pairedScalar({ before, after, persistence, normalized }: Scalar) {
+  return before !== null && after !== null && persistence !== null && normalized !== null;
+}
+
 function summarize(rows: Scalar[]) {
-  const matched = rows.filter(({ before, after, persistence, normalized }) =>
-    before !== null && after !== null && persistence !== null && normalized !== null);
+  const matched = rows.filter(pairedScalar);
   const withheld = rows.filter(({ after, persistence, normalized }) => after === null && persistence !== null && normalized !== null);
   const score = (cohort: Scalar[], side: "before" | "after" | "persistence" | "normalized") =>
     statistic(cohort.map((row) => row[side]! - row.actual));
@@ -278,6 +281,11 @@ function summarize(rows: Scalar[]) {
   };
 }
 
+function operatingForecastStep(value: Evaluation, horizon: CheckpointHorizon) {
+  if (value.route !== "operating" || value.lens !== "fcf" && value.lens !== "ebit") return undefined;
+  return value.annualForecasts?.find(({ year }) => year === horizon);
+}
+
 function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horizon: CheckpointHorizon,
   metric: "cash" | "revenue"): Scalar[] {
   const base = row.fundamentalAnchor;
@@ -288,8 +296,7 @@ function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horiz
   if (realized === null || !scale || !finite(realized)) return [];
   const percent = (value: number) => 100 * value / scale;
   const forecast = (value: Evaluation) => {
-    if (value.route !== "operating" || value.lens !== "fcf" && value.lens !== "ebit") return null;
-    const step = value.annualForecasts?.find(({ year }) => year === horizon);
+    const step = operatingForecastStep(value, horizon);
     if (!step) return null;
     return revenue ? percent(step.revenueBase) : step.dilutedShares > 0 && step.afterTaxInterest !== null ?
       percent((step.recurringCashFlow - step.afterTaxInterest) / step.dilutedShares) : null;
@@ -303,6 +310,69 @@ function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horiz
     persistence: revenue ? 100 : controls ? percent(controls.persistenceCash) : null, normalized,
     availableAt: actual.target.acceptedAt,
   }];
+}
+
+type CashTerms = [revenue: number, netCashMargin: number, inverseDilutedShares: number];
+const cashDrivers = ["revenue", "netCashMargin", "dilutedShares"] as const;
+// Average the marginal impact across every order to allocate interactions.
+const substitutionOrders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+
+function cashErrorComponents(forecast: CashTerms, observed: CashTerms, scale: number) {
+  const cashPerShare = ([revenue, margin, inverseShares]: CashTerms) => revenue * margin * inverseShares;
+  const observedCash = cashPerShare(observed);
+  const pct = (difference: number) => 100 * difference / scale;
+  const contributions = [0, 0, 0];
+  for (const order of substitutionOrders) {
+    const terms: CashTerms = [...observed];
+    for (const index of order) {
+      const before = cashPerShare(terms);
+      terms[index] = forecast[index];
+      contributions[index] += pct(cashPerShare(terms) - before) / substitutionOrders.length;
+    }
+  }
+  return {
+    error: pct(cashPerShare(forecast) - observedCash),
+    contributions,
+    errorsAtRealizedDriver: cashDrivers.map((_, index) => {
+      const terms: CashTerms = [...forecast];
+      terms[index] = observed[index];
+      return pct(cashPerShare(terms) - observedCash);
+    }),
+  };
+}
+
+function compareCashDrivers(row: ForecastRow, actual: Actual | undefined, horizon: CheckpointHorizon, cash: Scalar | undefined) {
+  if (!actual || !cash || !pairedScalar(cash)) return [];
+  const { revenue, cashFlowPerFormationShare, actualSharesInFormationUnits: shares } = actual;
+  const anchor = row.fundamentalAnchor;
+  if (!finite(revenue) || revenue <= 0 || !finite(shares) || shares <= 0 || !finite(cashFlowPerFormationShare) ||
+      !anchor || !anchor.shares || anchor.shares <= 0 || anchor.revenue <= 0) return [];
+
+  // Modeled cash is after the engine's interest adjustment. Reported operating
+  // cash less capex and SBC carries the issuer's actual financing effects.
+  const observed: CashTerms = [revenue, cashFlowPerFormationShare * shares / revenue, 1 / shares];
+  const terms = (model: Evaluation): CashTerms | null => {
+    const step = operatingForecastStep(model, horizon);
+    if (!step || !finite(step.revenueBase) || step.revenueBase <= 0 || !finite(step.afterTaxInterest) ||
+        !finite(step.recurringCashFlow) || !finite(step.dilutedShares) || step.dilutedShares <= 0) return null;
+    return [step.revenueBase, (step.recurringCashFlow - step.afterTaxInterest) / step.revenueBase, 1 / step.dilutedShares];
+  };
+  const incumbent = terms(row.incumbent);
+  const checkout = terms(row.checkout);
+  if (!incumbent || !checkout) return [];
+  const scale = anchor.revenue / anchor.shares;
+  return [{ incumbent: cashErrorComponents(incumbent, observed, scale), checkout: cashErrorComponents(checkout, observed, scale) }];
+}
+
+function summarizeCashDrivers(rows: ReturnType<typeof compareCashDrivers>, pairedCashForecasts: number) {
+  const score = (model: ForecastField) => ({
+    forecastError: statistic(rows.map((row) => row[model].error)),
+    byDriver: Object.fromEntries(cashDrivers.map((driver, index) => [driver, {
+      contribution: statistic(rows.map((row) => row[model].contributions[index])),
+      errorAtRealizedDriver: statistic(rows.map((row) => row[model].errorsAtRealizedDriver[index])),
+    }])),
+  });
+  return { pairedCashForecasts, observations: rows.length, incumbent: score("incumbent"), checkout: score("checkout") };
 }
 
 type BenchmarkSeries = { levels: Map<string, VerifiedQuote>; reconstructed: boolean };
@@ -547,10 +617,23 @@ export function scoreProspectiveCheckpoint(input: {
       benchmarks: dates.execution ? positionBenchmarks(row, tracks, quarter.entry.date, dates.execution.date) : null, bounds };
   });
   const byId = new Map(details.map((row) => [row.securityId, row]));
-  const fundamentals = (metric: "revenue" | "cash") => summarize(input.forecasts.flatMap((row) => {
-    const reported = byId.get(row.securityId)?.actual;
-    return measuredFundamental(row, reported?.scopeChange ? undefined : reported?.reported, horizon, metric);
-  }));
+  const comparableActual = (row: ForecastRow) => {
+    const actual = byId.get(row.securityId)?.actual;
+    return actual?.scopeChange ? undefined : actual?.reported;
+  };
+  const fundamentals = () => {
+    const revenue = summarize(input.forecasts.flatMap((row) =>
+      measuredFundamental(row, comparableActual(row), horizon, "revenue")));
+    const cash = input.forecasts.map((row) => {
+      const actual = comparableActual(row);
+      const samples = measuredFundamental(row, actual, horizon, "cash");
+      return { samples, drivers: compareCashDrivers(row, actual, horizon, samples[0]) };
+    });
+    const cashFlowPerShare = summarize(cash.flatMap(({ samples }) => samples));
+    const cashFlowErrorDrivers = cashFlowPerShare.paired
+      ? summarizeCashDrivers(cash.flatMap(({ drivers }) => drivers), cashFlowPerShare.paired) : null;
+    return { revenue, cashFlowPerShare, ...(cashFlowErrorDrivers ? { cashFlowErrorDrivers } : {}) };
+  };
   const returnSamples = (field: (model: Evaluation) => number | null) => summarize(input.forecasts.flatMap((row) => {
     const outcome = byId.get(row.securityId)?.fromDecision;
     if (outcome?.status !== "observed") return [];
@@ -589,7 +672,7 @@ export function scoreProspectiveCheckpoint(input: {
   const publishedEquity = (model: Evaluation) => model.publishedReturnBasis === "Equity IRR" ? model.irrPct : null;
   return {
     horizon, dates, observedAt: evidence.observedAt, rows: details, roster: expected.size,
-    fundamentals: horizon === 7 ? null : { revenue: fundamentals("revenue"), cashFlowPerShare: fundamentals("cash") },
+    fundamentals: horizon === 7 ? null : fundamentals(),
     shareholderReturns: dates.execution ? {
       role: horizon === 5 ? "primary" : "sensitivity",
       publishedEquity: returnSamples(publishedEquity),
@@ -800,6 +883,10 @@ export function reviewMaturedCohorts(input: {
             pairedObservations, controlDifferences: { primary: compareControl(primary), normalized: compareControl(normalized) },
           }];
         });
+        const errorDrivers = target === "cash-flow-per-share" ? checkpoints.flatMap(({ quarter, measured }) => {
+          const drivers = measured.fundamentals?.cashFlowErrorDrivers;
+          return drivers ? [{ quarter: quarter.id, ...drivers }] : [];
+        }) : [];
         const disjoint = disjointWindows(differences);
         const statusFor = (count: number) => count < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison";
         const controls = (kind: "primary" | "normalized") => {
@@ -823,6 +910,7 @@ export function reviewMaturedCohorts(input: {
           disjointCheckoutMinusIncumbent: average(disjoint, (row) => row.difference),
           controls: { [primaryControl]: controls("primary"), [normalizedControl]: controls("normalized") },
           cohortDifferences: differences, disjointCohorts: disjoint.map(({ quarter }) => quarter),
+          ...(errorDrivers.length ? { errorDrivers } : {}),
           issuerSensitivity: portfolioStrategy ? null : issuerSensitivity(checkpoints.flatMap(({ measured }) => {
             const result = forecastSummary(measured);
             return result?.paired ? [result] : [];
