@@ -96,8 +96,8 @@ export default async function setupPostgres() {
       INSERT INTO annual_financials (id, ticker, fiscal_year, sort_order, revenue, operating_cash_flow,
         capex, sbc, buybacks, diluted_shares)
       VALUES ('V:TTM', 'V', 'TTM', 27, 2000, 500, 100, 60, 0, 1100);
-      UPDATE companies SET price_as_of = current_date WHERE ticker IN ('NVDA', 'AAPL');
-      UPDATE companies SET price_as_of = current_date - 30 WHERE ticker = 'MSFT';
+      UPDATE companies SET price_as_of = (now() AT TIME ZONE 'America/New_York')::date WHERE ticker IN ('NVDA', 'AAPL');
+      UPDATE companies SET price_as_of = (now() AT TIME ZONE 'America/New_York')::date - 30 WHERE ticker = 'MSFT';
       UPDATE companies SET price_as_of = '2026-01-15' WHERE ticker = 'AUDP';
       INSERT INTO insider_trades (id, ticker, filing_date, insider_name, insider_title,
         transaction_type, shares, price_per_share, total_value, accession_number)
