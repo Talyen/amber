@@ -74,7 +74,8 @@ type VerifiedParent = {
 };
 type Wealth = ReturnType<typeof holdingWealth>;
 type ForecastField = "incumbent" | "checkout";
-type Scalar = { actual: number; before: number | null; after: number | null; persistence: number | null; normalized: number | null };
+type Scalar = { actual: number; before: number | null; after: number | null; persistence: number | null;
+  normalized: number | null; availableAt?: string };
 const observedSources = (source: Source | undefined) => !!source?.source?.trim() && !!source.vintage?.trim();
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const quoteOn = (quote: VerifiedQuote | undefined, date: string) =>
@@ -198,6 +199,8 @@ function summarize(rows: Scalar[]) {
     statistic(cohort.map((row) => row[side]! - row.actual));
   return {
     observedOutcomes: rows.length, paired: matched.length, incumbent: score(matched, "before"), checkout: score(matched, "after"),
+    latestPairedAvailableAt: matched.flatMap(({ availableAt }) =>
+      availableAt ? [new Date(availableAt).toISOString()] : []).sort().at(-1) ?? null,
     controls: { primary: score(matched, "persistence"), normalized: score(matched, "normalized") },
     coverage: { incumbent: rows.filter(({ before }) => before !== null).length, checkout: rows.filter(({ after }) => after !== null).length },
     controlsOnWithheld: { rows: withheld.length, primary: score(withheld, "persistence"), normalized: score(withheld, "normalized") },
@@ -207,7 +210,7 @@ function summarize(rows: Scalar[]) {
 function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horizon: CheckpointHorizon,
   metric: "cash" | "revenue"): Scalar[] {
   const base = row.fundamentalAnchor;
-  if (!base || !actual || !("revenue" in actual)) return [];
+  if (!base || !actual?.target) return [];
   const revenue = metric === "revenue";
   const realized = revenue ? actual.revenue : actual.cashFlowPerFormationShare;
   const scale = revenue ? base.revenue : base.shares ? base.revenue / base.shares : null;
@@ -227,6 +230,7 @@ function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horiz
   return [{
     actual: percent(realized), before: forecast(row.incumbent), after: forecast(row.checkout),
     persistence: revenue ? 100 : controls ? percent(controls.persistenceCash) : null, normalized,
+    availableAt: actual.target.acceptedAt,
   }];
 }
 
@@ -554,7 +558,12 @@ export function reviewMaturedCohorts(input: {
       const summarizeTarget = (target: typeof targets[number]) => {
         const differences = checkpoints.flatMap(({ quarter, measured }) => {
           const portfolio = target === "fair-value-gap-wealth" || target === "shareholder-irr-wealth";
+          const fundamental = target === "revenue" || target === "cash-flow-per-share";
+          const from = portfolio ? quarter.entry : quarter.decision;
+          const exit = portfolio ? measured.dates.execution : measured.dates.decision;
+          if (!exit) return [];
           let difference: number | null = null;
+          let availableAt = Date.parse(exit.closeAt);
           if (portfolio) {
             const strategy = target === "fair-value-gap-wealth" ? "fair-value-gap" : "shareholder-irr";
             const before = measured.portfolio?.[`incumbent-${strategy}`]?.net;
@@ -567,17 +576,24 @@ export function reviewMaturedCohorts(input: {
             const result = target === "revenue" ? measured.fundamentals?.revenue :
               target === "cash-flow-per-share" ? measured.fundamentals?.cashFlowPerShare :
                 target === "published-equity-return" ? measured.shareholderReturns?.publishedEquity : measured.shareholderReturns?.modeledShareholder;
-            if (result?.incumbent && result.checkout) difference = result.checkout.mae - result.incumbent.mae;
+            if (result?.incumbent && result.checkout) {
+              difference = result.checkout.mae - result.incumbent.mae;
+              if (fundamental) {
+                // The observation time bounds label availability for older summaries without filing clocks.
+                availableAt = Math.max(availableAt, Date.parse(result.latestPairedAvailableAt ?? measured.observedAt));
+              }
+            }
           }
           return difference === null ? [] : [{
-            quarter: quarter.id, from: portfolio ? quarter.entry.date : quarter.decision.date,
-            through: (portfolio ? measured.dates.execution! : measured.dates.decision).date, difference,
+            quarter: quarter.id, from: from.date, through: exchangeDate(availableAt), difference,
+            fromAt: from.closeAt, throughAt: new Date(availableAt).toISOString(),
           }];
         });
-        let priorEnd = "";
-        const disjoint = differences.filter(({ from, through }) => {
-          if (from <= priorEnd) return false;
-          priorEnd = through;
+        let priorEnd = -Infinity;
+        const disjoint = differences.toSorted((a, b) => Date.parse(a.throughAt) - Date.parse(b.throughAt) ||
+          Date.parse(a.fromAt) - Date.parse(b.fromAt)).filter(({ fromAt, throughAt }) => {
+          if (Date.parse(fromAt) <= priorEnd) return false;
+          priorEnd = Date.parse(throughAt);
           return true;
         });
         const average = (rows: typeof differences) => rows.length

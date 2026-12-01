@@ -10,10 +10,12 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { Client } from "pg";
 import { isProspectiveQuoteSession, prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { packResearchArchive, unpackResearchArchive } from "../scripts/valuation-research-archive-store.ts";
+import { checkpointSessions, reviewMaturedCohorts } from "../scripts/valuation-research-checkpoint.ts";
 
-const calendar = readProspectiveCalendar(JSON.parse(readFileSync(
+const calendarData = JSON.parse(readFileSync(
   new URL("../research/valuation/prospective-calendar.json", import.meta.url), "utf8",
-)));
+));
+const calendar = readProspectiveCalendar(calendarData);
 const quarter = prospectiveQuarter(calendar, "2026q4");
 
 test("prospective schedule handles New York DST, the holiday entry and the exchange early close", () => {
@@ -212,7 +214,29 @@ test("prospective capture freezes the roster and rankings before entry and prese
   assert.equal(actual.target.accession, original);
   assert.equal(actual.revenue, 140);
   assert.equal(actual.cashFlowPerFormationShare, 2.5);
+  assert.equal(firstScore.result.fundamentals.revenue.latestPairedAvailableAt, new Date(actual.target.acceptedAt).toISOString());
   assert.deepEqual(["forecasts.jsonl", "portfolios.json", "manifest.json"].map(fileHash), hashes);
+  const reviewCalendar = readProspectiveCalendar({ ...calendarData, through: "2030-04-01" });
+  const secondQuarter = prospectiveQuarter(reviewCalendar, "2028q1");
+  const monitoredCohort = (formation: typeof quarter, filingAt: string) => {
+    const receipt = structuredClone(firstScore);
+    receipt.quarter = formation.id;
+    receipt.result.dates = checkpointSessions(formation, reviewCalendar, 1);
+    receipt.result.fundamentals.revenue.latestPairedAvailableAt = filingAt;
+    receipt.result.observedAt = filingAt;
+    receipt.recordedAt = filingAt;
+    return { quarter: formation, digest: receipt.decisionManifestSha256, prior: "incumbent", model: "checkout",
+      checkpoints: [receipt], investigateDrift: false };
+  };
+  const laterCohort = monitoredCohort(secondQuarter, "2029-04-16T21:00:00Z");
+  const disjoint = (filingAt: string) => reviewMaturedCohorts({
+    cohorts: [monitoredCohort(quarter, filingAt), laterCohort], calendar: reviewCalendar,
+    now: Date.parse("2029-04-17T21:00:00Z"), minimumMaturedCohorts: 2,
+  }).pairedEvidence.find(({ horizon }) => horizon === 1)!.targets[0].disjointCohorts;
+  const secondClose = Date.parse(secondQuarter.decision.closeAt);
+  assert.deepEqual(disjoint(new Date(secondClose - 60_000).toISOString()), [quarter.id, secondQuarter.id]);
+  assert.deepEqual(disjoint(new Date(secondClose + 60_000).toISOString()), [quarter.id]);
+
   const revisionPath = join(directory, "revision.json");
   writeFileSync(revisionPath, JSON.stringify({ ...evidence, supersedes: { sha256: "0".repeat(64), reason: "Correct source inventory" } }));
   assert.match(invoke("checkpoint", clock, "--evidence", revisionPath).stderr, /must cite the current checkpoint/);
