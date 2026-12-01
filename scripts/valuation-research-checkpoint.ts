@@ -587,6 +587,20 @@ type ReviewCohort = {
   checkpoints: CheckpointReceipt[]; investigateDrift: boolean | null;
 };
 
+function disjointWindows<T extends { fromAt: string; throughAt: string }>(cohorts: T[]) {
+  let priorEnd = -Infinity;
+  return cohorts.toSorted((a, b) => Date.parse(a.throughAt) - Date.parse(b.throughAt) ||
+    Date.parse(a.fromAt) - Date.parse(b.fromAt)).filter(({ fromAt, throughAt }) => {
+    if (Date.parse(fromAt) <= priorEnd) return false;
+    priorEnd = Date.parse(throughAt);
+    return true;
+  });
+}
+
+function average<T>(rows: T[], value: (row: T) => number) {
+  return rows.length ? rows.reduce((sum, row) => sum + value(row), 0) / rows.length : null;
+}
+
 export function reviewMaturedCohorts(input: {
   cohorts: ReviewCohort[]; calendar: ResearchCalendar; now: number; minimumMaturedCohorts: number;
 }) {
@@ -634,49 +648,76 @@ export function reviewMaturedCohorts(input: {
         const portfolioStrategy = target === "fair-value-gap-wealth" ? "fair-value-gap" :
           target === "shareholder-irr-wealth" ? "shareholder-irr" : null;
         const fundamental = target === "revenue" || target === "cash-flow-per-share";
+        const measure = portfolioStrategy ? "annualized-return-pct-points" :
+          fundamental ? "mae-pct-of-formation-scale" : "annualized-return-mae-pct-points";
+        const primaryControl = portfolioStrategy ? "eligible-equal-weight" : fundamental ? "persistence" : "flat-10-percent";
+        const normalizedControl = fundamental ? "normalized-fundamental" : "normalized-cash-yield";
         const differences = checkpoints.flatMap(({ quarter, measured }) => {
           const from = portfolioStrategy ? quarter.entry : quarter.decision;
           const exit = portfolioStrategy ? measured.dates.execution : measured.dates.decision;
           if (!exit) return [];
-          let difference: number | null = null;
+          let before: number | null;
+          let after: number | null;
+          let primary: number | null;
+          let normalized: number | null;
+          let pairedObservations: number | null = null;
           let availableAt = Date.parse(exit.closeAt);
           if (portfolioStrategy) {
-            const before = measured.portfolio?.[`incumbent-${portfolioStrategy}`]?.net;
-            const after = measured.portfolio?.[`checkout-${portfolioStrategy}`]?.net;
-            if (finite(before) && finite(after) && measured.dates.execution) {
-              const years = yearsBetween(quarter.entry.date, measured.dates.execution.date);
-              difference = annualize(after, years) - annualize(before, years);
-            }
+            const years = yearsBetween(from.date, exit.date);
+            const value = (key: string) => {
+              const net = measured.portfolio?.[key]?.net;
+              return finite(net) ? annualize(net, years) : null;
+            };
+            before = value(`incumbent-${portfolioStrategy}`);
+            after = value(`checkout-${portfolioStrategy}`);
+            primary = value(primaryControl);
+            normalized = value(normalizedControl);
           } else {
             const result = target === "revenue" ? measured.fundamentals?.revenue :
               target === "cash-flow-per-share" ? measured.fundamentals?.cashFlowPerShare :
                 target === "published-equity-return" ? measured.shareholderReturns?.publishedEquity : measured.shareholderReturns?.modeledShareholder;
-            if (result?.incumbent && result.checkout) {
-              difference = result.checkout.mae - result.incumbent.mae;
-              if (fundamental) {
-                // The observation time bounds label availability for older summaries without filing clocks.
-                availableAt = Math.max(availableAt, Date.parse(result.latestPairedAvailableAt ?? measured.observedAt));
-              }
+            before = result?.incumbent?.mae ?? null;
+            after = result?.checkout?.mae ?? null;
+            primary = result?.controls?.primary?.mae ?? null;
+            normalized = result?.controls?.normalized?.mae ?? null;
+            pairedObservations = result?.paired ?? null;
+            if (fundamental && result) {
+              // The observation time bounds label availability for older summaries without filing clocks.
+              availableAt = Math.max(availableAt, Date.parse(result.latestPairedAvailableAt ?? measured.observedAt));
             }
           }
-          return difference === null ? [] : [{
-            quarter: quarter.id, from: from.date, through: exchangeDate(availableAt), difference,
+          if (before === null || after === null) return [];
+          const compareControl = (value: number | null) => value === null ? null : {
+            incumbentMinusControl: before - value, checkoutMinusControl: after - value,
+          };
+          return [{
+            quarter: quarter.id, from: from.date, through: exchangeDate(availableAt), difference: after - before,
             fromAt: from.closeAt, throughAt: new Date(availableAt).toISOString(),
+            pairedObservations, controlDifferences: { primary: compareControl(primary), normalized: compareControl(normalized) },
           }];
         });
-        let priorEnd = -Infinity;
-        const disjoint = differences.toSorted((a, b) => Date.parse(a.throughAt) - Date.parse(b.throughAt) ||
-          Date.parse(a.fromAt) - Date.parse(b.fromAt)).filter(({ fromAt, throughAt }) => {
-          if (Date.parse(fromAt) <= priorEnd) return false;
-          priorEnd = Date.parse(throughAt);
-          return true;
+        const disjoint = disjointWindows(differences);
+        const statusFor = (count: number) => count < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison";
+        const controls = (kind: "primary" | "normalized") => {
+          const comparisons = differences.flatMap(({ controlDifferences, quarter, fromAt, throughAt }) => {
+            const result = controlDifferences[kind];
+            return result ? [{ quarter, fromAt, throughAt, ...result }] : [];
         });
-        const average = (rows: typeof differences) => rows.length
-          ? rows.reduce((sum, { difference }) => sum + difference, 0) / rows.length : null;
+          const selected = disjointWindows(comparisons);
+          return {
+            cohorts: comparisons.length, status: statusFor(comparisons.length),
+            incumbentMinusControl: average(comparisons, (row) => row.incumbentMinusControl),
+            checkoutMinusControl: average(comparisons, (row) => row.checkoutMinusControl),
+            disjointIncumbentMinusControl: average(selected, (row) => row.incumbentMinusControl),
+            disjointCheckoutMinusControl: average(selected, (row) => row.checkoutMinusControl),
+            disjointCohorts: selected.map(({ quarter }) => quarter),
+          };
+        };
         return {
-          target, cohorts: differences.length, minimumMaturedCohorts,
-          status: differences.length < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison",
-          checkoutMinusIncumbent: average(differences), disjointCheckoutMinusIncumbent: average(disjoint),
+          target, measure, cohorts: differences.length, minimumMaturedCohorts, status: statusFor(differences.length),
+          checkoutMinusIncumbent: average(differences, (row) => row.difference),
+          disjointCheckoutMinusIncumbent: average(disjoint, (row) => row.difference),
+          controls: { [primaryControl]: controls("primary"), [normalizedControl]: controls("normalized") },
           cohortDifferences: differences, disjointCohorts: disjoint.map(({ quarter }) => quarter),
           terminalNetWealthDifferences: portfolioStrategy
             ? checkpoints.flatMap(({ quarter, measured }) => {
