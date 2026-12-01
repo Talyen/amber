@@ -59,6 +59,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0021_valuation_research_checkpoint_stages.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0022_valuation_research_quote_batches.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0023_valuation_research_source_objects.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0024_valuation_research_delisting_indexes.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -395,6 +396,27 @@ async function migrate() {
     throw new Error("Could not verify the valuation research source objects.");
   }
   console.log("[amber-migrate] Verified valuation research source objects.");
+
+  const [delistingArchive] = await sql`
+    select
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_delisting_indexes') and contype = 'p' and convalidated
+          and pg_get_constraintdef(oid) = 'PRIMARY KEY (index_date, source_sha256)') as source_identity,
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_delisting_indexes') and contype = 'c' and convalidated
+          and conname = 'valuation_research_delisting_index_evidence'
+          and pg_get_constraintdef(oid) like '%jsonb_typeof(notices)%') as evidence_shape,
+      (select count(*)::int from information_schema.columns
+        where table_schema = 'public' and table_name = 'valuation_research_delisting_indexes' and is_nullable = 'NO'
+          and ((column_name = 'index_date' and udt_name = 'date')
+            or (column_name = 'source_sha256' and udt_name = 'text')
+            or (column_name = 'notices' and udt_name = 'jsonb')
+            or (column_name = 'recorded_at' and udt_name = 'timestamptz'))) as required_columns
+  `;
+  if (!delistingArchive?.source_identity || !delistingArchive.evidence_shape || delistingArchive.required_columns !== 4) {
+    throw new Error("Could not verify the valuation research delisting index archive.");
+  }
+  console.log("[amber-migrate] Verified valuation research delisting index archive.");
 }
 
 await migrate();

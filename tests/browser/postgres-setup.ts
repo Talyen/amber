@@ -44,7 +44,7 @@ export default async function setupPostgres() {
     await client.query(readFixtureSchema());
     await client.query("DROP TABLE weekly_digest_deliveries, weekly_digest_issues, weekly_digest_subscribers, distribution_counts, user_valuation_saves, api_rate_windows");
     await client.query("ALTER TABLE companies DROP COLUMN business_facts");
-    await client.query("DROP TABLE valuation_research_archives, valuation_research_quote_batches, valuation_research_source_objects");
+    await client.query("DROP TABLE valuation_research_archives, valuation_research_quote_batches, valuation_research_source_objects, valuation_research_delisting_indexes");
     for (let pass = 0; pass < 2; pass++) {
       execFileSync("pnpm", ["db:migrate"], {
         env: {
