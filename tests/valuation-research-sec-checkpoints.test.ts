@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -76,6 +76,69 @@ test("SEC checkpoint collection pins the first original filing, fetches the rele
   assert.equal(actual.revenue, 135);
   assert.equal(actual.cashFlowPerFormationShare, null);
   assert.equal(actual.shareWithholding, "missing-aligned-diluted-shares");
+
+  await t.test("collects cash independently and adds facts only from the unchanged original filing", async () => {
+    const testFacts = JSON.parse(facts.toString());
+    const tags = testFacts.facts["us-gaap"];
+    for (const [tag, unit, values] of [
+      ["NetCashProvidedByUsedInOperatingActivities", "USD", [30, 28, 20]],
+      ["PaymentsToAcquirePropertyPlantAndEquipment", "USD", [7, 6, 5]],
+      ["ShareBasedCompensation", "USD", [3, 2, 2]],
+      ["WeightedAverageNumberOfDilutedSharesOutstanding", "shares", [10, 10, 10]],
+    ] as const) {
+      tags[tag] = { units: { [unit]: tags.Revenues.units.USD.slice(0, 3).map((row: object, index: number) =>
+        ({ ...row, val: values[index] * 1e6 })) } };
+    }
+    const enhanced = Buffer.from(JSON.stringify(testFacts));
+    const anchor = { fiscalPeriod: "Q3" as const, periodEnd: "2025-09-30", shares: 10, revenue: 100 };
+    const target = { securityId: "class-A", issuerId, anchor };
+    function collect(name: string, source: Buffer, previous?: typeof actual) {
+      const scratch = join(directory, name);
+      mkdirSync(scratch);
+      return collectSecCheckpoint({
+        targets: [{ ...target, previous: previous?.facts ? previous : undefined }],
+        horizon: 1, formationDate: "2025-12-31", observedAt: "2026-12-31T23:00:00Z", directory: scratch,
+        async download(path) {
+          const bytes = path.startsWith("/api/") ? source : paths.get(path);
+          assert.ok(bytes, path);
+          return bytes;
+        },
+      });
+    }
+    function replay(name: string, files: NonNullable<CheckpointEvidence["rows"][number]["actuals"]>) {
+      const scratch = join(directory, name);
+      const filings = readOriginalFilings(scratch, issuerId, files.filings.map(({ name }) => name));
+      return firstReportedTarget({
+        filings, facts: readActualFacts(join(scratch, files.companyFacts.name), issuerId, filings),
+        formationPeriod: anchor.periodEnd, fiscalPeriod: anchor.fiscalPeriod, horizon: 1,
+        formationDate: "2025-12-31", formationShares: anchor.shares, splitFactor: () => 1,
+      });
+    }
+
+    const amended = await collect("enriched", enhanced, actual);
+    assert.equal(amended.rows.length, 1);
+    const complete = replay("enriched", amended.rows[0].actuals!);
+    assert.equal(complete.target?.accession, original);
+    assert.equal(complete.revenue, 135);
+    assert.equal(complete.cashFlowPerFormationShare, 2.7);
+    assert.equal(amended.rows[0].actuals!.splitCoverage, undefined);
+
+    const repeated = await collect("repeated", enhanced, complete);
+    assert.deepEqual(repeated.issuerStatuses, { "no-new-comparable-fundamentals": 1 });
+    assert.equal(repeated.rows.length, 0);
+
+    tags.Revenues.units.USD[1].val += 1e6;
+    const revised = await collect("revised", Buffer.from(JSON.stringify(testFacts)), actual);
+    assert.equal(revised.rows.length, 0);
+
+    tags.Revenues.units.USD = tags.Revenues.units.USD.slice(-1);
+    const cashOnly = await collect("cash-only", Buffer.from(JSON.stringify(testFacts)));
+    assert.equal(cashOnly.rows.length, 1);
+    const cash = replay("cash-only", cashOnly.rows[0].actuals!);
+    assert.equal(cash.target?.accession, original);
+    assert.equal(cash.revenue, null);
+    assert.equal(cash.cashFlowPerFormationShare, 2.7);
+  });
 
   const binding = { quarter: "2025q4", horizon: 1 as const, decisionManifestSha256: "d".repeat(64),
     entrySha256: "e".repeat(64), observedAt: "2026-12-31T23:00:00Z" };

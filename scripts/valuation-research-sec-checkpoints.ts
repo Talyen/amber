@@ -11,10 +11,11 @@ import type { ForecastRow } from "./valuation-research-prospective.ts";
 import { isDate } from "./valuation-research-time.ts";
 
 type Comparable = NonNullable<ForecastRow["fundamentalAnchor"]>;
-export type Target = { securityId: string; issuerId: string; anchor: Comparable };
+type ReportedTarget = Extract<ReturnType<typeof firstReportedTarget>, { facts: object }>;
+export type Target = { securityId: string; issuerId: string; anchor: Comparable; previous?: ReportedTarget };
 type Pin = { name: string; sha256: string };
 type IssuerOutcome = {
-  issuerId: string; status: "observed" | "waiting-filing" | "missing-first-reported-revenue" | "source-unavailable";
+  issuerId: string; status: "observed" | "waiting-filing" | "no-new-comparable-fundamentals" | "source-unavailable";
   targetAccessions: string[];
   evidence: Pin[];
   missingSecurities: string[];
@@ -106,15 +107,41 @@ export function earliestCheckpointPeriod(anchorPeriod: string, horizon: Horizon)
   return new Date(target - 445 * dayMs).toISOString().slice(0, 10);
 }
 
+const cashFields = ["operatingCashFlow", "capex", "stockCompensation"] as const;
+
+function hasCashComponents(actual: ReportedTarget) {
+  return cashFields.every((field) => actual.facts[field]?.length);
+}
+
+function addsComparableFundamentals(actual: ReturnType<typeof firstReportedTarget>, previous?: ReportedTarget) {
+  if (!actual.facts || actual.scopeChanged) return false;
+  if (!previous) return actual.revenue !== null || hasCashComponents(actual);
+  if (actual.target.accession !== previous.target.accession || actual.target.acceptedAt !== previous.target.acceptedAt ||
+      (previous.annual && previous.annual.accession !== actual.annual?.accession)) return false;
+  const addsRevenue = previous.revenue === null && actual.revenue !== null;
+  const addsCash = !hasCashComponents(previous) && hasCashComponents(actual);
+  if (!addsRevenue && !addsCash) return false;
+  for (const field of ["revenue", ...cashFields] as const) {
+    const pinned = previous.facts[field];
+    if (!pinned) continue;
+    const current = actual.facts[field];
+    if (pinned.length !== current?.length || pinned.some(({ accn, tag, start, end, val }, i) =>
+      current[i].accn !== accn || current[i].tag !== tag || current[i].start !== start ||
+      current[i].end !== end || current[i].val !== val)) return false;
+  }
+  return true;
+}
+
 export function unfinishedOperatingTargets(forecasts: readonly ForecastRow[], previous?: CheckpointReceipt) {
   const prior = new Map(previous?.result.rows.map((row) => [row.securityId, row.actual]));
   return forecasts.flatMap((row): Target[] => {
     if (!row.fundamentalAnchor || !row.issuerId || !/^\d{10}$/.test(row.issuerId) ||
         (row.incumbent.route !== "operating" && row.checkout.route !== "operating")) return [];
     const existing = prior.get(row.securityId);
-    if (existing && (existing.source.splitCoverage || existing.source.filedShareScales?.length || existing.scopeChange ||
-      ("revenue" in existing.reported && existing.reported.revenue !== null))) return [];
-    return [{ securityId: row.securityId, issuerId: row.issuerId, anchor: row.fundamentalAnchor }];
+    if (existing && (existing.source.splitCoverage || existing.source.filedShareScales?.length || existing.scopeChange)) return [];
+    const report = existing?.reported.facts ? existing.reported : undefined;
+    if (report && (report.scopeChanged || report.revenue !== null && hasCashComponents(report))) return [];
+    return [{ securityId: row.securityId, issuerId: row.issuerId, anchor: row.fundamentalAnchor, previous: report }];
   });
 }
 
@@ -174,12 +201,12 @@ export async function collectSecCheckpoint(input: {
       const compressed = compactCompanyFacts(rawFacts, cik, filings);
       const facts = parseActualFacts(compressed, cik, filings);
       const measured = [];
-      for (const { securityId, anchor } of targets) {
+      for (const { securityId, anchor, previous } of targets) {
         const actual = firstReportedTarget({
           filings, facts, formationPeriod: anchor.periodEnd, fiscalPeriod: anchor.fiscalPeriod, horizon: input.horizon,
           formationDate: input.formationDate, formationShares: anchor.shares, splitFactor: () => null,
         });
-        if ("revenue" in actual && actual.revenue !== null) measured.push(securityId);
+        if (addsComparableFundamentals(actual, previous)) measured.push(securityId);
       }
       if (measured.length) {
         const files: TargetFiles = { filings: [save(name, compactFilingCatalog(cik, filings))],
@@ -187,7 +214,7 @@ export async function collectSecCheckpoint(input: {
           originalSecResponses: { filings: sourceCatalogs, companyFacts: originalFacts, periodFrom: eligibleFrom, observedAt: input.observedAt } };
         for (const securityId of measured) rows.push({ securityId, actuals: files });
       }
-      return finish(rows.length ? "observed" : "missing-first-reported-revenue");
+      return finish(rows.length ? "observed" : "no-new-comparable-fundamentals");
     } catch (error) {
       return finish("source-unavailable", error instanceof Error ? error.message : String(error));
     }
