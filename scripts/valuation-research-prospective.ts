@@ -12,10 +12,10 @@ import {
   isClosePreparationTime, isFreezeTime, isPreparationTime, prospectiveQuarter, readProspectiveCalendar, type ProspectiveQuarter,
 } from "./valuation-research-prospective-clock.ts";
 import {
-  loadProductInputs, loadProductQuotes, verifyCaptureDatabase,
+  corroborateProductQuoteListings, loadProductInputs, loadProductQuotes, productQuoteListingCheck, verifyCaptureDatabase,
   type ProductInputs, type ProductQuote, type ProductQuoteSnapshot, type SourceCompany,
 } from "./valuation-research-live-source.ts";
-import { loadScheduledResearchQuotes } from "./valuation-research-close-fallback.ts";
+import { loadScheduledResearchQuotes, requireResearchQuoteCoverage } from "./valuation-research-close-fallback.ts";
 import { selectTopFifth, type PortfolioSelection } from "./valuation-research-portfolio.ts";
 import { asOfOperatingControl } from "./valuation-research-scoring.ts";
 import type { CompanySnapshot, FiveYearScenarioResult, ScenarioAssumptions } from "../src/lib/finance.ts";
@@ -133,16 +133,19 @@ function subject(input: Pick<ProductQuote, "ticker" | "exchange" | "cik">) {
 }
 
 function indexedQuotes(source: ProductQuoteSnapshot) {
-  const rows = new Map(source.quotes.map((row) => [row.ticker, row]));
+  const confirmListing = productQuoteListingCheck(source);
+  const rows = new Map(source.quotes.map((row) => [row.ticker, { ...row, listingConfirmed: confirmListing(row) }]));
   if (rows.size !== source.quotes.length) throw new Error("The quote snapshot repeats a ticker.");
   return rows;
 }
 
-function benchmarkQuote(company: SourceCompany, quote: ProductQuote | undefined, session: string): Quoted {
+type IndexedQuote = ProductQuote & { listingConfirmed: boolean };
+
+function benchmarkQuote(company: SourceCompany, quote: IndexedQuote | undefined, session: string): Quoted {
   const quoteDate = quote?.priceAsOf ?? null;
   const none = (status: Readiness) => ({ status, price: null, quoteDate, listedShares: null });
   if (!quote) return none("missing");
-  if (subject(quote).securityId !== subject(company).securityId) return none("unmatched-identity");
+  if (!quote.listingConfirmed || subject(quote).securityId !== subject(company).securityId) return none("unmatched-identity");
   if (!Number.isFinite(quote.price) || quote.price <= 0 || !quoteDate || !isDate(quoteDate)) return none("missing");
   if (quoteDate !== session) return none("stale");
   const observedShares = quote.marketCap / quote.price;
@@ -216,7 +219,7 @@ function comparableFormationPeriod(company: SourceCompany): FiscalPeriod | null 
   return null;
 }
 
-function evaluateRow(company: SourceCompany, quote: ProductQuote | undefined, quarter: ProspectiveQuarter,
+function evaluateRow(company: SourceCompany, quote: IndexedQuote | undefined, quarter: ProspectiveQuarter,
   clock: number, inputs: ProductInputs, availableOn: string,
   versions: { legacy: Legacy; incumbent: Model; checkout: Model }, policy: ExecutionPolicy) {
   const identity = subject(company);
@@ -357,7 +360,7 @@ export function recordProspectiveEntries(
   }
   const rows = forecasts.map(({ ticker, securityId }) => {
     const quote = prices.get(ticker);
-    const match = quote && subject(quote).securityId === securityId;
+    const match = quote && quote.listingConfirmed && subject(quote).securityId === securityId;
     const observed = match && quote.priceAsOf === quarter.entry.date && Number.isFinite(quote.price) && quote.price > 0;
     const explanation = exceptions.get(securityId);
     if (observed && explanation) throw new Error(`The entry has conflicting fill evidence: ${securityId}.`);
@@ -365,7 +368,7 @@ export function recordProspectiveEntries(
       status: observed ? "filled" : explanation ? "verified-unfilled" : "unresolved",
       price: observed ? quote.price : null, quoteDate: match ? quote.priceAsOf : null,
       reason: observed ? null : explanation?.reason ?? (quote && !match ? "unmatched-identity" : "missing-scheduled-close"),
-      source: explanation?.source ?? (observed ? quotes.provenance : null),
+      source: explanation?.source ?? (observed ? quote.source ?? quotes.provenance : null),
     };
   });
   const indexed = new Map(rows.map(({ securityId, status }) => [securityId, status]));
@@ -565,10 +568,12 @@ async function freeze(store: string, ledger: string, config: ReturnType<typeof c
   if (preparationStage === "prepared-close" && !isClosePreparationTime(quarter, Date.parse(inputs.observedAt))) {
     throw new Error("The archived near-close inputs fall outside their capture window.");
   }
-  const quotes = archivedPreparation
+  const batch = archivedPreparation
     ? await loadScheduledResearchQuotes(config.calendar, quarter.decision, () => inputs.companies)
     : await loadProductQuotes(quarter.decision.date);
-  if (!isFreezeTime(quarter, Date.parse(quotes.observedAt))) throw new Error("The quote snapshot was observed outside the formation window.");
+  if (!isFreezeTime(quarter, Date.parse(batch.observedAt))) throw new Error("The quote snapshot was observed outside the formation window.");
+  const quotes = await corroborateProductQuoteListings(batch);
+  if (archivedPreparation) requireResearchQuoteCoverage(quotes, inputs.companies, quarter.decision);
   const quotesSha256 = retain(store, encode(quotes));
   const bundles = { checkout: readPinnedBundle(store, prepared.checkout), incumbent: readPinnedBundle(store, prepared.incumbent),
     legacy: readPinnedBundle(store, prepared.legacy) };
@@ -614,15 +619,19 @@ async function appendEntries(store: string, ledger: string, config: ReturnType<t
   const decision = readDecision(ledger, quarter);
   const path = resolve(decision.directory, "entry.json");
   if (existsSync(path)) throw new Error("The cohort already has an immutable entry receipt.");
-  const quotes = scheduledCapture
+  let roster: SourceCompany[] = [];
+  const batch = scheduledCapture
     ? await loadScheduledResearchQuotes(config.calendar, quarter.entry, async () => {
       const { inputsSha256, preparationStage = "prepared" } = decision.manifest;
       if (!existsSync(resolve(store, "objects", inputsSha256))) {
         await restoreResearchStage({ store, ledger }, quarter.id, preparationStage, writeOnce);
       }
-      return readJson<ProductInputs>(readObject(store, inputsSha256)).companies;
+      roster = readJson<ProductInputs>(readObject(store, inputsSha256)).companies;
+      return roster;
     })
     : await loadProductQuotes(quarter.entry.date);
+  const quotes = await corroborateProductQuoteListings(batch);
+  if (scheduledCapture) requireResearchQuoteCoverage(quotes, roster, quarter.entry);
   const evidence = exceptionPath ? readFileSync(exceptionPath) : null;
   const exceptions = evidence ? readJson<VerifiedUnfilled[]>(evidence) : [];
   const entries = recordProspectiveEntries(quarter, decision.forecasts, decision.portfolios, quotes, exceptions);
