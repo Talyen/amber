@@ -15,7 +15,7 @@ function checkQuarter(quarter: string) {
 function database() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is required for hosted preparation storage.");
-  return new Client({ connectionString, connectionTimeoutMillis: 20_000 });
+  return new Client({ connectionString, connectionTimeoutMillis: 20_000, query_timeout: 60_000 });
 }
 
 function digest(bytes: Buffer) {

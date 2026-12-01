@@ -23,14 +23,23 @@ if (command === "plan") {
 } else {
   const { hostedPublicPreparationDigest, saveHostedPublicPreparation,
     verifyHostedPublicPreparationAccess } = await import("./valuation-research-public-preparation-store.ts");
-  if (command === "verify") {
-    await verifyHostedPublicPreparationAccess();
-    const storedSha256 = await hostedPublicPreparationDigest(quarter);
-    console.log(JSON.stringify({ status: "ready", quarter, decision, entry, storedSha256 }));
-  } else {
-    assert.ok(now < Date.parse(entry.closeAt), "Hosted preparation must be published before the scheduled entry.");
-    const bytes = packHostedPublicPreparation(quarter, resolve(folder));
-    const receipt = await saveHostedPublicPreparation(quarter, bytes);
-    console.log(JSON.stringify({ ...receipt, quarter, bytes: bytes.length }));
+  try {
+    if (command === "verify") {
+      await verifyHostedPublicPreparationAccess();
+      const storedSha256 = await hostedPublicPreparationDigest(quarter);
+      console.log(JSON.stringify({ status: "ready", quarter, decision, entry, storedSha256 }));
+    } else {
+      assert.ok(now < Date.parse(entry.closeAt), "Hosted preparation must be published before the scheduled entry.");
+      const bytes = packHostedPublicPreparation(quarter, resolve(folder));
+      const receipt = await saveHostedPublicPreparation(quarter, bytes);
+      console.log(JSON.stringify({ ...receipt, quarter, bytes: bytes.length }));
+    }
+  } catch (error) {
+    // PostgreSQL error details can include row contents. Emit only a safe status.
+    const sqlstate = (error as { code?: unknown })?.code;
+    if (typeof sqlstate === "string" && /^[0-9A-Z]{5}$/.test(sqlstate)) {
+      throw new Error(`Private hosted preparation ${command} failed (SQLSTATE ${sqlstate}).`);
+    }
+    throw new Error(error instanceof Error ? error.message : "Private hosted preparation failed.");
   }
 }
