@@ -60,6 +60,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0022_valuation_research_quote_batches.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0023_valuation_research_source_objects.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0024_valuation_research_delisting_indexes.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0025_valuation_research_close_preparation.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -345,6 +346,7 @@ async function migrate() {
         where conrelid = to_regclass('public.valuation_research_archives') and contype = 'c' and convalidated
           and conname = 'valuation_research_archive_stage'
           and pg_get_constraintdef(oid) like '%checkpoint-%' and pg_get_constraintdef(oid) like '%monitor%'
+          and pg_get_constraintdef(oid) like '%prepared-close%'
       ) as checkpoint_stages,
       exists (
         select 1 from pg_index

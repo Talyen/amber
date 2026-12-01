@@ -9,7 +9,7 @@ import {
   captureEngine, encode, loadCurrentValuationEngine, sha256, withFrozenEngine, type EngineBundle, type EngineManifest,
 } from "./valuation-research-engine-archive.ts";
 import {
-  isFreezeTime, isPreparationTime, prospectiveQuarter, readProspectiveCalendar, type ProspectiveQuarter,
+  isClosePreparationTime, isFreezeTime, isPreparationTime, prospectiveQuarter, readProspectiveCalendar, type ProspectiveQuarter,
 } from "./valuation-research-prospective-clock.ts";
 import {
   loadProductInputs, loadProductQuotes, verifyCaptureDatabase,
@@ -23,8 +23,8 @@ import { validSecSic } from "../src/lib/valuation-business.ts";
 import { isDate } from "./valuation-research-time.ts";
 import type { FiscalPeriod } from "./valuation-research-actuals.ts";
 import {
-  isCheckpointStage, listCapturedQuarters, listResearchStages, persistResearchStage, restoreResearchStage,
-  type ArchiveFolders, type ArchiveStage, type CheckpointStage,
+  isCheckpointStage, isPreparationStage, listCapturedQuarters, listResearchStages, persistResearchStage, restoreResearchStage,
+  type ArchiveFolders, type ArchiveStage, type CheckpointStage, type PreparationStage,
 } from "./valuation-research-archive-store.ts";
 import {
   applySplitCoverageBatch, checkpointAttachmentPins, checkpointSessions, currentCheckpoints, reviewMaturedCohorts, scoreProspectiveCheckpoint,
@@ -77,6 +77,7 @@ export type ForecastRow = Omit<ReturnType<typeof evaluateRow>, "modelInput">;
 export type DecisionLedger = ReturnType<typeof buildProspectiveForecasts>;
 type DecisionManifest = {
   schemaVersion: 1; mode: "prospective"; quarter: ProspectiveQuarter; frozenAt: string;
+  preparationStage?: PreparationStage; inputsObservedAt?: string;
   preparedSha256: string; registrationSha256: string; calendarSha256: string;
   inputsSha256: string; quotesSha256: string; modelInputsSha256: string; runtime: string;
   checkout: PinnedBundle; incumbent: PinnedBundle; legacy: PinnedBundle;
@@ -477,10 +478,18 @@ function replay(
       })));
 }
 
-async function prepare(store: string, config: ReturnType<typeof configuration>) {
+function preparationPath(store: string, id: string, stage: PreparationStage) {
+  return resolve(store, "prepared", stage === "prepared-close" ? `${id}-close.json` : `${id}.json`);
+}
+
+function preferredPreparation(stages: ReadonlySet<ArchiveStage>) {
+  return stages.has("prepared-close") ? "prepared-close" : stages.has("prepared") ? "prepared" : null;
+}
+
+async function prepare(store: string, config: ReturnType<typeof configuration>, stage: PreparationStage) {
   const { quarter, registration, registrationSha256, calendarSha256 } = config;
-  const output = resolve(store, "prepared", `${quarter.id}.json`);
-  if (existsSync(output)) throw new Error(`${quarter.id} already has a frozen pre-close roster.`);
+  const output = preparationPath(store, quarter.id, stage);
+  if (existsSync(output)) throw new Error(`${quarter.id} already has a frozen ${stage} roster.`);
   if (!isPreparationTime(quarter, Date.now())) throw new Error("Prepare during the final hour before the registered exchange close.");
   const references = referenceBundles(registration);
   const checkout = pinBundle(store, currentBundle());
@@ -492,13 +501,17 @@ async function prepare(store: string, config: ReturnType<typeof configuration>) 
   if (!isPreparationTime(quarter, now) || !isPreparationTime(quarter, Date.parse(inputs.observedAt))) {
     throw new Error("The roster and financial snapshot must both precede the registered exchange close.");
   }
+  if (stage === "prepared-close" && !isClosePreparationTime(quarter, Date.parse(inputs.observedAt))) {
+    throw new Error("The near-close snapshot must come from the last 15 minutes before the decision close.");
+  }
   const state: Prepared = {
     schemaVersion: 1, mode: "prospective", quarter, preparedAt: new Date(now).toISOString(),
     registrationSha256, calendarSha256, inputsSha256, runtime: process.version, scorerSha256: sourceFingerprint(),
     checkout, incumbent, legacy,
   };
   writeOnce(output, encode(state));
-  console.log(JSON.stringify({ quarter: quarter.id, stage: "prepared", securities: inputs.companies.length, output }));
+  console.log(JSON.stringify({ quarter: quarter.id, stage, inputsObservedAt: inputs.observedAt,
+    securities: inputs.companies.length, output }));
 }
 
 function publishDecision(directory: string, state: DecisionManifest, forecasts: string, portfolios: string) {
@@ -516,12 +529,14 @@ function publishDecision(directory: string, state: DecisionManifest, forecasts: 
   }
 }
 
-async function freeze(store: string, ledger: string, config: ReturnType<typeof configuration>) {
+async function freeze(store: string, ledger: string, config: ReturnType<typeof configuration>, archivedPreparation?: PreparationStage) {
   const { quarter, registrationSha256, calendarSha256 } = config;
   if (!isFreezeTime(quarter, Date.now())) throw new Error("Freeze after the decision close and before the scheduled entry close.");
   const directory = resolve(ledger, quarter.id);
   if (existsSync(directory)) throw new Error(`${quarter.id} already has frozen forecasts and intended positions.`);
-  const preparedBytes = readFileSync(resolve(store, "prepared", `${quarter.id}.json`));
+  const preparationStage = archivedPreparation ?? (existsSync(preparationPath(store, quarter.id, "prepared-close")) ?
+    "prepared-close" : "prepared");
+  const preparedBytes = readFileSync(preparationPath(store, quarter.id, preparationStage));
   const prepared = readJson<Prepared>(preparedBytes);
   if (prepared.schemaVersion !== 1 || prepared.mode !== "prospective" ||
       JSON.stringify(prepared.quarter) !== JSON.stringify(quarter) || !isPreparationTime(quarter, Date.parse(prepared.preparedAt)) ||
@@ -531,6 +546,9 @@ async function freeze(store: string, ledger: string, config: ReturnType<typeof c
   }
   const inputs = readJson<ProductInputs>(readObject(store, prepared.inputsSha256));
   if (!isPreparationTime(quarter, Date.parse(inputs.observedAt))) throw new Error("The prepared inputs fall outside the closing window.");
+  if (preparationStage === "prepared-close" && !isClosePreparationTime(quarter, Date.parse(inputs.observedAt))) {
+    throw new Error("The archived near-close inputs fall outside their capture window.");
+  }
   const quotes = await loadProductQuotes(quarter.decision.date);
   if (!isFreezeTime(quarter, Date.parse(quotes.observedAt))) throw new Error("The quote snapshot was observed outside the formation window.");
   const quotesSha256 = retain(store, encode(quotes));
@@ -546,6 +564,7 @@ async function freeze(store: string, ledger: string, config: ReturnType<typeof c
   if (!isFreezeTime(quarter, now)) throw new Error("The next session closed before the forecasts could be frozen.");
   const manifest: DecisionManifest = {
     schemaVersion: 1, mode: "prospective", quarter, frozenAt: new Date(now).toISOString(), preparedSha256,
+    preparationStage, inputsObservedAt: inputs.observedAt,
     registrationSha256, calendarSha256, inputsSha256: prepared.inputsSha256, quotesSha256, modelInputsSha256,
     runtime: process.version, checkout: prepared.checkout, incumbent: prepared.incumbent, legacy: prepared.legacy,
     artifacts: { forecasts: sha256(forecasts), portfolios: sha256(portfolios) }, rosterSize: result.rows.length,
@@ -877,7 +896,7 @@ async function rehearse(store: string, config: ReturnType<typeof configuration>)
   console.log(JSON.stringify({ mode: report.mode, securities: results.rows.length, quote: report.review.quote, output }));
 }
 
-const archiveStages = ["prepared", "decision", "entry", "review", "monitor"] as const;
+const archiveStages = ["prepared", "prepared-close", "decision", "entry", "review", "monitor"] as const;
 
 function possibleQuarters(now: number) {
   const [year, month] = exchangeDate(now).split("-").map(Number);
@@ -886,7 +905,7 @@ function possibleQuarters(now: number) {
 }
 
 function archivePath(folders: ArchiveFolders, id: string, stage: ArchiveStage) {
-  return stage === "prepared" ? resolve(folders.store, "prepared", `${id}.json`)
+  return isPreparationStage(stage) ? preparationPath(folders.store, id, stage)
     : resolve(folders.ledger, id, isCheckpointStage(stage) ? `checkpoints/${stage}.json` :
       stage === "decision" ? "manifest.json" : `${stage}.json`);
 }
@@ -915,11 +934,15 @@ async function scheduled(folders: ArchiveFolders, explicitQuarter?: string) {
       remote.add(stage);
       console.log(JSON.stringify({ quarter: id, archived: stage, digest }));
     }
-    if (prep) await advance("prepared", () => prepare(folders.store, config));
+    if (prep) {
+      const stage = isClosePreparationTime(quarter, now) ? "prepared-close" : "prepared";
+      await advance(stage, () => prepare(folders.store, config, stage));
+    }
     if (formation && !remote.has("decision")) {
-      if (!remote.has("prepared")) throw new Error(`The required pre-close capture is missing for ${id}.`);
-      await hydrate(["prepared"]);
-      await advance("decision", () => freeze(folders.store, folders.ledger, config));
+      const stage = preferredPreparation(remote);
+      if (!stage) throw new Error(`The required pre-close capture is missing for ${id}.`);
+      await hydrate([stage]);
+      await advance("decision", () => freeze(folders.store, folders.ledger, config, stage));
     }
     if (afterEntry && !remote.has("monitor")) {
       if (!remote.has("decision")) throw new Error(`The expected decision freeze is missing for ${id}.`);
@@ -1021,7 +1044,7 @@ async function main() {
       await verifyReadiness(config);
       break;
     case "prepare":
-      await prepare(store, config);
+      await prepare(store, config, isClosePreparationTime(config.quarter, Date.now()) ? "prepared-close" : "prepared");
       break;
     case "freeze":
       await freeze(store, ledger, config);

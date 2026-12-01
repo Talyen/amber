@@ -54,6 +54,11 @@ export function isPreparationTime(quarter: ProspectiveQuarter, now: number) {
   return now >= close - 3_600_000 && now < close;
 }
 
+export function isClosePreparationTime(quarter: ProspectiveQuarter, now: number) {
+  const close = Date.parse(quarter.decision.closeAt);
+  return now >= close - 15 * 60_000 && now < close;
+}
+
 export function isFreezeTime(quarter: ProspectiveQuarter, now: number) {
   return now >= Date.parse(quarter.decision.closeAt) && now < Date.parse(quarter.entry.closeAt);
 }

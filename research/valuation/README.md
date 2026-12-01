@@ -1,6 +1,6 @@
 # Prospective valuation capture
 
-The [research workflow](../../.github/workflows/valuation-research.yml) freezes filed financials within the final hour before the quarter's exchange close. It waits for [nightly ingestion](../../.github/workflows/ingest-filings.yml) to publish the completed closing-price batch before freezing forecasts and intended portfolio weights. A separate receipt records execution at the next scheduled close. The first decision and entry dates are December 31, 2026 and January 4, 2027.
+The [research workflow](../../.github/workflows/valuation-research.yml) archives product financials in the hour before the quarter's exchange close and again in the final 15 minutes. It uses the near-close capture when available, keeps the earlier capture as a fallback, and records the input observation time. Financials reflect filings ingested by that time. Routine EDGAR ingestion runs overnight, so filings published during the session can be absent. The workflow waits for [nightly ingestion](../../.github/workflows/ingest-filings.yml) to publish the completed closing-price batch before freezing forecasts and intended portfolio weights. A separate receipt records execution at the next scheduled close. The first decision and entry dates are December 31, 2026 and January 4, 2027.
 
 Manual dispatch defaults to a read-only readiness check of the registered calendar, executable engine references, and product and archive database access. The runner keeps captured inputs, forecasts and execution artifacts in its hash-checked database archive.
 

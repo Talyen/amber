@@ -92,7 +92,9 @@ test("prospective capture freezes the roster and rankings before entry and prese
       if (query.includes("FROM annual_financials")) {
         return Response.json({ fields: [
           { name: "observed_at", dataTypeID: 1184 }, { name: "company", dataTypeID: 3802 }, { name: "annuals", dataTypeID: 3802 }
-        ], rows: quote.map(company => [postgresTimestamp, JSON.stringify(company), JSON.stringify(financials)]),
+        ], rows: quote.map((company, index) => [postgresTimestamp,
+          JSON.stringify(process.env.AMBER_FIXTURE_NEW_FILING && index === 2 ?
+            { ...company, last_filing_accession: "near-close-filing" } : company), JSON.stringify(financials)]),
         rowCount: quote.length, command: "SELECT" });
       }
       if (!query.includes("valuation_research_quote_batches")) throw new Error("Unexpected prospective filing or payoff access.");
@@ -132,11 +134,15 @@ test("prospective capture freezes the roster and rankings before entry and prese
   }
   const fileHash = (name: string) => createHash("sha256").update(readFileSync(join(cohort, name))).digest("hex");
   reject("prepare", "2026-12-30T20:30:00Z", /final hour/);
+  reject("prepare", "2026-12-31T21:00:00Z", /final hour/);
   success("prepare", "2026-12-31T20:30:00Z");
   reject("freeze", "2026-12-31T20:40:00Z", /Freeze after/);
   reject("freeze", "2026-12-31T21:10:00Z", /no verified decision-session closes/);
   assert.ok(!existsSync(cohort));
   success("freeze", "2026-12-31T21:20:00Z");
+  const fallbackManifest = JSON.parse(readFileSync(join(cohort, "manifest.json"), "utf8"));
+  assert.equal(fallbackManifest.preparationStage, "prepared");
+  assert.equal(fallbackManifest.inputsObservedAt, "2026-12-31T20:30:00.000Z");
   const hashes = ["forecasts.jsonl", "portfolios.json", "manifest.json"].map(fileHash);
   const rows = readFileSync(join(cohort, "forecasts.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
   assert.equal(rows.length, 54);
@@ -346,7 +352,8 @@ test("prospective capture freezes the roster and rankings before entry and prese
     try {
       await connection.connect();
       const migrations = ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
-        "0022_valuation_research_quote_batches.sql", "0023_valuation_research_source_objects.sql"]
+        "0022_valuation_research_quote_batches.sql", "0023_valuation_research_source_objects.sql",
+        "0025_valuation_research_close_preparation.sql"]
         .map((file) => readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
       for (let pass = 0; pass < 2; pass++) {
         for (const schema of migrations) await connection.query(schema);
@@ -445,19 +452,28 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.deepEqual(await archiveDigests(), {});
       const prepare = scheduled("2026-12-31T20:30:00Z", "scheduled-prepare");
       assert.equal(prepare.status, 0, prepare.stderr);
+      const early = await archiveDigests();
+      const nearClose = scheduled("2026-12-31T20:53:00Z", "scheduled-prepare-close", { AMBER_FIXTURE_NEW_FILING: "1" });
+      assert.equal(nearClose.status, 0, nearClose.stderr);
+      assert.equal((await archiveDigests()).prepared, early.prepared);
       const freeze = scheduled("2026-12-31T21:20:00Z", "scheduled-freeze");
       assert.equal(freeze.status, 0, freeze.stderr);
+      const manifest = JSON.parse(readFileSync(join(freeze.root, "ledger", "2026q4", "manifest.json"), "utf8"));
+      assert.equal(manifest.preparationStage, "prepared-close");
+      assert.equal(manifest.inputsObservedAt, "2026-12-31T20:53:00.000Z");
+      const frozenInputs = JSON.parse(readFileSync(join(freeze.root, "store", "objects", manifest.inputsSha256), "utf8"));
+      assert.equal(frozenInputs.companies[2].lastFiling.accessionNumber, "near-close-filing");
       const noEntry = scheduled("2027-01-16T12:00:00Z", "scheduled-missing-entry", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
       assert.equal(noEntry.status, 1, noEntry.stdout);
       assert.match(noEntry.stderr, /Late review.*requires an archived entry receipt/);
-      assert.deepEqual(Object.keys(await archiveDigests()), ["decision", "prepared"]);
+      assert.deepEqual(Object.keys(await archiveDigests()), ["decision", "prepared", "prepared-close"]);
       const interruption = scheduled("2027-01-04T21:30:00Z", "scheduled-entry",
         { AMBER_FIXTURE_INTERRUPT_STAGE: "review" });
       assert.equal(interruption.status, 1, interruption.stdout);
       assert.match(interruption.stderr, /Could not write the private review valuation archive/);
       assert.doesNotMatch(interruption.stderr, /Simulated archive outage/);
       const recorded = await archiveDigests();
-      assert.deepEqual(Object.keys(recorded), ["decision", "entry", "prepared"]);
+      assert.deepEqual(Object.keys(recorded), ["decision", "entry", "prepared", "prepared-close"]);
 
       const recoveredRun = scheduled("2027-01-16T12:00:00Z", "scheduled-recovery", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
       assert.equal(recoveredRun.status, 0, recoveredRun.stderr);
@@ -469,13 +485,16 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.deepEqual(readFileSync(join(recoveredQuarter, "entry.json")),
         readFileSync(join(interruption.root, "ledger", "2026q4", "entry.json")));
       const complete = await archiveDigests();
-      assert.deepEqual(Object.keys(complete), ["decision", "entry", "monitor", "prepared", "review"]);
+      assert.deepEqual(Object.keys(complete), ["decision", "entry", "monitor", "prepared", "prepared-close", "review"]);
       for (const [stage, digest] of Object.entries(recorded)) assert.equal(complete[stage], digest);
       const repeat = scheduled("2027-01-17T12:00:00Z", "scheduled-repeat", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
       assert.equal(repeat.status, 0, repeat.stderr);
       assert.deepEqual(await archiveDigests(), complete);
       const restore = scheduled("2027-01-17T12:00:00Z", "scheduled-restore", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" }, "restore");
       assert.equal(restore.status, 0, restore.stderr);
+      for (const file of ["2026q4.json", "2026q4-close.json"]) {
+        assert.ok(existsSync(join(restore.root, "store", "prepared", file)));
+      }
       for (const file of ["manifest.json", "forecasts.jsonl", "portfolios.json", "entry.json", "review.json", "monitor.json"]) {
         assert.deepEqual(readFileSync(join(restore.root, "ledger", "2026q4", file)),
           readFileSync(join(recoveredQuarter, file)));

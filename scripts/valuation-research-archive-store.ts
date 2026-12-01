@@ -5,7 +5,8 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 
 export type CheckpointStage = `checkpoint-${1 | 3 | 5 | 7}-${string}`;
-export type ArchiveStage = "prepared" | "decision" | "entry" | "review" | "monitor" | CheckpointStage;
+export type PreparationStage = "prepared" | "prepared-close";
+export type ArchiveStage = PreparationStage | "decision" | "entry" | "review" | "monitor" | CheckpointStage;
 export type ArchiveFolders = { store: string; ledger: string };
 type PackedFile = { path: string; sha256: string; payload: string };
 type Archive = { schemaVersion: 1; quarter: string; stage: ArchiveStage; files: PackedFile[] };
@@ -13,10 +14,13 @@ export type WriteOnce = (path: string, bytes: Buffer, sameBytesAllowed: true) =>
 
 const decision = ["manifest.json", "forecasts.jsonl", "portfolios.json"];
 export const isCheckpointStage = (stage: string): stage is CheckpointStage => /^checkpoint-[1357]-[a-f0-9]{64}$/.test(stage);
+export const isPreparationStage = (stage: ArchiveStage): stage is PreparationStage =>
+  stage === "prepared" || stage === "prepared-close";
 
 function stagePaths(quarter: string, stage: ArchiveStage) {
   if (!/^\d{4}q[1-4]$/.test(quarter)) throw new Error("Invalid research archive quarter.");
   if (stage === "prepared") return [`prepared/${quarter}.json`];
+  if (stage === "prepared-close") return [`prepared/${quarter}-close.json`];
   if (isCheckpointStage(stage)) return [`ledger/${quarter}/checkpoints/${stage}.json`];
   if (!["decision", "entry", "review", "monitor"].includes(stage)) throw new Error("Invalid research archive stage.");
   return (stage === "decision" ? decision : [`${stage}.json`]).map((name) => `ledger/${quarter}/${name}`);
@@ -30,7 +34,7 @@ function filePath(folders: ArchiveFolders, path: string, allowed: string[]) {
 
 function evidenceDigests(stage: ArchiveStage, manifest: Record<string, unknown>) {
   const modelDigest = (key: string) => (manifest[key] as { sha256?: string } | null)?.sha256;
-  const references = stage === "prepared"
+  const references = isPreparationStage(stage)
     ? [manifest.inputsSha256, modelDigest("legacy"), modelDigest("incumbent"), modelDigest("checkout")]
     : stage === "decision"
       ? [manifest.quotesSha256, manifest.modelInputsSha256, manifest.preparedSha256]
