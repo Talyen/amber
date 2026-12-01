@@ -52,6 +52,13 @@ test("prospective capture freezes the roster and rankings before entry and prese
     operating_cash_flow: 35, capex: 3, sbc: 1, buybacks: 0, diluted_shares: 10,
     operating_income: 22, net_income: 18, cash_and_equiv: 10, total_debt: 4,
   }));
+  const formationFilings = {
+    2: { accession: "0000000003-26-000099", acceptedAt: "2026-12-31T19:30:00.000Z" },
+    6: { accession: "0000000007-26-000099", acceptedAt: "2026-12-31T21:01:00.000Z" },
+    7: { accession: "0000000008-26-000099", acceptedAt: null },
+    8: { accession: "0000000009-26-000099", acceptedAt: "2026-12-31T20:55:00.000Z" },
+    9: { accession: "0000000010-26-000099", acceptedAt: "2026-12-31" },
+  };
   writeFileSync(fixture, `
     import fs, { readFileSync } from "node:fs";
     import { syncBuiltinESMExports } from "node:module";
@@ -64,6 +71,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
     }
     const quote = ${JSON.stringify(companies)};
     const financials = ${JSON.stringify(annuals)};
+    const formationFilings = ${JSON.stringify(formationFilings)};
     const now = new Date(process.env.AMBER_FIXTURE_CLOCK);
     const postgresTimestamp = now.toISOString().replace("T", " ").replace("Z", "+00");
     Date.now = () => now.getTime();
@@ -71,6 +79,16 @@ test("prospective capture freezes the roster and rankings before entry and prese
     globalThis.fetch = async (resource, options) => {
       const request = new URL(String(resource));
       if (request.hostname === "data.sec.gov") {
+        if (process.env.AMBER_FIXTURE_NEW_FILING) {
+          const cik = Number(request.pathname.split("/").at(-1).slice(3, 13));
+          const filing = formationFilings[cik - 1];
+          if (!filing || !request.pathname.startsWith("/submissions/")) throw new Error("Unexpected formation filing request.");
+          if (!filing.acceptedAt) return new Response(null, { status: 404 });
+          return Response.json({ cik, filings: { recent: {
+            accessionNumber: [filing.accession], form: ["10-K"], reportDate: ["2025-12-31"],
+            filingDate: ["2026-12-31"], acceptanceDateTime: [filing.acceptedAt],
+          } } });
+        }
         if (!process.env.AMBER_FIXTURE_SEC_ISSUER) throw new Error("Unexpected SEC access.");
         const requested = request.pathname.split("/").at(-1);
         if (requested === "CIK" + process.env.AMBER_FIXTURE_SEC_ISSUER + ".json") {
@@ -92,9 +110,11 @@ test("prospective capture freezes the roster and rankings before entry and prese
       if (query.includes("FROM annual_financials")) {
         return Response.json({ fields: [
           { name: "observed_at", dataTypeID: 1184 }, { name: "company", dataTypeID: 3802 }, { name: "annuals", dataTypeID: 3802 }
-        ], rows: quote.map((company, index) => [postgresTimestamp,
-          JSON.stringify(process.env.AMBER_FIXTURE_NEW_FILING && index === 2 ?
-            { ...company, last_filing_accession: "near-close-filing" } : company), JSON.stringify(financials)]),
+        ], rows: quote.map((company, index) => {
+          const filing = process.env.AMBER_FIXTURE_NEW_FILING && formationFilings[index];
+          const input = filing ? { ...company, last_filing_date: "2026-12-31", last_filing_accession: filing.accession } : company;
+          return [postgresTimestamp, JSON.stringify(input), JSON.stringify(financials)];
+        }),
         rowCount: quote.length, command: "SELECT" });
       }
       if (!query.includes("valuation_research_quote_batches")) throw new Error("Unexpected prospective filing or payoff access.");
@@ -473,7 +493,21 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(manifest.preparationStage, "prepared-close");
       assert.equal(manifest.inputsObservedAt, "2026-12-31T20:53:00.000Z");
       const frozenInputs = JSON.parse(readFileSync(join(freeze.root, "store", "objects", manifest.inputsSha256), "utf8"));
-      assert.equal(frozenInputs.companies[2].lastFiling.accessionNumber, "near-close-filing");
+      assert.equal(frozenInputs.companies[2].lastFiling.accessionNumber, formationFilings[2].accession);
+      const frozenForecasts = readFileSync(join(freeze.root, "ledger", "2026q4", "forecasts.jsonl"), "utf8")
+        .trim().split("\n").map((line) => JSON.parse(line));
+      const verifiedCatalog = frozenInputs.formationFilingCatalogs["0000000003"];
+      const originalCatalog = Buffer.from(verifiedCatalog.payloadBase64, "base64");
+      assert.equal(createHash("sha256").update(originalCatalog).digest("hex"), verifiedCatalog.sha256);
+      assert.equal(JSON.parse(originalCatalog.toString()).filings.recent.accessionNumber[0], formationFilings[2].accession);
+      assert.deepEqual(frozenForecasts[2].filingEvidence, {
+        acceptedAt: formationFilings[2].acceptedAt, observedAt: "2026-12-31T20:53:00.000Z",
+        catalogSha256: verifiedCatalog.sha256, source: "https://data.sec.gov/submissions/CIK0000000003.json",
+      });
+      assert.equal(frozenForecasts[2].checkout.withholding, null);
+      for (const index of [6, 7, 8, 9]) {
+        assert.equal(frozenForecasts[index].checkout.withholding, "unverified-formation-day-filing");
+      }
       const noEntry = scheduled("2027-01-16T12:00:00Z", "scheduled-missing-entry", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
       assert.equal(noEntry.status, 1, noEntry.stdout);
       assert.match(noEntry.stderr, /Late review.*requires an archived entry receipt/);

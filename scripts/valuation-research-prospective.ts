@@ -34,6 +34,7 @@ import {
   attachCollectedFundamentals, collectSecCheckpoint, createResearchEdgarDownload, unfinishedOperatingTargets,
 } from "./valuation-research-sec-checkpoints.ts";
 import type { Horizon } from "./valuation-research-actuals.ts";
+import { captureFormationFilingCatalogs, formationFilingEvidence } from "./valuation-research-formation-filings.ts";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const valuationMetadata = resolve(repo, "research/valuation");
@@ -215,25 +216,31 @@ function comparableFormationPeriod(company: SourceCompany): FiscalPeriod | null 
 }
 
 function evaluateRow(company: SourceCompany, quote: ProductQuote | undefined, quarter: ProspectiveQuarter,
-  clock: number, availableOn: string, versions: { legacy: Legacy; incumbent: Model; checkout: Model }, policy: ExecutionPolicy) {
+  clock: number, inputs: ProductInputs, availableOn: string,
+  versions: { legacy: Legacy; incumbent: Model; checkout: Model }, policy: ExecutionPolicy) {
   const identity = subject(company);
   const quoteAudit = benchmarkQuote(company, quote, quarter.decision.date);
   const latest = company.annuals.at(-1);
   const marketCap = quoteAudit.price === null || quoteAudit.listedShares === null ? null : quoteAudit.price * quoteAudit.listedShares;
   const size: Size | null = marketCap === null ? null : marketCap >= policy.largeMinimumMarketCapUsdMillions ? "large" :
     marketCap >= policy.midMinimumMarketCapUsdMillions ? "mid" : "small";
+  const sameDayFiling = company.lastFiling.date === quarter.decision.date;
+  const filingEvidence = sameDayFiling && identity.issuerId ?
+    formationFilingEvidence(company.lastFiling, identity.issuerId, inputs, quarter.decision) : null;
   const snapshot = {
     ...identity, ticker: company.ticker, exchange: company.exchange, quote: quoteAudit,
     lastFiling: company.lastFiling, latestPeriodEnd: latest?.periodEndDate ?? null,
     marketCap, size, broadBenchmark: policy.broadBenchmark, sizeBenchmark: size ? policy.sizeBenchmarks[size] : null,
     costs: size ? policy.costsBySize[size] : null,
     datedSic: validSecSic(company.businessFacts?.sic ?? company.sic) ?? null,
+    ...(filingEvidence ? { filingEvidence } : {}),
   };
   const issue = quoteAudit.status !== "fresh" ? `decision-quote-${quoteAudit.status}` :
     !identity.issuerId ? "unresolved-issuer" :
     !latest ? "no-financials" :
     !isDate(company.lastFiling.date) || company.lastFiling.date > availableOn ||
-      !isDate(latest.periodEndDate ?? "") || latest.periodEndDate! > availableOn ? "unreconciled-financial-clock" : null;
+      !isDate(latest.periodEndDate ?? "") || latest.periodEndDate! > availableOn ? "unreconciled-financial-clock" :
+    sameDayFiling && !filingEvidence ? "unverified-formation-day-filing" : null;
   if (issue) {
     const empty = result(null, null, null, null, null, null, issue);
     return { ...snapshot, legacy: empty, incumbent: empty, checkout: empty, controls: null,
@@ -321,7 +328,8 @@ export function buildProspectiveForecasts(
   const clock = Date.parse(quarter.decision.closeAt);
   const observed = Date.parse(inputs.observedAt);
   const availableOn = exchangeDate(Math.min(observed, clock));
-  const roster = inputs.companies.map((row) => evaluateRow(row, byTicker.get(row.ticker), quarter, clock, availableOn, versions, policy));
+  const roster = inputs.companies.map((row) => evaluateRow(row, byTicker.get(row.ticker), quarter, clock, inputs,
+    availableOn, versions, policy));
   if (!roster.length || new Set(roster.map(({ securityId }) => securityId)).size !== roster.length) {
     throw new Error("Formation needs a nonempty roster of unique security identities.");
   }
@@ -433,6 +441,7 @@ function sourceFingerprint() {
   return sha256(encode([
     "scripts/valuation-research-prospective.ts", "scripts/valuation-research-engine-archive.ts",
     "scripts/valuation-research-prospective-clock.ts", "scripts/valuation-research-live-source.ts",
+    "scripts/valuation-research-formation-filings.ts",
     "scripts/sync-prices.ts",
     "scripts/valuation-research-archive-store.ts",
     "scripts/valuation-research-checkpoint.ts", "scripts/valuation-research-actuals.ts", "scripts/valuation-research-wealth.ts",
@@ -496,14 +505,19 @@ async function prepare(store: string, config: ReturnType<typeof configuration>, 
   const legacy = pinBundle(store, references.legacy);
   const incumbent = pinBundle(store, references.incumbent);
   const inputs = await loadProductInputs();
-  const inputsSha256 = retain(store, encode(inputs));
-  const now = Date.now();
-  if (!isPreparationTime(quarter, now) || !isPreparationTime(quarter, Date.parse(inputs.observedAt))) {
+  if (!isPreparationTime(quarter, Date.parse(inputs.observedAt))) {
     throw new Error("The roster and financial snapshot must both precede the registered exchange close.");
   }
   if (stage === "prepared-close" && !isClosePreparationTime(quarter, Date.parse(inputs.observedAt))) {
     throw new Error("The near-close snapshot must come from the last 15 minutes before the decision close.");
   }
+  const formationFilingCatalogs = await captureFormationFilingCatalogs(inputs, quarter.decision,
+    createResearchEdgarDownload(process.env.SEC_USER_AGENT || "AmberStocks research@amberstocks.com"));
+  const now = Date.now();
+  if (!isPreparationTime(quarter, now)) {
+    throw new Error("The roster and financial snapshot must both precede the registered exchange close.");
+  }
+  const inputsSha256 = retain(store, encode({ ...inputs, formationFilingCatalogs }));
   const state: Prepared = {
     schemaVersion: 1, mode: "prospective", quarter, preparedAt: new Date(now).toISOString(),
     registrationSha256, calendarSha256, inputsSha256, runtime: process.version, scorerSha256: sourceFingerprint(),
