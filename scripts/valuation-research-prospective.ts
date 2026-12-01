@@ -15,6 +15,7 @@ import {
   loadProductInputs, loadProductQuotes, verifyCaptureDatabase,
   type ProductInputs, type ProductQuote, type ProductQuoteSnapshot, type SourceCompany,
 } from "./valuation-research-live-source.ts";
+import { loadScheduledResearchQuotes } from "./valuation-research-close-fallback.ts";
 import { selectTopFifth, type PortfolioSelection } from "./valuation-research-portfolio.ts";
 import { asOfOperatingControl } from "./valuation-research-scoring.ts";
 import type { CompanySnapshot, FiveYearScenarioResult, ScenarioAssumptions } from "../src/lib/finance.ts";
@@ -441,7 +442,7 @@ function sourceFingerprint() {
   return sha256(encode([
     "scripts/valuation-research-prospective.ts", "scripts/valuation-research-engine-archive.ts",
     "scripts/valuation-research-prospective-clock.ts", "scripts/valuation-research-live-source.ts",
-    "scripts/valuation-research-formation-filings.ts",
+    "scripts/valuation-research-formation-filings.ts", "scripts/valuation-research-close-fallback.ts",
     "scripts/sync-prices.ts",
     "scripts/valuation-research-archive-store.ts",
     "scripts/valuation-research-checkpoint.ts", "scripts/valuation-research-actuals.ts", "scripts/valuation-research-wealth.ts",
@@ -563,7 +564,9 @@ async function freeze(store: string, ledger: string, config: ReturnType<typeof c
   if (preparationStage === "prepared-close" && !isClosePreparationTime(quarter, Date.parse(inputs.observedAt))) {
     throw new Error("The archived near-close inputs fall outside their capture window.");
   }
-  const quotes = await loadProductQuotes(quarter.decision.date);
+  const quotes = archivedPreparation
+    ? await loadScheduledResearchQuotes(config.calendar, quarter.decision, () => inputs.companies)
+    : await loadProductQuotes(quarter.decision.date);
   if (!isFreezeTime(quarter, Date.parse(quotes.observedAt))) throw new Error("The quote snapshot was observed outside the formation window.");
   const quotesSha256 = retain(store, encode(quotes));
   const bundles = { checkout: readPinnedBundle(store, prepared.checkout), incumbent: readPinnedBundle(store, prepared.incumbent),
@@ -602,13 +605,23 @@ function readDecision(ledger: string, quarter: ProspectiveQuarter) {
   return { manifest, manifestSha256: sha256(manifestBytes), forecasts, portfolios, directory };
 }
 
-async function appendEntries(store: string, ledger: string, config: ReturnType<typeof configuration>, exceptionPath?: string) {
+async function appendEntries(store: string, ledger: string, config: ReturnType<typeof configuration>, {
+  exceptionPath, scheduledCapture = false,
+}: { exceptionPath?: string; scheduledCapture?: boolean } = {}) {
   const { quarter } = config;
   if (Date.now() < Date.parse(quarter.entry.closeAt)) throw new Error("The scheduled entry session has not closed.");
   const decision = readDecision(ledger, quarter);
   const path = resolve(decision.directory, "entry.json");
   if (existsSync(path)) throw new Error("The cohort already has an immutable entry receipt.");
-  const quotes = await loadProductQuotes(quarter.entry.date);
+  const quotes = scheduledCapture
+    ? await loadScheduledResearchQuotes(config.calendar, quarter.entry, async () => {
+      const { inputsSha256, preparationStage = "prepared" } = decision.manifest;
+      if (!existsSync(resolve(store, "objects", inputsSha256))) {
+        await restoreResearchStage({ store, ledger }, quarter.id, preparationStage, writeOnce);
+      }
+      return readJson<ProductInputs>(readObject(store, inputsSha256)).companies;
+    })
+    : await loadProductQuotes(quarter.entry.date);
   const evidence = exceptionPath ? readFileSync(exceptionPath) : null;
   const exceptions = evidence ? readJson<VerifiedUnfilled[]>(evidence) : [];
   const entries = recordProspectiveEntries(quarter, decision.forecasts, decision.portfolios, quotes, exceptions);
@@ -964,7 +977,7 @@ async function scheduled(folders: ArchiveFolders, explicitQuarter?: string) {
         throw new Error(`Late review for ${id} requires an archived entry receipt from the original capture.`);
       }
       await hydrate(["decision", "entry"]);
-      await advance("entry", () => appendEntries(folders.store, folders.ledger, config));
+      await advance("entry", () => appendEntries(folders.store, folders.ledger, config, { scheduledCapture: true }));
       await advance("review", () => {
         writeOnce(archivePath(folders, id, "review"), JSON.stringify(reviewQuarter(folders.ledger, config), null, 2) + "\n");
       });
@@ -1064,7 +1077,7 @@ async function main() {
       await freeze(store, ledger, config);
       break;
     case "entry":
-      await appendEntries(store, ledger, config, values["unfilled-evidence"]);
+      await appendEntries(store, ledger, config, { exceptionPath: values["unfilled-evidence"] });
       break;
     case "review":
       console.log(JSON.stringify(reviewQuarter(ledger, config), null, 2));

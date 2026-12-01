@@ -98,6 +98,28 @@ test("prospective capture freezes the roster and rankings before entry and prese
         }
         return Response.json({ cik: Number(requested.slice(3, 13)), filings: { recent: { accessionNumber: [] } } });
       }
+      const directQuotes = process.env.AMBER_FIXTURE_DIRECT_QUOTES;
+      if (request.hostname === "query1.finance.yahoo.com") {
+        if (!directQuotes || !request.pathname.startsWith("/v8/finance/chart/FIXTURE") ||
+            request.searchParams.get("events") !== "splits" ||
+            Number(request.searchParams.get("period2")) !== now.getTime() / 1000) {
+          throw new Error("Unexpected direct closing quote request.");
+        }
+        const symbol = request.pathname.split("/").at(-1);
+        const index = Number(symbol.slice("FIXTURE".length));
+        const entry = now.toISOString().startsWith("2027-01-04");
+        const date = entry ? "2027-01-04" : "2026-12-31";
+        const stamp = Date.parse(date + "T14:30:00Z") / 1000;
+        const chart = {
+          meta: { symbol, exchangeName: index === 1 ? "NYQ" : "NMS", currency: "USD", instrumentType: "EQUITY",
+            exchangeTimezoneName: "America/New_York", currentTradingPeriod: { regular: { start: stamp, end: stamp + 23400 } } },
+          timestamp: [stamp], indicators: { quote: [{
+            close: [entry ? 21 : 20], volume: [index === 0 || directQuotes === "thin" && index < 12 ? 0 : 1000],
+          }] },
+          events: index === 53 ? { splits: { reported: { date: stamp, splitRatio: "2:1" } } } : {},
+        };
+        return Response.json({ chart: { result: [chart] } });
+      }
       if (String(resource) !== "https://api.amber-test.invalid/sql") throw new Error("Unexpected fixture request.");
       const { query, params } = JSON.parse(options.body);
       if (query.includes("valuation_research_archives") || query.includes("valuation_research_source_objects")) {
@@ -120,6 +142,13 @@ test("prospective capture freezes the roster and rankings before entry and prese
       if (!query.includes("valuation_research_quote_batches")) throw new Error("Unexpected prospective filing or payoff access.");
       if (process.env.AMBER_FIXTURE_ARCHIVE_ONLY) throw new Error("Recovery must use the archived entry evidence.");
       if (params[0] !== "2027-01-04" && params[0] !== "2026-12-31") throw new Error("Unexpected quote session.");
+      if (directQuotes) {
+        const response = await archiveFetch(resource, options);
+        if (!response.ok || query.trimStart().toLowerCase().startsWith("insert into")) return response;
+        const result = await response.json();
+        result.rows[0][0] = postgresTimestamp;
+        return Response.json(result);
+      }
       const entry = params[0] === "2027-01-04";
       const rows = quote.map((company, index) => {
         const missing = entry ? index === 2 || index === 3 : index === 0;
@@ -505,8 +534,22 @@ test("prospective capture freezes the roster and rankings before entry and prese
       const nearClose = scheduled("2026-12-31T20:53:00Z", "scheduled-prepare-close", { AMBER_FIXTURE_NEW_FILING: "1" });
       assert.equal(nearClose.status, 0, nearClose.stderr);
       assert.equal((await archiveDigests()).prepared, early.prepared);
-      const freeze = scheduled("2026-12-31T21:20:00Z", "scheduled-freeze");
+      await connection.query("DELETE FROM valuation_research_quote_batches WHERE session_date = '2026-12-31'");
+      const productBefore = (await connection.query("SELECT ticker, price, price_as_of FROM companies ORDER BY ticker")).rows;
+      const thin = scheduled("2026-12-31T21:20:00Z", "scheduled-thin-quotes", { AMBER_FIXTURE_DIRECT_QUOTES: "thin" });
+      assert.equal(thin.status, 1, thin.stdout);
+      assert.match(thin.stderr, /Research quote fallback verified 41\/54 closes/);
+      assert.equal((await connection.query("SELECT count(*) FROM valuation_research_quote_batches")).rows[0].count, "0");
+      const lateQuotes = scheduled("2027-01-04T15:00:00Z", "scheduled-late-quotes", { AMBER_FIXTURE_DIRECT_QUOTES: "1" });
+      assert.equal(lateQuotes.status, 1, lateQuotes.stdout);
+      assert.match(lateQuotes.stderr, /no verified decision-session closes/);
+      assert.equal((await connection.query("SELECT count(*) FROM valuation_research_quote_batches")).rows[0].count, "0");
+      const freeze = scheduled("2026-12-31T21:20:00Z", "scheduled-freeze", { AMBER_FIXTURE_DIRECT_QUOTES: "1" });
       assert.equal(freeze.status, 0, freeze.stderr);
+      const [archivedBatch] = (await connection.query("SELECT quotes FROM valuation_research_quote_batches WHERE session_date = '2026-12-31'")).rows;
+      assert.equal(archivedBatch.quotes.length, 51);
+      assert.ok(archivedBatch.quotes.every(({ source }: { source: string }) => source.includes("captured directly")));
+      assert.deepEqual((await connection.query("SELECT ticker, price, price_as_of FROM companies ORDER BY ticker")).rows, productBefore);
       const manifest = JSON.parse(readFileSync(join(freeze.root, "ledger", "2026q4", "manifest.json"), "utf8"));
       assert.equal(manifest.preparationStage, "prepared-close");
       assert.equal(manifest.inputsObservedAt, "2026-12-31T20:53:00.000Z");
@@ -531,12 +574,16 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.match(noEntry.stderr, /Late review.*requires an archived entry receipt/);
       assert.deepEqual(Object.keys(await archiveDigests()), ["decision", "prepared", "prepared-close"]);
       const interruption = scheduled("2027-01-04T21:30:00Z", "scheduled-entry",
-        { AMBER_FIXTURE_INTERRUPT_STAGE: "review" });
+        { AMBER_FIXTURE_INTERRUPT_STAGE: "review", AMBER_FIXTURE_DIRECT_QUOTES: "1" });
       assert.equal(interruption.status, 1, interruption.stdout);
       assert.match(interruption.stderr, /Could not write the private review valuation archive/);
       assert.doesNotMatch(interruption.stderr, /Simulated archive outage/);
       const recorded = await archiveDigests();
       assert.deepEqual(Object.keys(recorded), ["decision", "entry", "prepared", "prepared-close"]);
+      const fallbackEntry = JSON.parse(readFileSync(join(interruption.root, "ledger", "2026q4", "entry.json"), "utf8"));
+      assert.equal(fallbackEntry.rows[5].price, 21);
+      assert.match(fallbackEntry.rows[5].source, /captured directly/);
+      assert.equal(fallbackEntry.rows[53].status, "unresolved");
 
       const recoveredRun = scheduled("2027-01-16T12:00:00Z", "scheduled-recovery", { AMBER_FIXTURE_ARCHIVE_ONLY: "1" });
       assert.equal(recoveredRun.status, 0, recoveredRun.stderr);
