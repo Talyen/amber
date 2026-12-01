@@ -18,6 +18,7 @@ type Paths = { decision: string; execution: string };
 type EntryRows = ReturnType<typeof recordProspectiveEntries>["rows"];
 type Source = { source: string; vintage: string };
 type FilePin = { name: string; sha256: string };
+type FundamentalSource = Source & { supportingFiles?: FilePin[] };
 type MarketSource = Source & {
   method: "raw-closes-with-reconciled-actions";
   usage: string;
@@ -27,12 +28,13 @@ type HoldingPath = {
   from: string; through: string; verifiedBy: string; actions: CorporateAction[];
   endQuotes: Array<{ securityId: string; quote: VerifiedQuote }>;
 };
+type SplitCoverage = { through: string; source: string; changes: { date: string; newPerOld: number; source: string }[] };
 export type TargetFiles = {
   filings: FilePin[];
   companyFacts: FilePin;
   originalSecResponses?: { filings: FilePin[]; companyFacts: FilePin; periodFrom?: string; observedAt?: string };
   supportingFiles?: FilePin[];
-  splitCoverage?: { through: string; source: string; changes: { date: string; newPerOld: number; source: string }[] };
+  splitCoverage?: SplitCoverage;
   filedShareScales?: FiledShareScale[];
   scopeChange?: { source: string; reason: string };
 };
@@ -46,7 +48,7 @@ export type CheckpointRow = {
 export type CheckpointEvidence = {
   schemaVersion: 1; quarter: string; horizon: CheckpointHorizon; observedAt: string;
   decisionManifestSha256: string; entrySha256: string; supersedes?: { sha256: string; reason: string };
-  sources: { fundamentals?: Source; wealth?: MarketSource };
+  sources: { fundamentals?: FundamentalSource; wealth?: MarketSource };
   benchmarks: { id: string; source: string; convention: "total-return-index"; levels: VerifiedQuote[] }[];
   rows: CheckpointRow[];
   secCollection?: { observedAt: string; issuerStatuses: Record<string, number>; securitiesAdded: number; observationSha256?: string };
@@ -108,6 +110,64 @@ function readPinnedAttachment({ name, sha256: expected }: FilePin, directory: st
   if (sha256(bytes) !== expected) throw new Error(`${label} attachment changed: ${name}.`);
   if (retainRaw(bytes) !== expected) throw new Error(`${label} content-addressed storage mismatch.`);
   return bytes;
+}
+
+export type SplitCoverageBatch = {
+  schemaVersion: 1; quarter: string; horizon: Horizon; observedAt: string;
+  basedOnEvidenceSha256: string; source: string; supportingFiles: FilePin[];
+  rows: (Omit<SplitCoverage, "source"> & { securityId: string; issuerId: string; accession: string; from: string })[];
+};
+
+export function applySplitCoverageBatch(batch: SplitCoverageBatch, bytes: Buffer, quarter: ProspectiveQuarter,
+  head: CheckpointReceipt, previous: CheckpointEvidence, directory: string, now: number, retainRaw: (bytes: Buffer) => string) {
+  if (batch.schemaVersion !== 1 || batch.quarter !== quarter.id || batch.horizon !== head.result.horizon ||
+      ![1, 3, 5].includes(batch.horizon) || !(Date.parse(batch.observedAt) <= now) ||
+      !(Date.parse(previous.observedAt) <= now) || !batch.source?.trim() || !Array.isArray(batch.rows) || !batch.rows.length ||
+      new Set(batch.rows.map(({ securityId }) => securityId)).size !== batch.rows.length ||
+      !Array.isArray(batch.supportingFiles) || !batch.supportingFiles.length) {
+    throw new Error("Split reconciliation requires a dated source, explicit security coverage and the correct checkpoint.");
+  }
+  const digest = sha256(bytes);
+  const batchName = `split-batch-${digest}.json`;
+  const existing = previous.sources.fundamentals;
+  if (!existing) throw new Error("Collect the cohort's original filing evidence before reconciling splits.");
+  if (existing.supportingFiles?.some(({ name, sha256 }) => name === batchName && sha256 === digest)) return null;
+  if (batch.basedOnEvidenceSha256 !== head.evidenceSha256) {
+    throw new Error("Split reconciliation must cite the current checkpoint evidence digest.");
+  }
+  const reported = new Map(head.result.rows.map((row) => [row.securityId, row]));
+  const updates = new Map(batch.rows.map(({ securityId, issuerId, accession, from, through, changes }) => {
+    const row = reported.get(securityId);
+    const target = row?.actual?.reported.target;
+    if (!row?.actual || row.issuerId !== issuerId || !target || target.accession !== accession || row.actual.source.splitCoverage) {
+      throw new Error(`Split batch needs an unreconciled filing with matching security, issuer and original accession: ${securityId}.`);
+    }
+    const accepted = exchangeDate(Date.parse(target.acceptedAt));
+    if (from !== quarter.decision.date || !isDate(through) || through < accepted ||
+        through > exchangeDate(Date.parse(batch.observedAt)) || !Array.isArray(changes)) {
+      throw new Error(`Split coverage must span the formation through the original filing: ${securityId}.`);
+    }
+    return [securityId, { through, changes, source: batch.source }];
+  }));
+  const pins = new Map((existing.supportingFiles ?? []).map((pin) => [pin.sha256, pin]));
+  for (const pin of batch.supportingFiles) {
+    if (!readPinnedAttachment(pin, directory, "Market", retainRaw).length) {
+      throw new Error(`Empty split coverage attachment: ${pin.name}.`);
+    }
+    if (!pins.has(pin.sha256)) pins.set(pin.sha256, { name: `split-source-${pin.sha256}`, sha256: pin.sha256 });
+  }
+  if (retainRaw(bytes) !== digest) throw new Error("Split batch content-addressed storage mismatch.");
+  pins.set(digest, { name: batchName, sha256: digest });
+  const rows = previous.rows.map((row) => {
+    const coverage = updates.get(row.securityId);
+    if (!coverage) return row;
+    if (!row.actuals) throw new Error("Stored checkpoint lacks the original filing attachments.");
+    return { ...row, actuals: { ...row.actuals, splitCoverage: coverage } };
+  });
+  return { ...previous, rows, observedAt: new Date(now).toISOString(),
+    supersedes: { sha256: head.evidenceSha256, reason: "Append reviewed security-class split coverage." },
+    sources: { ...previous.sources, fundamentals: { ...existing, supportingFiles: [...pins.values()] } },
+  };
 }
 
 function verifyCollectedSecInputs(input: TargetFiles, issuer: string, anchor: string, horizon: Horizon,
@@ -384,6 +444,9 @@ export function scoreProspectiveCheckpoint(input: {
   if (expected.size !== input.forecasts.length || entries.size !== input.entries.length || entries.size !== expected.size ||
       [...expected].some((id) => !entries.has(id)) || claims.size !== evidence.rows.length || [...claims.keys()].some((id) => !expected.has(id))) {
     throw new Error("The checkpoint contains duplicate securities or a different formation roster.");
+  }
+  for (const pin of evidence.sources.fundamentals?.supportingFiles ?? []) {
+    readPinnedAttachment(pin, input.directory, "Filing", input.retainRaw, input.findRetainedRaw);
   }
   const marketSource = evidence.sources.wealth;
   const marketFiles = marketSource?.supportingFiles ?? [];
