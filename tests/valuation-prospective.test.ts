@@ -215,6 +215,10 @@ test("prospective capture freezes the roster and rankings before entry and prese
   assert.equal(actual.revenue, 140);
   assert.equal(actual.cashFlowPerFormationShare, 2.5);
   assert.equal(firstScore.result.fundamentals.revenue.latestPairedAvailableAt, new Date(actual.target.acceptedAt).toISOString());
+  const firstRevenue = firstScore.result.fundamentals.revenue;
+  assert.deepEqual(firstRevenue.issuerErrors, [{ issuerId: rows[2].issuerId, observations: 1,
+    incumbent: firstRevenue.incumbent.mae, checkout: firstRevenue.checkout.mae,
+    primary: firstRevenue.controls.primary.mae, normalized: firstRevenue.controls.normalized.mae }]);
   assert.deepEqual(["forecasts.jsonl", "portfolios.json", "manifest.json"].map(fileHash), hashes);
   const reviewCalendar = readProspectiveCalendar({ ...calendarData, through: "2030-04-01" });
   const secondQuarter = prospectiveQuarter(reviewCalendar, "2028q1");
@@ -224,6 +228,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
     receipt.result.dates = checkpointSessions(formation, reviewCalendar, 1);
     receipt.result.fundamentals.revenue.latestPairedAvailableAt = filingAt;
     const revenue = receipt.result.fundamentals.revenue;
+    delete revenue.issuerErrors;
     if (formation.id === quarter.id) {
       revenue.incumbent.mae = 8;
       revenue.checkout.mae = 6;
@@ -261,6 +266,32 @@ test("prospective capture freezes the roster and rankings before entry and prese
     cohorts: 1, status: "below-monitoring-floor", incumbentMinusControl: -1, checkoutMinusControl: 2,
     disjointIncumbentMinusControl: -1, disjointCheckoutMinusControl: 2, disjointCohorts: [secondQuarter.id],
   });
+  assert.equal(overlap.issuerSensitivity, null);
+  const issuerCohorts = [monitoredCohort(quarter, new Date(secondClose - 60_000).toISOString()), structuredClone(laterCohort)];
+  const revenueOf = (cohort: typeof laterCohort) => cohort.checkpoints[0].result.fundamentals.revenue;
+  Object.assign(revenueOf(issuerCohorts[0]), { paired: 4, issuerErrors: [
+    { issuerId: "0000000001", observations: 1, incumbent: 8, checkout: 6, primary: 10, normalized: 7 },
+    { issuerId: "0000000002", observations: 2, incumbent: 4, checkout: 0, primary: 5, normalized: 3 },
+  ] });
+  Object.assign(revenueOf(issuerCohorts[1]), { paired: 2, issuerErrors: [
+    { issuerId: "0000000001", observations: 1, incumbent: 6, checkout: 9, primary: 8, normalized: 7 },
+    { issuerId: "0000000003", observations: 1, incumbent: 1, checkout: 2, primary: 3, normalized: 1 },
+  ] });
+  const issuerReview = () => reviewMaturedCohorts({ cohorts: issuerCohorts, calendar: reviewCalendar,
+    now: Date.parse("2029-04-17T21:00:00Z"), minimumMaturedCohorts: 2,
+  }).pairedEvidence.find(({ horizon }) => horizon === 1)!.targets[0];
+  assert.deepEqual(issuerReview().issuerSensitivity, {
+    cohortsWithIssuerEvidence: 2, issuers: 3, repeatedIssuers: 1,
+    identifiedPairedObservations: 5, unidentifiedPairedObservations: 1,
+    checkoutMinusIncumbent: -2.5 / 3, leaveOneIssuerOut: { lower: -1.75, upper: 0.75 },
+    controls: {
+      primary: { incumbentMinusControl: -5 / 3, checkoutMinusControl: -2.5 },
+      normalized: { incumbentMinusControl: 1 / 3, checkoutMinusControl: -0.5 },
+    },
+  });
+  delete revenueOf(issuerCohorts[0]).issuerErrors;
+  assert.equal(issuerReview().cohorts, 2);
+  assert.equal(issuerReview().issuerSensitivity?.cohortsWithIssuerEvidence, 1);
 
   const revisionPath = join(directory, "revision.json");
   writeFileSync(revisionPath, JSON.stringify({ ...evidence, supersedes: { sha256: "0".repeat(64), reason: "Correct source inventory" } }));
