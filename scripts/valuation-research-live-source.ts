@@ -1,5 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { CompanySnapshot } from "../src/lib/finance.ts";
 import type { FormationFilingCatalogs } from "./valuation-research-formation-filings.ts";
 
@@ -19,6 +21,7 @@ export type ProductQuoteSnapshot = {
 };
 
 export type ListingDirectory = { source: string; observedAt: string; sha256: string; payload: string };
+export const publicCloseListingFile = "sec-closing-listing-directory.json";
 const listingSource = "https://www.sec.gov/files/company_tickers_exchange.json";
 const listingKey = (ticker: string, exchange: string) =>
   `${ticker.trim().toUpperCase().replaceAll(".", "-")}/${exchange.trim().toUpperCase()}`;
@@ -64,6 +67,20 @@ export function productQuoteListingCheck(snapshot: Pick<ProductQuoteSnapshot, "l
     const issuers = byListing.get(listingKey(ticker, exchange));
     return issuers?.size === 1 && issuers.has(cik.replace(/^0+/, ""));
   };
+}
+
+export function readPublicCloseListingCheck(directory: string, closeAt: string, digest: string | undefined, required: boolean) {
+  if (!digest) {
+    if (required) throw new Error("A registered public close requires pinned SEC listing evidence.");
+    return productQuoteListingCheck({ observedAt: closeAt });
+  }
+  const bytes = readFileSync(join(directory, publicCloseListingFile));
+  if (createHash("sha256").update(bytes).digest("hex") !== digest) {
+    throw new Error("The archived SEC listing evidence differs from its quote receipt.");
+  }
+  const listingDirectory = JSON.parse(bytes.toString("utf8")) as ListingDirectory;
+  if (!(Date.parse(listingDirectory.observedAt) <= Date.now())) throw new Error("The SEC quote listing evidence is in the future.");
+  return productQuoteListingCheck({ observedAt: closeAt, listingDirectory });
 }
 
 export type CompletedPriceUpdate = Omit<ProductQuote, "priceAsOf" | "volume" | "source"> & {

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "registeredAt": "2026-12-01T10:41:20Z",
+  "baseShadowRegistrationSha256": "f9c148865568365b2a6cfa541592876f4b18ee8f0647a30b03dd7deed9511451",
+  "firstQuarter": "2026q4",
+  "universe": "same-paired-eligible-listed-securities",
+  "weighting": "equal-per-listed-security",
+  "groups": "all-formed-primary-and-neutral-pairs",
+  "execution": "Freeze the equal-weight orders before next-session execution. Apply the original size-matched benchmarks, costs, unresolved weights and recovery bounds."
+}

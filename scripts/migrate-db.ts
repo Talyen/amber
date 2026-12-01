@@ -62,6 +62,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0024_valuation_research_delisting_indexes.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0025_valuation_research_close_preparation.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0026_valuation_research_hosted_preparations.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0027_valuation_research_public_capture.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -430,6 +431,44 @@ async function migrate() {
     throw new Error("Could not verify hosted valuation research preparations.");
   }
   console.log("[amber-migrate] Verified hosted valuation research preparations.");
+
+  const [publicCapture] = await sql`
+    select
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_public_capture') and contype = 'p' and convalidated
+          and pg_get_constraintdef(oid) = 'PRIMARY KEY (quarter, sequence)') as sequence_identity,
+      (select count(*)::int from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_public_capture') and contype = 'u' and convalidated
+          and ((conname = 'valuation_research_public_capture_digest_unique'
+              and pg_get_constraintdef(oid) = 'UNIQUE (quarter, payload_sha256)')
+            or (conname = 'valuation_research_public_capture_parent_unique'
+              and pg_get_constraintdef(oid) = 'UNIQUE (quarter, parent_sha256)'))) as lineage_keys,
+      exists (select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_public_capture') and contype = 'f' and convalidated
+          and conname = 'valuation_research_public_capture_parent'
+          and confrelid = to_regclass('public.valuation_research_public_capture')
+          and pg_get_constraintdef(oid) like 'FOREIGN KEY (quarter, parent_sha256)%') as parent_reference,
+      exists (select 1 from pg_index
+        where indexrelid = to_regclass('public.valuation_research_public_capture_one_decision_idx')
+          and indisunique and indisvalid
+          and pg_get_expr(indpred, indrelid) like '%decision%') as single_decision,
+      (select count(*)::int from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_public_capture') and contype = 'c' and convalidated
+          and conname in ('valuation_research_public_capture_quarter', 'valuation_research_public_capture_stage',
+            'valuation_research_public_capture_parent_format', 'valuation_research_public_capture_size',
+            'valuation_research_public_capture_digest')) as integrity_checks,
+      (select count(*)::int from information_schema.columns
+        where table_schema = 'public' and table_name = 'valuation_research_public_capture' and is_nullable = 'NO'
+          and ((column_name in ('quarter', 'kind', 'baseline_sha256', 'manifest_sha256', 'payload_sha256') and udt_name = 'text')
+            or (column_name = 'sequence' and udt_name = 'int4')
+            or (column_name = 'payload' and udt_name = 'bytea')
+            or (column_name = 'recorded_at' and udt_name = 'timestamptz'))) as required_columns
+  `;
+  if (!publicCapture?.sequence_identity || publicCapture.lineage_keys !== 2 || !publicCapture.parent_reference ||
+      !publicCapture.single_decision || publicCapture.integrity_checks !== 5 || publicCapture.required_columns !== 8) {
+    throw new Error("Could not verify the public valuation capture lineage.");
+  }
+  console.log("[amber-migrate] Verified public valuation capture lineage.");
 
   const [delistingArchive] = await sql`
     select

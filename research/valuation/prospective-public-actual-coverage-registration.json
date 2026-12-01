@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "registeredAt": "2026-12-01T11:12:00Z",
+  "baseShadowRegistrationSha256": "f9c148865568365b2a6cfa541592876f4b18ee8f0647a30b03dd7deed9511451",
+  "firstQuarter": "2026q4",
+  "universe": "each-strategy-own-listed-classes-with-finite-decision-score",
+  "weighting": "registered-top-fifth-and-boundary-ties",
+  "groups": "registered-primary-groups",
+  "execution": "Freeze the checkout, incumbent, and normalized cash-yield orders on each strategy's own eligible roster. Use the registered formation floor, next-session close, costs, position-matched benchmarks, and missing-payoff bounds."
+}
