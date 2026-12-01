@@ -17,3 +17,5 @@ The scheduled SEC checkpoint collector saves the original issuer submissions, ca
 For a prospective wealth checkpoint, list the original market delivery, action and benchmark records, and applicable usage terms under `sources.wealth.supportingFiles`, with each file's name and SHA-256. Keep the files alongside the evidence manifest. The scorer verifies the digests and preserves the files in the private archive for replay and checkpoint revisions. Score wealth at the registered three-, five-, and seven-year clocks. Five years is the primary return horizon.
 
 Quarterly monitoring checks overlapping and disjoint comparison windows. A fundamental forecast's window extends through the last original filing needed for the paired results.
+
+Portfolio comparisons also report bounds on the difference in terminal net wealth. An unresolved security cancels to the extent the two portfolios own it at the same weight. The remaining weight difference carries any documented recovery bounds. A null endpoint denotes an unbounded side of the comparison. The annualized review still uses the registered complete-outcome rules.

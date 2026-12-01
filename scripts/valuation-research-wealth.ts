@@ -147,3 +147,48 @@ export function summarizeSelectedWealth(weights: readonly { securityId: string; 
   return { ...summary, gross: summary.unresolvedWeight === 0 ? summary.knownGrossContribution : null,
     net: summary.unresolvedWeight === 0 ? summary.knownNetContribution : null };
 }
+
+type PositionWeight = { securityId: string; weight: number };
+type NetOutcome = { net: number | null; bounds?: { lower: number; upper: number } };
+
+/** Both portfolios fund the same security at the same execution close and costs. */
+export function pairedNetWealthBounds(candidate: readonly PositionWeight[], reference: readonly PositionWeight[],
+  outcomeFor: (securityId: string) => NetOutcome | undefined) {
+  if (!candidate.length || !reference.length) return null;
+  const candidateWeights = new Map(candidate.map(({ securityId, weight }) => [securityId, weight]));
+  const referenceWeights = new Map(reference.map(({ securityId, weight }) => [securityId, weight]));
+  let lower = 0;
+  let upper = 0;
+  let sharedUnresolvedWeight = 0;
+  let unboundedCandidateWeight = 0;
+  let unboundedReferenceWeight = 0;
+  for (const id of new Set([...candidateWeights.keys(), ...referenceWeights.keys()])) {
+    const fromCandidate = candidateWeights.get(id) ?? 0;
+    const fromReference = referenceWeights.get(id) ?? 0;
+    const netWeight = fromCandidate - fromReference;
+    const outcome = outcomeFor(id);
+    if (outcome?.net != null) {
+      lower += netWeight * outcome.net;
+      upper += netWeight * outcome.net;
+      continue;
+    }
+    sharedUnresolvedWeight += Math.min(fromCandidate, fromReference);
+    // Equal weights cancel even when an individual holding has no upper bound.
+    if (netWeight === 0) continue;
+    if (outcome?.bounds) {
+      const a = netWeight * outcome.bounds.lower;
+      const b = netWeight * outcome.bounds.upper;
+      lower += Math.min(a, b);
+      upper += Math.max(a, b);
+    } else if (netWeight > 0) {
+      unboundedCandidateWeight += netWeight;
+    } else {
+      unboundedReferenceWeight -= netWeight;
+    }
+  }
+  return {
+    lower: unboundedReferenceWeight > 0 ? null : lower,
+    upper: unboundedCandidateWeight > 0 ? null : upper,
+    sharedUnresolvedWeight, unboundedCandidateWeight, unboundedReferenceWeight,
+  };
+}

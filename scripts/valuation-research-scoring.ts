@@ -1,6 +1,7 @@
 import { selectTopFifth } from "./valuation-research-portfolio.ts";
 import type { Forecast, PairedRow, Snapshot } from "./valuation-backtest-metrics.ts";
 import type { ResearchHorizon, ResearchObservation } from "./valuation-research-panel.ts";
+import { pairedNetWealthBounds } from "./valuation-research-wealth.ts";
 
 type ResearchPair = PairedRow & { observation: PairedRow["observation"] & { research: ResearchObservation } };
 type Picked = { securityId: string; weight: number };
@@ -243,11 +244,20 @@ function evaluateCohort(formation: string, cohort: ResearchPair[], minimumIssuer
         ...value, vsSize: spread(value.afterCostWealth, value.sizeWealth), vsBroad: spread(value.afterCostWealth, value.broadWealth),
         vsEqual: spread(value.afterCostWealth, equal.afterCostWealth),
       });
+      const compareWealth = (reference: Picked[]) => pairedNetWealthBounds(selection.candidate.intended, reference, (id) => {
+        const trade = outcomes.get(id)?.observation.research.execution[horizon];
+        return trade && { net: trade.growth, bounds: trade.bounds };
+      });
       return {
         selection: selection.selection, paired: selection.paired, eligibleIssuers: selection.candidate.issuerCount,
         incumbent: { ...performance(incumbent), sectorNeutral: neutral("incumbent") },
         candidate: { ...performance(candidate), sectorNeutral: neutral("candidate") },
         normalized: performance(normalized), equal,
+        terminalNetWealthDifferences: {
+          candidateMinusIncumbent: compareWealth(selection.incumbent.intended),
+          candidateMinusNormalized: compareWealth(selection.normalized.intended),
+          candidateMinusEqual: compareWealth(selection.equal),
+        },
       };
     }),
   })) };
