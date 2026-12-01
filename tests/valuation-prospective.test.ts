@@ -10,10 +10,12 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { Client } from "pg";
 import { isProspectiveQuoteSession, prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { packResearchArchive, unpackResearchArchive } from "../scripts/valuation-research-archive-store.ts";
+import { checkpointSessions, reviewMaturedCohorts } from "../scripts/valuation-research-checkpoint.ts";
 
-const calendar = readProspectiveCalendar(JSON.parse(readFileSync(
+const calendarData = JSON.parse(readFileSync(
   new URL("../research/valuation/prospective-calendar.json", import.meta.url), "utf8",
-)));
+));
+const calendar = readProspectiveCalendar(calendarData);
 const quarter = prospectiveQuarter(calendar, "2026q4");
 
 test("prospective schedule handles New York DST, the holiday entry and the exchange early close", () => {
@@ -51,7 +53,15 @@ test("prospective capture freezes the roster and rankings before entry and prese
     operating_income: 22, net_income: 18, cash_and_equiv: 10, total_debt: 4,
   }));
   writeFileSync(fixture, `
-    import { readFileSync } from "node:fs";
+    import fs, { readFileSync } from "node:fs";
+    import { syncBuiltinESMExports } from "node:module";
+    if (process.env.AMBER_FIXTURE_CALENDAR) {
+      const read = fs.readFileSync;
+      fs.readFileSync = (file, ...args) => read(file === ${JSON.stringify(fileURLToPath(
+        new URL("../research/valuation/prospective-calendar.json", import.meta.url)
+      ))} ? process.env.AMBER_FIXTURE_CALENDAR : file, ...args);
+      syncBuiltinESMExports();
+    }
     const quote = ${JSON.stringify(companies)};
     const financials = ${JSON.stringify(annuals)};
     const now = new Date(process.env.AMBER_FIXTURE_CLOCK);
@@ -204,7 +214,29 @@ test("prospective capture freezes the roster and rankings before entry and prese
   assert.equal(actual.target.accession, original);
   assert.equal(actual.revenue, 140);
   assert.equal(actual.cashFlowPerFormationShare, 2.5);
+  assert.equal(firstScore.result.fundamentals.revenue.latestPairedAvailableAt, new Date(actual.target.acceptedAt).toISOString());
   assert.deepEqual(["forecasts.jsonl", "portfolios.json", "manifest.json"].map(fileHash), hashes);
+  const reviewCalendar = readProspectiveCalendar({ ...calendarData, through: "2030-04-01" });
+  const secondQuarter = prospectiveQuarter(reviewCalendar, "2028q1");
+  const monitoredCohort = (formation: typeof quarter, filingAt: string) => {
+    const receipt = structuredClone(firstScore);
+    receipt.quarter = formation.id;
+    receipt.result.dates = checkpointSessions(formation, reviewCalendar, 1);
+    receipt.result.fundamentals.revenue.latestPairedAvailableAt = filingAt;
+    receipt.result.observedAt = filingAt;
+    receipt.recordedAt = filingAt;
+    return { quarter: formation, digest: receipt.decisionManifestSha256, prior: "incumbent", model: "checkout",
+      checkpoints: [receipt], investigateDrift: false };
+  };
+  const laterCohort = monitoredCohort(secondQuarter, "2029-04-16T21:00:00Z");
+  const disjoint = (filingAt: string) => reviewMaturedCohorts({
+    cohorts: [monitoredCohort(quarter, filingAt), laterCohort], calendar: reviewCalendar,
+    now: Date.parse("2029-04-17T21:00:00Z"), minimumMaturedCohorts: 2,
+  }).pairedEvidence.find(({ horizon }) => horizon === 1)!.targets[0].disjointCohorts;
+  const secondClose = Date.parse(secondQuarter.decision.closeAt);
+  assert.deepEqual(disjoint(new Date(secondClose - 60_000).toISOString()), [quarter.id, secondQuarter.id]);
+  assert.deepEqual(disjoint(new Date(secondClose + 60_000).toISOString()), [quarter.id]);
+
   const revisionPath = join(directory, "revision.json");
   writeFileSync(revisionPath, JSON.stringify({ ...evidence, supersedes: { sha256: "0".repeat(64), reason: "Correct source inventory" } }));
   assert.match(invoke("checkpoint", clock, "--evidence", revisionPath).stderr, /must cite the current checkpoint/);
@@ -441,6 +473,61 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(finalReceipt.result.rows.find((item: { securityId: string }) => item.securityId === rows[2].securityId).actual.reported.cashFlowPerFormationShare, 2.5);
       assert.deepEqual(readFileSync(join(final.root, "store", "objects", sourceProof.sha256)),
         readFileSync(join(directory, sourceProof.name)));
+
+      const marketCalendar = join(directory, "synthetic-market-calendar.json");
+      const calendarFixture = JSON.parse(readFileSync(new URL("../research/valuation/prospective-calendar.json", import.meta.url), "utf8"));
+      writeFileSync(marketCalendar, JSON.stringify({ ...calendarFixture, through: "2030-01-31" }));
+      const marketOptions = { AMBER_FIXTURE_CALENDAR: marketCalendar };
+      const marketClock = "2030-01-04T22:00:00Z";
+      const securityId = rows[5].securityId;
+      const sourcePackage = pin("market-delivery.json", JSON.stringify({
+        securityId, terminalCloses: { "2029-12-31": 40, "2030-01-04": 42 }, actions: [],
+      }));
+      const usageTerms = pin("market-usage.txt", "Fixture delivery may be retained for internal research and replay.");
+      const marketPath = (from: string, through: string, close: number) => ({
+        from, through, verifiedBy: "Fixture source delivery", actions: [],
+        endQuotes: [{ securityId, quote: { session: through, close, source: sourcePackage.name } }],
+      });
+      const archivedHash = (file: string) => createHash("sha256").update(readFileSync(
+        join(final.root, "ledger", quarter.id, file),
+      )).digest("hex");
+      const marketEvidence = {
+        schemaVersion: 1, horizon: 3, quarter: quarter.id, observedAt: marketClock,
+        decisionManifestSha256: archivedHash("manifest.json"), entrySha256: archivedHash("entry.json"),
+        sources: { wealth: { source: "Fixture market provider", vintage: marketClock, usage: "Internal research",
+          method: "raw-closes-with-reconciled-actions", supportingFiles: [sourcePackage, usageTerms] } },
+        benchmarks: [], rows: [{ securityId, decisionWealth: marketPath(quarter.decision.date, "2029-12-31", 40),
+          executionWealth: marketPath(quarter.entry.date, "2030-01-04", 42) }],
+      };
+      const marketEvidencePath = join(directory, "market-checkpoint.json");
+      writeFileSync(marketEvidencePath, JSON.stringify(marketEvidence));
+      const addedMarket = scheduled(marketClock, "store-market-files", marketOptions, "checkpoint",
+        ["--archive", "--evidence", marketEvidencePath]);
+      assert.equal(addedMarket.status, 0, addedMarket.stderr);
+      const marketStage = JSON.parse(addedMarket.stdout).stage;
+      const evidenceDigest = marketStage.slice("checkpoint-3-".length);
+      for (const file of [sourcePackage, usageTerms]) rmSync(join(directory, file.name));
+      const revisionTime = "2030-01-05T22:00:00Z";
+      writeFileSync(marketEvidencePath, JSON.stringify({ ...marketEvidence, observedAt: revisionTime,
+        supersedes: { sha256: evidenceDigest, reason: "Reconcile prior source files from the private archive." } }));
+      const revisedMarket = scheduled(revisionTime, "revise-market-from-archive", marketOptions, "checkpoint",
+        ["--archive", "--evidence", marketEvidencePath]);
+      assert.equal(revisedMarket.status, 0, revisedMarket.stderr);
+      const restoredMarket = scheduled(revisionTime, "restore-market-files", marketOptions, "restore");
+      assert.equal(restoredMarket.status, 0, restoredMarket.stderr);
+      const marketObjects = join(restoredMarket.root, "store", "objects");
+      assert.deepEqual(readFileSync(join(marketObjects, sourcePackage.sha256)), Buffer.from(JSON.stringify({
+        securityId, terminalCloses: { "2029-12-31": 40, "2030-01-04": 42 }, actions: [],
+      })));
+      assert.equal(readFileSync(join(marketObjects, usageTerms.sha256), "utf8"),
+        "Fixture delivery may be retained for internal research and replay.");
+      const revisedMarketStage = JSON.parse(revisedMarket.stdout).stage;
+      const marketReceipt = JSON.parse(readFileSync(join(restoredMarket.root, "ledger", quarter.id, "checkpoints",
+        revisedMarketStage + ".json"), "utf8"));
+      assert.deepEqual(marketReceipt.sourceObjectSha256s, [sourcePackage.sha256, usageTerms.sha256].sort());
+      const holding = marketReceipt.result.rows.find((item: { securityId: string }) => item.securityId === securityId);
+      assert.equal(holding.fromDecision.gross, 2);
+      assert.equal(holding.fromExecution.gross, 2);
     } finally {
       await connection.end();
       await admin.query(`DROP DATABASE ${name}`);

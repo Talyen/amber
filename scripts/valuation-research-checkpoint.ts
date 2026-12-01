@@ -18,6 +18,11 @@ type Paths = { decision: string; execution: string };
 type EntryRows = ReturnType<typeof recordProspectiveEntries>["rows"];
 type Source = { source: string; vintage: string };
 type FilePin = { name: string; sha256: string };
+type MarketSource = Source & {
+  method: "raw-closes-with-reconciled-actions";
+  usage: string;
+  supportingFiles?: FilePin[];
+};
 type HoldingPath = {
   from: string; through: string; verifiedBy: string; actions: CorporateAction[];
   endQuotes: Array<{ securityId: string; quote: VerifiedQuote }>;
@@ -41,7 +46,7 @@ export type CheckpointRow = {
 export type CheckpointEvidence = {
   schemaVersion: 1; quarter: string; horizon: CheckpointHorizon; observedAt: string;
   decisionManifestSha256: string; entrySha256: string; supersedes?: { sha256: string; reason: string };
-  sources: { fundamentals?: Source; wealth?: Source & { method: "raw-closes-with-reconciled-actions"; usage: string } };
+  sources: { fundamentals?: Source; wealth?: MarketSource };
   benchmarks: { id: string; source: string; convention: "total-return-index"; levels: VerifiedQuote[] }[];
   rows: CheckpointRow[];
   secCollection?: { observedAt: string; issuerStatuses: Record<string, number>; securitiesAdded: number; observationSha256?: string };
@@ -69,7 +74,8 @@ type VerifiedParent = {
 };
 type Wealth = ReturnType<typeof holdingWealth>;
 type ForecastField = "incumbent" | "checkout";
-type Scalar = { actual: number; before: number | null; after: number | null; persistence: number | null; normalized: number | null };
+type Scalar = { actual: number; before: number | null; after: number | null; persistence: number | null;
+  normalized: number | null; availableAt?: string };
 const observedSources = (source: Source | undefined) => !!source?.source?.trim() && !!source.vintage?.trim();
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const quoteOn = (quote: VerifiedQuote | undefined, date: string) =>
@@ -88,6 +94,20 @@ export function checkpointAttachmentPins(actuals: TargetFiles) {
   const raw = actuals.originalSecResponses;
   return [...actuals.filings, actuals.companyFacts, ...(actuals.supportingFiles ?? []),
     ...(raw?.observedAt ? [...raw.filings, raw.companyFacts] : [])];
+}
+
+function readPinnedAttachment({ name, sha256: expected }: FilePin, directory: string, label: "Filing" | "Market",
+  retainRaw: (bytes: Buffer) => string, findRetainedRaw?: (digest: string) => Buffer) {
+  if (typeof name !== "string" || !/^[\w.-]+$/.test(name) || name === "." || name === ".." || !/^[a-f0-9]{64}$/.test(expected)) {
+    throw new Error(`Invalid source filename or digest in a ${label.toLowerCase()} attachment.`);
+  }
+  const path = resolve(directory, name);
+  const local = existsSync(path) ? readFileSync(path) : null;
+  const bytes = local && (!findRetainedRaw || sha256(local) === expected) ? local :
+    findRetainedRaw ? findRetainedRaw(expected) : readFileSync(path);
+  if (sha256(bytes) !== expected) throw new Error(`${label} attachment changed: ${name}.`);
+  if (retainRaw(bytes) !== expected) throw new Error(`${label} content-addressed storage mismatch.`);
+  return bytes;
 }
 
 function verifyCollectedSecInputs(input: TargetFiles, issuer: string, anchor: string, horizon: Horizon,
@@ -123,18 +143,7 @@ function firstReport(row: ForecastRow, input: TargetFiles, checkpoint: Checkpoin
   if (!issuerId || !anchor || checkpoint.horizon === 7 || !observedSources(checkpoint.sources.fundamentals)) {
     throw new Error(`No comparable formation or pinned filing source for ${row.securityId}.`);
   }
-  const readFile = ({ name, sha256: expected }: FilePin) => {
-    if (typeof name !== "string" || !/^[\w.-]+$/.test(name) || !/^[a-f0-9]{64}$/.test(expected)) {
-      throw new Error("Invalid source filename or digest in a filing attachment.");
-    }
-    const path = resolve(directory, name);
-    const local = existsSync(path) ? readFileSync(path) : null;
-    const bytes = local && (!findRetainedRaw || sha256(local) === expected) ? local :
-      findRetainedRaw ? findRetainedRaw(expected) : readFileSync(path);
-    if (sha256(bytes) !== expected) throw new Error(`Filing attachment changed: ${name}.`);
-    if (retainRaw(bytes) !== expected) throw new Error("Filing content-addressed storage mismatch.");
-    return bytes;
-  };
+  const readFile = (pin: FilePin) => readPinnedAttachment(pin, directory, "Filing", retainRaw, findRetainedRaw);
   if (!input.filings?.length || input.companyFacts.name !== `CIK${issuerId}.json.gz` ||
       new Set(input.filings.map(({ name }) => name)).size !== input.filings.length) {
     throw new Error(`Original filing catalogs and Company Facts must be pinned for ${issuerId}.`);
@@ -190,6 +199,8 @@ function summarize(rows: Scalar[]) {
     statistic(cohort.map((row) => row[side]! - row.actual));
   return {
     observedOutcomes: rows.length, paired: matched.length, incumbent: score(matched, "before"), checkout: score(matched, "after"),
+    latestPairedAvailableAt: matched.flatMap(({ availableAt }) =>
+      availableAt ? [new Date(availableAt).toISOString()] : []).sort().at(-1) ?? null,
     controls: { primary: score(matched, "persistence"), normalized: score(matched, "normalized") },
     coverage: { incumbent: rows.filter(({ before }) => before !== null).length, checkout: rows.filter(({ after }) => after !== null).length },
     controlsOnWithheld: { rows: withheld.length, primary: score(withheld, "persistence"), normalized: score(withheld, "normalized") },
@@ -199,7 +210,7 @@ function summarize(rows: Scalar[]) {
 function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horizon: CheckpointHorizon,
   metric: "cash" | "revenue"): Scalar[] {
   const base = row.fundamentalAnchor;
-  if (!base || !actual || !("revenue" in actual)) return [];
+  if (!base || !actual?.target) return [];
   const revenue = metric === "revenue";
   const realized = revenue ? actual.revenue : actual.cashFlowPerFormationShare;
   const scale = revenue ? base.revenue : base.shares ? base.revenue / base.shares : null;
@@ -219,6 +230,7 @@ function measuredFundamental(row: ForecastRow, actual: Actual | undefined, horiz
   return [{
     actual: percent(realized), before: forecast(row.incumbent), after: forecast(row.checkout),
     persistence: revenue ? 100 : controls ? percent(controls.persistenceCash) : null, normalized,
+    availableAt: actual.target.acceptedAt,
   }];
 }
 
@@ -373,10 +385,24 @@ export function scoreProspectiveCheckpoint(input: {
       [...expected].some((id) => !entries.has(id)) || claims.size !== evidence.rows.length || [...claims.keys()].some((id) => !expected.has(id))) {
     throw new Error("The checkpoint contains duplicate securities or a different formation roster.");
   }
-  if ((evidence.benchmarks.length || evidence.rows.some((row) => row.decisionWealth || row.executionWealth || row.netBounds)) &&
-      (!observedSources(evidence.sources.wealth) || evidence.sources.wealth?.method !== "raw-closes-with-reconciled-actions" ||
-        !evidence.sources.wealth.usage?.trim() || dates.execution === null)) {
-    throw new Error("Wealth evidence needs a registered horizon and a pinned corporate-action-aware market source.");
+  const marketSource = evidence.sources.wealth;
+  const marketFiles = marketSource?.supportingFiles ?? [];
+  if (!Array.isArray(marketFiles)) throw new Error("The market source files must be an array.");
+  if (marketFiles.length || evidence.benchmarks.length ||
+      evidence.rows.some((row) => row.decisionWealth || row.executionWealth || row.netBounds)) {
+    if (!observedSources(marketSource) || marketSource?.method !== "raw-closes-with-reconciled-actions" ||
+        !marketSource.usage?.trim() || dates.execution === null || !marketFiles.length) {
+      throw new Error("Wealth evidence needs a registered horizon and pinned original market source files.");
+    }
+    if (new Set(marketFiles.map(({ name }) => name)).size !== marketFiles.length ||
+        new Set(marketFiles.map(({ sha256 }) => sha256)).size !== marketFiles.length) {
+      throw new Error("The market source files must have distinct filenames and digests.");
+    }
+    for (const pin of marketFiles) {
+      if (!readPinnedAttachment(pin, input.directory, "Market", input.retainRaw, input.findRetainedRaw).length) {
+        throw new Error(`Empty market source attachment: ${pin.name}.`);
+      }
+    }
   }
   const symbols = new Set(input.forecasts.flatMap(({ sizeBenchmark, broadBenchmark }) => sizeBenchmark ? [broadBenchmark, sizeBenchmark] : [broadBenchmark]));
   const tracks = benchmarkSeries(evidence, symbols, calendar);
@@ -532,7 +558,12 @@ export function reviewMaturedCohorts(input: {
       const summarizeTarget = (target: typeof targets[number]) => {
         const differences = checkpoints.flatMap(({ quarter, measured }) => {
           const portfolio = target === "fair-value-gap-wealth" || target === "shareholder-irr-wealth";
+          const fundamental = target === "revenue" || target === "cash-flow-per-share";
+          const from = portfolio ? quarter.entry : quarter.decision;
+          const exit = portfolio ? measured.dates.execution : measured.dates.decision;
+          if (!exit) return [];
           let difference: number | null = null;
+          let availableAt = Date.parse(exit.closeAt);
           if (portfolio) {
             const strategy = target === "fair-value-gap-wealth" ? "fair-value-gap" : "shareholder-irr";
             const before = measured.portfolio?.[`incumbent-${strategy}`]?.net;
@@ -545,17 +576,24 @@ export function reviewMaturedCohorts(input: {
             const result = target === "revenue" ? measured.fundamentals?.revenue :
               target === "cash-flow-per-share" ? measured.fundamentals?.cashFlowPerShare :
                 target === "published-equity-return" ? measured.shareholderReturns?.publishedEquity : measured.shareholderReturns?.modeledShareholder;
-            if (result?.incumbent && result.checkout) difference = result.checkout.mae - result.incumbent.mae;
+            if (result?.incumbent && result.checkout) {
+              difference = result.checkout.mae - result.incumbent.mae;
+              if (fundamental) {
+                // The observation time bounds label availability for older summaries without filing clocks.
+                availableAt = Math.max(availableAt, Date.parse(result.latestPairedAvailableAt ?? measured.observedAt));
+              }
+            }
           }
           return difference === null ? [] : [{
-            quarter: quarter.id, from: portfolio ? quarter.entry.date : quarter.decision.date,
-            through: (portfolio ? measured.dates.execution! : measured.dates.decision).date, difference,
+            quarter: quarter.id, from: from.date, through: exchangeDate(availableAt), difference,
+            fromAt: from.closeAt, throughAt: new Date(availableAt).toISOString(),
           }];
         });
-        let priorEnd = "";
-        const disjoint = differences.filter(({ from, through }) => {
-          if (from <= priorEnd) return false;
-          priorEnd = through;
+        let priorEnd = -Infinity;
+        const disjoint = differences.toSorted((a, b) => Date.parse(a.throughAt) - Date.parse(b.throughAt) ||
+          Date.parse(a.fromAt) - Date.parse(b.fromAt)).filter(({ fromAt, throughAt }) => {
+          if (Date.parse(fromAt) <= priorEnd) return false;
+          priorEnd = Date.parse(throughAt);
           return true;
         });
         const average = (rows: typeof differences) => rows.length
