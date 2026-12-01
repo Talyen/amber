@@ -63,6 +63,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0025_valuation_research_close_preparation.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0026_valuation_research_hosted_preparations.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0027_valuation_research_public_capture.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0028_valuation_research_monthly_backups.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -469,6 +470,27 @@ async function migrate() {
     throw new Error("Could not verify the public valuation capture lineage.");
   }
   console.log("[amber-migrate] Verified public valuation capture lineage.");
+
+  const [monthlyBackups] = await sql`
+    select
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_monthly_backups')
+        and contype = 'p' and convalidated and pg_get_constraintdef(oid) = 'PRIMARY KEY (kind, month, selection_sha256)') as identity,
+      (select count(*)::int from pg_constraint where conrelid = to_regclass('public.valuation_research_monthly_backups')
+        and contype = 'c' and convalidated and conname in ('valuation_research_monthly_kind',
+          'valuation_research_monthly_month', 'valuation_research_monthly_selection',
+          'valuation_research_monthly_size', 'valuation_research_monthly_digest', 'valuation_research_monthly_holding_count')) as integrity_checks,
+      (select count(*)::int from information_schema.columns where table_schema = 'public'
+        and table_name = 'valuation_research_monthly_backups' and is_nullable = 'NO'
+        and ((column_name in ('kind', 'month', 'selection_sha256', 'payload_sha256') and udt_name = 'text')
+          or (column_name = 'payload' and udt_name = 'bytea')
+          or (column_name = 'benchmark' and udt_name = 'bool')
+          or (column_name = 'holding_receipts' and udt_name = 'int4')
+          or (column_name = 'recorded_at' and udt_name = 'timestamptz'))) as required_columns
+  `;
+  if (!monthlyBackups?.identity || monthlyBackups.integrity_checks !== 6 || monthlyBackups.required_columns !== 8) {
+    throw new Error("Could not verify hosted monthly valuation backups.");
+  }
+  console.log("[amber-migrate] Verified hosted monthly valuation backups.");
 
   const [delistingArchive] = await sql`
     select
