@@ -27,8 +27,8 @@ import {
   type ArchiveFolders, type ArchiveStage, type CheckpointStage,
 } from "./valuation-research-archive-store.ts";
 import {
-  checkpointAttachmentPins, checkpointSessions, currentCheckpoints, reviewMaturedCohorts, scoreProspectiveCheckpoint,
-  type CheckpointEvidence, type CheckpointReceipt,
+  applySplitCoverageBatch, checkpointAttachmentPins, checkpointSessions, currentCheckpoints, reviewMaturedCohorts, scoreProspectiveCheckpoint,
+  type CheckpointEvidence, type CheckpointReceipt, type SplitCoverageBatch,
 } from "./valuation-research-checkpoint.ts";
 import {
   attachCollectedFundamentals, collectSecCheckpoint, createResearchEdgarDownload, unfinishedOperatingTargets,
@@ -638,9 +638,9 @@ async function restoreCheckpointState(folders: ArchiveFolders, quarter: Prospect
 }
 
 async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<typeof configuration>,
-  path: string, useArchive: boolean) {
+  path: string, useArchive: boolean, restored?: Set<ArchiveStage>) {
   const { quarter } = config;
-  const remote = useArchive ? await restoreCheckpointState(folders, quarter) : new Set<ArchiveStage>();
+  const remote = useArchive ? restored ?? await restoreCheckpointState(folders, quarter) : new Set<ArchiveStage>();
   const decision = readDecision(folders.ledger, quarter);
   const entryBytes = readFileSync(resolve(decision.directory, "entry.json"));
   const entries = readJson<{ schemaVersion: number; decisionManifestSha256: string; rows: ReturnType<typeof recordProspectiveEntries>["rows"] }>(entryBytes);
@@ -688,6 +688,7 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
         existsSync(resolve(folders.store, "objects", digest)));
   });
   sourceObjects.push(...(evidence.sources.wealth?.supportingFiles ?? []).map(({ sha256 }) => sha256));
+  sourceObjects.push(...(evidence.sources.fundamentals?.supportingFiles ?? []).map(({ sha256 }) => sha256));
   if (observationSha && observation) {
     const raw = observation.issuers.flatMap(({ evidence }) => evidence.map(({ sha256 }) => sha256));
     sourceObjects.push(observationSha, ...raw.filter((digest) => !archivedLegacySources.has(observationSha) ||
@@ -715,6 +716,31 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
   }
   writeOnce(archivePath(folders, quarter.id, stage), receiptBytes);
   console.log(JSON.stringify({ quarter: quarter.id, stage, outcomeRows: content.rows.length }));
+}
+
+async function reconcileSplits(folders: ArchiveFolders, config: ReturnType<typeof configuration>, path: string, archive: boolean) {
+  const { quarter } = config;
+  const bytes = readFileSync(path);
+  const batch = readJson<SplitCoverageBatch>(bytes);
+  const remote = archive ? await restoreCheckpointState(folders, quarter) : undefined;
+  const decision = readDecision(folders.ledger, quarter);
+  const head = currentCheckpoints(readCheckpointReceipts(decision)).get(batch.horizon);
+  if (!head) throw new Error("Collect the first-reported filing checkpoint before reconciling splits.");
+  const previous = readJson<CheckpointEvidence>(readObject(folders.store, head.evidenceSha256));
+  const evidence = applySplitCoverageBatch(batch, bytes, quarter, head, previous, dirname(resolve(path)), Date.now(),
+    (raw) => retain(folders.store, raw));
+  if (!evidence) {
+    console.log(JSON.stringify({ quarter: quarter.id, horizon: batch.horizon, unchanged: true }));
+    return;
+  }
+  const temporary = mkdtempSync(resolve(tmpdir(), "amber-split-reconciliation-"));
+  try {
+    const manifest = resolve(temporary, "checkpoint-evidence.json");
+    writeOnce(manifest, encode(evidence));
+    await appendCheckpoint(folders, config, manifest, archive, remote);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
 }
 
 async function withCheckpointLock<T>(folders: ArchiveFolders, quarter: ProspectiveQuarter, work: () => Promise<T>) {
@@ -970,11 +996,11 @@ async function main() {
   });
   if (!command || !id && command !== "scheduled" && command !== "scheduled-fundamentals" || rest.length ||
       !["schedule", "verify", "prepare", "freeze", "entry", "review", "rehearse", "scheduled", "restore", "checkpoint", "monitor",
-        "collect-fundamentals", "scheduled-fundamentals"].includes(command) ||
-      values["unfilled-evidence"] && command !== "entry" || values.evidence && command !== "checkpoint" ||
+        "collect-fundamentals", "scheduled-fundamentals", "reconcile-splits"].includes(command) ||
+      values["unfilled-evidence"] && command !== "entry" || values.evidence && !["checkpoint", "reconcile-splits"].includes(command) ||
       values.horizon && command !== "collect-fundamentals" || command === "scheduled-fundamentals" && id ||
-      values.archive && !["checkpoint", "monitor", "collect-fundamentals"].includes(command)) {
-    throw new Error("Use valuation:prospective <schedule|verify|prepare|freeze|entry|review|rehearse|restore|checkpoint|monitor|collect-fundamentals> <YYYYqN>, scheduled [YYYYqN], or scheduled-fundamentals.");
+      values.archive && !["checkpoint", "monitor", "collect-fundamentals", "reconcile-splits"].includes(command)) {
+    throw new Error("Use valuation:prospective <schedule|verify|prepare|freeze|entry|review|rehearse|restore|checkpoint|monitor|collect-fundamentals|reconcile-splits> <YYYYqN>, scheduled [YYYYqN], or scheduled-fundamentals.");
   }
   const store = resolve(values.store ?? defaultStore);
   const ledger = resolve(values.ledger ?? defaultLedger);
@@ -1021,6 +1047,11 @@ async function main() {
       if (!values.evidence) throw new Error("Use --evidence <checkpoint-manifest.json> for reported outcomes.");
       await withCheckpointLock({ store, ledger }, config.quarter, () =>
         appendCheckpoint({ store, ledger }, config, values.evidence!, values.archive ?? false));
+      break;
+    case "reconcile-splits":
+      if (!values.evidence) throw new Error("Use --evidence <split-coverage-batch.json> for a reviewed batch.");
+      await withCheckpointLock({ store, ledger }, config.quarter, () =>
+        reconcileSplits({ store, ledger }, config, values.evidence!, values.archive ?? false));
       break;
     case "collect-fundamentals": {
       const horizon = Number(values.horizon);

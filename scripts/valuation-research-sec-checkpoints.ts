@@ -226,7 +226,8 @@ export function attachCollectedFundamentals(
   return {
     ...old, ...binding, schemaVersion: 1,
     supersedes: previous ? { sha256: previous.evidenceSha256, reason: "Append newly observable original SEC filing evidence." } : undefined,
-    sources: { ...old?.sources, fundamentals: { source: "SEC EDGAR submissions and Company Facts", vintage: binding.observedAt } },
+    sources: { ...old?.sources, fundamentals: { ...old?.sources.fundamentals,
+      source: "SEC EDGAR submissions and Company Facts", vintage: binding.observedAt } },
     benchmarks: old?.benchmarks ?? [], rows: [...rows.values()],
     secCollection: { observedAt: binding.observedAt, issuerStatuses: collection.issuerStatuses, securitiesAdded: collection.rows.length },
   };

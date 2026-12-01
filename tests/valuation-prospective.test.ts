@@ -461,18 +461,52 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(inconsistent.status, 1);
       assert.match(inconsistent.stderr, /Compact filing inputs differ from their original SEC responses/);
       rmSync(join(directory, factsName));
-      automaticEvidence.rows[0].actuals.companyFacts = initial.companyFacts;
-      writeFileSync(revisionEvidence, JSON.stringify(revised));
-      const supplement = scheduled(revisedAt, "append-share-proof", {}, "checkpoint", ["--archive", "--evidence", revisionEvidence]);
+      const splitCoveragePath = join(directory, "split-coverage.json");
+      const splitCoverage = {
+        schemaVersion: 1, quarter: quarter.id, horizon: 1, observedAt: revisedAt, basedOnEvidenceSha256: stored.evidenceSha256,
+        source: "Fixture exchange action coverage", supportingFiles: [sourceProof],
+        rows: [{ securityId: rows[2].securityId, issuerId: issuer, accession: original,
+          from: quarter.decision.date, through: "2027-12-31", changes: [] }],
+      };
+      const importSplits = (label: string) => scheduled(revisedAt, label, {}, "reconcile-splits",
+        ["--archive", "--evidence", splitCoveragePath]);
+      writeFileSync(splitCoveragePath, JSON.stringify({ ...splitCoverage, rows: [{ ...splitCoverage.rows[0], accession: later }] }));
+      const wrongAccession = importSplits("wrong-split-filing");
+      assert.equal(wrongAccession.status, 1, wrongAccession.stdout);
+      assert.match(wrongAccession.stderr, /matching security, issuer and original accession/);
+      writeFileSync(splitCoveragePath, JSON.stringify({ ...splitCoverage, rows: [{ ...splitCoverage.rows[0], through: "2027-02-09" }] }));
+      const shortCoverage = importSplits("short-split-coverage");
+      assert.equal(shortCoverage.status, 1, shortCoverage.stdout);
+      assert.match(shortCoverage.stderr, /through the original filing/);
+      writeFileSync(splitCoveragePath, JSON.stringify({ ...splitCoverage, basedOnEvidenceSha256: "0".repeat(64) }));
+      const staleCoverage = importSplits("stale-split-coverage");
+      assert.equal(staleCoverage.status, 1, staleCoverage.stdout);
+      assert.match(staleCoverage.stderr, /cite the current checkpoint/);
+      writeFileSync(splitCoveragePath, JSON.stringify(splitCoverage));
+      const splitBatchBytes = readFileSync(splitCoveragePath);
+      const splitBatchDigest = createHash("sha256").update(splitBatchBytes).digest("hex");
+      const originalSourceProof = readFileSync(join(directory, sourceProof.name));
+      writeFileSync(join(directory, sourceProof.name), "Changed fixture data");
+      const changedSource = importSplits("changed-split-source");
+      assert.equal(changedSource.status, 1, changedSource.stdout);
+      assert.match(changedSource.stderr, /Market attachment changed/);
+      writeFileSync(join(directory, sourceProof.name), originalSourceProof);
+      const supplement = importSplits("append-share-proof");
       assert.equal(supplement.status, 0, supplement.stderr);
+      rmSync(join(directory, sourceProof.name));
+      const repeatedSupplement = importSplits("retry-share-proof");
+      assert.equal(repeatedSupplement.status, 0, repeatedSupplement.stderr);
+      assert.equal(JSON.parse(repeatedSupplement.stdout).unchanged, true);
       const final = scheduled(revisedAt, "restore-share-proof", {}, "restore");
       assert.equal(final.status, 0, final.stderr);
       const finalStage = JSON.parse(supplement.stdout).stage;
       const finalReceipt = JSON.parse(readFileSync(join(final.root, "ledger", quarter.id, "checkpoints", finalStage + ".json"), "utf8"));
       assert.equal(finalReceipt.result.fundamentals.cashFlowPerShare.paired, 1);
       assert.equal(finalReceipt.result.rows.find((item: { securityId: string }) => item.securityId === rows[2].securityId).actual.reported.cashFlowPerFormationShare, 2.5);
+      assert.equal(finalReceipt.supersedes.sha256, stored.evidenceSha256);
       assert.deepEqual(readFileSync(join(final.root, "store", "objects", sourceProof.sha256)),
-        readFileSync(join(directory, sourceProof.name)));
+        originalSourceProof);
+      assert.deepEqual(readFileSync(join(final.root, "store", "objects", splitBatchDigest)), splitBatchBytes);
 
       const marketCalendar = join(directory, "synthetic-market-calendar.json");
       const calendarFixture = JSON.parse(readFileSync(new URL("../research/valuation/prospective-calendar.json", import.meta.url), "utf8"));
@@ -528,6 +562,43 @@ test("prospective capture freezes the roster and rankings before entry and prese
       const holding = marketReceipt.result.rows.find((item: { securityId: string }) => item.securityId === securityId);
       assert.equal(holding.fromDecision.gross, 2);
       assert.equal(holding.fromExecution.gross, 2);
+
+      const threeYearAccession = "0000000003-29-000001";
+      const threeYearFiling = { accessionNumber: [threeYearAccession], form: ["10-K"], reportDate: ["2028-12-31"],
+        filingDate: ["2029-02-13"], acceptanceDateTime: ["2029-02-13T15:00:00Z"], primaryDocument: ["third-fy.htm"] };
+      writeFileSync(rawCatalogPath, JSON.stringify({ cik: Number(issuer), filings: { recent: threeYearFiling } }));
+      const thirdYearFacts = JSON.parse(rawFacts.toString("utf8"));
+      for (const { units } of Object.values(thirdYearFacts.facts["us-gaap"]) as { units: Record<string, Array<ReturnType<typeof fact>>> }[]) {
+        for (const items of Object.values(units)) items.splice(0, items.length,
+          { ...items[0], accn: threeYearAccession, start: "2028-01-01", end: "2028-12-31" });
+      }
+      writeFileSync(rawFactsPath, JSON.stringify(thirdYearFacts));
+      const threeYearSec = scheduled(revisionTime, "collect-three-year-with-wealth", {
+        ...marketOptions, AMBER_FIXTURE_SEC_ISSUER: issuer,
+        AMBER_FIXTURE_SEC_CATALOG: rawCatalogPath, AMBER_FIXTURE_SEC_FACTS: rawFactsPath,
+      }, "collect-fundamentals", ["--horizon", "3", "--archive"]);
+      assert.equal(threeYearSec.status, 0, threeYearSec.stderr);
+      const threeYearBase = JSON.parse(threeYearSec.stdout.trim().split("\n").at(-1)!);
+      const change = { date: "2028-12-29", newPerOld: 2, source: "Fixture split notice" };
+      const thirdYearProof = pin("third-year-split.json", JSON.stringify(change));
+      writeFileSync(splitCoveragePath, JSON.stringify({
+        ...splitCoverage, horizon: 3, observedAt: revisionTime, basedOnEvidenceSha256: threeYearBase.stage.slice("checkpoint-3-".length),
+        supportingFiles: [thirdYearProof], rows: [{ ...splitCoverage.rows[0], accession: threeYearAccession,
+          through: "2029-02-13", changes: [change] }],
+      }));
+      const threeYearUpdate = scheduled(revisionTime, "reconcile-three-year-with-wealth", marketOptions, "reconcile-splits",
+        ["--archive", "--evidence", splitCoveragePath]);
+      assert.equal(threeYearUpdate.status, 0, threeYearUpdate.stderr);
+      const threeYearStage = JSON.parse(threeYearUpdate.stdout).stage;
+      const threeYearResult = JSON.parse(readFileSync(
+        join(threeYearUpdate.root, "ledger", quarter.id, "checkpoints", threeYearStage + ".json"), "utf8",
+      )).result;
+      assert.equal(threeYearResult.fundamentals.cashFlowPerShare.paired, 1);
+      const threeYearActual = threeYearResult.rows.find((item: { securityId: string }) => item.securityId === rows[2].securityId).actual.reported;
+      assert.equal(threeYearActual.target.accession, threeYearAccession);
+      assert.equal(threeYearActual.actualSharesInFormationUnits, 5);
+      assert.equal(threeYearActual.cashFlowPerFormationShare, 5);
+      assert.equal(threeYearResult.rows.find((item: { securityId: string }) => item.securityId === securityId).fromExecution.gross, 2);
     } finally {
       await connection.end();
       await admin.query(`DROP DATABASE ${name}`);
