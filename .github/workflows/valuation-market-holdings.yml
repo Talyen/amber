@@ -1,0 +1,56 @@
+name: Monthly valuation research holding evidence
+
+on:
+  schedule:
+    - cron: "41 5,11,17,23 * * *"
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Verify archive access and select due holding windows without collecting"
+        type: boolean
+        default: true
+      quarter:
+        description: "Optional registered cohort for a single-month run"
+        type: string
+      month:
+        description: "Optional completed month for that cohort"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-valuation-holdings
+  cancel-in-progress: false
+
+jobs:
+  holdings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - name: Verify or collect a due holding window
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+          QUARTER: ${{ inputs.quarter }}
+          MONTH: ${{ inputs.month }}
+        run: |
+          args=(tick)
+          if [[ "$VERIFY_ONLY" == true ]]; then
+            args=(verify)
+          elif [[ -n "$QUARTER" || -n "$MONTH" ]]; then
+            args=(run "$QUARTER" "$MONTH")
+          fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-hosted-holding-dispatch.ts "${args[@]}"

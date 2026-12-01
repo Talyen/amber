@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { exchangeDate } from "../src/lib/market-price.ts";
 import { verifyBenchmarkArchiveWindow } from "./valuation-research-benchmark-archive.ts";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
@@ -16,13 +17,36 @@ const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const digest = /^[a-f0-9]{64}$/;
 const holdingMember = /^prospective-market-holding-monthly\/(?:sources\/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\/(?:chart|dividends)-[A-Z0-9]+(?:[.-][A-Z0-9]+)?\.json|(?:reports|product-reports)\/\d{4}q[1-4]\/\d{4}-\d{2}\/(?:\d{4}-\d{2}-\d{2}|rehearsal|report-[a-f0-9]{64})\.json)$/;
 const benchmarkMember = /^prospective-benchmark-monthly\/\d{4}-\d{2}\/[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
-type Receipt = Parameters<typeof readArchivedHoldingFiles>[2];
+type Receipt = Parameters<typeof readArchivedHoldingFiles>[2] & {
+  status: "captured" | "missing-source-responses"; missingSourceResponses: number;
+};
 type Kind = "registered" | "rehearsal";
 type Selection = { month: string; holdings: string[]; benchmark?: string };
 type Member = { sha256: string; data: string };
 type Payload = { schemaVersion: 1; kind: Kind; month: string; selectionSha256: string; members: Record<string, Member> };
 const list = (path: string) => existsSync(path) ? readdirSync(path).sort() : [];
 const parse = <T>(bytes: Buffer) => JSON.parse(bytes.toString("utf8")) as T;
+
+export type MarketHoldingAttempt = {
+  series: "public" | "product"; quarter: string; day: string; sha256: string;
+  status: "captured" | "missing-source-responses";
+};
+
+function holdingAttempts(selection: Selection, members: Map<string, Buffer>, kind: Kind): MarketHoldingAttempt[] {
+  if (kind !== "registered") return [];
+  return selection.holdings.map((name) => {
+    const bytes = members.get(name)!;
+    const receipt = parse<Receipt>(bytes);
+    const day = basename(name, ".json");
+    const observedAt = Date.parse(receipt.observedAt);
+    assert.ok(isDate(day) && day <= exchangeDate(observedAt), "A holding attempt cannot follow its receipt.");
+    assert.ok(receipt.status === "captured" || receipt.status === "missing-source-responses", "Invalid holding attempt status.");
+    assert.ok(Number.isSafeInteger(receipt.missingSourceResponses) && receipt.missingSourceResponses >= 0);
+    assert.equal(receipt.status === "captured", receipt.missingSourceResponses === 0);
+    return { series: name.startsWith(`${holdingRoot}/product-reports/`) ? "product" : "public",
+      quarter: receipt.quarter, day, sha256: sha256(bytes), status: receipt.status };
+  });
+}
 
 function selections(root: string, kind: Kind) {
   const months = new Map<string, Selection>();
@@ -71,7 +95,8 @@ function verifiedMembers(root: string, calendarBytes: Buffer, selection: Selecti
     const last = calendar.sessionsBetween(receipt.from, receipt.through).at(-1);
     assert.ok(last && Date.parse(last.closeAt) <= Date.parse(receipt.observedAt) && Date.parse(receipt.observedAt) <= now);
     const sources = join(holdingRoot, "sources", `${receipt.from}_${receipt.through}`);
-    const { reportFile, wanted } = readArchivedHoldingFiles(join(root, folder), join(root, sources), receipt);
+    const { reportFile, wanted, missingSourceResponses } = readArchivedHoldingFiles(join(root, folder), join(root, sources), receipt);
+    if (kind === "registered") assert.equal(missingSourceResponses, receipt.missingSourceResponses);
     names.add(name);
     names.add(join(folder, reportFile));
     for (const source of wanted.keys()) names.add(join(sources, source));
@@ -154,9 +179,10 @@ export function restoreMarketBackup(file: string, target: string, expected: stri
     assert.equal(selectionHash(staging, calendar, selection), selectionSha256);
     const verified = verifiedMembers(staging, calendar, selection, kind);
     assert.deepEqual([...verified.keys()].sort(), Object.keys(members).sort());
+    const attempts = holdingAttempts(selection, verified, kind);
     renameSync(staging, target);
     return { status: "restored-and-verified", month, sha256: expected, members: verified.size,
-      holdingReceipts: selection.holdings.length, benchmark: Boolean(selection.benchmark) };
+      holdingReceipts: selection.holdings.length, benchmark: Boolean(selection.benchmark), holdingAttempts: attempts };
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

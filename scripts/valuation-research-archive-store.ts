@@ -103,9 +103,9 @@ export async function listResearchStages(quarter: string) {
   return new Set(rows.map(({ stage }) => stage as ArchiveStage));
 }
 
-export async function listCapturedQuarters() {
+export async function listCapturedQuarters(stage: "decision" | "entry" = "decision") {
   const sql = archiveConnection();
-  const rows = await sql`select cohort_key from valuation_research_archives where stage = 'decision' order by cohort_key`;
+  const rows = await sql`select cohort_key from valuation_research_archives where stage = ${stage} order by cohort_key`;
   return rows.map(({ cohort_key }) => String(cohort_key));
 }
 
