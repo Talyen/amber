@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { reviewMaturedCohorts, scoreProspectiveCheckpoint, type CheckpointEvidence } from "../scripts/valuation-research-checkpoint.ts";
+import { checkpointSessions, reviewMaturedCohorts, scoreProspectiveCheckpoint,
+  type CheckpointEvidence } from "../scripts/valuation-research-checkpoint.ts";
 import type { BenchmarkInputs } from "../scripts/valuation-research-benchmark-track.ts";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import type { Evaluation, ForecastRow } from "../scripts/valuation-research-prospective.ts";
@@ -143,6 +144,50 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   const annualize = (growth: number) => 100 * (growth ** (
     365.2425 * 86_400_000 / (Date.parse(portfolioEnd) - Date.parse(entry.date))
   ) - 1);
+  const calibrationReview = inspect(incomplete).find(({ target }) => target === "modeled-shareholder-return");
+  const calibration = incomplete.shareholderReturns!.calibration!.modeledShareholder;
+  assert.equal(calibration.commonSampleSecurities, 3);
+  assert.equal(calibration.unresolvedSecurities, 2);
+  assert.deepEqual(calibrationReview?.forecastDiagnostics?.[0].calibration, calibration);
+  assert.equal(calibrationReview?.returnCalibration?.cohortsWithObservedCommonReturns, 1);
+  assert.equal(calibrationReview?.returnCalibration?.status, "below-monitoring-floor");
+  assert.equal(calibrationReview?.returnCalibration?.role, horizon === 5 ? "primary-five-year" : "horizon-sensitivity");
+
+  if (horizon === 5) {
+    const years = [2014, 2015, 2020, 2021, 2022];
+    const ranges = [[-3, -1], [-5, 2], [0, 0], [1, 6], [-7, 7]];
+    const sessions = [...new Set(years.flatMap((year) =>
+      [`${year}-12-31`, `${year + 1}-01-04`, `${year + 5}-12-31`, `${year + 6}-01-04`]))].sort().map(close);
+    const reviewCalendar = new ResearchCalendar(sessions, "2014-01-01", "2028-04-01");
+    const cohorts = years.map((year, index) => {
+      const formation = { id: `${year}q4`, decision: close(`${year}-12-31`), entry: close(`${year + 1}-01-04`) };
+      const result = structuredClone(incomplete);
+      result.dates = checkpointSessions(formation, reviewCalendar, horizon);
+      result.observedAt = result.dates.execution!.closeAt;
+      const sample = result.shareholderReturns!.calibration!.modeledShareholder;
+      const [lower, upper] = ranges[index];
+      sample.unresolvedSecurities = index === 4 ? 3 : index === 2 ? 0 : 1;
+      sample.comparisons.checkoutMinusIncumbent.fullSampleMaeDifferenceBoundsPctPoints = { lower, upper };
+      return { quarter: formation, digest: evidence.decisionManifestSha256, model: "checkout", prior: "incumbent", investigateDrift: false,
+        checkpoints: [{ schemaVersion: 1 as const, quarter: formation.id, decisionManifestSha256: evidence.decisionManifestSha256,
+          entrySha256: evidence.entrySha256, evidenceSha256: sha256(formation.id), recordedAt: result.observedAt,
+          calendarSha256: pin.sha256, scorerSha256: pin.sha256, runtime: process.version, result }] };
+    });
+    const review = reviewMaturedCohorts({ cohorts, calendar: reviewCalendar, now: Date.parse("2028-02-01T12:00:00Z"), minimumMaturedCohorts: 4 })
+      .pairedEvidence.find(({ horizon }) => horizon === 5);
+    const summary = review?.targets.find(({ target }) => target === "modeled-shareholder-return")?.returnCalibration;
+    assert.equal(summary?.cohortsWithCommonForecasts, 5);
+    assert.equal(summary?.cohortsWithObservedCommonReturns, 4);
+    assert.equal(summary?.fullyObservedCohorts, 1);
+    assert.equal(summary?.disjointCohortsWithObservedCommonReturns, 2);
+    assert.equal(summary?.status, "descriptive-cohort-comparison");
+    assert.deepEqual(summary?.comparisons.checkoutMinusIncumbent, {
+      cohortsWithBounds: 5,
+      averageMaeDifferenceBoundsPctPoints: { lower: -2.8, upper: 2.8 },
+      disjointAverageMaeDifferenceBoundsPctPoints: { cohorts: 2, lower: -6, upper: 4.5 },
+    });
+    assert.equal(review?.targets.find(({ target }) => target === "published-equity-return")?.returnCalibration, undefined);
+  }
   const boundedReview = inspect(incomplete).find(({ target }) => target === "fair-value-gap-wealth");
   const benchmarkBounds = boundedReview?.benchmarkExcessBounds[0];
   assert.equal(benchmarkBounds?.quarter, quarter.id);
