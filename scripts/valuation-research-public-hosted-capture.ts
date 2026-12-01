@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
-import { exchangeDate } from "../src/lib/market-price.ts";
+import { publicHostedCapturePhase } from "./valuation-research-hosted-public-clock.ts";
 import { prospectiveQuarter, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import type { PublicCaptureTrust } from "./valuation-research-public-capture-bundle.ts";
 import { installHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
@@ -18,8 +18,9 @@ import { loadPublicShadowRegistration, publicShadowQuarterRegistrationFile } fro
 const manifestPath = "decision/steps/forecast/decision-forecast-intake.json";
 const mirrorReceipt = ".shared-public-capture.json";
 const shadowScript = "scripts/valuation-research-public-shadow.ts";
-const day = 24 * 60 * 60 * 1000;
 const captureBudget = 40 * 60 * 1000;
+
+export { publicHostedCapturePhase };
 
 function configuration(requestedQuarter?: string) {
   const calendarBytes = readFileSync("research/valuation/prospective-calendar.json");
@@ -35,18 +36,6 @@ function configuration(requestedQuarter?: string) {
   const reviewWithinDays = base.baselineReview.reviewWithinDays;
   assert.ok(Number.isSafeInteger(reviewWithinDays) && reviewWithinDays > 0);
   return { scope: { quarter, decision, entry }, firstScope, recurring, reviewWithinDays, calendarBytes };
-}
-
-export function publicHostedCapturePhase(scope: Pick<ReturnType<typeof loadPublicShadowRegistration>, "decision" | "entry">,
-  reviewWithinDays: number, now: number, localMirror = false) {
-  const decision = Date.parse(scope.decision.closeAt);
-  const entry = Date.parse(scope.entry.closeAt);
-  const reviewEnds = decision + reviewWithinDays * day;
-  if (exchangeDate(now) === scope.decision.date && now < decision) return "prepare";
-  if (now > decision && now < entry) return "decision";
-  if (now > entry && now <= reviewEnds) return "entry";
-  if (localMirror && now > entry && now > reviewEnds) return "restore";
-  return null;
 }
 
 function notices(value: unknown) {

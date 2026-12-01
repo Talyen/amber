@@ -2,8 +2,7 @@ name: Public valuation research preparation
 
 on:
   schedule:
-    - cron: "23 15,16,18,19 31 12 *"
-    - cron: "23 14,15,17,18 31 3 *"
+    - cron: "23 14,15,16,17,18,19 24-31 3,6,9,12 *"
   workflow_dispatch:
     inputs:
       verify_only:
@@ -30,6 +29,10 @@ jobs:
       run:
         shell: bash
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
       - name: Select the registered quarter
         id: cohort
         env:
@@ -38,31 +41,35 @@ jobs:
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             quarter="${REQUESTED_QUARTER:-2026q4}"
+            if [[ ! "$quarter" =~ ^[0-9]{4}q[1-4]$ ]]; then
+              echo "Invalid registered quarter." >&2
+              exit 1
+            fi
           elif [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
-            case "$SCHEDULE" in
-              "23 15,16,18,19 31 12 *") quarter="2026q4" ;;
-              "23 14,15,17,18 31 3 *") quarter="2027q1" ;;
-              *) echo "Unrecognized preparation schedule." >&2; exit 1 ;;
-            esac
+            phase=prepare
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+              scripts/valuation-research-hosted-public-clock.ts "$phase" |
+              tee "$RUNNER_TEMP/amber-capture-clock.json"
+            status=$(jq -er '.status' "$RUNNER_TEMP/amber-capture-clock.json")
+            if [[ "$status" == "waiting-for-exchange-calendar" ]]; then
+              echo "The registered exchange calendar needs more coverage." >&2
+              exit 1
+            fi
+            quarter=$(jq -r '.quarter // ""' "$RUNNER_TEMP/amber-capture-clock.json")
           else
-            echo "Unrecognized preparation event." >&2
-            exit 1
-          fi
-          if [[ ! "$quarter" =~ ^[0-9]{4}q[1-4]$ ]]; then
-            echo "Invalid registered quarter." >&2
+            echo "Unrecognized capture event." >&2
             exit 1
           fi
           echo "quarter=$quarter" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24.18.0"
       - uses: pnpm/action-setup@v4
+        if: steps.cohort.outputs.quarter != ''
         with:
           version: 11
       - run: pnpm install --frozen-lockfile
+        if: steps.cohort.outputs.quarter != ''
       - name: Check the registered capture window
         id: plan
+        if: steps.cohort.outputs.quarter != ''
         env:
           QUARTER: ${{ steps.cohort.outputs.quarter }}
         run: |
