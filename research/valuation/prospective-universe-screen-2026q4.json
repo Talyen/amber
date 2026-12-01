@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Public roster availability before the first registered live product formation.",
+  "reportDate": "2026-09-30",
+  "firstDecision": "2026-12-31T21:00:00Z",
+  "registrationSha256": "87bf46aa162a938183c27112039b3acb0afd2f583c302b8260e18863a5d963ec",
+  "productSnapshot": {
+    "observedAt": "2026-11-30T01:31:31.805Z",
+    "manifestSha256": "3d94064bad0a12f4edc20aa3c44cdce185e5708b841dab4aafe0fa18087a31e9",
+    "inputsSha256": "cfb614b0c2b6e0c151c88ddc1d627eee149a301a90cd40744933db48b7e50680",
+    "securities": 744,
+    "byRegisteredCapitalization": {
+      "large": 683,
+      "mid": 61,
+      "small": 0,
+      "unknown": 0
+    }
+  },
+  "funds": [
+    {
+      "ticker": "IJR",
+      "cik": "1100663",
+      "accession": "0000940400-26-047638",
+      "series": "S000004313",
+      "acceptedAt": "2026-11-25T20:37:46Z",
+      "directory": "https://www.sec.gov/Archives/edgar/data/1100663/000094040026047638/",
+      "filingSha256": "458216feb355fa91935d85381e504ef10d307b47c953704ead120ad089c71719",
+      "indexSha256": "3bc62a3be99c3732a995f34164c8de898544c2e83662425d9c734d547ea3202f",
+      "allHoldings": 668,
+      "longEquityClasses": 604,
+      "excludedUnlistedZeroValueClaims": 0
+    },
+    {
+      "ticker": "SPSM",
+      "cik": "1064642",
+      "accession": "0001410368-26-123643",
+      "series": "S000041317",
+      "acceptedAt": "2026-11-25T17:35:29Z",
+      "directory": "https://www.sec.gov/Archives/edgar/data/1064642/000141036826123643/",
+      "filingSha256": "d4fee05262274f3fcacd372f76f28e966460641ed59e2b5496232db45de0361d",
+      "indexSha256": "3b3d86b936fef7cb1ea7ea0b460c8ce1bcd7bb7442de86c606a214094d6edd7b",
+      "allHoldings": 612,
+      "longEquityClasses": 605,
+      "excludedUnlistedZeroValueClaims": 1
+    },
+    {
+      "ticker": "IJH",
+      "cik": "1100663",
+      "accession": "0000940400-26-047659",
+      "series": "S000004307",
+      "acceptedAt": "2026-11-25T20:38:04Z",
+      "directory": "https://www.sec.gov/Archives/edgar/data/1100663/000094040026047659/",
+      "filingSha256": "754862336b607bb0fc928f7c6bb653e048d8444e807cc9ffc6e62b74cb52f4ac",
+      "indexSha256": "8f8aed49eaa55e357b98034e0201c93e24d1caab9498160105508b9bc8780a27",
+      "allHoldings": 411,
+      "longEquityClasses": 400,
+      "excludedUnlistedZeroValueClaims": 0
+    },
+    {
+      "ticker": "MDY",
+      "cik": "936958",
+      "accession": "0000940400-26-047939",
+      "series": null,
+      "acceptedAt": "2026-11-25T21:38:39Z",
+      "directory": "https://www.sec.gov/Archives/edgar/data/936958/000094040026047939/",
+      "filingSha256": "c9e0ac19551eac7d913127220fe8bc00808d589ca16947f3ad212f0df3464ec1",
+      "indexSha256": "706920020e52221777ea7bb4cb8f636326c126a707ee9e1cf4cb87c8c5b873ca",
+      "allHoldings": 400,
+      "longEquityClasses": 400,
+      "excludedUnlistedZeroValueClaims": 0
+    }
+  ],
+  "midCap": {
+    "primary": "IJH",
+    "peer": "MDY",
+    "corroboratedClasses": 385,
+    "corroboratedWithFiledTicker": 385,
+    "corroboratedTickerMatchesInProduct": 155
+  },
+  "smallCap": {
+    "primary": "IJR",
+    "peer": "SPSM",
+    "corroboratedClasses": 587,
+    "corroboratedWithFiledTicker": 587,
+    "corroboratedTickerMatchesInProduct": 9
+  },
+  "scope": "Filed fund share classes and ticker overlap only. Forecasts require dated issuer identity, exact formation quotes and reconciled filing inputs."
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "registeredAt": "2026-12-01T08:49:56Z",
+  "baseShadowRegistrationSha256": "f9c148865568365b2a6cfa541592876f4b18ee8f0647a30b03dd7deed9511451",
+  "purpose": "Secondary comparison of modeled shareholder IRR and normalized cash yield on the same dated roster and group exposures.",
+  "grouping": "capitalization-size-business-route-two-digit-dated-sic",
+  "minimumSecuritiesToRankWithinGroup": 5,
+  "weighting": "Give each group its common eligible roster weight. Use the same top-fifth selection and boundary-tie rule as the base registration. Both strategies equally weight groups too small to rank.",
+  "execution": "Freeze the additional orders with the primary orders before entry, and apply the same execution, missing-wealth and review conventions."
+}
