@@ -18,6 +18,11 @@ type Paths = { decision: string; execution: string };
 type EntryRows = ReturnType<typeof recordProspectiveEntries>["rows"];
 type Source = { source: string; vintage: string };
 type FilePin = { name: string; sha256: string };
+type MarketSource = Source & {
+  method: "raw-closes-with-reconciled-actions";
+  usage: string;
+  supportingFiles?: FilePin[];
+};
 type HoldingPath = {
   from: string; through: string; verifiedBy: string; actions: CorporateAction[];
   endQuotes: Array<{ securityId: string; quote: VerifiedQuote }>;
@@ -41,7 +46,7 @@ export type CheckpointRow = {
 export type CheckpointEvidence = {
   schemaVersion: 1; quarter: string; horizon: CheckpointHorizon; observedAt: string;
   decisionManifestSha256: string; entrySha256: string; supersedes?: { sha256: string; reason: string };
-  sources: { fundamentals?: Source; wealth?: Source & { method: "raw-closes-with-reconciled-actions"; usage: string } };
+  sources: { fundamentals?: Source; wealth?: MarketSource };
   benchmarks: { id: string; source: string; convention: "total-return-index"; levels: VerifiedQuote[] }[];
   rows: CheckpointRow[];
   secCollection?: { observedAt: string; issuerStatuses: Record<string, number>; securitiesAdded: number; observationSha256?: string };
@@ -90,6 +95,20 @@ export function checkpointAttachmentPins(actuals: TargetFiles) {
     ...(raw?.observedAt ? [...raw.filings, raw.companyFacts] : [])];
 }
 
+function readPinnedAttachment({ name, sha256: expected }: FilePin, directory: string, label: "Filing" | "Market",
+  retainRaw: (bytes: Buffer) => string, findRetainedRaw?: (digest: string) => Buffer) {
+  if (typeof name !== "string" || !/^[\w.-]+$/.test(name) || name === "." || name === ".." || !/^[a-f0-9]{64}$/.test(expected)) {
+    throw new Error(`Invalid source filename or digest in a ${label.toLowerCase()} attachment.`);
+  }
+  const path = resolve(directory, name);
+  const local = existsSync(path) ? readFileSync(path) : null;
+  const bytes = local && (!findRetainedRaw || sha256(local) === expected) ? local :
+    findRetainedRaw ? findRetainedRaw(expected) : readFileSync(path);
+  if (sha256(bytes) !== expected) throw new Error(`${label} attachment changed: ${name}.`);
+  if (retainRaw(bytes) !== expected) throw new Error(`${label} content-addressed storage mismatch.`);
+  return bytes;
+}
+
 function verifyCollectedSecInputs(input: TargetFiles, issuer: string, anchor: string, horizon: Horizon,
   observed: number, readFile: (pin: FilePin) => Buffer) {
   const raw = input.originalSecResponses;
@@ -123,18 +142,7 @@ function firstReport(row: ForecastRow, input: TargetFiles, checkpoint: Checkpoin
   if (!issuerId || !anchor || checkpoint.horizon === 7 || !observedSources(checkpoint.sources.fundamentals)) {
     throw new Error(`No comparable formation or pinned filing source for ${row.securityId}.`);
   }
-  const readFile = ({ name, sha256: expected }: FilePin) => {
-    if (typeof name !== "string" || !/^[\w.-]+$/.test(name) || !/^[a-f0-9]{64}$/.test(expected)) {
-      throw new Error("Invalid source filename or digest in a filing attachment.");
-    }
-    const path = resolve(directory, name);
-    const local = existsSync(path) ? readFileSync(path) : null;
-    const bytes = local && (!findRetainedRaw || sha256(local) === expected) ? local :
-      findRetainedRaw ? findRetainedRaw(expected) : readFileSync(path);
-    if (sha256(bytes) !== expected) throw new Error(`Filing attachment changed: ${name}.`);
-    if (retainRaw(bytes) !== expected) throw new Error("Filing content-addressed storage mismatch.");
-    return bytes;
-  };
+  const readFile = (pin: FilePin) => readPinnedAttachment(pin, directory, "Filing", retainRaw, findRetainedRaw);
   if (!input.filings?.length || input.companyFacts.name !== `CIK${issuerId}.json.gz` ||
       new Set(input.filings.map(({ name }) => name)).size !== input.filings.length) {
     throw new Error(`Original filing catalogs and Company Facts must be pinned for ${issuerId}.`);
@@ -373,10 +381,24 @@ export function scoreProspectiveCheckpoint(input: {
       [...expected].some((id) => !entries.has(id)) || claims.size !== evidence.rows.length || [...claims.keys()].some((id) => !expected.has(id))) {
     throw new Error("The checkpoint contains duplicate securities or a different formation roster.");
   }
-  if ((evidence.benchmarks.length || evidence.rows.some((row) => row.decisionWealth || row.executionWealth || row.netBounds)) &&
-      (!observedSources(evidence.sources.wealth) || evidence.sources.wealth?.method !== "raw-closes-with-reconciled-actions" ||
-        !evidence.sources.wealth.usage?.trim() || dates.execution === null)) {
-    throw new Error("Wealth evidence needs a registered horizon and a pinned corporate-action-aware market source.");
+  const marketSource = evidence.sources.wealth;
+  const marketFiles = marketSource?.supportingFiles ?? [];
+  if (!Array.isArray(marketFiles)) throw new Error("The market source files must be an array.");
+  if (marketFiles.length || evidence.benchmarks.length ||
+      evidence.rows.some((row) => row.decisionWealth || row.executionWealth || row.netBounds)) {
+    if (!observedSources(marketSource) || marketSource?.method !== "raw-closes-with-reconciled-actions" ||
+        !marketSource.usage?.trim() || dates.execution === null || !marketFiles.length) {
+      throw new Error("Wealth evidence needs a registered horizon and pinned original market source files.");
+    }
+    if (new Set(marketFiles.map(({ name }) => name)).size !== marketFiles.length ||
+        new Set(marketFiles.map(({ sha256 }) => sha256)).size !== marketFiles.length) {
+      throw new Error("The market source files must have distinct filenames and digests.");
+    }
+    for (const pin of marketFiles) {
+      if (!readPinnedAttachment(pin, input.directory, "Market", input.retainRaw, input.findRetainedRaw).length) {
+        throw new Error(`Empty market source attachment: ${pin.name}.`);
+      }
+    }
   }
   const symbols = new Set(input.forecasts.flatMap(({ sizeBenchmark, broadBenchmark }) => sizeBenchmark ? [broadBenchmark, sizeBenchmark] : [broadBenchmark]));
   const tracks = benchmarkSeries(evidence, symbols, calendar);

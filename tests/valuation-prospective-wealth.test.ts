@@ -1,16 +1,20 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { scoreProspectiveCheckpoint, type CheckpointEvidence } from "../scripts/valuation-research-checkpoint.ts";
+import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import type { Evaluation, ForecastRow } from "../scripts/valuation-research-prospective.ts";
 import { ResearchCalendar } from "../scripts/valuation-research-time.ts";
 
-test("prospective wealth scores T and T+1 independently and retains priced cash, missing weights and matched benchmarks", () => {
+for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} wealth scores both clocks and retains original market files`, (t) => {
   const close = (date: string) => ({ date, closeAt: date + "T21:00:00Z" });
   const decision = close("2026-12-31");
   const entry = close("2027-01-04");
   const distributed = "2028-06-30";
-  const forecastEnd = "2029-12-31";
-  const portfolioEnd = "2030-01-04";
+  const forecastEnd = `${2026 + horizon}-12-31`;
+  const portfolioEnd = `${2027 + horizon}-01-04`;
   const calendar = new ResearchCalendar([decision, entry, close(distributed), close(forecastEnd), close(portfolioEnd)],
     decision.date, portfolioEnd);
   const quarter = { id: "2026q4", decision, entry };
@@ -41,8 +45,14 @@ test("prospective wealth scores T and T+1 independently and retains priced cash,
   });
   const distribution = { type: "distribution", session: distributed, securityId: "parent", childId: "child",
     sharesPerParent: 0.5, source: "Synthetic declared spin-off" } as const;
+  const directory = mkdtempSync(join(tmpdir(), "amber-market-checkpoint-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const source = Buffer.from("Synthetic source delivery with quotes, cash distributions, and benchmark levels.");
+  const pin = { name: "market-source.csv", sha256: sha256(source) };
+  const file = join(directory, pin.name);
+  const retained = new Map<string, Buffer>();
   const evidence: CheckpointEvidence = {
-    schemaVersion: 1, quarter: quarter.id, horizon: 3, observedAt: "2030-01-04T22:00:00Z",
+    schemaVersion: 1, quarter: quarter.id, horizon, observedAt: `${portfolioEnd}T22:00:00Z`,
     decisionManifestSha256: "1".repeat(64), entrySha256: "2".repeat(64),
     sources: { wealth: { source: "Synthetic holdings", method: "raw-closes-with-reconciled-actions",
       vintage: portfolioEnd, usage: "Test fixture" } },
@@ -61,13 +71,26 @@ test("prospective wealth scores T and T+1 independently and retains priced cash,
     }, { securityId: "cash", netBounds: { lower: 0.1, upper: 0.2, source: "Synthetic documented recovery range" } }],
   };
   const weights = [{ securityId: "parent", weight: 0.5 }, { securityId: "unfilled", weight: 0.3 }, { securityId: "cash", weight: 0.2 }];
-  const score = () => scoreProspectiveCheckpoint({
+  const score = (findRetainedRaw?: (digest: string) => Buffer) => scoreProspectiveCheckpoint({
     quarter, calendar, decisionManifestSha256: evidence.decisionManifestSha256, entrySha256: evidence.entrySha256,
-    forecasts, portfolios: { frozen: { intended: weights } }, entries, evidence, directory: ".",
-    now: Date.parse(evidence.observedAt), retainRaw() { throw new Error("No filing attachment in this test."); },
+    forecasts, portfolios: { frozen: { intended: weights } }, entries, evidence, directory,
+    now: Date.parse(evidence.observedAt), findRetainedRaw,
+    retainRaw(bytes) {
+      const digest = sha256(bytes);
+      retained.set(digest, bytes);
+      return digest;
+    },
   });
   const same = (a: number | null | undefined, b: number) => { assert.ok(a != null && Math.abs(a - b) <= 1e-9); };
+  assert.throws(() => score(), /pinned original market source files/);
+  evidence.sources.wealth!.supportingFiles = [pin];
+  writeFileSync(file, "Changed source bytes");
+  assert.throws(() => score(), /Market attachment changed/);
+  assert.equal(retained.size, 0);
+  writeFileSync(file, source);
   const incomplete = score();
+  assert.deepEqual(retained.get(pin.sha256), source);
+  assert.equal(incomplete.shareholderReturns?.role, horizon === 5 ? "primary" : "sensitivity");
   same(incomplete.rows[0].fromDecision?.gross, 1.632);
   same(incomplete.rows[0].fromExecution?.gross, 1.6);
   assert.equal(incomplete.shareholderReturns?.unscoredEnterprise.checkout, 3);
@@ -87,7 +110,8 @@ test("prospective wealth scores T and T+1 independently and retains priced cash,
       source: "Synthetic legal closing and same-day receipt" }],
     endQuotes: [],
   };
-  const settled = score();
+  rmSync(file);
+  const settled = score((digest) => retained.get(digest)!);
   same(settled.rows[2].fromExecution?.gross, 0.15);
   same(settled.portfolio?.frozen.net, unsettled.knownNetContribution + 0.2 * 0.15 / 1.001);
   same(settled.portfolio?.frozen.unresolvedWeight, 0);

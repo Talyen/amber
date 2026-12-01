@@ -687,6 +687,7 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
       .filter((digest) => !hasLegacyManualParent || archivedLegacySources.has(digest) ||
         existsSync(resolve(folders.store, "objects", digest)));
   });
+  sourceObjects.push(...(evidence.sources.wealth?.supportingFiles ?? []).map(({ sha256 }) => sha256));
   if (observationSha && observation) {
     const raw = observation.issuers.flatMap(({ evidence }) => evidence.map(({ sha256 }) => sha256));
     sourceObjects.push(observationSha, ...raw.filter((digest) => !archivedLegacySources.has(observationSha) ||
