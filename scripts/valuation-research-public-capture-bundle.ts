@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
+import { initialCalendarSha256, retainedCalendar } from "./valuation-research-calendar-custody.ts";
 import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { loadPublicShadowRegistration, publicShadowQuarterRegistrationFile } from "./valuation-research-public-shadow-registration.ts";
 import { verifiedPreparationMembers } from "./valuation-research-public-preparation-backup.ts";
@@ -19,7 +20,7 @@ export type PublicCaptureTrust = { calendarBytes: Buffer; quarterRegistrationByt
 type Stored = { sha256: string; bytes: Buffer };
 type Envelope = {
   schemaVersion: 1; kind: PublicCaptureKind; quarter: string; registrationSha256: string; calendarSha256: string;
-  quarterRegistrationSha256?: string;
+  quarterRegistrationSha256?: string; calendarData?: string;
   baseline: PublicCaptureManifest; manifest: PublicCaptureManifest; blobs: Record<string, string>;
 };
 
@@ -32,6 +33,7 @@ const rosterFile = "research/valuation/prospective-universe-screen-2026q4.json";
 
 function registration(quarter: string, trust?: PublicCaptureTrust) {
   const bytes = trust?.calendarBytes ?? readFileSync(calendarFile);
+  retainedCalendar(initialCalendarSha256, bytes);
   const calendar = readProspectiveCalendar(JSON.parse(bytes.toString("utf8")));
   const root = trust ? mkdtempSync(join(tmpdir(), "amber-capture-trust-")) : null;
   try {
@@ -154,7 +156,7 @@ function checkEnvelope(quarter: string, kind: PublicCaptureKind, bytes: Buffer, 
   assert.equal(bundle.kind, kind);
   assert.equal(bundle.quarter, quarter);
   assert.equal(bundle.registrationSha256, trusted.registrationSha256);
-  assert.equal(bundle.calendarSha256, trusted.calendarSha256);
+  assert.equal(sha256(retainedCalendar(bundle.calendarSha256, trust?.calendarBytes, bundle.calendarData)), bundle.calendarSha256);
   assert.equal(bundle.quarterRegistrationSha256, trusted.quarterRegistrationSha256);
   checkManifest(bundle.baseline);
   checkManifest(bundle.manifest);
@@ -201,7 +203,7 @@ export function packPublicCaptureBundle(quarter: string, archive: string, kind: 
     if (!previous.has(hash)) blobs[hash] = bytes.toString("base64");
   }
   const bundle: Envelope = { schemaVersion: 1, kind, quarter, registrationSha256: trusted.registrationSha256,
-    calendarSha256: trusted.calendarSha256,
+    calendarSha256: trusted.calendarSha256, calendarData: (trust?.calendarBytes ?? readFileSync(calendarFile)).toString("base64"),
     ...(trusted.quarterRegistrationSha256 ? { quarterRegistrationSha256: trusted.quarterRegistrationSha256 } : {}),
     baseline, manifest, blobs };
   const raw = Buffer.from(encode(bundle));

@@ -248,9 +248,28 @@ test("hosted preparation validates the trusted cohort and preserves local prepar
   const source = fixture(directory, observedAt);
   process.chdir(directory);
 
-  const packed = packHostedPublicPreparation(quarter, source);
+  const embedded = packHostedPublicPreparation(quarter, source);
+  const legacy = JSON.parse(gunzipSync(embedded).toString("utf8"));
+  delete legacy.calendarData;
+  const packed = gzipSync(Buffer.from(encode(legacy)));
   const stored = { bytes: packed, sha256: sha256(packed) };
   validateHostedPublicPreparation(quarter, packed);
+  const calendarPath = "research/valuation/prospective-calendar.json";
+  const originalCalendar = readFileSync(calendarPath);
+  const extension = JSON.parse(originalCalendar.toString("utf8"));
+  extension.through = "2029-12-31";
+  write(calendarPath, encode(extension));
+  assert.throws(() => validateHostedPublicPreparation(quarter, packed), /not retained/);
+  assert.throws(() => validateHostedPublicPreparation(quarter, embedded), /not retained/);
+  write(`research/valuation/calendar-custody/${sha256(originalCalendar)}.json`, originalCalendar);
+  validateHostedPublicPreparation(quarter, packed);
+  const changed = { ...extension, closed: [...extension.closed, "2027-01-04"] };
+  write(calendarPath, encode(changed));
+  assert.throws(() => validateHostedPublicPreparation(quarter, packed));
+  write(calendarPath, encode(extension));
+  const futurePreparation = packHostedPublicPreparation(quarter, source);
+  write(calendarPath, encode({ ...extension, through: "2030-12-31" }));
+  validateHostedPublicPreparation(quarter, futurePreparation);
 
   const restored = join(directory, "restored");
   assert.equal(installHostedPublicPreparation(quarter, restored, stored), true);

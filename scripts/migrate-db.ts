@@ -65,6 +65,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0027_valuation_research_public_capture.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0028_valuation_research_monthly_backups.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0030_valuation_research_holding_attempts.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0032_valuation_research_split_snapshots.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -500,6 +501,18 @@ async function migrate() {
   `;
   if (!holdingAttempts?.present) throw new Error("Could not verify the hosted holding attempt index.");
   console.log("[amber-migrate] Verified hosted holding attempts.");
+
+  const [splitArchive] = await sql`
+    select exists(select 1 from pg_constraint
+        where conrelid = to_regclass('public.valuation_research_split_snapshots')
+        and confrelid = to_regclass('public.valuation_research_source_objects')
+        and contype = 'f' and convalidated) as source_reference,
+      to_regclass('public.valuation_research_split_observed_idx') is not null as observation_index
+  `;
+  if (!splitArchive?.source_reference || !splitArchive.observation_index) {
+    throw new Error("Could not verify hosted split snapshots.");
+  }
+  console.log("[amber-migrate] Verified hosted split snapshots.");
 
   const [delistingArchive] = await sql`
     select

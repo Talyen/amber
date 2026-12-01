@@ -81,7 +81,13 @@ test("capture deltas restore the frozen cohort and preserve verified prior evide
   const source = fixture(directory, observedAt);
   process.chdir(directory);
 
-  const attempt = packPublicCaptureBundle(quarter, source, "decision-attempt");
+  const packedAttempt = packPublicCaptureBundle(quarter, source, "decision-attempt");
+  const legacy = (bytes: Buffer) => {
+    const envelope = JSON.parse(gunzipSync(bytes).toString("utf8"));
+    delete envelope.calendarData;
+    return gzipSync(Buffer.from(encode(envelope)));
+  };
+  const attempt = legacy(packedAttempt);
   const firstProof = validatePublicCaptureBundle(quarter, "decision-attempt", attempt);
   assert.equal(firstProof.baselineSha256, sha256(encode({})));
   const destination = join(directory, "restored");
@@ -101,7 +107,7 @@ test("capture deltas restore the frozen cohort and preserve verified prior evide
   const forecastDirectory = join(source, "decision/steps/forecast");
   write(join(forecastDirectory, "decision-forecast-ledger.json"), forecast);
   json(join(forecastDirectory, "decision-forecast-intake.json"), { decision, frozenAt, forecastLedgerSha256: sha256(forecast) });
-  const frozen = packPublicCaptureBundle(quarter, source, "decision", first);
+  const frozen = legacy(packPublicCaptureBundle(quarter, source, "decision", first));
   assert.equal(validatePublicCaptureBundle(quarter, "decision", frozen).baselineSha256, firstProof.manifestSha256);
   const envelope = JSON.parse(gunzipSync(frozen).toString("utf8"));
   assert.equal(Object.keys(envelope.blobs).length, 2);
@@ -115,7 +121,7 @@ test("capture deltas restore the frozen cohort and preserve verified prior evide
   write(join(dirname(pending), "orphan.observed"), "unfinished");
   write(join(dirname(pending), "orphan.retained"), "unfinished");
   write(join(dirname(pending), "another.conflict"), "");
-  const partial = packPublicCaptureBundle(quarter, source, "entry", second);
+  const partial = legacy(packPublicCaptureBundle(quarter, source, "entry", second));
   const partialManifest = installPublicCaptureBundle(quarter, destination, { bytes: partial, sha256: sha256(partial) }, "entry");
   assert.equal(readFileSync(join(destination, "entry/price-attempts/attempt-first/nasdaq-close-official-2027-01-04/FIX.json"), "utf8"),
     "partial raw reply");
@@ -137,7 +143,7 @@ test("capture deltas restore the frozen cohort and preserve verified prior evide
     decisionLedgerSha256: sha256(forecast), entryLedgerSha256: sha256(entryLedger), entryStates: {},
     forecastReceiptSha256: sha256(readFileSync(join(forecastDirectory, "decision-forecast-intake.json"))),
     entryReceiptSha256: sha256(quoteReceipt), sourceQuoteLedgerSha256: sha256(quoteLedger) });
-  const entryBundle = packPublicCaptureBundle(quarter, source, "entry", partialManifest);
+  const entryBundle = legacy(packPublicCaptureBundle(quarter, source, "entry", partialManifest));
   const third = installPublicCaptureBundle(quarter, destination, { bytes: entryBundle, sha256: sha256(entryBundle) }, "entry");
   assert.deepEqual(third, capturePublicSnapshotManifest(source));
 
@@ -150,6 +156,23 @@ test("capture deltas restore the frozen cohort and preserve verified prior evide
     record: async (_quarter: string, hash: string) => records.find((record) => record.sha256 === hash) ?? null,
     preparation: async () => null,
   };
+  // The trusted calendar advances, while all original capture envelopes keep their old hash.
+  const calendarPath = "research/valuation/prospective-calendar.json";
+  const originalCalendar = readFileSync(calendarPath);
+  const extension = JSON.parse(originalCalendar.toString("utf8"));
+  extension.through = "2029-12-31";
+  write(calendarPath, encode(extension));
+  assert.throws(() => validatePublicCaptureBundle(quarter, "decision-attempt", attempt), /not retained/);
+  assert.throws(() => validatePublicCaptureBundle(quarter, "decision-attempt", packedAttempt), /not retained/);
+  write(`research/valuation/calendar-custody/${sha256(originalCalendar)}.json`, originalCalendar);
+  const changedCalendar = { ...extension, closed: [...extension.closed, "2027-01-04"] };
+  write(calendarPath, encode(changedCalendar));
+  await assert.rejects(restoreHostedPublicHoldingInput(join(directory, "changed-calendar"), quarter, dependencies));
+  write(calendarPath, encode(extension));
+  const futureCapture = packPublicCaptureBundle(quarter, source, "decision-attempt");
+  write(calendarPath, encode({ ...extension, through: "2030-12-31" }));
+  installPublicCaptureBundle(quarter, join(directory, "embedded-calendar"),
+    { bytes: futureCapture, sha256: sha256(futureCapture) }, "decision-attempt");
   const holdingRoot = join(directory, "hosted-worker");
   const restoredHolding = await restoreHostedPublicHoldingInput(holdingRoot, quarter, dependencies);
   assert.equal(restoredHolding.status, "restored");
