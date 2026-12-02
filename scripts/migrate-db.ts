@@ -68,6 +68,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0032_valuation_research_split_snapshots.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0033_valuation_research_public_checkpoints.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0034_valuation_research_public_reviews.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0035_valuation_research_sec_attempts.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -566,6 +567,22 @@ async function migrate() {
     throw new Error("Could not verify public quarterly review archives.");
   }
   console.log("[amber-migrate] Verified public quarterly review archives.");
+
+  const [secAttempts] = await sql`
+    select exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_sec_attempts')
+      and contype = 'p' and convalidated and pg_get_constraintdef(oid) = 'PRIMARY KEY (attempt_id, phase)') as identity,
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_sec_attempts')
+        and conname = 'valuation_sec_attempt_start' and contype = 'f' and convalidated) as parent,
+      exists (select 1 from pg_index where indexrelid = to_regclass('public.valuation_sec_attempt_history_idx') and indisvalid) as history,
+      (select count(*)::int from pg_constraint where conrelid = to_regclass('public.valuation_research_sec_attempts')
+        and contype = 'c' and convalidated) as checks,
+      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'valuation_research_sec_attempts'
+        and column_name = 'source_sha256s' and udt_name = '_text' and is_nullable = 'NO') as objects
+  `;
+  if (!secAttempts?.identity || !secAttempts.parent || !secAttempts.history || secAttempts.checks !== 4 || !secAttempts.objects) {
+    throw new Error("Could not verify hosted SEC attempts.");
+  }
+  console.log("[amber-migrate] Verified hosted SEC attempts.");
 
   const [delistingArchive] = await sql`
     select
