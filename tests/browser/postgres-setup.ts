@@ -44,7 +44,7 @@ export default async function setupPostgres() {
     await client.query(readFixtureSchema());
     await client.query("DROP TABLE weekly_digest_deliveries, weekly_digest_issues, weekly_digest_subscribers, distribution_counts, user_valuation_saves, api_rate_windows");
     await client.query("ALTER TABLE companies DROP COLUMN business_facts");
-    await client.query("DROP TABLE valuation_research_regular_preparations, valuation_research_preparation_selections, valuation_research_archives, valuation_research_quote_batches, valuation_research_partial_quotes, valuation_research_product_entries, valuation_research_split_snapshots, valuation_research_source_objects, valuation_research_delisting_indexes, valuation_research_hosted_preparations, valuation_research_public_capture, valuation_research_monthly_backups, valuation_research_public_checkpoints, valuation_research_public_reviews, valuation_research_sec_attempts");
+    await client.query("DROP TABLE valuation_research_regular_preparations, valuation_research_preparation_selections, valuation_research_archives, valuation_research_quote_batches, valuation_research_partial_quotes, valuation_research_product_entries, valuation_research_split_snapshots, valuation_research_source_objects, valuation_research_delisting_indexes, valuation_research_hosted_preparations, valuation_research_public_capture, valuation_research_monthly_backups, valuation_research_public_checkpoints, valuation_research_public_reviews, valuation_research_product_reviews, valuation_research_sec_attempts");
     for (let pass = 0; pass < 2; pass++) {
       execFileSync("pnpm", ["db:migrate"], {
         env: {

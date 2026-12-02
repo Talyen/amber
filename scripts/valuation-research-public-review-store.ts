@@ -7,6 +7,12 @@ import { encode } from "./valuation-research-engine-archive.ts";
 const maxPayload = 16 * 1024 * 1024;
 const maxRevisions = 1000;
 const hashPattern = /^[a-f0-9]{64}$/;
+export type HostedReviewSeries = "public" | "product";
+const reviewTable = (series: HostedReviewSeries) => {
+  if (series === "public") return "valuation_research_public_reviews";
+  if (series === "product") return "valuation_research_product_reviews";
+  throw new Error("Invalid hosted review series.");
+};
 const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const validQuarter = (quarter: string) => {
   if (!/^[0-9]{4}q[1-4]$/.test(quarter)) throw new Error("Invalid public review quarter.");
@@ -20,9 +26,9 @@ const time = (value: unknown): number => {
   return date.getTime();
 };
 
-// Checks the envelope produced by runPublicShadowQuarterlyReview. Underlying
-// formation evidence remains the responsibility of that existing reviewer.
-export function validateHostedQuarterlyReview(quarter: string, bytes: Buffer) {
+// Validate the shared review envelope. The caller verifies underlying formation evidence.
+export function validateHostedQuarterlyReview(quarter: string, bytes: Buffer, series: HostedReviewSeries = "public") {
+  reviewTable(series);
   validQuarter(quarter);
   if (!Buffer.isBuffer(bytes) || !bytes.length || bytes.length > maxPayload) throw new Error("Invalid public review size.");
   const report: unknown = JSON.parse(bytes.toString("utf8"));
@@ -32,6 +38,8 @@ export function validateHostedQuarterlyReview(quarter: string, bytes: Buffer) {
       !Array.isArray(report.cohortStatus) || !Array.isArray(report.pairedEvidence) ||
       !Array.isArray(report.formations) || !Array.isArray(report.archiveIssues) ||
       typeof report.afterDeadline !== "boolean" ||
+      (series === "product" && (report.mode !== "product-quarterly-review" ||
+        typeof report.hostedInputsSha256 !== "string" || !hashPattern.test(report.hostedInputsSha256))) ||
       (report.hostedInputsSha256 !== undefined && (typeof report.hostedInputsSha256 !== "string" ||
         !hashPattern.test(report.hostedInputsSha256))) ||
       (report.supersedes !== undefined && (typeof report.supersedes !== "string" || !hashPattern.test(report.supersedes)))) {
@@ -53,46 +61,49 @@ function database() {
 type Row = { payload_sha256: string; parent_sha256: string | null };
 export type HostedQuarterlyReview = { sha256: string; parentSha256: string | null; bytes: Buffer };
 
-export async function verifyHostedQuarterlyReviewAccess() {
+export async function verifyHostedQuarterlyReviewAccess(series: HostedReviewSeries = "public") {
+  const table = reviewTable(series);
   const client = database();
   try {
     await client.connect();
     const row = (await client.query<{ can_read: boolean; can_insert: boolean }>(`select
-      has_table_privilege(current_user, to_regclass('public.valuation_research_public_reviews'), 'SELECT') as can_read,
-      has_table_privilege(current_user, to_regclass('public.valuation_research_public_reviews'), 'INSERT') as can_insert`)).rows[0];
+      has_table_privilege(current_user, to_regclass('public.${table}'), 'SELECT') as can_read,
+      has_table_privilege(current_user, to_regclass('public.${table}'), 'INSERT') as can_insert`)).rows[0];
     if (!row?.can_read || !row.can_insert) throw new Error("Hosted quarterly review read/write access is unavailable.");
   } finally { await client.end(); }
 }
 
-export async function saveHostedQuarterlyReview(quarter: string, bytes: Buffer) {
-  const checked = validateHostedQuarterlyReview(quarter, bytes);
+export async function saveHostedQuarterlyReview(quarter: string, bytes: Buffer, series: HostedReviewSeries = "public") {
+  const table = reviewTable(series);
+  const checked = validateHostedQuarterlyReview(quarter, bytes, series);
   if (checked.parentSha256 === checked.sha256) throw new Error("A public review cannot supersede itself.");
   const client = database();
   try {
     await client.connect();
-    const inserted = await client.query<Row>(`insert into valuation_research_public_reviews
+    const inserted = await client.query<Row>(`insert into ${table}
       (quarter, payload_sha256, parent_sha256, payload)
       select $1, $2, $3, $4 where $3::text is null or exists
-        (select 1 from valuation_research_public_reviews where quarter = $1 and payload_sha256 = $3)
+        (select 1 from ${table} where quarter = $1 and payload_sha256 = $3)
       on conflict do nothing returning payload_sha256, parent_sha256`,
     [quarter, checked.sha256, checked.parentSha256, bytes]);
     if (inserted.rowCount === 1) return { ...checked, status: "stored" as const };
-    const row = (await client.query<Row>(`select payload_sha256, parent_sha256 from valuation_research_public_reviews
+    const row = (await client.query<Row>(`select payload_sha256, parent_sha256 from ${table}
       where quarter = $1 and payload_sha256 = $2`, [quarter, checked.sha256])).rows[0];
     if (row && row.parent_sha256 === checked.parentSha256) return { ...checked, status: "already-stored" as const };
     throw new Error("Public quarterly review conflicts with its immutable chain or has a missing parent.");
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("Public quarterly review conflicts")) throw error;
-    throw new Error("Could not store the private public quarterly review.");
+    throw new Error(`Could not store the private ${series} quarterly review.`);
   } finally { await client.end(); }
 }
 
-export async function loadHostedQuarterlyReviewChain(quarter: string): Promise<HostedQuarterlyReview[]> {
+export async function loadHostedQuarterlyReviewChain(quarter: string, series: HostedReviewSeries = "public"): Promise<HostedQuarterlyReview[]> {
+  const table = reviewTable(series);
   validQuarter(quarter);
   const client = database();
   try {
     await client.connect();
-    const rows = (await client.query<Row>(`select payload_sha256, parent_sha256 from valuation_research_public_reviews
+    const rows = (await client.query<Row>(`select payload_sha256, parent_sha256 from ${table}
       where quarter = $1 order by payload_sha256 limit $2`, [quarter, maxRevisions + 1])).rows;
     if (rows.length > maxRevisions) throw new Error("Too many public quarterly review revisions.");
     const children = new Map<string | null, Row>();
@@ -105,10 +116,10 @@ export async function loadHostedQuarterlyReviewChain(quarter: string): Promise<H
     while (children.has(parent)) {
       const row: Row = children.get(parent)!;
       children.delete(parent);
-      const stored = (await client.query<{ payload: Buffer }>(`select payload from valuation_research_public_reviews
+      const stored = (await client.query<{ payload: Buffer }>(`select payload from ${table}
         where quarter = $1 and payload_sha256 = $2`, [quarter, row.payload_sha256])).rows[0];
       if (!stored) throw new Error("The public quarterly review chain is incomplete.");
-      const checked = validateHostedQuarterlyReview(quarter, stored.payload);
+      const checked = validateHostedQuarterlyReview(quarter, stored.payload, series);
       if (checked.sha256 !== row.payload_sha256 || checked.parentSha256 !== parent) {
         throw new Error("The public quarterly review chain failed integrity verification.");
       }
