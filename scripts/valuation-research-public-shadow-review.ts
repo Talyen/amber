@@ -4,6 +4,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { readPublicFormationSummary } from "./valuation-research-public-formation-summary.ts";
 import { cashConversionRegistration, verifyPublicCashConversionPin } from "./valuation-research-cash-conversion.ts";
 import { profitabilityRegistration, verifiedPublicProfitabilityFormation, verifyPublicProfitabilityPin, type ProfitabilityForecast,
   type PublicProfitabilityFormation } from "./valuation-research-public-profitability.ts";
@@ -297,13 +298,16 @@ export function publicShadowMonitor(root: string, schedule: ReturnType<typeof ca
       const profitabilityStatus = profitability ? { profitabilityCoverage: profitability.coverage,
         profitabilityPortfolios: Object.keys(profitability.portfolios).length } : {};
       const drift = publicForecastDrift(frozen.rows, baselineReview.absoluteCoverageDropTolerancePctPoints, quarter.decision.date);
+      assert.equal(frozen.freeze.receiptSha256?.["financial-report.json"], proof.receiptSha256?.["financial-report.json"]);
+      const formationCoverage = readPublicFormationSummary(archive, quarter.decision, proof.receiptSha256,
+        frozen.rows, frozen.pairedRankingsByGroup, scope.registration.comparison.minimumDistinctPairedIssuers);
       const attempts = Date.parse(quarter.entry.closeAt) <= now ? readPublicShadowEntryAttempts(join(archive, "entry"), digest) : [];
       const largeCap = scope.roster.largeCap ? { largeCap: scope.roster.largeCap } : {};
       const cohort = { quarter, digest, model, prior, investigateDrift: drift.investigate,
         ...(scope.roster.largeCap?.status === "included" ? { rosterDefinition: "public-six-fund" as const } : {}) };
       if (!attempts.length) {
         cohorts.push({ ...cohort, checkpoints: [] });
-        formations.push({ archive: name, quarter: quarter.id, status: "awaiting-entry-evidence", drift, ...largeCap, ...profitabilityStatus });
+        formations.push({ archive: name, quarter: quarter.id, status: "awaiting-entry-evidence", drift, formationCoverage, ...largeCap, ...profitabilityStatus });
         continue;
       }
       const merged = mergePublicEntryAttempts(attempts);
@@ -333,7 +337,7 @@ export function publicShadowMonitor(root: string, schedule: ReturnType<typeof ca
       const checkpointRoot = join(archive, "checkpoints");
       const olderEntryCheckpointSeries = existsSync(checkpointRoot) ? readdirSync(checkpointRoot)
         .filter((entryHash) => entryHash !== entrySha256 && /^[a-f0-9]{64}$/.test(entryHash)).length : 0;
-      formations.push({ archive: name, quarter: quarter.id, status: "entry-evidence-archived", drift, ...largeCap, ...profitabilityStatus,
+      formations.push({ archive: name, quarter: quarter.id, status: "entry-evidence-archived", drift, formationCoverage, ...largeCap, ...profitabilityStatus,
         entrySha256, entryStates: merged.entryStates, conflicts: merged.conflicts.length, olderEntryCheckpointSeries });
     } catch (error) {
       archiveIssues.push({ archive: name, issue: (error as Error).message });

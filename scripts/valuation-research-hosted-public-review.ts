@@ -24,7 +24,7 @@ const reviewSources = [
   "actuals", "benchmark-track", "calendar-custody", "calibration", "cash-conversion", "checkpoint",
   "engine-archive", "fundamentals", "hosted-public-review", "portfolio", "prospective", "prospective-clock",
   "public-checkpoint-replay", "public-checkpoint-store", "public-matured-review", "public-paired-wealth",
-  "public-portfolio-controls", "public-profitability", "public-shadow-entry-merge", "public-shadow-registration",
+  "public-portfolio-controls", "public-formation-summary", "public-profitability", "public-shadow-entry-merge", "public-shadow-registration",
   "public-shadow-review", "sec-checkpoints", "time", "wealth",
 ].map((name) => `scripts/valuation-research-${name}.ts`).concat("src/lib/market-price.ts");
 type Operations = {
