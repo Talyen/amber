@@ -7,6 +7,7 @@ import { replayArchivedResearchForecasts, type DecisionLedger, type ResearchFore
 
 export const publicForecastReplayFile = "forecast-replay-inputs.json.gz";
 type Receipt = { forecastLedgerSha256: string; runtime: string; decision: ResearchForecastReplay["quarter"]["decision"];
+  futureFairValueVersion?: ResearchForecastReplay["futureFairValueVersion"];
   receiptSha256: Record<string, string>; engineSha256: Record<keyof ResearchForecastReplay["bundles"], string> };
 type EncodedEngine = { base64: string; files: ResearchForecastReplay["bundles"]["checkout"]["files"] };
 type ReplayPacket = Omit<ResearchForecastReplay, "bundles"> & { schemaVersion: 1;
@@ -34,6 +35,7 @@ async function verify(packet: string, ledgerPath: string, receiptPath: string) {
   const { schemaVersion, bundles: encoded, ...state } = json<ReplayPacket>(gunzipSync(packetBytes));
   assert.equal(schemaVersion, 1);
   assert.deepEqual(state.quarter.decision, receipt.decision);
+  assert.equal(state.futureFairValueVersion, receipt.futureFairValueVersion, "The future fair-value version differs from the freeze receipt.");
   const engine = (name: keyof typeof encoded) => {
     const { base64, files } = encoded[name];
     const bytes = Buffer.from(base64, "base64");

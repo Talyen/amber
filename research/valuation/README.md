@@ -14,6 +14,8 @@ The [research workflow](../../.github/workflows/valuation-research.yml) archives
 
 Manual dispatch defaults to a read-only readiness check of the registered calendar, executable engine references, and product and archive database access. The runner keeps captured inputs, forecasts and execution artifacts in its hash-checked database archive.
 
+New product and expanded public decision archives freeze three-, five-, and seven-year fair-value estimates for large profitable operating companies. They retain the original DCF estimate and an alternative that applies its implied price growth to the formation close. The sample uses formation capitalization, positive reported operating and net income, and one share class per issuer. The three-year estimate rolls the base-case cash flows forward, the five-year estimate uses the native target, and the seven-year estimate extends mature growth. The forecast version is part of the frozen receipts. Earlier unversioned records replay in their original format. Price accuracy will be scored against comparable closing prices in formation share units as those cohorts mature.
+
 Archived research quotes require a completed regular-session price bar with positive reported volume for the scheduled date. A zero-volume or missing-volume bar leaves the research price unresolved. Verified exchange evidence can still identify an unfilled order.
 
 A filing dated on the formation day needs a matching accession in a public SEC Submissions catalog captured before the decision close. The SEC acceptance must be at or before the archived database observation time. The archive keeps the original catalog for review. An unverified filing leaves the affected forecast withheld.

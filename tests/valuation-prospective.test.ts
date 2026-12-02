@@ -160,8 +160,10 @@ test("prospective capture freezes the roster and rankings before entry and prese
         const missing = entry ? index === 2 || index === 3 : index === 0;
         const reused = entry ? index === 4 : index === 1;
         const date = missing ? "2026-12-30" : entry ? "2027-01-04" : "2026-12-31";
+        const large = process.env.AMBER_FIXTURE_LARGE_PROFIT === "1" && index === 52;
         return { ticker: company.ticker, exchange: company.exchange, cik: reused ? "55555" : company.cik,
-          price: entry ? 21 : 20, priceAsOf: date, marketCap: entry ? 210 : 200,
+          price: large ? (entry ? 2100 : 2000) : (entry ? 21 : 20), priceAsOf: date,
+          marketCap: large ? (entry ? 21000 : 20000) : (entry ? 210 : 200),
           volume: now.toISOString().includes("2026-12-31T21:10") || entry && index === 53 ? 0 : 1000 };
       });
       return Response.json({
@@ -192,6 +194,12 @@ test("prospective capture freezes the roster and rankings before entry and prese
   reject("prepare", "2026-12-30T20:30:00Z", /final hour/);
   reject("prepare", "2026-12-31T21:00:00Z", /final hour/);
   success("prepare", "2026-12-31T20:30:00Z");
+  // Emulate a versionless prepared record from before the forward-price feature.
+  const preparedPath = join(store, "prepared", "2026q4.json");
+  const legacyPrepared = JSON.parse(readFileSync(preparedPath, "utf8"));
+  assert.equal(legacyPrepared.futureFairValueVersion, 1);
+  delete legacyPrepared.futureFairValueVersion;
+  writeFileSync(preparedPath, JSON.stringify(legacyPrepared) + "\n");
   reject("freeze", "2026-12-31T20:40:00Z", /Freeze after/);
   reject("freeze", "2026-12-31T21:10:00Z", /no verified decision-session closes/);
   assert.ok(!existsSync(cohort));
@@ -204,6 +212,40 @@ test("prospective capture freezes the roster and rankings before entry and prese
   assert.equal(rows.length, 54);
   assert.equal(rows[0].checkout.withholding, "decision-quote-stale");
   assert.equal(rows[1].checkout.withholding, "decision-quote-unmatched-identity");
+  assert.equal(fallbackManifest.futureFairValueVersion, undefined);
+  assert.ok(rows.every((row) => row.futureFairValue === undefined), "Legacy prepared records must reproduce versionless rows.");
+
+  // Use a separate product decision so the existing test's frozen orders stay unchanged.
+  const forwardStore = join(directory, "forward-store"), forwardLedger = join(directory, "forward-ledger");
+  const forwardInvoke = (stage: string, clock: string) => spawnSync(process.execPath,
+    ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--import", fixture, cli,
+      stage, "2026q4", "--store", forwardStore, "--ledger", forwardLedger],
+    { encoding: "utf8", env: { ...process.env, DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
+      AMBER_FIXTURE_CLOCK: clock, AMBER_FIXTURE_LARGE_PROFIT: "1" } });
+  for (const [stage, clock] of [["prepare", "2026-12-31T20:30:00Z"], ["freeze", "2026-12-31T21:20:00Z"]]) {
+    const run = forwardInvoke(stage, clock);
+    assert.equal(run.status, 0, run.stderr);
+  }
+  const forwardPrepared = JSON.parse(readFileSync(join(forwardStore, "prepared", "2026q4.json"), "utf8"));
+  const forwardFolder = join(forwardLedger, "2026q4");
+  const forwardManifestBytes = readFileSync(join(forwardFolder, "manifest.json"));
+  const forwardForecastBytes = readFileSync(join(forwardFolder, "forecasts.jsonl"));
+  const forwardPortfolioBytes = readFileSync(join(forwardFolder, "portfolios.json"));
+  const forwardManifest = JSON.parse(forwardManifestBytes.toString());
+  assert.equal(forwardPrepared.futureFairValueVersion, 1);
+  assert.equal(forwardManifest.futureFairValueVersion, 1);
+  assert.equal(createHash("sha256").update(forwardForecastBytes).digest("hex"), forwardManifest.artifacts.forecasts);
+  const forwardRows = forwardForecastBytes.toString().trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(forwardRows[0].futureFairValue.status, "formation-input-unavailable");
+  assert.equal(forwardRows[5].futureFairValue.status, "outside-large-cap");
+  assert.equal(forwardRows[52].futureFairValue.status, "eligible");
+  for (const side of ["incumbent", "checkout"]) {
+    for (const method of ["intrinsic", "marketAnchored"]) {
+      for (const horizon of [3, 5, 7]) {
+        assert.ok(Number.isFinite(forwardRows[52].futureFairValue[side][method][horizon]), `${side} ${method} year ${horizon}`);
+      }
+    }
+  }
   const strategies = JSON.parse(readFileSync(join(cohort, "portfolios.json"), "utf8"));
   assert.equal(strategies["checkout-fair-value-gap"].eligible.length, 52);
   const neutral = strategies["checkout-fair-value-gap-neutral"];
@@ -407,6 +449,14 @@ test("prospective capture freezes the roster and rankings before entry and prese
     unpackResearchArchive(recovered, "2026q4", stage, archived, digest, create);
     unpackResearchArchive(recovered, "2026q4", stage, archived, digest, create);
   }
+  const forwardArchive = packResearchArchive({ store: forwardStore, ledger: forwardLedger }, "2026q4", "decision");
+  const forwardDigest = createHash("sha256").update(forwardArchive).digest("hex");
+  const forwardRecovered = { store: join(directory, "forward-restored-store"), ledger: join(directory, "forward-restored-ledger") };
+  unpackResearchArchive(forwardRecovered, "2026q4", "decision", forwardArchive, forwardDigest, create);
+  unpackResearchArchive(forwardRecovered, "2026q4", "decision", forwardArchive, forwardDigest, create);
+  assert.deepEqual(readFileSync(join(forwardRecovered.ledger, "2026q4", "manifest.json")), forwardManifestBytes);
+  assert.deepEqual(readFileSync(join(forwardRecovered.ledger, "2026q4", "forecasts.jsonl")), forwardForecastBytes);
+  assert.deepEqual(readFileSync(join(forwardRecovered.ledger, "2026q4", "portfolios.json")), forwardPortfolioBytes);
   for (const file of ["forecasts.jsonl", "portfolios.json", "manifest.json", "entry.json"]) {
     assert.deepEqual(readFileSync(join(recovered.ledger, "2026q4", file)), readFileSync(join(ledger, "2026q4", file)));
   }

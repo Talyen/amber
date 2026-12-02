@@ -39,6 +39,7 @@ import {
 } from "./valuation-research-sec-checkpoints.ts";
 import type { Horizon } from "./valuation-research-actuals.ts";
 import { captureFormationFilingCatalogs, formationFilingEvidence } from "./valuation-research-formation-filings.ts";
+import { marketAnchoredFairValue, projectFutureFairValue, type FutureFairValues } from "./valuation-research-future-fair-value.ts";
 import { retainedCalendar } from "./valuation-research-calendar-custody.ts";
 import { captureProductCheckpointScorer, withFrozenProductCheckpointScorer } from "./valuation-research-frozen-checkpoint-scorer.ts";
 import { buildSplitReview, type SplitReviewHorizon } from "./valuation-research-split-review.ts";
@@ -64,6 +65,15 @@ export type Evaluation = {
   publishedReturnField: "irrPct"; publishedReturnBasis: "Enterprise IRR" | "Equity IRR" | null;
   annualForecasts: FiveYearScenarioResult["annualForecasts"] | null; withholding: string | null;
 };
+type FutureFairValueVersion = 1;
+type FutureValueEstimates = { intrinsic: FutureFairValues; marketAnchored: FutureFairValues };
+type FutureFairValueCapture = {
+  status: "eligible" | "formation-input-unavailable" | "outside-large-cap" | "non-operating" |
+    "profitability-not-established" | "duplicate-issuer";
+  incumbent: FutureValueEstimates | null;
+  checkout: FutureValueEstimates | null;
+};
+const futureFairValueVersion: FutureFairValueVersion = 1;
 type PinnedBundle = { sha256: string; files: EngineManifest };
 type Prepared = {
   schemaVersion: 1; mode: "prospective"; quarter: ProspectiveQuarter; preparedAt: string;
@@ -71,6 +81,7 @@ type Prepared = {
   calendarObjectSha256?: string;
   checkout: PinnedBundle; incumbent: PinnedBundle; legacy: PinnedBundle;
   scorerSha256: string;
+  futureFairValueVersion?: FutureFairValueVersion;
 };
 type Readiness = "fresh" | "missing" | "stale" | "unmatched-identity" | "unreconciled-share-basis";
 type Quoted = { status: Readiness; price: number | null; quoteDate: string | null; listedShares: number | null };
@@ -99,6 +110,7 @@ type DecisionManifest = {
   inputsSha256: string; quotesSha256: string; modelInputsSha256: string; runtime: string;
   checkout: PinnedBundle; incumbent: PinnedBundle; legacy: PinnedBundle;
   artifacts: { forecasts: string; portfolios: string }; rosterSize: number;
+  futureFairValueVersion?: FutureFairValueVersion;
 };
 
 function retain(store: string, bytes: Buffer | string) {
@@ -195,8 +207,19 @@ function evaluateCurrent(raw: CompanySnapshot, clock: number, model: Model) {
   return {
     forecast: result(route, earningsFallback, assumptions, base.projection,
       base.valuation?.fairValue ?? null, base.valuation?.upsidePct ?? null, base.issue),
-    company, resolvedShares: basis.dilutedShares,
+    company, resolvedShares: basis.dilutedShares, basis, projection: base.projection,
   };
+}
+
+function withholdFutureFairValue(status: Exclude<FutureFairValueCapture["status"], "eligible">): FutureFairValueCapture {
+  return { status, incumbent: null, checkout: null };
+}
+
+function futureEstimates(evaluation: ReturnType<typeof evaluateCurrent>, formationClose: number): FutureValueEstimates | null {
+  const { basis, projection, forecast } = evaluation;
+  if (!forecast.lens || !projection || forecast.withholding) return null;
+  const intrinsic = projectFutureFairValue(basis, forecast.lens, projection);
+  return { intrinsic, marketAnchored: marketAnchoredFairValue(intrinsic, projection.fairValueToday, formationClose) };
 }
 
 function evaluateLegacy(raw: CompanySnapshot, clock: number, model: Legacy) {
@@ -224,7 +247,8 @@ function comparableFormationPeriod(company: SourceCompany): FiscalPeriod | null 
 
 function evaluateRow(company: SourceCompany, quote: IndexedQuote | undefined, quarter: ProspectiveQuarter,
   clock: number, inputs: ProductInputs, availableOn: string,
-  versions: { legacy: Legacy; incumbent: Model; checkout: Model }, policy: ExecutionPolicy) {
+  versions: { legacy: Legacy; incumbent: Model; checkout: Model }, policy: ExecutionPolicy,
+  forwardVersion?: FutureFairValueVersion) {
   const identity = subject(company);
   const quoteAudit = benchmarkQuote(company, quote, quarter.decision.date);
   const latest = company.annuals.at(-1);
@@ -251,11 +275,20 @@ function evaluateRow(company: SourceCompany, quote: IndexedQuote | undefined, qu
   if (issue) {
     const empty = result(null, null, null, null, null, null, issue);
     return { ...snapshot, legacy: empty, incumbent: empty, checkout: empty, controls: null,
-      modelInput: null, resolvedShares: null, fundamentalAnchor: null };
+      modelInput: null, resolvedShares: null, fundamentalAnchor: null,
+      ...(forwardVersion ? { futureFairValue: withholdFutureFairValue("formation-input-unavailable") } : {}) };
   }
   const raw = { ...company, price: quoteAudit.price!, priceAsOf: quoteAudit.quoteDate,
     marketCap: quoteAudit.price! * quoteAudit.listedShares! };
   const checkout = evaluateCurrent(raw, clock, versions.checkout);
+  const incumbent = evaluateCurrent(raw, clock, versions.incumbent);
+  const forward: FutureFairValueCapture | undefined = !forwardVersion ? undefined :
+    size !== "large" ? withholdFutureFairValue("outside-large-cap") :
+    incumbent.forecast.route !== "operating" ? withholdFutureFairValue("non-operating") :
+    !(Number(latest?.operatingIncome) > 0 && Number(latest?.netIncome) > 0) ?
+      withholdFutureFairValue("profitability-not-established") : {
+        status: "eligible", incumbent: futureEstimates(incumbent, raw.price), checkout: futureEstimates(checkout, raw.price),
+      };
   const fiscalPeriod = comparableFormationPeriod(company);
   const resolved = checkout.resolvedShares;
   const sharesReconcile = resolved > 0 && quoteAudit.listedShares! / resolved >= 2 / 3 &&
@@ -264,7 +297,7 @@ function evaluateRow(company: SourceCompany, quote: IndexedQuote | undefined, qu
     ? { fiscalPeriod, periodEnd: latest.periodEndDate, revenue: latest.revenue, shares: sharesReconcile ? resolved : null } : null;
   return {
     ...snapshot, legacy: evaluateLegacy(raw, clock, versions.legacy),
-    incumbent: evaluateCurrent(raw, clock, versions.incumbent).forecast, checkout: checkout.forecast,
+    incumbent: incumbent.forecast, checkout: checkout.forecast,
     datedSic: validSecSic(checkout.company.businessFacts?.sic ?? checkout.company.sic) ?? null,
     controls: asOfOperatingControl(checkout.company, {
       decisionPrice: quoteAudit.price, route: checkout.forecast.route === "operating" ? "operating" : null, withholding: null,
@@ -272,6 +305,7 @@ function evaluateRow(company: SourceCompany, quote: IndexedQuote | undefined, qu
     modelInput: checkout.company,
     resolvedShares: checkout.resolvedShares,
     fundamentalAnchor,
+    ...(forward ? { futureFairValue: forward } : {}),
   };
 }
 
@@ -329,16 +363,27 @@ export function allFormedPortfolios(rows: ForecastRow[]) {
 
 export function buildProspectiveForecasts(
   quarter: ProspectiveQuarter, inputs: ProductInputs, quotes: ProductQuoteSnapshot, versions: { legacy: Legacy; incumbent: Model; checkout: Model },
-  policy: ExecutionPolicy,
+  policy: ExecutionPolicy, forwardVersion?: FutureFairValueVersion,
 ) {
+  if (forwardVersion !== undefined && forwardVersion !== futureFairValueVersion) {
+    throw new Error("Unsupported future fair-value forecast version.");
+  }
   const byTicker = indexedQuotes(quotes);
   const clock = Date.parse(quarter.decision.closeAt);
   const observed = Date.parse(inputs.observedAt);
   const availableOn = exchangeDate(Math.min(observed, clock));
   const roster = inputs.companies.map((row) => evaluateRow(row, byTicker.get(row.ticker), quarter, clock, inputs,
-    availableOn, versions, policy));
+    availableOn, versions, policy, forwardVersion));
   if (!roster.length || new Set(roster.map(({ securityId }) => securityId)).size !== roster.length) {
     throw new Error("Formation needs a nonempty roster of unique security identities.");
+  }
+  if (forwardVersion) {
+    const eligible = Map.groupBy(roster.filter(({ futureFairValue }) => futureFairValue?.status === "eligible"),
+      ({ issuerId }) => issuerId);
+    for (const shareClasses of eligible.values()) {
+      shareClasses.sort((a, b) => b.marketCap! - a.marketCap! || a.securityId.localeCompare(b.securityId));
+      for (const duplicate of shareClasses.slice(1)) duplicate.futureFairValue = withholdFutureFairValue("duplicate-issuer");
+    }
   }
   const portfolios = allFormedPortfolios(roster);
   const modelInputs: Pick<ReturnType<typeof evaluateRow>, "securityId" | "modelInput">[] = [];
@@ -426,6 +471,7 @@ export function sourceFingerprint() {
     "scripts/valuation-research-sec-checkpoints.ts", "scripts/valuation-research-benchmark-track.ts",
     "scripts/valuation-research-fundamentals.ts", "scripts/valuation-research-calendar-custody.ts",
     "scripts/valuation-research-frozen-checkpoint-scorer.ts", "scripts/valuation-research-hash.ts",
+    "scripts/valuation-research-future-fair-value.ts",
     "scripts/valuation-research-public-shadow-entry-merge.ts",
     "scripts/valuation-research-scoring.ts", "scripts/valuation-research-portfolio.ts",
     "scripts/valuation-research-time.ts", "src/lib/market-price.ts",
@@ -457,6 +503,7 @@ function readPinnedBundle(store: string, pinned: PinnedBundle): EngineBundle {
 function replay(
   bundles: { legacy: EngineBundle; incumbent: EngineBundle; checkout: EngineBundle },
   quarter: ProspectiveQuarter, inputs: ProductInputs, quotes: ProductQuoteSnapshot, policy: ExecutionPolicy,
+  forwardVersion?: FutureFairValueVersion,
 ) {
   return withFrozenEngine(bundles.legacy, async (legacySource) =>
     withFrozenEngine(bundles.incumbent, async (incumbentSource) =>
@@ -464,7 +511,7 @@ function replay(
         const [legacy, incumbent, checkout] = await Promise.all([
           loadLegacyReference(legacySource), loadCurrentValuationEngine(incumbentSource), loadCurrentValuationEngine(checkoutSource),
         ]);
-        return buildProspectiveForecasts(quarter, inputs, quotes, { legacy, incumbent, checkout }, policy);
+        return buildProspectiveForecasts(quarter, inputs, quotes, { legacy, incumbent, checkout }, policy, forwardVersion);
       })));
 }
 
@@ -474,21 +521,24 @@ export type ResearchForecastReplay = {
   quotes: ProductQuoteSnapshot;
   policy: ExecutionPolicy;
   bundles: Parameters<typeof replay>[0];
+  futureFairValueVersion?: FutureFairValueVersion;
 };
 
-export function replayArchivedResearchForecasts({ bundles, quarter, inputs, quotes, policy }: ResearchForecastReplay) {
-  return replay(bundles, quarter, inputs, quotes, policy);
+export function replayArchivedResearchForecasts(state: ResearchForecastReplay) {
+  return replay(state.bundles, state.quarter, state.inputs, state.quotes, state.policy, state.futureFairValueVersion);
 }
 
 export async function replayResearchForecasts(quarter: ProspectiveQuarter, inputs: ProductInputs, quotes: ProductQuoteSnapshot,
-  retainInputs?: (state: ResearchForecastReplay) => void) {
+  retainInputs?: (state: ResearchForecastReplay) => void, forwardVersion?: FutureFairValueVersion) {
   const config = configuration("2026q4");
   const bundles = { ...referenceBundles(config.registration), checkout: currentBundle() };
   const engineSha256 = Object.fromEntries(Object.entries(bundles).map(([name, { bytes }]) => [name, sha256(bytes)]));
-  const state = { bundles, quarter, inputs, quotes, policy: config.registration.formation.executionPolicy };
+  const state = { bundles, quarter, inputs, quotes, policy: config.registration.formation.executionPolicy,
+    ...(forwardVersion ? { futureFairValueVersion: forwardVersion } : {}) };
   const ledger = await replayArchivedResearchForecasts(state);
   retainInputs?.(state);
-  return { engineSha256, registrationSha256: config.registrationSha256, ledger };
+  return { engineSha256, registrationSha256: config.registrationSha256, ledger,
+    ...(forwardVersion ? { futureFairValueVersion: forwardVersion } : {}) };
 }
 
 function preparationPath(store: string, id: string, stage: PreparationStage) {
@@ -525,7 +575,7 @@ async function prepare(store: string, config: ReturnType<typeof configuration>, 
   const state: Prepared = {
     schemaVersion: 1, mode: "prospective", quarter, preparedAt: new Date(now).toISOString(),
     registrationSha256, ...archiveCalendar(store, config), inputsSha256, runtime: process.version, scorerSha256: sourceFingerprint(),
-    checkout, incumbent, legacy,
+    checkout, incumbent, legacy, futureFairValueVersion,
   };
   writeOnce(output, encode(state));
   console.log(JSON.stringify({ quarter: quarter.id, stage, inputsObservedAt: inputs.observedAt,
@@ -576,7 +626,8 @@ async function freeze(store: string, ledger: string, config: ReturnType<typeof c
   const quotesSha256 = retain(store, encode(quotes));
   const bundles = { checkout: readPinnedBundle(store, prepared.checkout), incumbent: readPinnedBundle(store, prepared.incumbent),
     legacy: readPinnedBundle(store, prepared.legacy) };
-  const result = await replay(bundles, quarter, inputs, quotes, config.registration.formation.executionPolicy);
+  const result = await replay(bundles, quarter, inputs, quotes, config.registration.formation.executionPolicy,
+    prepared.futureFairValueVersion);
   if (!result.rows.some(({ quote }) => quote.status === "fresh")) throw new Error("The product database has no verified decision-session closes yet.");
   const forecasts = result.rows.map(encode).join("");
   const portfolios = encode(result.portfolios);
@@ -590,6 +641,7 @@ async function freeze(store: string, ledger: string, config: ReturnType<typeof c
     registrationSha256, ...archiveCalendar(store, config), inputsSha256: prepared.inputsSha256, quotesSha256, modelInputsSha256,
     runtime: process.version, checkout: prepared.checkout, incumbent: prepared.incumbent, legacy: prepared.legacy,
     artifacts: { forecasts: sha256(forecasts), portfolios: sha256(portfolios) }, rosterSize: result.rows.length,
+    ...(prepared.futureFairValueVersion ? { futureFairValueVersion: prepared.futureFairValueVersion } : {}),
   };
   publishDecision(directory, manifest, forecasts, portfolios);
   console.log(JSON.stringify({ quarter: quarter.id, stage: "forecasts-frozen", securities: result.rows.length, directory }));
@@ -600,6 +652,7 @@ function readDecision(ledger: string, quarter: ProspectiveQuarter) {
   const manifestBytes = readFileSync(resolve(directory, "manifest.json"));
   const manifest = readJson<DecisionManifest>(manifestBytes);
   if (manifest.schemaVersion !== 1 || manifest.mode !== "prospective" ||
+      (manifest.futureFairValueVersion !== undefined && manifest.futureFairValueVersion !== futureFairValueVersion) ||
       JSON.stringify(manifest.quarter) !== JSON.stringify(quarter) || !isFreezeTime(quarter, Date.parse(manifest.frozenAt))) {
     throw new Error("The decision ledger is not a timely prospective freeze for this quarter.");
   }
@@ -607,6 +660,9 @@ function readDecision(ledger: string, quarter: ProspectiveQuarter) {
     .toString("utf8").trim().split("\n").map((line) => JSON.parse(line)) as ForecastRow[];
   const portfolios = readJson<DecisionLedger["portfolios"]>(checkedBytes(resolve(directory, "portfolios.json"), manifest.artifacts.portfolios));
   if (forecasts.length !== manifest.rosterSize) throw new Error("Forecast ledger roster count changed.");
+  if (forecasts.some((row) => Boolean(row.futureFairValue) !== Boolean(manifest.futureFairValueVersion))) {
+    throw new Error("Forecast rows do not match the frozen future fair-value version.");
+  }
   return { manifest, manifestSha256: sha256(manifestBytes), forecasts, portfolios, directory };
 }
 

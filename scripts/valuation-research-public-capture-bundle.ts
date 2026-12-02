@@ -357,6 +357,12 @@ function verifyMaterialized(quarter: string, kind: PublicCaptureKind, archive: s
     assert.deepEqual(ledger.freeze.entry, scope.entry);
     assert.equal(ledger.freeze.shadowRegistrationSha256, sha256(scope.primaryBytes));
     assert.equal(ledger.freeze.frozenAt, proof.frozenAt);
+    assert.equal(ledger.freeze.futureFairValueVersion, proof.futureFairValueVersion);
+    if (proof.futureFairValueVersion !== undefined) {
+      assert.equal(proof.futureFairValueVersion, 1);
+      assert.ok(ledger.rows.length && ledger.rows.every((row: { futureFairValue?: unknown }) => row.futureFairValue),
+        "The forecast ledger is missing frozen future fair values.");
+    }
     assert.ok(Date.parse(proof.frozenAt) > Date.parse(scope.decision.closeAt) &&
       Date.parse(proof.frozenAt) < Date.parse(scope.entry.closeAt) && Date.parse(proof.frozenAt) <= Date.now());
     if (kind === "entry") {
