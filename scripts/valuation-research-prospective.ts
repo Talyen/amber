@@ -1020,7 +1020,7 @@ async function scheduled(folders: ArchiveFolders, explicitQuarter?: string) {
         writeOnce(archivePath(folders, id, "monitor"), JSON.stringify(await monitor(folders, config, true), null, 2) + "\n");
       });
     }
-    if (afterEntry && remote.has("entry")) {
+    if (afterEntry && !late && remote.has("entry")) {
       await hydrate(["decision", "entry"]);
       const decision = readDecision(folders.ledger, quarter);
       const preparation = decision.manifest.preparationStage ?? "prepared";

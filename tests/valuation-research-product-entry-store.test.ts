@@ -8,6 +8,10 @@ import { gzipSync } from "node:zlib";
 import { Client } from "pg";
 import { packResearchArchive } from "../scripts/valuation-research-archive-store.ts";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
+import { retryHostedProductEntry } from "../scripts/valuation-research-hosted-product-entry-retry.ts";
+import type { collectTargetedResearchQuotes } from "../scripts/valuation-research-close-fallback.ts";
+import type { ProductQuoteSnapshot } from "../scripts/valuation-research-live-source.ts";
+import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { loadHostedProductEntryHead, loadHostedProductEntryRevision, saveHostedProductEntryRevision,
   verifyHostedProductEntryAccess } from "../scripts/valuation-research-product-entry-store.ts";
 import { recordProspectiveEntries } from "../scripts/valuation-research-prospective.ts";
@@ -118,20 +122,44 @@ test("product entry revisions retain and replay the original archive and immutab
   assert.equal((await saveHostedProductEntryRevision(initial, null)).status, "already-stored");
   assert.equal(root.receipt.coverage.selected.unresolvedWeight, 0.75);
   await assert.rejects(saveHostedProductEntryRevision({ ...initial, attempts: [retry] }, "f".repeat(64)), /parent.*missing/);
-  const next = { ...initial, attempts: [retry] };
+  const calendar = readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8")));
+  const retrySnapshot = JSON.parse(readObjectForFixture(retry, objects).toString("utf8")) as ProductQuoteSnapshot;
+  const collector = async (_calendar: typeof calendar, _session: typeof quarter.entry,
+    _roster: Parameters<typeof collectTargetedResearchQuotes>[2],
+    targetTickers: readonly string[]) => {
+    assert.deepEqual(targetTickers, ["T1"]);
+    const partial = retrySnapshot.partialResearchQuotes!;
+    return { status: "targeted-entry-quotes" as const, snapshot: retrySnapshot,
+      objects: new Map(partial.attempts.map(({ sha256: hash }) => [hash, readObject(hash)])), conflicts: [] };
+  };
+  let release!: () => void;
+  const barrier = new Promise<void>((resolve) => { release = resolve; });
+  let readers = 0;
+  const loadHead = async () => {
+    const value = await loadHostedProductEntryHead(quarter.id, observedBy);
+    if (++readers === 2) release();
+    await barrier;
+    return value;
+  };
   const [first, duplicate] = await Promise.all([
-    saveHostedProductEntryRevision(next, root.sha256), saveHostedProductEntryRevision(next, root.sha256),
+    retryHostedProductEntry(initial, calendar, issuers, { collect: collector, loadHead }),
+    retryHostedProductEntry(initial, calendar, issuers, { collect: collector, loadHead }),
   ]);
-  assert.deepEqual([first.status, duplicate.status].sort(), ["already-stored", "stored"]);
-  assert.equal(first.receipt.coverage.selected.unresolvedWeight, 0);
+  assert.equal(first.status, "product-entry-revised");
+  assert.equal(duplicate.status, "product-entry-revised");
+  if (first.status !== "product-entry-revised" || duplicate.status !== "product-entry-revised") return;
+  assert.equal(first.revisionSha256, duplicate.revisionSha256);
+  assert.equal(first.coverage.selected.unresolvedWeight, 0);
   const earlier = await loadHostedProductEntryRevision(quarter.id, root.sha256, observedBy);
   const head = await loadHostedProductEntryHead(quarter.id, observedBy);
   assert.equal(earlier?.receipt.coverage.selected.unresolvedWeight, 0.75);
   assert.deepEqual(earlier?.ancestry, [sha256(original)]);
-  assert.equal(head?.sha256, first.sha256);
+  assert.equal(head?.sha256, first.revisionSha256);
   assert.deepEqual(head?.ancestry, [sha256(original), root.sha256]);
-  assert.deepEqual(head?.input.attempts, [retry]);
-  assert.equal(head?.input.readObject(sha256(retry))?.equals(retry), true);
+  assert.equal(head?.input.attempts.length, 1);
+  assert.equal((await retryHostedProductEntry(initial, calendar, issuers,
+    { collect: async () => { throw new Error("Resolved entries must not be retried"); } })).status,
+  "no-retryable-product-entries");
   await assert.rejects(saveHostedProductEntryRevision({ ...initial, attempts: [conflict] }, root.sha256),
     /different successor/);
   assert.equal((await db.query("select count(*) as n from valuation_research_product_entries")).rows[0].n, "2");
@@ -140,7 +168,7 @@ test("product entry revisions retain and replay the original archive and immutab
   await db.query("update valuation_research_source_objects set gzip_sha256=$1,gzip_base64=$2 where source_sha256=$3",
     [sha256(bad), bad.toString("base64"), referenced]);
   await assert.rejects(loadHostedProductEntryHead(quarter.id, observedBy), /source object changed/);
-  await assert.rejects(saveHostedProductEntryRevision({ ...initial, attempts: [retry, conflict] }, first.sha256),
+  await assert.rejects(saveHostedProductEntryRevision({ ...initial, attempts: [retry, conflict] }, first.revisionSha256),
     /source object changed/);
 });
 
