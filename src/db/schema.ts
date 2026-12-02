@@ -781,3 +781,17 @@ export const valuationResearchDelistingIndexes = pgTable("valuation_research_del
   check("valuation_research_delisting_index_evidence",
     sql`${table.sourceSha256} ~ '^[a-f0-9]{64}$' and jsonb_typeof(${table.notices}) = 'array'`),
 ]);
+
+export const valuationResearchDelistingIndexSources = pgTable("valuation_research_delisting_index_sources", {
+  indexDate: date("index_date").notNull(),
+  sourceSha256: text("source_sha256").notNull(),
+  noticesSha256: text("notices_sha256").notNull(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.indexDate, table.sourceSha256] }),
+  check("valuation_research_delisting_index_sources_notices_sha256_check", sql`${table.noticesSha256} ~ '^[a-f0-9]{64}$'`),
+  foreignKey({ name: "valuation_delisting_source_object_fk", columns: [table.sourceSha256],
+    foreignColumns: [valuationResearchSourceObjects.sourceSha256] }),
+  foreignKey({ name: "valuation_delisting_index_fk", columns: [table.indexDate, table.sourceSha256],
+    foreignColumns: [valuationResearchDelistingIndexes.indexDate, valuationResearchDelistingIndexes.sourceSha256] }),
+]);
