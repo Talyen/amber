@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { planHostedPublicSec, selectPublicSecWork } from "../scripts/valuation-research-hosted-public-sec-dispatch.ts";
+import { InvalidStoredResearchEvidence } from "../scripts/valuation-research-evidence-error.ts";
 import type { SecAttemptStart, SecAttemptTask } from "../scripts/valuation-research-sec-attempt-store.ts";
 
 test("an immature hosted public SEC plan performs no archive reads", async () => {
@@ -33,4 +34,14 @@ test("one due cohort rotates a bounded batch of previously unattempted issuers",
   assert.equal(result[0].issuers.length, 24);
   assert.deepEqual(result[0].issuers, issuerIds.slice(3, 27));
   assert.deepEqual(selectPublicSecWork([{ task, issuers: issuerIds.slice(0, 3) }], [start], now), []);
+});
+
+test("an invalid stored capture is reported without exposing its source error", async () => {
+  const head = { sequence: 1, kind: "entry" as const, parentSha256: "a".repeat(64), sha256: "b".repeat(64) };
+  const result = await planHostedPublicSec({ now: Date.parse("2027-12-31T21:00:01Z"),
+    publicQuarters: async () => ["2026q4"], head: async () => head,
+    restore: async () => { throw new InvalidStoredResearchEvidence("private source detail"); } });
+  assert.deepEqual(result, { status: "public-sec-cohort-evidence-invalid", matured: 1, pending: 0,
+    cohortIssues: [{ quarter: "2026q4", issue: "invalid-capture" }] });
+  assert.ok(!JSON.stringify(result).includes("private source detail"));
 });

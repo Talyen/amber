@@ -12,6 +12,7 @@ import { listHostedPublicCheckpointSeries, restoreHostedPublicCheckpoints } from
 import { scorePublicCheckpointReplay } from "../scripts/valuation-research-public-checkpoint-replay.ts";
 import { listHostedSecAttempts, loadHostedSecAttemptSources } from "../scripts/valuation-research-sec-attempt-store.ts";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
+import { InvalidStoredResearchEvidence } from "../scripts/valuation-research-evidence-error.ts";
 
 const testUrl = process.env.AMBER_TEST_POSTGRES_URL;
 test("dispatcher retains initial and no-new SEC sources while avoiding pre-maturity downloads", { skip: !testUrl }, async (t) => {
@@ -131,4 +132,25 @@ test("dispatcher retains initial and no-new SEC sources while avoiding pre-matur
   const failedObservation = JSON.parse(failedSources.observationBytes.toString("utf8"));
   assert.equal(failedObservation.issuers[0].detail, undefined);
   for (const bytes of fixture.sourceFiles.values()) assert.deepEqual(failedSources.sources.get(sha256(bytes)), bytes);
+
+  // A corrupt later cohort must not block a verified older cohort.
+  now = Date.parse("2028-04-17T17:00:00Z");
+  const corruptHead = { sequence: 1, kind: "entry" as const, parentSha256: "f".repeat(64), sha256: "a".repeat(64) };
+  const withCorruptCohort = { ...ops, now, publicQuarters: async () => ["2026q4", "2027q1"],
+    head: async (quarter: string) => quarter === "2027q1" ? corruptHead : ops.head(quarter),
+    restore: async (destination: string, quarter: string) => {
+      if (quarter === "2027q1") throw new InvalidStoredResearchEvidence("Synthetic corrupt capture");
+      return ops.restore(destination, quarter);
+    } };
+  const recovered = await dispatchHostedPublicSec(withCorruptCohort);
+  assert.equal(recovered.status, "checkpoint-appended");
+  assert.equal(recovered.quarter, "2026q4");
+  assert.deepEqual(recovered.cohortIssues, [{ quarter: "2027q1", issue: "invalid-capture" }]);
+  assert.equal((await listHostedPublicCheckpointSeries("2027q1")).length, 0);
+
+  const unavailable = Object.assign(new Error("database unavailable"), { code: "ECONNREFUSED" });
+  await assert.rejects(dispatchHostedPublicSec({ ...withCorruptCohort, restore: async (destination, quarter) => {
+    if (quarter === "2027q1") throw unavailable;
+    return ops.restore(destination, quarter);
+  } }), (error: unknown) => error === unavailable);
 });

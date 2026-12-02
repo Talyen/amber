@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Client } from "pg";
+import { InvalidStoredResearchEvidence } from "./valuation-research-evidence-error.ts";
 import { validateHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
 
 const maximumPayloadBytes = 64 * 1024 * 1024;
@@ -67,7 +68,7 @@ export async function loadHostedPublicPreparation(quarter: string): Promise<Stor
     const bytes = row.payload;
     if (!Buffer.isBuffer(bytes) || bytes.length === 0 || bytes.length > maximumPayloadBytes ||
         digest(bytes) !== row.payload_sha256) {
-      throw new Error("The hosted preparation failed its stored payload integrity check.");
+      throw new InvalidStoredResearchEvidence("The hosted preparation failed its stored payload integrity check.");
     }
     return { sha256: row.payload_sha256, bytes };
   } finally {
