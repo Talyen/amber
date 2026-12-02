@@ -1,27 +1,21 @@
 import { MIN_QUOTE_COVERAGE, isFreshPriceDate, meetsQuoteCoverage } from "../src/lib/market-price.ts";
-import { completedDailyCloses, type YahooChartResult } from "./sync-prices.ts";
 import {
   loadProductQuotes, productQuoteListingCheck, publishResearchOnlyQuotes,
-  type ProductQuote, type ProductQuoteSnapshot, type SourceCompany,
+  type ProductQuote, type ProductQuoteSnapshot,
 } from "./valuation-research-live-source.ts";
 import type { ExchangeSession, ResearchCalendar } from "./valuation-research-time.ts";
+import { loadPartialResearchQuotes, researchQuoteRosterDigest, savePartialResearchQuotes } from "./valuation-research-partial-quotes.ts";
+import { researchCloseFromChart, researchCloseUrl, researchCloseVendor, type QuoteSecurity, type ResearchChart } from "./valuation-research-close-chart.ts";
+import { sha256 } from "./valuation-research-engine-archive.ts";
 
-const exchanges: Readonly<Record<string, readonly string[]>> = {
-  NYSE: ["NYQ"],
-  NASDAQ: ["NMS", "NGM", "NCM"],
-};
+export { researchCloseFromChart } from "./valuation-research-close-chart.ts";
+
 const closeHour = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York", hour: "numeric", hourCycle: "h23",
 });
 const minute = 60_000;
 const captureBudget = 8 * minute;
-const vendor = "Yahoo Finance regular-session daily close, captured directly for valuation research";
-
-type QuoteSecurity = Pick<SourceCompany, "ticker" | "exchange" | "cik" | "price" | "priceAsOf" | "marketCap">;
-type ResearchChart = YahooChartResult & {
-  meta?: { symbol?: string; exchangeName?: string };
-  events?: { splits?: Record<string, unknown> };
-};
+const vendor = researchCloseVendor;
 
 export function matchingResearchQuotes(
   snapshot: ProductQuoteSnapshot, roster: readonly QuoteSecurity[], session: ExchangeSession,
@@ -57,6 +51,25 @@ export function requireResearchQuoteCoverage(
   return quotes;
 }
 
+export function mergeResearchQuoteAttempts(
+  snapshots: readonly ProductQuoteSnapshot[], roster: readonly QuoteSecurity[], session: ExchangeSession,
+) {
+  const accepted = new Map<string, ProductQuote>();
+  const conflicts = new Set<string>();
+  for (const snapshot of snapshots) {
+    for (const [ticker, quote] of matchingResearchQuotes(snapshot, roster, session)) {
+      const prior = accepted.get(ticker);
+      if (prior && (prior.price !== quote.price || prior.exchange !== quote.exchange || Number(prior.cik) !== Number(quote.cik))) {
+        accepted.delete(ticker);
+        conflicts.add(ticker);
+      } else if (!prior && !conflicts.has(ticker)) {
+        accepted.set(ticker, quote);
+      }
+    }
+  }
+  return { accepted, conflicts };
+}
+
 function fallbackWindow(session: ExchangeSession, calendar: ResearchCalendar, now: number) {
   const close = Date.parse(session.closeAt);
   if (now < close + 15 * minute) return false;
@@ -66,42 +79,37 @@ function fallbackWindow(session: ExchangeSession, calendar: ResearchCalendar, no
   return now < nextOpen;
 }
 
-export function researchCloseFromChart(
-  issuer: QuoteSecurity, session: ExchangeSession, observedAt: number, chart: ResearchChart,
-): ProductQuote | null {
-  const symbol = issuer.ticker.replaceAll(".", "-");
-  const exchange = exchanges[issuer.exchange.trim().toUpperCase()];
-  if (observedAt < Date.parse(session.closeAt) || chart.meta?.symbol !== symbol ||
-      chart.meta.exchangeTimezoneName !== "America/New_York" || !exchange?.includes(chart.meta.exchangeName ?? "") ||
-      Object.keys(chart.events?.splits ?? {}).length ||
-      !isFreshPriceDate(issuer.priceAsOf, Date.parse(session.closeAt))) return null;
-  const [target, duplicate] = completedDailyCloses(chart, observedAt / 1000).filter(({ date }) => date === session.date);
-  const shares = issuer.marketCap / issuer.price;
-  if (!target?.volume || duplicate || !Number.isFinite(shares) || shares <= 0) return null;
-  return {
-    ticker: issuer.ticker, exchange: issuer.exchange, cik: issuer.cik, price: target.price, priceAsOf: session.date,
-    marketCap: target.price * shares, volume: target.volume, source: vendor,
-  };
-}
-
 async function fetchClose(issuer: QuoteSecurity, session: ExchangeSession, observedAt: number) {
   if (!issuer.priceAsOf || !isFreshPriceDate(issuer.priceAsOf, Date.parse(session.closeAt))) return null;
-  const symbol = issuer.ticker.replaceAll(".", "-");
-  const query = new URLSearchParams({
-    interval: "1d", events: "splits", period1: String(Date.parse(issuer.priceAsOf) / 1000),
-    period2: String(Math.floor(observedAt / 1000)),
-  });
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?${query}`;
+  const url = researchCloseUrl(issuer, observedAt);
   for (let attempt = 0; attempt <= 2; attempt++) {
     try {
+      const requestedAt = Date.now();
       const response = await fetch(url, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; AmberFinance/1.0)", Accept: "application/json" },
         signal: AbortSignal.timeout(12_000),
       });
       if (response.ok) {
-        const data = await response.json() as { chart?: { result?: ResearchChart[] } };
+        const reader = response.body?.getReader();
+        if (!reader) return null;
+        const chunks: Buffer[] = [];
+        let size = 0;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            size += value.length;
+            if (size > 65536) { await reader.cancel(); return null; }
+            chunks.push(Buffer.from(value));
+          }
+        } finally { reader.releaseLock(); }
+        const bytes = Buffer.concat(chunks);
+        const data = JSON.parse(bytes.toString("utf8")) as { chart?: { result?: ResearchChart[] } };
         const chart = data.chart?.result?.[0];
-        return chart ? researchCloseFromChart(issuer, session, observedAt, chart) : null;
+        const quote = chart ? researchCloseFromChart(issuer, session, observedAt, chart) : null;
+        return quote ? { quote, url, cutoffAt: new Date(observedAt).toISOString(),
+          requestedAt: new Date(requestedAt).toISOString(), receivedAt: new Date(Date.now()).toISOString(),
+          responseSha256: sha256(bytes), responseBase64: bytes.toString("base64") } : null;
       }
       if (response.status !== 429 && response.status < 500) return null;
     } catch {
@@ -115,42 +123,61 @@ async function fetchClose(issuer: QuoteSecurity, session: ExchangeSession, obser
 export async function loadScheduledResearchQuotes(
   calendar: ResearchCalendar, session: ExchangeSession,
   loadRoster: () => readonly QuoteSecurity[] | Promise<readonly QuoteSecurity[]>,
+  operations: { loadQuotes?: typeof loadProductQuotes; fetchClose?: typeof fetchClose;
+    publishQuotes?: typeof publishResearchOnlyQuotes } = {},
 ): Promise<ProductQuoteSnapshot> {
-  const existing = await loadProductQuotes(session.date);
+  const loadQuotes = operations.loadQuotes ?? loadProductQuotes;
+  const existing = await loadQuotes(session.date);
   const roster = await loadRoster();
-  const accepted = matchingResearchQuotes(existing, roster, session);
-  if (meetsQuoteCoverage(accepted.size, roster.length)) return existing;
+  const rosterSha256 = researchQuoteRosterDigest(roster);
+  const readAttempts = () => loadPartialResearchQuotes(session, rosterSha256, roster);
+  const attempts = await readAttempts();
+  const initial = mergeResearchQuoteAttempts([existing, ...attempts.map((attempt) => ({
+    provenance: vendor, observedAt: attempt.observedAt, quotes: attempt.quotes,
+  }))], roster, session);
+  const snapshot = (quotes: ProductQuote[], receipts: Awaited<ReturnType<typeof readAttempts>>): ProductQuoteSnapshot => ({
+    provenance: "Completed product and direct research closing quotes",
+    observedAt: new Date(Date.now()).toISOString(), quotes,
+    ...(receipts.length ? { partialResearchQuotes: { rosterSha256,
+      attempts: receipts.map(({ payloadSha256, observedAt }) => ({ sha256: payloadSha256, observedAt })) } } : {}),
+  });
+  if (meetsQuoteCoverage(initial.accepted.size, roster.length)) return snapshot([...initial.accepted.values()], attempts);
   const startedAt = Date.now();
   if (!fallbackWindow(session, calendar, startedAt)) {
-    requireResearchQuoteCoverage(existing, roster, session);
+    requireResearchQuoteCoverage(snapshot([...initial.accepted.values()], attempts), roster, session);
   }
-  const missing = roster.filter(({ ticker }) => !accepted.has(ticker));
-  const quotes: ProductQuote[] = [...accepted.values()];
+  const missing = roster.filter(({ ticker }) => !initial.accepted.has(ticker) && !initial.conflicts.has(ticker));
+  let pending: NonNullable<Awaited<ReturnType<typeof fetchClose>>>[] = [];
+  const retainPending = async () => {
+    if (!pending.length) return;
+    await savePartialResearchQuotes(session, rosterSha256, roster, pending);
+    pending = [];
+  };
   const concurrency = 6;
   for (let start = 0; start < missing.length; start += concurrency) {
     const now = Date.now();
     if (!fallbackWindow(session, calendar, now)) break;
     if (now - startedAt >= captureBudget) break;
-    const group = await Promise.all(missing.slice(start, start + concurrency).map((issuer) => fetchClose(issuer, session, startedAt)));
-    quotes.push(...group.filter((quote) => quote !== null));
+    const group = await Promise.all(missing.slice(start, start + concurrency).map((issuer) =>
+      (operations.fetchClose ?? fetchClose)(issuer, session, startedAt)));
+    pending.push(...group.filter((quote) => quote !== null));
+    await retainPending();
     await new Promise((ready) => setTimeout(ready, 250));
   }
+  await retainPending();
   // A normally scheduled product sync can win the archive race while the
   // fallback is gathering its own quotes.
-  const completed = await loadProductQuotes(session.date);
-  const completedQuotes = matchingResearchQuotes(completed, roster, session);
-  if (meetsQuoteCoverage(completedQuotes.size, roster.length)) return completed;
-  for (const quote of quotes) if (!completedQuotes.has(quote.ticker)) completedQuotes.set(quote.ticker, quote);
-  const combined: ProductQuoteSnapshot = {
-    provenance: "Completed product and direct research closing quotes",
-    observedAt: new Date(Date.now()).toISOString(),
-    quotes: [...completedQuotes.values()],
-  };
+  const completed = await loadQuotes(session.date);
+  const retained = await readAttempts();
+  const merged = mergeResearchQuoteAttempts([completed, ...retained.map((attempt) => ({
+    provenance: vendor, observedAt: attempt.observedAt, quotes: attempt.quotes,
+  }))], roster, session);
+  const combined = snapshot([...merged.accepted.values()], retained);
   requireResearchQuoteCoverage(combined, roster, session);
   if (completed.quotes.length) return combined;
-  const published = await publishResearchOnlyQuotes(session.date, combined.quotes);
-  const publishedQuotes = matchingResearchQuotes(published, roster, session);
-  if (meetsQuoteCoverage(publishedQuotes.size, roster.length)) return published;
-  for (const quote of combined.quotes) if (!publishedQuotes.has(quote.ticker)) publishedQuotes.set(quote.ticker, quote);
-  return { ...combined, quotes: [...publishedQuotes.values()] };
+  const published = await (operations.publishQuotes ?? publishResearchOnlyQuotes)(session.date, combined.quotes);
+  const final = mergeResearchQuoteAttempts([published, combined], roster, session);
+  const verified = snapshot([...final.accepted.values()], retained);
+  requireResearchQuoteCoverage(verified, roster, session);
+  return verified;
 }

@@ -429,7 +429,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
       await connection.connect();
       const migrations = ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
         "0022_valuation_research_quote_batches.sql", "0023_valuation_research_source_objects.sql",
-        "0025_valuation_research_close_preparation.sql"]
+        "0025_valuation_research_close_preparation.sql", "0036_valuation_research_partial_quotes.sql"]
         .map((file) => readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
       for (let pass = 0; pass < 2; pass++) {
         for (const schema of migrations) await connection.query(schema);
@@ -513,7 +513,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
         const run = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
           "--import", preload, "--import", fixture, cli, command, "2026q4", "--store", join(root, "store"),
           "--ledger", join(root, "ledger"), ...flags], {
-          encoding: "utf8", env: { ...process.env, DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
+          encoding: "utf8", env: { ...process.env, DATABASE_URL: database.href,
             AMBER_FIXTURE_CLOCK: clock, AMBER_BROWSER_TEST_DATABASE_URL: database.href, ...options },
         });
         return { ...run, root };
@@ -546,6 +546,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(thin.status, 1, thin.stdout);
       assert.match(thin.stderr, /Research quote fallback verified 41\/54 closes/);
       assert.equal((await connection.query("SELECT count(*) FROM valuation_research_quote_batches")).rows[0].count, "0");
+      assert.ok(Number((await connection.query("SELECT count(*) FROM valuation_research_partial_quotes")).rows[0].count) > 0);
       const partial = [{ ticker: "FIXTURE0", exchange: "NASDAQ", cik: "1", price: 20,
         priceAsOf: "2026-12-31", marketCap: 200, volume: 1000, source: "Original partial batch" }];
       await connection.query(
@@ -567,6 +568,15 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.deepEqual(unchangedPartial.quotes, partial);
       await connection.query("DELETE FROM valuation_research_archives WHERE stage = 'decision'");
       await connection.query("DELETE FROM valuation_research_quote_batches WHERE session_date = '2026-12-31'");
+      const retainedAfterWindow = scheduled("2027-01-04T15:00:00Z", "scheduled-retained-quotes",
+        { AMBER_FIXTURE_DIRECT_QUOTES: "1" });
+      assert.equal(retainedAfterWindow.status, 0, retainedAfterWindow.stderr);
+      const retainedManifest = JSON.parse(readFileSync(join(retainedAfterWindow.root, "ledger", "2026q4", "manifest.json"), "utf8"));
+      const retainedEvidence = JSON.parse(readFileSync(join(retainedAfterWindow.root, "store", "objects", retainedManifest.quotesSha256), "utf8"));
+      assert.ok(retainedEvidence.partialResearchQuotes.attempts.length > 0);
+      assert.equal((await connection.query("SELECT count(*) FROM valuation_research_quote_batches")).rows[0].count, "0");
+      await connection.query("DELETE FROM valuation_research_archives WHERE stage = 'decision'");
+      await connection.query("DELETE FROM valuation_research_partial_quotes WHERE session_date = '2026-12-31'");
       const lateQuotes = scheduled("2027-01-04T15:00:00Z", "scheduled-late-quotes", { AMBER_FIXTURE_DIRECT_QUOTES: "1" });
       assert.equal(lateQuotes.status, 1, lateQuotes.stdout);
       assert.match(lateQuotes.stderr, /Research quote fallback verified 0\/54 closes/);

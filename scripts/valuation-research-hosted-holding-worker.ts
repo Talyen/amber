@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { listCapturedQuarters } from "./valuation-research-archive-store.ts";
 import { restoreHostedPublicHoldingInput } from "./valuation-research-hosted-holding-input.ts";
-import { restoreMarketBackup, syncMarketBackups } from "./valuation-research-market-backup.ts";
+import { syncMarketBackups } from "./valuation-research-market-backup.ts";
+import { restoreHostedMarketMonths } from "./valuation-research-hosted-market-restore.ts";
 import { listHostedMarketBackups, loadHostedMarketBackup } from "./valuation-research-monthly-backup-store.ts";
 import { collectBoundedHoldingMonth, type HoldingSeries } from "./valuation-research-holding-collection.ts";
 import type { holdingSourceFetcher, HoldingSourceRoster } from "./valuation-research-public-holding-sources.ts";
@@ -19,28 +19,6 @@ type Options = {
   fetchSource?: ReturnType<typeof holdingSourceFetcher>;
 };
 
-function mergeVerifiedTree(source: string, target: string) {
-  if (!existsSync(source)) return;
-  for (const name of readdirSync(source).sort()) {
-    const from = join(source, name), to = join(target, name);
-    const stat = lstatSync(from);
-    assert.ok(!stat.isSymbolicLink(), "Unexpected link in restored market evidence.");
-    if (stat.isDirectory()) {
-      if (existsSync(to)) assert.ok(lstatSync(to).isDirectory());
-      else mkdirSync(to, { recursive: true, mode: 0o700 });
-      mergeVerifiedTree(from, to);
-    } else {
-      assert.ok(stat.isFile());
-      const bytes = readFileSync(from);
-      if (existsSync(to)) assert.deepEqual(readFileSync(to), bytes, `Conflicting archived market evidence: ${to}`);
-      else {
-        mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
-        writeFileSync(to, bytes, { flag: "wx", mode: 0o600 });
-      }
-    }
-  }
-}
-
 export async function prepareHostedHoldingMonth(root: string, staging: string, quarter: string, month: string, options: Options = {}) {
   assert.match(quarter, /^\d{4}q[1-4]$/);
   assert.match(month, /^\d{4}-(0[1-9]|1[0-2])$/);
@@ -50,20 +28,7 @@ export async function prepareHostedHoldingMonth(root: string, staging: string, q
   mkdirSync(staging, { recursive: true, mode: 0o700 });
   const list = options.list ?? listHostedMarketBackups;
   const load = options.load ?? loadHostedMarketBackup;
-  const revisions = await list("registered", month);
-  const scratch = mkdtempSync(join(root, ".monthly-restore-"));
-  try {
-    for (const [index, revision] of revisions.entries()) {
-      const stored = await load("registered", month, revision.selectionSha256);
-      assert.ok(stored && stored.sha256 === revision.sha256, "A hosted monthly revision is missing or changed.");
-      const file = join(scratch, `${index}.gz`), restored = join(scratch, `revision-${index}`);
-      writeFileSync(file, stored.bytes, { flag: "wx", mode: 0o600 });
-      restoreMarketBackup(file, restored, stored.sha256);
-      for (const name of ["prospective-market-holding-monthly", "prospective-benchmark-monthly"]) {
-        mergeVerifiedTree(join(restored, name), join(root, name));
-      }
-    }
-  } finally { rmSync(scratch, { recursive: true, force: true }); }
+  const revisions = await restoreHostedMarketMonths(root, [month], { list, load });
   const publicInput = await (options.publicInput ?? restoreHostedPublicHoldingInput)(root, quarter);
   const productAvailable = (await (options.productEntries ?? listCapturedQuarters)("entry")).includes(quarter);
   const results = [];

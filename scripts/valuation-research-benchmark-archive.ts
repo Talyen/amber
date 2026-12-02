@@ -113,7 +113,7 @@ function monthlyPlan(archive: string, calendar: ResearchCalendar, start: string,
 }
 
 export function packageBenchmarkWindow(archive: string, calendar: ResearchCalendar, from: string, through: string,
-  output: string, now: number) {
+  output: string, now: number, expectedWindows?: ReadonlyMap<string, Window>) {
   assert.ok(isDate(from) && isDate(through) && from < through);
   calendar.session(from);
   calendar.session(through);
@@ -121,15 +121,18 @@ export function packageBenchmarkWindow(archive: string, calendar: ResearchCalend
   const sources = new Map<string, string>();
   const inputs = new Map<string, BenchmarkInputs>();
   const collections = [];
-  for (const name of readdirSync(archive).filter((name) => /^\d{4}-\d{2}$/.test(name)).sort()) {
+  const months = expectedWindows ? [...expectedWindows.keys()] :
+    readdirSync(archive).filter((name) => /^\d{4}-\d{2}$/.test(name)).sort();
+  for (const name of months) {
     const folder = join(archive, name);
     const declared = json<Collection>(join(folder, "collection.json"));
     if (declared.through < from || declared.from > through) continue;
-    const checked = verifyBenchmarkArchiveWindow(folder, calendar, now);
+    const checked = verifyBenchmarkArchiveWindow(folder, calendar, now, expectedWindows?.get(name));
     for (const [digest, path] of checked.attachments) sources.set(digest, path);
     for (const { pin, input } of checked.indicators) inputs.set(pin.sha256, input);
     collections.push({ month: name, collectionSha256: checked.collectionSha256 });
   }
+  if (expectedWindows) assert.equal(collections.length, expectedWindows.size, "A benchmark backup omits its registered window.");
   const originalSources = new Set([...sources.keys()].filter((digest) => !inputs.has(digest)));
   const coverage = funds.map((fund) => reconstructBenchmarkWindows(
     [...inputs.values()].filter(({ id }) => id === fund), calendar, from, through, now, originalSources,

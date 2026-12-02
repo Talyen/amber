@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Client } from "pg";
+import { InvalidStoredResearchEvidence } from "./valuation-research-evidence-error.ts";
 import { encode } from "./valuation-research-engine-archive.ts";
 import { validatePublicCaptureBundle, type PublicCaptureTrust } from "./valuation-research-public-capture-bundle.ts";
 
@@ -144,7 +145,7 @@ export async function loadPublicCaptureRecord(quarter: string, sha256: string): 
     if (!row) return null;
     if (!Buffer.isBuffer(row.payload) || row.payload.length === 0 || row.payload.length > maximumPayloadBytes ||
         digest(row.payload) !== sha256) {
-      throw new Error("The public capture failed its stored payload integrity check.");
+      throw new InvalidStoredResearchEvidence("The public capture failed its stored payload integrity check.");
     }
     return { ...metadata(row), bytes: row.payload };
   } finally {

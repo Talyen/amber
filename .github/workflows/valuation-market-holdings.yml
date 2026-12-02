@@ -15,6 +15,16 @@ on:
       month:
         description: "Optional completed month for that cohort"
         type: string
+      coverage_through:
+        description: "Optional last registered close for a read-only cohort coverage review"
+        type: string
+      coverage_series:
+        description: "Frozen portfolio series for a coverage review"
+        type: choice
+        options:
+          - public
+          - product
+        default: public
 
 permissions:
   contents: read
@@ -45,7 +55,17 @@ jobs:
           VERIFY_ONLY: ${{ inputs.verify_only }}
           QUARTER: ${{ inputs.quarter }}
           MONTH: ${{ inputs.month }}
+          COVERAGE_THROUGH: ${{ inputs.coverage_through }}
+          COVERAGE_SERIES: ${{ inputs.coverage_series }}
         run: |
+          if [[ -n "$COVERAGE_THROUGH" ]]; then
+            [[ "$VERIFY_ONLY" == true && -n "$QUARTER" && -z "$MONTH" ]]
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+              scripts/valuation-research-hosted-holding-coverage.ts "$COVERAGE_SERIES" "$QUARTER" "$COVERAGE_THROUGH" |
+              jq '{series, quarter, through, scope, calendarSessions, missingWindowSessions, portfolios,
+                comparisonCount: (.comparisons | length), positionsNeedingReview: (.queue | length)}'
+            exit
+          fi
           args=(tick)
           if [[ "$VERIFY_ONLY" == true ]]; then
             args=(verify)

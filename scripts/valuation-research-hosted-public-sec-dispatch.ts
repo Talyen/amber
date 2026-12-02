@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Client } from "pg";
 import { currentCheckpoints, type CheckpointReceipt } from "./valuation-research-checkpoint.ts";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
+import { InvalidStoredResearchEvidence } from "./valuation-research-evidence-error.ts";
 import { restoreHostedPublicHoldingInput } from "./valuation-research-hosted-holding-input.ts";
 import { publicSecMaturedWindows } from "./valuation-research-hosted-public-sec-clock.ts";
 import { collectHostedPublicSec, publicSecIssuersPerAttempt } from "./valuation-research-hosted-public-sec.ts";
@@ -29,6 +30,24 @@ type Operations = {
 };
 type Candidate = { task: SecAttemptTask; issuers: string[]; archive: string; captureSha256: string };
 type Coverage = NonNullable<Parameters<typeof collectHostedPublicSec>[0]["onObservation"]> extends (value: infer T) => void ? T : never;
+type CohortIssue = { quarter: string; issue: "invalid-capture" | "invalid-formation" | "invalid-checkpoint" };
+class InvalidCohortEvidence extends Error {
+  readonly issue: CohortIssue["issue"];
+  constructor(issue: CohortIssue["issue"]) {
+    super(issue);
+    this.issue = issue;
+  }
+}
+
+function rejectInvalidEvidence(error: unknown, issue: CohortIssue["issue"], root: string): never {
+  const failure = error as NodeJS.ErrnoException;
+  const missingLocalMember = failure?.code === "ENOENT" && typeof failure.path === "string" && failure.path.startsWith(root + "/");
+  if (error instanceof InvalidStoredResearchEvidence || error instanceof assert.AssertionError || error instanceof SyntaxError || missingLocalMember ||
+      failure?.code === "Z_DATA_ERROR" || failure?.code === "Z_BUF_ERROR") {
+    throw new InvalidCohortEvidence(issue);
+  }
+  throw error;
+}
 
 function windows(schedule: Schedule, now: number) {
   const { schedule: registered } = JSON.parse(readFileSync(registrationFile, "utf8")) as {
@@ -39,61 +58,78 @@ function windows(schedule: Schedule, now: number) {
 
 async function inspectQuarter(root: string, quarter: string, schedule: Schedule, now: number, ops: Operations) {
   const head = await (ops.head ?? publicCaptureHead)(quarter);
-  assert.ok(head && head.kind === "entry", "A registered public cohort is missing its entry capture.");
-  const restored = await (ops.restore ?? restoreHostedPublicHoldingInput)(root, quarter);
-  assert.ok(restored.status === "restored" && restored.sha256 === head.sha256,
-    "The public entry capture is missing or changed; retry with verified evidence.");
+  let restored: Awaited<ReturnType<typeof restoreHostedPublicHoldingInput>>;
+  try {
+    assert.ok(head && head.kind === "entry", "A registered public cohort is missing its entry capture.");
+    restored = await (ops.restore ?? restoreHostedPublicHoldingInput)(root, quarter);
+    assert.ok(restored.status === "restored" && restored.sha256 === head.sha256,
+      "The public entry capture is missing or changed; retry with verified evidence.");
+  } catch (error) { rejectInvalidEvidence(error, "invalid-capture", root); }
+  assert.ok(head && restored.status === "restored");
   const archive = restored.path;
-  const decisionBytes = readFileSync(join(archive, "decision/steps/forecast/decision-forecast-ledger.json"));
-  const decisionSha256 = sha256(decisionBytes);
-  const attempts = readPublicShadowEntryAttempts(join(archive, "entry"), decisionSha256);
-  assert.ok(attempts.length, "The public entry capture has no reconciled execution evidence.");
-  const entryBytes = Buffer.from(encode(mergePublicEntryAttempts(attempts)));
-  const entrySha256 = sha256(entryBytes);
-  const entryDir = join(archive, "entry/reconciled");
-  mkdirSync(entryDir, { recursive: true, mode: 0o700 });
-  const entryPath = join(entryDir, entrySha256 + ".json");
-  if (existsSync(entryPath)) assert.deepEqual(readFileSync(entryPath), entryBytes, "Reconciled entry changed.");
-  else writeFileSync(entryPath, entryBytes, { flag: "wx", mode: 0o600 });
-  const formation = loadFormation(archive, entrySha256, schedule.calendar, entryBytes);
-  assert.equal(formation.quarter.id, `public-shadow-${quarter}`);
-  assert.equal(formation.decisionManifestSha256, decisionSha256);
-  const remote = await listHostedPublicCheckpointSeries(quarter);
+  let formation: ReturnType<typeof loadFormation>;
+  let decisionSha256: string;
+  let entrySha256: string;
+  try {
+    const decisionBytes = readFileSync(join(archive, "decision/steps/forecast/decision-forecast-ledger.json"));
+    decisionSha256 = sha256(decisionBytes);
+    const attempts = readPublicShadowEntryAttempts(join(archive, "entry"), decisionSha256);
+    assert.ok(attempts.length, "The public entry capture has no reconciled execution evidence.");
+    const entryBytes = Buffer.from(encode(mergePublicEntryAttempts(attempts)));
+    entrySha256 = sha256(entryBytes);
+    const entryDir = join(archive, "entry/reconciled");
+    mkdirSync(entryDir, { recursive: true, mode: 0o700 });
+    const entryPath = join(entryDir, entrySha256 + ".json");
+    if (existsSync(entryPath)) assert.deepEqual(readFileSync(entryPath), entryBytes, "Reconciled entry changed.");
+    else writeFileSync(entryPath, entryBytes, { flag: "wx", mode: 0o600 });
+    formation = loadFormation(archive, entrySha256, schedule.calendar, entryBytes);
+    assert.equal(formation.quarter.id, `public-shadow-${quarter}`);
+    assert.equal(formation.decisionManifestSha256, decisionSha256);
+  } catch (error) { rejectInvalidEvidence(error, "invalid-formation", root); }
   const candidates: Candidate[] = [];
-  for (const { horizon, closeAt } of windows(schedule, now).filter((row) => row.quarter === quarter)) {
-    const series = remote.filter((row) => row.entrySha256 === entrySha256 && row.horizon === horizon);
-    assert.ok(series.length <= 1, "The public checkpoint series has multiple heads.");
-    if (series.length) {
-      const result = await restoreHostedPublicCheckpoints(quarter, archive, entrySha256, horizon, formation, schedule, scorePublicCheckpointReplay);
-      assert.ok(result.status === "restored" && result.evidenceSha256 === series[0].evidenceSha256,
-        "The public checkpoint changed during restore.");
+  try {
+    const remote = await listHostedPublicCheckpointSeries(quarter);
+    for (const { horizon, closeAt } of windows(schedule, now).filter((row) => row.quarter === quarter)) {
+      const series = remote.filter((row) => row.entrySha256 === entrySha256 && row.horizon === horizon);
+      assert.ok(series.length <= 1, "The public checkpoint series has multiple heads.");
+      if (series.length) {
+        const result = await restoreHostedPublicCheckpoints(quarter, archive, entrySha256, horizon, formation, schedule, scorePublicCheckpointReplay);
+        assert.ok(result.status === "restored" && result.evidenceSha256 === series[0].evidenceSha256,
+          "The public checkpoint changed during restore.");
+      }
+      const directory = join(archive, "checkpoints", entrySha256, String(horizon));
+      let prior: CheckpointReceipt | undefined;
+      try {
+        const files = readdirSync(directory).filter((name) => /^after-(?:root|[a-f0-9]{64})\.json$/.test(name));
+        const receipts = files.map((name) => JSON.parse(readFileSync(join(directory, name), "utf8")) as CheckpointReceipt);
+        prior = currentCheckpoints(receipts).get(horizon);
+      } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+      assert.equal(prior?.evidenceSha256 ?? null, series[0]?.evidenceSha256 ?? null, "The verified checkpoint head is missing.");
+      const issuers = [...new Set(unfinishedOperatingTargets(formation.forecasts, prior).map(({ issuerId }) => issuerId))];
+      if (!issuers.length) continue;
+      candidates.push({ archive, captureSha256: head.sha256, issuers,
+        task: { series: "public", quarter, entrySha256, decisionSha256, horizon, maturedAt: closeAt } });
     }
-    const directory = join(archive, "checkpoints", entrySha256, String(horizon));
-    let prior: CheckpointReceipt | undefined;
-    try {
-      const files = readdirSync(directory).filter((name) => /^after-(?:root|[a-f0-9]{64})\.json$/.test(name));
-      const receipts = files.map((name) => JSON.parse(readFileSync(join(directory, name), "utf8")) as CheckpointReceipt);
-      prior = currentCheckpoints(receipts).get(horizon);
-    } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-    assert.equal(prior?.evidenceSha256 ?? null, series[0]?.evidenceSha256 ?? null, "The verified checkpoint head is missing.");
-    const issuers = [...new Set(unfinishedOperatingTargets(formation.forecasts, prior).map(({ issuerId }) => issuerId))];
-    if (!issuers.length) continue;
-    candidates.push({ archive, captureSha256: head.sha256, issuers,
-      task: { series: "public", quarter, entrySha256, decisionSha256, horizon, maturedAt: closeAt } });
-  }
+  } catch (error) { rejectInvalidEvidence(error, "invalid-checkpoint", root); }
   return candidates;
 }
 
 async function scan(root: string, schedule: Schedule, now: number, ops: Operations) {
   const matured = windows(schedule, now);
-  if (!matured.length) return { matured, candidates: [] as Candidate[], missingEntryQuarters: [] as string[] };
+  if (!matured.length) return { matured, candidates: [] as Candidate[], missingEntryQuarters: [] as string[], cohortIssues: [] as CohortIssue[] };
   const available = new Set(await (ops.publicQuarters ?? listHostedPublicCaptureQuarters)("entry"));
   const quarters = [...new Set(matured.map(({ quarter }) => quarter))];
   const candidates: Candidate[] = [];
+  const cohortIssues: CohortIssue[] = [];
   for (const quarter of quarters) {
-    if (available.has(quarter)) candidates.push(...await inspectQuarter(root, quarter, schedule, now, ops));
+    if (!available.has(quarter)) continue;
+    try { candidates.push(...await inspectQuarter(root, quarter, schedule, now, ops)); }
+    catch (error) {
+      if (!(error instanceof InvalidCohortEvidence)) throw error;
+      cohortIssues.push({ quarter, issue: error.issue });
+    }
   }
-  return { matured, candidates, missingEntryQuarters: quarters.filter((quarter) => !available.has(quarter)) };
+  return { matured, candidates, missingEntryQuarters: quarters.filter((quarter) => !available.has(quarter)), cohortIssues };
 }
 
 /** Fair selection is independent of capture collection and does not issue source requests. */
@@ -129,14 +165,14 @@ export async function planHostedPublicSec(ops: Operations = {}) {
   const now = ops.now ?? Date.now(), schedule = ops.schedule ?? calendarFrom(calendarFile);
   const root = mkdtempSync(join(tmpdir(), "amber-public-sec-plan-"));
   try {
-    const { matured, candidates, missingEntryQuarters } = await scan(root, schedule, now, ops);
+    const { matured, candidates, missingEntryQuarters, cohortIssues } = await scan(root, schedule, now, ops);
     if (!matured.length) return { status: "waiting-for-public-sec-work" as const, matured: 0, pending: 0 };
     const starts = candidates.length ? (await listHostedSecAttempts()).map(({ start }) => start) : [];
     const pending = selectPublicSecWork(candidates, starts, now);
-    const status = pending.length ? "ready" as const : missingEntryQuarters.length
+    const status = pending.length ? "ready" as const : cohortIssues.length ? "public-sec-cohort-evidence-invalid" as const : missingEntryQuarters.length
       ? "public-sec-entry-evidence-incomplete" as const : "waiting-for-public-sec-work" as const;
     return { status, matured: matured.length, pending: pending.length,
-      ...(missingEntryQuarters.length ? { missingEntryQuarters } : {}) };
+      ...(missingEntryQuarters.length ? { missingEntryQuarters } : {}), ...(cohortIssues.length ? { cohortIssues } : {}) };
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
@@ -146,8 +182,8 @@ export async function dispatchHostedPublicSec(ops: Operations = {}) {
   const locked = await withHostedSecAttemptLock(async () => {
     const root = mkdtempSync(join(tmpdir(), "amber-public-sec-tick-"));
     try {
-      const { candidates, missingEntryQuarters } = await scan(root, schedule, now, ops);
-      const issues = missingEntryQuarters.length ? { missingEntryQuarters } : {};
+      const { candidates, missingEntryQuarters, cohortIssues } = await scan(root, schedule, now, ops);
+      const issues = { ...(missingEntryQuarters.length ? { missingEntryQuarters } : {}), ...(cohortIssues.length ? { cohortIssues } : {}) };
       const starts = candidates.length ? (await listHostedSecAttempts()).map(({ start }) => start) : [];
       const pending = selectPublicSecWork(candidates, starts, now);
       for (const { candidate, issuers } of pending) {
@@ -181,6 +217,7 @@ export async function dispatchHostedPublicSec(ops: Operations = {}) {
         return { status: finished.status, quarter: task.quarter, horizon: task.horizon, issuerCount: issuers.length,
           securitiesRequested: finished.securitiesRequested, securitiesAdded: finished.securitiesAdded, ...issues };
       }
+      if (cohortIssues.length) return { status: "public-sec-cohort-evidence-invalid" as const, ...issues };
       if (missingEntryQuarters.length) return { status: "public-sec-entry-evidence-incomplete" as const, ...issues };
       return { status: "waiting-for-public-sec-work" as const };
     } finally { rmSync(root, { recursive: true, force: true }); }
@@ -195,7 +232,8 @@ if (import.meta.main) {
     const result = command === "verify" ? await verifyHostedPublicSec() :
       command === "plan" ? await planHostedPublicSec() : await dispatchHostedPublicSec();
     console.log(JSON.stringify(result));
-    if (command === "tick" && result.status === "public-sec-entry-evidence-incomplete") process.exitCode = 1;
+    if (command === "tick" && (result.status === "public-sec-entry-evidence-incomplete" ||
+        result.status === "public-sec-cohort-evidence-invalid")) process.exitCode = 1;
   } catch (error) {
     const code = (error as { code?: unknown })?.code;
     console.error(typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? `Hosted public SEC operation failed (SQLSTATE ${code}).` :

@@ -449,6 +449,8 @@ function sourceFingerprint() {
     "scripts/valuation-research-prospective.ts", "scripts/valuation-research-engine-archive.ts",
     "scripts/valuation-research-prospective-clock.ts", "scripts/valuation-research-live-source.ts",
     "scripts/valuation-research-formation-filings.ts", "scripts/valuation-research-close-fallback.ts",
+    "scripts/valuation-research-partial-quotes.ts",
+    "scripts/valuation-research-close-chart.ts",
     "scripts/sync-prices.ts",
     "scripts/valuation-research-archive-store.ts",
     "scripts/valuation-research-checkpoint.ts", "scripts/valuation-research-actuals.ts", "scripts/valuation-research-wealth.ts",

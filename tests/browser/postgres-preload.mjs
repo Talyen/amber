@@ -1,9 +1,15 @@
 import { Client } from "pg";
+import { neonConfig } from "@neondatabase/serverless";
 
 const database = new URL(process.env.AMBER_BROWSER_TEST_DATABASE_URL);
 if (!["127.0.0.1", "localhost", "[::1]"].includes(database.hostname) ||
     !/^\/amber_browser_[a-f0-9]+$/.test(database.pathname)) {
   throw new Error("The browser fixture requires its own local Postgres database.");
+}
+// A mixed HTTP/native Postgres fixture uses the real local URL for native
+// clients while still routing the Neon HTTP adapter through this preload.
+if (process.env.DATABASE_URL === database.href) {
+  neonConfig.fetchEndpoint = () => "https://api.amber-test.invalid/sql";
 }
 
 const originalFetch = globalThis.fetch;

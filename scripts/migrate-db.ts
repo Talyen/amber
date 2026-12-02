@@ -69,6 +69,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0033_valuation_research_public_checkpoints.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0034_valuation_research_public_reviews.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0035_valuation_research_sec_attempts.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0036_valuation_research_partial_quotes.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -504,6 +505,16 @@ async function migrate() {
   `;
   if (!holdingAttempts?.present) throw new Error("Could not verify the hosted holding attempt index.");
   console.log("[amber-migrate] Verified hosted holding attempts.");
+
+  const [partialQuotes] = await sql`
+    select exists (select 1 from pg_constraint
+      where conrelid = to_regclass('public.valuation_research_partial_quotes') and contype = 'p' and convalidated
+      and pg_get_constraintdef(oid) = 'PRIMARY KEY (session_date, roster_sha256, payload_sha256)') as identity,
+      (select count(*)::int from pg_constraint
+      where conrelid = to_regclass('public.valuation_research_partial_quotes') and contype = 'c' and convalidated) as checks
+  `;
+  if (!partialQuotes?.identity || partialQuotes.checks !== 2) throw new Error("Could not verify partial research quotes.");
+  console.log("[amber-migrate] Verified partial research quotes.");
 
   const [splitArchive] = await sql`
     select exists(select 1 from pg_constraint
