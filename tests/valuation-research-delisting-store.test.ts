@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -41,6 +42,10 @@ test("Postgres retains and replays original indexes without backdating source cu
     await sql.query(readFileSync(join("drizzle", name), "utf8"));
   }
   await verifyHostedDelistingAccess();
+  const cli = execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
+    "scripts/valuation-research-delisting-notices.ts", "--verify"],
+  { env: { ...process.env, DATABASE_URL: url.href }, encoding: "utf8", timeout: 15_000 });
+  assert.equal(JSON.parse(cli).status, "ready");
   const receipt = readDelistingNotices("2020-10-01", raw);
   await sql.query(`insert into valuation_research_delisting_indexes (index_date, source_sha256, notices, recorded_at)
     values ($1, $2, $3, '2020-10-02T00:00:00Z')`, [receipt.indexDate, receipt.sourceSha256, JSON.stringify(receipt.notices)]);
