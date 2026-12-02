@@ -27,6 +27,8 @@ import {
   isCheckpointStage, isPreparationStage, listCapturedQuarters, listResearchStages, persistResearchStage, restoreResearchStage,
   type ArchiveFolders, type ArchiveStage, type CheckpointStage, type PreparationStage,
 } from "./valuation-research-archive-store.ts";
+import { mergeBenchmarkEvidence } from "./valuation-research-benchmark-evidence.ts";
+import { packageHostedBenchmarkWindow } from "./valuation-research-hosted-benchmark-window.ts";
 import {
   applySplitCoverageBatch, checkpointAttachmentPins, checkpointSessions, currentCheckpoints, reviewMaturedCohorts, scoreProspectiveCheckpoint,
   type CheckpointEvidence, type CheckpointReceipt, type SplitCoverageBatch,
@@ -725,7 +727,7 @@ async function restoreCheckpointState(folders: ArchiveFolders, quarter: Prospect
 }
 
 async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<typeof configuration>,
-  path: string, useArchive: boolean, restored?: Set<ArchiveStage>) {
+  path: string, useArchive: boolean, restored?: Set<ArchiveStage>, options: { verifyOnly?: boolean; quiet?: boolean } = {}) {
   const { quarter } = config;
   const remote = useArchive ? restored ?? await restoreCheckpointState(folders, quarter) : new Set<ArchiveStage>();
   const decision = readDecision(folders.ledger, quarter);
@@ -738,9 +740,9 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
   const { sha256: entrySha256, rows: entries, ancestry } =
     await readProductCheckpointEntry(decision, useArchive, evidence.entrySha256, Date.parse(evidence.observedAt));
   if (previous.some((receipt) => receipt.evidenceSha256 === evidenceSha256)) {
-    if (useArchive && !remote.has(stage)) await persistResearchStage(folders, quarter.id, stage);
-    console.log(JSON.stringify({ quarter: quarter.id, stage, unchanged: true }));
-    return;
+    if (useArchive && !remote.has(stage) && !options.verifyOnly) await persistResearchStage(folders, quarter.id, stage);
+    if (!options.quiet) console.log(JSON.stringify({ quarter: quarter.id, stage, unchanged: true }));
+    return { stage, unchanged: true as const };
   }
   const head = currentCheckpoints(previous).get(evidence.horizon);
   if (head ? head.evidenceSha256 !== evidence.supersedes?.sha256 || !evidence.supersedes.reason?.trim() : evidence.supersedes) {
@@ -786,6 +788,7 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
     result: content,
   };
   currentCheckpoints([...previous, receipt]);
+  if (options.verifyOnly) return { stage, unchanged: false as const, verified: true as const, result: content };
   const receiptBytes = JSON.stringify(receipt, null, 2) + "\n";
   if (useArchive) {
     const scratch = mkdtempSync(resolve(tmpdir(), "amber-checkpoint-archive-"));
@@ -798,7 +801,64 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
     }
   }
   writeOnce(archivePath(folders, quarter.id, stage), receiptBytes);
-  console.log(JSON.stringify({ quarter: quarter.id, stage, outcomeRows: content.rows.length }));
+  if (!options.quiet) console.log(JSON.stringify({ quarter: quarter.id, stage, outcomeRows: content.rows.length }));
+  return { stage, unchanged: false as const, verified: true as const, result: content };
+}
+
+/** Verify a complete hosted benchmark window and optionally append its checkpoint. */
+export async function productBenchmarkCheckpoint(quarterId: string, horizon: 3 | 5 | 7, publish: boolean,
+  options: { calendar?: ReturnType<typeof readProspectiveCalendar>; packageWindow?: typeof packageHostedBenchmarkWindow } = {}) {
+  if (![3, 5, 7].includes(horizon)) throw new Error("Product benchmark horizons are 3, 5 and 7 years.");
+  const configured = configuration(quarterId);
+  const config = options.calendar ? { ...configured, calendar: options.calendar } : configured;
+  const now = Date.now();
+  const dates = checkpointSessions(config.quarter, config.calendar, horizon);
+  if (!dates.execution || Date.parse(dates.execution.closeAt) > now) {
+    throw new Error("The product benchmark checkpoint has not matured.");
+  }
+  const temporary = mkdtempSync(resolve(tmpdir(), "amber-product-benchmark-checkpoint-"));
+  const folders = { store: resolve(temporary, "objects"), ledger: resolve(temporary, "ledger") };
+  try {
+    return await withCheckpointLock(folders, config.quarter, async () => {
+      const remote = await restoreCheckpointState(folders, config.quarter);
+      const decision = readDecision(folders.ledger, config.quarter);
+      const previous = await readCheckpointReceipts(decision, true);
+      const head = currentCheckpoints(previous).get(horizon);
+      const entry = await readProductCheckpointEntry(decision, true, head?.entrySha256, now);
+      const packageDirectory = resolve(temporary, "benchmark");
+      await (options.packageWindow ?? packageHostedBenchmarkWindow)(config.calendar, config.quarter.decision.date,
+        dates.execution!.date, packageDirectory, now);
+      const packageBytes = readFileSync(resolve(packageDirectory, "benchmark-package.json"));
+      const provenanceBytes = readFileSync(resolve(packageDirectory, "hosted-benchmark-window.json"));
+      const packageReceipt = readJson<{ supportingFiles: { name: string }[] }>(packageBytes);
+      const files = new Map(packageReceipt.supportingFiles.map(({ name }) => {
+        if (!/^benchmark-[a-f0-9]{64}$/.test(name)) throw new Error("Invalid benchmark attachment name.");
+        return [name, readFileSync(resolve(packageDirectory, name))] as const;
+      }));
+      const requiredBenchmarks = [...new Set(decision.forecasts.flatMap(({ broadBenchmark, sizeBenchmark }) =>
+        sizeBenchmark ? [broadBenchmark, sizeBenchmark] : [broadBenchmark]))].sort();
+      const result = mergeBenchmarkEvidence({
+        quarter: config.quarter, calendar: config.calendar, horizon, decisionManifestSha256: decision.manifestSha256,
+        entrySha256: entry.sha256, observedAt: now, requiredBenchmarks, packageBytes, provenanceBytes, files,
+        ...(head ? { previous: { evidenceSha256: head.evidenceSha256,
+          evidenceBytes: readObject(folders.store, head.evidenceSha256) } } : {}),
+        readPreviousObject: (hash) => readObject(folders.store, hash),
+      });
+      if (result.status === "unchanged") {
+        return { status: "benchmark-checkpoint-current" as const, quarter: quarterId, horizon, evidenceSha256: result.evidenceSha256 };
+      }
+      const attachments = resolve(temporary, "attachments");
+      mkdirSync(attachments, { recursive: true, mode: 0o700 });
+      for (const attachment of result.attachments) writeOnce(resolve(attachments, attachment.name), attachment.bytes);
+      const manifest = resolve(attachments, "checkpoint-evidence.json");
+      writeOnce(manifest, encode(result.evidence));
+      const checked = await appendCheckpoint(folders, config, manifest, true, remote, { verifyOnly: !publish, quiet: true });
+      return { status: publish ? "benchmark-checkpoint-published" as const : "benchmark-checkpoint-verified" as const,
+        quarter: quarterId, horizon, stage: checked.stage, unchanged: checked.unchanged };
+    });
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
 }
 
 async function reconcileSplits(folders: ArchiveFolders, config: ReturnType<typeof configuration>, path: string, archive: boolean) {
@@ -1100,11 +1160,11 @@ async function main() {
   });
   if (!command || !id && command !== "scheduled" && command !== "scheduled-fundamentals" || rest.length ||
       !["schedule", "verify", "prepare", "freeze", "entry", "review", "rehearse", "scheduled", "restore", "checkpoint", "monitor",
-        "collect-fundamentals", "scheduled-fundamentals", "reconcile-splits"].includes(command) ||
+        "collect-fundamentals", "scheduled-fundamentals", "reconcile-splits", "benchmark-verify", "benchmark-publish"].includes(command) ||
       values["unfilled-evidence"] && command !== "entry" || values.evidence && !["checkpoint", "reconcile-splits"].includes(command) ||
-      values.horizon && command !== "collect-fundamentals" || command === "scheduled-fundamentals" && id ||
+      values.horizon && !["collect-fundamentals", "benchmark-verify", "benchmark-publish"].includes(command) || command === "scheduled-fundamentals" && id ||
       values.archive && !["checkpoint", "monitor", "collect-fundamentals", "reconcile-splits"].includes(command)) {
-    throw new Error("Use valuation:prospective <schedule|verify|prepare|freeze|entry|review|rehearse|restore|checkpoint|monitor|collect-fundamentals|reconcile-splits> <YYYYqN>, scheduled [YYYYqN], or scheduled-fundamentals.");
+    throw new Error("Use valuation:prospective <schedule|verify|prepare|freeze|entry|review|rehearse|restore|checkpoint|monitor|collect-fundamentals|reconcile-splits|benchmark-verify|benchmark-publish> <YYYYqN>, scheduled [YYYYqN], or scheduled-fundamentals.");
   }
   const store = resolve(values.store ?? defaultStore);
   const ledger = resolve(values.ledger ?? defaultLedger);
@@ -1163,6 +1223,13 @@ async function main() {
       if (horizon !== 1 && horizon !== 3 && horizon !== 5) throw new Error("Use --horizon 1, 3 or 5 to collect SEC fundamentals.");
       await withCheckpointLock({ store, ledger }, config.quarter, () =>
         collectFundamentals({ store, ledger }, config, horizon, values.archive ?? false));
+      break;
+    }
+    case "benchmark-verify":
+    case "benchmark-publish": {
+      const horizon = Number(values.horizon);
+      if (horizon !== 3 && horizon !== 5 && horizon !== 7) throw new Error("Use --horizon 3, 5 or 7 for benchmark evidence.");
+      console.log(JSON.stringify(await productBenchmarkCheckpoint(config.quarter.id, horizon, command === "benchmark-publish")));
       break;
     }
     case "monitor":

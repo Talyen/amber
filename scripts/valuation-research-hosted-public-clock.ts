@@ -16,6 +16,10 @@ export function publicHostedCapturePhase(scope: Pick<ProspectiveQuarter, "decisi
   if (now > decision && now < entry) return "decision";
   if (now > entry && now <= reviewEnds) return "entry";
   if (localMirror && now > entry && now > reviewEnds) return "restore";
+  // The daily entry cron runs after the latest registered close. Limit this
+  // final check to the UTC deadline date so it cannot generate daily failures.
+  if (now > reviewEnds && new Date(now).toISOString().slice(0, 10) ===
+      new Date(reviewEnds).toISOString().slice(0, 10)) return "closure";
   return null;
 }
 
@@ -44,8 +48,9 @@ export function selectScheduledPublicCapture(calendar: ResearchCalendar, firstFo
       incomplete = true;
       continue;
     }
-    if (publicHostedCapturePhase(scope, reviewWithinDays, now) === phase) {
-      return { quarter, status: "ready", phase, decision: scope.decision, entry: scope.entry };
+    const selected = publicHostedCapturePhase(scope, reviewWithinDays, now);
+    if (selected === phase || (phase === "entry" && selected === "closure")) {
+      return { quarter, status: "ready", phase: selected, decision: scope.decision, entry: scope.entry };
     }
   }
   return { quarter: null, status: incomplete ? "waiting-for-exchange-calendar" : "outside-capture-window" };

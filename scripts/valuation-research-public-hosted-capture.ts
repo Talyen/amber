@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { publicHostedCapturePhase } from "./valuation-research-hosted-public-clock.ts";
+import { exchangeDate } from "../src/lib/market-price.ts";
 import { prospectiveQuarter, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import type { PublicCaptureTrust } from "./valuation-research-public-capture-bundle.ts";
 import { installHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
@@ -42,7 +43,29 @@ function notices(value: unknown) {
   console.log(JSON.stringify(value));
 }
 
-type ChildReceipt = { status?: string };
+export function captureClosureIssue(phase: string, now: number, entry: { date: string; closeAt: string },
+  head: "decision-attempt" | "decision" | "entry" | null, statuses: readonly string[] = []) {
+  const hasDecision = head === "decision" || head === "entry";
+  if (!hasDecision && phase === "decision" && now >= Date.parse(entry.closeAt) - 2 * 60 * 60_000) {
+    return "decision-freeze-at-risk";
+  }
+  if (!hasDecision && (phase === "closure" || phase === "entry" && exchangeDate(now) === entry.date)) {
+    return "missed-decision-freeze-window";
+  }
+  if (phase === "closure" && head !== "entry") return "missing-entry-evidence";
+  if (phase === "closure" && !statuses.some(status => status === "entry-complete" || status === "entry-retained")) {
+    return "missing-entry-attempt";
+  }
+  return null;
+}
+
+function requireCaptureClosure(phase: string, entry: { date: string; closeAt: string },
+  head: "decision-attempt" | "decision" | "entry" | null, statuses: readonly string[] = []) {
+  const issue = captureClosureIssue(phase, Date.now(), entry, head, statuses);
+  if (issue) throw new Error(issue);
+}
+
+type ChildReceipt = { status?: string; best?: { entryStates: Record<string, number>; inconsistentEntryMarks: number } | null };
 
 export async function runPublicCaptureProcess(executable: string, args: readonly string[],
   env: NodeJS.ProcessEnv, budget: number) {
@@ -52,7 +75,8 @@ export async function runPublicCaptureProcess(executable: string, args: readonly
   lines.on("line", line => {
     try {
       const receipt = JSON.parse(line) as ChildReceipt | null;
-      if (typeof receipt?.status === "string") receipts.push({ status: receipt.status });
+      if (typeof receipt?.status === "string") receipts.push({ status: receipt.status,
+        ...(Object.hasOwn(receipt, "best") ? { best: receipt.best } : {}) });
     } catch { /* The child also writes non-JSON progress. */ }
   });
   let timedOut = false;
@@ -129,7 +153,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
     if (!capture.succeeded) throw new Error("Local public preparation could not finish.");
     return;
   }
-  if (phase !== "decision" && phase !== "entry" && phase !== "restore") {
+  if (phase !== "decision" && phase !== "entry" && phase !== "closure" && phase !== "restore") {
     notices({ status: "waiting-for-capture-window", quarter });
     return;
   }
@@ -139,6 +163,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
     const head = await store.publicCaptureHead(quarter);
     const mirrored = local ? mirrorReceiptFor(local) : null;
     const hasDecision = head?.kind === "decision" || head?.kind === "entry";
+    if (phase === "closure" && head?.kind !== "entry") requireCaptureClosure(phase, scope.entry, head?.kind ?? null);
     if (phase === "decision" && hasDecision && (!local || mirrored === head?.sha256)) {
       notices({ status: "decision-already-frozen", quarter });
       return;
@@ -149,6 +174,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
       return;
     }
     if ((phase === "entry" || phase === "restore") && !hasDecision) {
+      requireCaptureClosure(phase, scope.entry, head?.kind ?? null);
       notices({ status: "missed-decision-freeze-window", quarter });
       return;
     }
@@ -165,6 +191,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
       if (recurring) {
         const preparation = head ? await loadSelectedHostedPublicPreparation(quarter) : await selectHostedPublicPreparation(quarter);
         if (!preparation) {
+          requireCaptureClosure(phase, scope.entry, head?.kind ?? null);
           notices({ status: "waiting-for-hosted-preparation", quarter });
           return;
         }
@@ -224,13 +251,24 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
         } else if (!(local && copyLocalPreparation(local, archive, firstScope))) {
           const preparation = await selectHostedPublicPreparation(quarter);
           if (!preparation) {
+            requireCaptureClosure(phase, scope.entry, null);
             notices({ status: "waiting-for-hosted-preparation", quarter });
             return;
           }
           installHostedPublicPreparation(quarter, archive, preparation);
         }
       }
-      if (phase !== "restore" && !(phase === "decision" && hasDecision) &&
+      if (phase === "closure") {
+        const result = await runShadow(archive, recurring ? join(recurringPreparationDirectory(archive), "fund-sources") : archive, "status");
+        assert.ok(result.succeeded, "Cannot verify the final entry evidence.");
+        const evidence = result.receipts.find(({ status, best }) =>
+          (status === "entry" || status === "entry-complete") && best);
+        const statuses = result.receipts.map(({ status }) => status ?? "");
+        if (evidence?.best) statuses.push("entry-retained");
+        requireCaptureClosure(phase, scope.entry, head?.kind ?? null, statuses);
+        notices({ status: "capture-closure-complete", quarter, entryStates: evidence?.best?.entryStates,
+          inconsistentEntryMarks: evidence?.best?.inconsistentEntryMarks });
+      } else if (phase !== "restore" && !(phase === "decision" && hasDecision) &&
           publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) === phase) {
         const shadow = await runShadow(archive, recurring ? join(recurringPreparationDirectory(archive), "fund-sources") : fundSources ?? archive);
         if (phase === "entry" && publicHostedCapturePhase(scope, reviewWithinDays, Date.now()) !== "entry") {
@@ -248,6 +286,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
         }
         mirror();
         if (!shadow.succeeded) throw new Error("Public market capture stopped before producing a complete attempt. A later run can retry.");
+        if (phase === "decision" && !frozen) requireCaptureClosure(phase, scope.entry, "decision-attempt");
       } else {
         mirror();
       }
