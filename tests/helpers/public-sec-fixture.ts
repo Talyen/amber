@@ -9,7 +9,7 @@ import { mergePublicEntryAttempts } from "../../scripts/valuation-research-publi
 import { loadFormation } from "../../scripts/valuation-research-public-shadow-review.ts";
 
 // Synthetic registered cohort and original SEC responses; no external calls.
-export function makePublicSecFixture(root: string) {
+export function makePublicSecFixture(root: string, options: { benchmarks?: boolean } = {}) {
   const archive = join(root, "captured");
   const calendarSource = JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8"));
   calendarSource.through = "2030-01-31";
@@ -26,6 +26,7 @@ export function makePublicSecFixture(root: string) {
     route: "operating", lens: "fcf", withholding: null, assumptions: { growth: 2 }, annualForecasts: [],
     publishedReturnBasis: "operating enterprise IRR", publishedReturnField: "irrPct" };
   const rows = [{ securityId: "NYSE:TEST:1", issuerId: "0000001234", ticker: "TEST", size: "mid",
+    ...(options.benchmarks ? { broadBenchmark: "SPY", sizeBenchmark: "MDY" } : {}),
     quote: { status: "fresh" }, latestPeriodEnd: "2026-09-30", fundamentalAnchor: { fiscalPeriod: "Q3", periodEnd: "2026-09-30", shares: 10, revenue: 100 },
     cashConversionBasis: { status: "formation-operating-income-unavailable" },
     controls: { returnPct: 5 }, profitabilityBasis: { status: "missing-profitability-facts" },
