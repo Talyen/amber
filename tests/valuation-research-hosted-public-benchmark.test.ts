@@ -35,7 +35,7 @@ test("hosted benchmark checkpoint preserves an existing filing revision and repl
   try {
     for (const name of ["0023_valuation_research_source_objects.sql", "0026_valuation_research_hosted_preparations.sql",
       "0027_valuation_research_public_capture.sql", "0028_valuation_research_monthly_backups.sql",
-      "0033_valuation_research_public_checkpoints.sql"]) {
+      "0033_valuation_research_public_checkpoints.sql", "0038_valuation_research_regular_preparations.sql"]) {
       await db.query(readFileSync(`drizzle/${name}`, "utf8"));
     }
   } finally { await db.end(); }
