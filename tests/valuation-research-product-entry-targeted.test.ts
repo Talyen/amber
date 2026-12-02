@@ -99,3 +99,29 @@ test("late targeted recovery reads a completed original-session batch without ne
   });
   assert.equal(result.status, "targeted-entry-quotes");
 });
+
+test("conflicting closes do not become entry evidence", async (t) => {
+  t.mock.method(Date, "now", () => now);
+  const item = chartEvidence(roster[9]);
+  const evidence = { schemaVersion: 1 as const, session: quarter.entry.date, rosterSha256: "c".repeat(64),
+    observedAt: new Date(now).toISOString(), evidence: [item], quotes: [item.quote], payloadSha256: "d".repeat(64) };
+  const product: ProductQuoteSnapshot = { provenance: "Completed session batch", observedAt: new Date(now).toISOString(),
+    quotes: [{ ...quoted[9], price: 21 }] };
+  const result = await collectTargetedResearchQuotes(calendar, quarter.entry, roster, ["T9"], {
+    loadQuotes: async () => product,
+    loadAttempts: async () => [evidence],
+    fetchClose: async () => { throw new Error("A conflict must not be retried as missing"); },
+    corroborate: async () => { throw new Error("A conflict must not be presented as a fill"); },
+  });
+  assert.equal(result.status, "no-targeted-entry-quotes");
+  assert.deepEqual(result.conflicts, ["T9"]);
+});
+
+test("an entry attempt rejects a wrong session and missing volume", () => {
+  const snapshot: ProductQuoteSnapshot = { ...originalSnapshot, quotes: [quoted[9]] };
+  const base = { quarter, decisionManifestSha256, forecasts, portfolios, snapshot, targetTickers: ["T9"], recordedAt: now };
+  assert.throws(() => createTargetedProductEntryAttempt({ ...base,
+    snapshot: { ...snapshot, quotes: [{ ...quoted[9], priceAsOf: "2027-01-05" }] } }), /positive entry-session volume/);
+  assert.throws(() => createTargetedProductEntryAttempt({ ...base,
+    snapshot: { ...snapshot, quotes: [{ ...quoted[9], volume: 0 }] } }), /positive entry-session volume/);
+});
