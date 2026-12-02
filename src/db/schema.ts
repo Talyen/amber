@@ -599,6 +599,28 @@ export const valuationResearchMonthlyBackups = pgTable("valuation_research_month
   check("valuation_research_monthly_digest", sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
 ]);
 
+export const valuationResearchSecAttempts = pgTable("valuation_research_sec_attempts", {
+  attemptId: uuid("attempt_id").notNull(), phase: text("phase").notNull(), parentPhase: text("parent_phase"),
+  series: text("series").notNull(), quarter: text("quarter").notNull(), entrySha256: text("entry_sha256").notNull(),
+  horizon: integer("horizon").notNull(), startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }), status: text("status").notNull(),
+  payloadSha256: text("payload_sha256").notNull(), payload: researchPreparationBytes("payload").notNull(),
+  sourceSha256s: text("source_sha256s").array().notNull(), recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.attemptId, table.phase] }),
+  foreignKey({ columns: [table.attemptId, table.parentPhase], foreignColumns: [table.attemptId, table.phase], name: "valuation_sec_attempt_start" }),
+  check("valuation_sec_attempt_scope", sql`${table.series} in ('product','public') and ${table.quarter} ~ '^[0-9]{4}q[1-4]$' and
+    ${table.entrySha256} ~ '^[a-f0-9]{64}$' and ${table.horizon} in (1,3,5)`),
+  check("valuation_sec_attempt_phase", sql`(${table.phase} = 'started' and ${table.parentPhase} is null and ${table.completedAt} is null
+    and ${table.status} = 'started') or (${table.phase} = 'finished' and ${table.parentPhase} is not null and ${table.parentPhase} = 'started' and ${table.completedAt} is not null
+    and ${table.completedAt} >= ${table.startedAt} and ${table.status} in ('checkpoint-appended','partial','no-new-comparable-public-filings',
+      'source-unavailable','failed','no-remaining-public-filing-targets'))`),
+  check("valuation_sec_attempt_size", sql`octet_length(${table.payload}) between 1 and 65536 and cardinality(${table.sourceSha256s}) <= 10000`),
+  check("valuation_sec_attempt_digest", sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
+  index("valuation_sec_attempt_history_idx").on(table.series, table.quarter, table.entrySha256, table.horizon, table.startedAt)
+    .where(sql`${table.phase} = 'started'`),
+]);
+
 export const valuationResearchPublicCheckpoints = pgTable("valuation_research_public_checkpoints", {
   quarter: text("quarter").notNull(),
   entrySha256: text("entry_sha256").notNull(),
