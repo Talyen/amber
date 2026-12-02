@@ -554,6 +554,19 @@ const researchPreparationBytes = customType<{ data: Buffer }>({
   dataType: () => "bytea",
 });
 
+export const valuationResearchPartialQuotes = pgTable("valuation_research_partial_quotes", {
+  sessionDate: date("session_date").notNull(),
+  rosterSha256: text("roster_sha256").notNull(),
+  payloadSha256: text("payload_sha256").notNull(),
+  observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),
+  payload: researchPreparationBytes("payload").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.sessionDate, table.rosterSha256, table.payloadSha256] }),
+  check("valuation_partial_quote_roster", sql`${table.rosterSha256} ~ '^[a-f0-9]{64}$'`),
+  check("valuation_partial_quote_payload", sql`octet_length(${table.payload}) BETWEEN 1 AND 1048576
+    AND ${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
+]);
+
 export const valuationResearchSplitSnapshots = pgTable("valuation_research_split_snapshots", {
   revision: text("revision").primaryKey(),
   csvSha256: text("csv_sha256").notNull().references(() => valuationResearchSourceObjects.sourceSha256),

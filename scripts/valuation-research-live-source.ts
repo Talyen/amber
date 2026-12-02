@@ -18,6 +18,7 @@ export type ProductQuoteSnapshot = {
   observedAt: string;
   quotes: ProductQuote[];
   listingDirectory?: ListingDirectory;
+  partialResearchQuotes?: { rosterSha256: string; attempts: { sha256: string; observedAt: string }[] };
 };
 
 export type ListingDirectory = { source: string; observedAt: string; sha256: string; payload: string };
@@ -115,6 +116,8 @@ export async function verifyCaptureDatabase() {
       has_table_privilege('valuation_research_archives', 'INSERT') AS archive_insert,
       has_table_privilege('valuation_research_quote_batches', 'SELECT') AS quotes_read,
       has_table_privilege('valuation_research_quote_batches', 'INSERT') AS quotes_insert,
+      has_table_privilege('valuation_research_partial_quotes', 'SELECT') AS partial_quotes_read,
+      has_table_privilege('valuation_research_partial_quotes', 'INSERT') AS partial_quotes_insert,
       has_table_privilege('valuation_research_source_objects', 'SELECT') AS source_read,
       has_table_privilege('valuation_research_source_objects', 'INSERT') AS source_insert
   `;
