@@ -795,8 +795,10 @@ export async function buildHostedProductReview(window: ReturnType<typeof product
         await restoreResearchStage(folders, quarter.id, stage, writeOnce, { expectedSha256 });
       }
       const decision = readDecision(folders.ledger, quarter);
-      const { differences: _differences, ...drift } = reviewProspectiveForecasts(decision.forecasts,
+      const { differences, ...drift } = reviewProspectiveForecasts(decision.forecasts,
         config.registration.baselineReview.absoluteCoverageDropTolerancePctPoints, quarter.decision.date);
+      const changedBy = Object.fromEntries([...Map.groupBy(differences.flatMap(({ changes }) => changes), (driver) => driver)]
+        .map(([driver, matches]) => [driver, matches.length]));
       let entry = null;
       if (hasEntry) {
         const raw = readFileSync(resolve(decision.directory, "entry.json"));
@@ -813,7 +815,7 @@ export async function buildHostedProductReview(window: ReturnType<typeof product
       }
       const checkpoints = await replayProductReviewCheckpoints(folders, config, decision, now, trustedScorerRef);
       formations.push({ quarter: quarter.id, decisionManifestSha256: decision.manifestSha256,
-        entrySha256: entry?.sha256 ?? null, entryCoverage: entry?.coverage ?? null, drift });
+        entrySha256: entry?.sha256 ?? null, entryCoverage: entry?.coverage ?? null, drift: { ...drift, changedBy } });
       cohorts.push({ quarter, digest: decision.manifestSha256, model: decision.manifest.checkout.sha256,
         prior: decision.manifest.incumbent.sha256, investigateDrift: drift.investigate, checkpoints });
     }
