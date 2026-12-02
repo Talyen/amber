@@ -73,7 +73,8 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
     }, { securityId: "cash", netBounds: { lower: 0.1, upper: 0.2, source: "Synthetic documented recovery range" } }],
   };
   const weights = [{ securityId: "parent", weight: 0.5 }, { securityId: "unfilled", weight: 0.3 }, { securityId: "cash", weight: 0.2 }];
-  const score = (findRetainedRaw?: (digest: string) => Buffer) => scoreProspectiveCheckpoint({
+  const score = (findRetainedRaw?: (digest: string) => Buffer,
+    revision?: Pick<Parameters<typeof scoreProspectiveCheckpoint>[0], "prior" | "entryAncestry" | "entries">) => scoreProspectiveCheckpoint({
     quarter, calendar, decisionManifestSha256: evidence.decisionManifestSha256, entrySha256: evidence.entrySha256,
     forecasts, entries, evidence, directory, portfolios: {
       "checkout-fair-value-gap": { intended: weights },
@@ -93,6 +94,7 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
       retained.set(digest, bytes);
       return digest;
     },
+    ...revision,
   });
   const same = (a: number | null | undefined, b: number) => { assert.ok(a != null && Math.abs(a - b) <= 1e-9); };
   assert.throws(() => score(), /pinned original market source files/);
@@ -102,6 +104,24 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   assert.equal(retained.size, 0);
   writeFileSync(file, source);
   const incomplete = score();
+  if (horizon === 3) {
+    const previousEntrySha256 = evidence.entrySha256;
+    const prior = {
+      evidenceSha256: sha256(JSON.stringify(evidence)),
+      decisionManifestSha256: evidence.decisionManifestSha256,
+      entrySha256: previousEntrySha256,
+      result: incomplete,
+    };
+    evidence.entrySha256 = "3".repeat(64);
+    evidence.supersedes = { sha256: prior.evidenceSha256, reason: "Verified original-session entry price." };
+    const newEntries = entries.map((row, index) => index === 0 ? { ...row, price: 55 } : row);
+    assert.throws(() => score(undefined, { prior, entries: newEntries, entryAncestry: [] }), /verified parent checkpoint/);
+    const advanced = score(undefined, { prior, entries: newEntries, entryAncestry: [previousEntrySha256] });
+    same(advanced.rows[0].fromExecution?.gross, 80 / 55);
+    same(advanced.rows[0].fromDecision?.gross, 1.632);
+    evidence.entrySha256 = previousEntrySha256;
+    delete evidence.supersedes;
+  }
   assert.deepEqual(retained.get(pin.sha256), source);
   assert.equal(incomplete.shareholderReturns?.role, horizon === 5 ? "primary" : "sensitivity");
   same(incomplete.rows[0].fromDecision?.gross, 1.632);

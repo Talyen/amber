@@ -513,6 +513,8 @@ export function scoreProspectiveCheckpoint(input: {
   forecasts: ForecastRow[]; portfolios: Record<string, { intended: Weights }>; entries: EntryRows;
   evidence: CheckpointEvidence; directory: string; now: number; retainRaw: (bytes: Buffer) => string;
   prior?: VerifiedParent;
+  /** Earlier entry digests from the verified chain for this exact decision. */
+  entryAncestry?: readonly string[];
   findRetainedRaw?: (digest: string) => Buffer;
 }) {
   const { evidence, calendar, quarter } = input;
@@ -527,7 +529,8 @@ export function scoreProspectiveCheckpoint(input: {
     throw new Error("Outcome evidence must be observed by review time and after the registered checkpoint close.");
   }
   if (input.prior && (input.prior.evidenceSha256 !== evidence.supersedes?.sha256 ||
-      input.prior.decisionManifestSha256 !== input.decisionManifestSha256 || input.prior.entrySha256 !== input.entrySha256 ||
+      input.prior.decisionManifestSha256 !== input.decisionManifestSha256 ||
+      input.prior.entrySha256 !== input.entrySha256 && !input.entryAncestry?.includes(input.prior.entrySha256) ||
       input.prior.result.horizon !== horizon || Date.parse(input.prior.result.observedAt) > observedAt)) {
     throw new Error("Only the verified parent checkpoint may supply unchanged filing evidence.");
   }

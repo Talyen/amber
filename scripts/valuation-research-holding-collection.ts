@@ -22,7 +22,8 @@ export const registrationFile = "research/valuation/prospective-registration.jso
 export type Month = { month: string; from: string; through: string };
 type Cohort = { decision: ExchangeSession; entry: ExchangeSession };
 export type HoldingSeries = "public" | "product";
-export type RosterReader = (attempts?: readonly string[]) => HoldingSourceRoster | Promise<HoldingSourceRoster>;
+export type RosterReader = (attempts?: readonly string[], pin?: { sha256: string; observedBy: number }) =>
+  HoldingSourceRoster | Promise<HoldingSourceRoster>;
 type Report = Awaited<ReturnType<typeof buildHoldingSourceReport>>;
 export type Receipt = Month & {
   schemaVersion: 1; mode: "collect" | "rehearse"; quarter: string;
@@ -79,8 +80,13 @@ export function sourceFolder(root: string, { from, through }: Month) {
 
 export function rosterReader(root: string, calendar: ResearchCalendar, quarter: string, series: HoldingSeries): RosterReader {
   if (series === "public") return (attempts) => readHoldingSourceRoster(publicHoldingCohortPath(root, quarter), calendar, attempts, true);
-  let product: Promise<HoldingSourceRoster> | undefined;
-  return () => product ??= readProductHoldingRoster(prospectiveQuarter(calendar, quarter));
+  const product = new Map<string, Promise<HoldingSourceRoster>>();
+  return (_, pin) => {
+    const key = pin ? `${pin.sha256}/${pin.observedBy}` : "current";
+    const roster = product.get(key) ?? readProductHoldingRoster(prospectiveQuarter(calendar, quarter), pin);
+    product.set(key, roster);
+    return roster;
+  };
 }
 
 export function reportName(digest: string) {
@@ -91,7 +97,8 @@ export function reportName(digest: string) {
 export async function replay(folder: string, source: string, readRoster: RosterReader, calendar: ResearchCalendar, receipt: Receipt) {
   assert.ok(receipt.schemaVersion === 1 && (receipt.mode === "collect" || receipt.mode === "rehearse"));
   const { bytes, wanted } = readArchivedHoldingFiles(folder, source, receipt);
-  const roster = await readRoster(receipt.entryAttempts);
+  const observedBy = Date.parse(receipt.observedAt);
+  const roster = await readRoster(receipt.entryAttempts, { sha256: receipt.entrySha256, observedBy });
   assert.deepEqual(roster.entryAttemptSha256, receipt.entryAttempts);
   assert.equal(roster.scope.quarter, receipt.quarter);
   assert.equal(roster.decisionSha256, receipt.decisionSha256);
@@ -99,7 +106,6 @@ export async function replay(folder: string, source: string, readRoster: RosterR
   assert.equal(roster.portfolioSecurities, receipt.portfolioSecurities);
   assert.equal(roster.selected.length - roster.portfolioSecurities, receipt.forecastOnlySecurities);
   const window = holdingSourceWindow(calendar, receipt.from, receipt.through);
-  const observedBy = Date.parse(receipt.observedAt);
   assert.ok(window.lastClose <= observedBy && observedBy <= Date.now());
   const reader = holdingSourceReader(source, window.lastClose, undefined, wanted, observedBy);
   const report = await buildHoldingSourceReport(roster, window, receipt.mode, reader, receipt.dividendHistoryBasis);

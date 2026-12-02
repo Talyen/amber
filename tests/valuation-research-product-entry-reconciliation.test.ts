@@ -3,18 +3,22 @@ import { test } from "node:test";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import type { ProductQuoteSnapshot } from "../scripts/valuation-research-live-source.ts";
 import { reconcileProductEntryAttempts } from "../scripts/valuation-research-product-entry-reconciliation.ts";
+import { buildProductHoldingRoster } from "../scripts/valuation-research-product-holding-roster.ts";
 import { recordProspectiveEntries } from "../scripts/valuation-research-prospective.ts";
 
 const quarter = { id: "2026q4", decision: { date: "2026-12-31", closeAt: "2026-12-31T21:00:00.000Z" },
   entry: { date: "2027-01-04", closeAt: "2027-01-04T21:00:00.000Z" } };
 const issuers = Array.from({ length: 10 }, (_, index) => ({ ticker: `T${index}`, exchange: "NASDAQ" as const,
   cik: String(index + 1), price: 100 + index, priceAsOf: quarter.entry.date, marketCap: 1000, volume: 100 }));
-const forecasts = issuers.map(({ ticker, cik }) => ({ ticker, securityId: `NASDAQ:${ticker}:${cik.padStart(10, "0")}` }));
+const forecasts = issuers.map(({ ticker, exchange, cik }) => ({ ticker, exchange,
+  issuerId: cik.padStart(10, "0"), securityId: `NASDAQ:${ticker}:${cik.padStart(10, "0")}`,
+  size: "mid", quote: { status: "stale" } }));
 const portfolios = { selected: { intended: [{ securityId: forecasts[9].securityId, weight: 0.75 },
   { securityId: forecasts[0].securityId, weight: 0.25 }] } };
 const frozenForecasts = Buffer.from(forecasts.map(encode).join(""));
 const frozenPortfolios = Buffer.from(encode(portfolios));
-const decisionManifest = Buffer.from(encode({ schemaVersion: 1, quarter, rosterSize: forecasts.length,
+const decisionManifest = Buffer.from(encode({ schemaVersion: 1, mode: "prospective", quarter,
+  frozenAt: "2026-12-31T21:30:00.000Z", rosterSize: forecasts.length,
   artifacts: { forecasts: sha256(frozenForecasts), portfolios: sha256(frozenPortfolios) } }));
 const decisionManifestSha256 = sha256(decisionManifest);
 const listing = JSON.stringify({ fields: ["cik", "name", "ticker", "exchange"],
@@ -58,6 +62,18 @@ test("a later original-session close improves the selected weights while retaini
   assert.notEqual(after.sha256, before.sha256);
   assert.equal(after.sha256, sha256(after.bytes));
   assert.equal(reconcileProductEntryAttempts({ ...input, attempts: [retry, original, retry] }).sha256, after.sha256);
+  const files = { manifest: decisionManifest, entry: original, forecasts: frozenForecasts, portfolios: frozenPortfolios };
+  const oldRoster = buildProductHoldingRoster(quarter, files);
+  const newRoster = buildProductHoldingRoster(quarter, files, after);
+  assert.deepEqual(oldRoster.selected, newRoster.selected);
+  assert.deepEqual(oldRoster.portfolios, newRoster.portfolios);
+  assert.equal(oldRoster.entrySha256, sha256(original));
+  assert.deepEqual(oldRoster.entryAttemptSha256, [sha256(original)]);
+  assert.equal(oldRoster.entryStatuses[forecasts[9].securityId], "unresolved");
+  assert.equal(newRoster.entrySha256, after.sha256);
+  assert.deepEqual(newRoster.entryAttemptSha256, after.receipt.sourceAttemptSha256);
+  assert.equal(newRoster.entryStatuses[forecasts[9].securityId], "filled");
+  assert.throws(() => buildProductHoldingRoster(quarter, files, { ...after, bytes: Buffer.from("modified") }));
 });
 
 test("conflicting fills and verified unfilled orders retain unresolved weight", () => {
