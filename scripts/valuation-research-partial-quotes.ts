@@ -1,33 +1,48 @@
 import assert from "node:assert/strict";
 import { Client } from "pg";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
-import type { ProductQuote, SourceCompany } from "./valuation-research-live-source.ts";
+import type { ProductQuote } from "./valuation-research-live-source.ts";
 import type { ExchangeSession } from "./valuation-research-time.ts";
+import { researchCloseFromChart, researchCloseUrl, type QuoteSecurity, type ResearchChart } from "./valuation-research-close-chart.ts";
 
-type QuoteSecurity = Pick<SourceCompany, "ticker" | "exchange" | "cik" | "price" | "priceAsOf" | "marketCap">;
-type PartialAttempt = { schemaVersion: 1; session: string; rosterSha256: string; observedAt: string; quotes: ProductQuote[] };
-const source = "Yahoo Finance regular-session daily close, captured directly for valuation research";
+export type ResearchCloseEvidence = { quote: ProductQuote; url: string; cutoffAt: string; requestedAt: string;
+  receivedAt: string; responseSha256: string; responseBase64: string };
+type PartialAttempt = { schemaVersion: 1; session: string; rosterSha256: string; observedAt: string; evidence: ResearchCloseEvidence[] };
 
 export function researchQuoteRosterDigest(roster: readonly QuoteSecurity[]) {
   return sha256(encode(roster.map(({ ticker, exchange, cik, price, priceAsOf, marketCap }) =>
     ({ ticker, exchange, cik, price, priceAsOf, marketCap })).toSorted((a, b) => a.ticker.localeCompare(b.ticker))));
 }
 
-function verifyAttempt(attempt: PartialAttempt, session: ExchangeSession, rosterSha256: string, now: number) {
+function verifyAttempt(attempt: PartialAttempt, session: ExchangeSession, rosterSha256: string,
+  roster: readonly QuoteSecurity[], now: number) {
   assert.equal(attempt.schemaVersion, 1);
   assert.equal(attempt.session, session.date);
   assert.equal(attempt.rosterSha256, rosterSha256);
   const observed = Date.parse(attempt.observedAt);
   assert.ok(Number.isFinite(observed) && new Date(observed).toISOString() === attempt.observedAt &&
     observed >= Date.parse(session.closeAt) && observed <= now, "Partial quote observation is outside the session clock.");
-  assert.ok(Array.isArray(attempt.quotes) && attempt.quotes.length > 0 && attempt.quotes.length <= 1000);
-  assert.equal(new Set(attempt.quotes.map(({ ticker }) => ticker)).size, attempt.quotes.length);
-  for (const quote of attempt.quotes) {
-    assert.ok(typeof quote.ticker === "string" && quote.ticker.length > 0 && typeof quote.exchange === "string" &&
-      /^\d{1,10}$/.test(quote.cik) && Number(quote.cik) > 0 && quote.priceAsOf === session.date &&
-      Number.isFinite(quote.price) && quote.price > 0 && Number.isFinite(quote.marketCap) && quote.marketCap > 0 &&
-      typeof quote.volume === "number" && Number.isFinite(quote.volume) && quote.volume > 0 && quote.source === source,
-    "Invalid partial research close.");
+  assert.equal(researchQuoteRosterDigest(roster), rosterSha256);
+  assert.ok(Array.isArray(attempt.evidence) && attempt.evidence.length > 0 && attempt.evidence.length <= 6);
+  assert.equal(new Set(attempt.evidence.map(({ quote }) => quote.ticker)).size, attempt.evidence.length);
+  const byTicker = new Map(roster.map((issuer) => [issuer.ticker, issuer]));
+  for (const item of attempt.evidence) {
+    const issuer = byTicker.get(item.quote.ticker);
+    assert.ok(issuer, "The partial quote is absent from the frozen roster.");
+    const cutoff = Date.parse(item.cutoffAt), requested = Date.parse(item.requestedAt), received = Date.parse(item.receivedAt);
+    assert.ok([cutoff, requested, received].every(Number.isFinite) &&
+      new Date(cutoff).toISOString() === item.cutoffAt && new Date(requested).toISOString() === item.requestedAt &&
+      new Date(received).toISOString() === item.receivedAt &&
+      cutoff >= Date.parse(session.closeAt) && cutoff <= requested && requested <= received && received <= observed,
+    "Partial quote request and response clocks are inconsistent.");
+    assert.equal(item.url, researchCloseUrl(issuer, cutoff), "Partial quote request differs from the frozen issuer.");
+    const bytes = Buffer.from(item.responseBase64, "base64");
+    assert.ok(bytes.length > 0 && bytes.length <= 65536 && bytes.toString("base64") === item.responseBase64);
+    assert.equal(sha256(bytes), item.responseSha256, "Partial quote source response changed.");
+    const response = JSON.parse(bytes.toString("utf8")) as { chart?: { result?: ResearchChart[] } };
+    const chart = response.chart?.result?.[0];
+    const replay = chart && researchCloseFromChart(issuer, session, cutoff, chart);
+    assert.ok(replay && encode(replay) === encode(item.quote), "Partial quote does not replay from its source response.");
   }
 }
 
@@ -37,12 +52,13 @@ function database() {
 }
 
 export async function savePartialResearchQuotes(
-  session: ExchangeSession, rosterSha256: string, quotes: ProductQuote[], observedAt = Date.now(),
+  session: ExchangeSession, rosterSha256: string, roster: readonly QuoteSecurity[],
+  evidence: ResearchCloseEvidence[], observedAt = Date.now(),
 ) {
   assert.match(rosterSha256, /^[a-f0-9]{64}$/);
   const attempt: PartialAttempt = { schemaVersion: 1, session: session.date, rosterSha256,
-    observedAt: new Date(observedAt).toISOString(), quotes };
-  verifyAttempt(attempt, session, rosterSha256, Date.now());
+    observedAt: new Date(observedAt).toISOString(), evidence };
+  verifyAttempt(attempt, session, rosterSha256, roster, Date.now());
   const payload = Buffer.from(encode(attempt));
   assert.ok(payload.length <= 1048576);
   const digest = sha256(payload);
@@ -60,7 +76,9 @@ export async function savePartialResearchQuotes(
   } finally { await client.end(); }
 }
 
-export async function loadPartialResearchQuotes(session: ExchangeSession, rosterSha256: string, now = Date.now()) {
+export async function loadPartialResearchQuotes(
+  session: ExchangeSession, rosterSha256: string, roster: readonly QuoteSecurity[], now = Date.now(),
+) {
   assert.match(rosterSha256, /^[a-f0-9]{64}$/);
   const client = database();
   try {
@@ -75,8 +93,8 @@ export async function loadPartialResearchQuotes(session: ExchangeSession, roster
       const attempt = JSON.parse(payload.toString("utf8")) as PartialAttempt;
       assert.equal(payload.toString("utf8"), encode(attempt));
       assert.equal(observed_at.toISOString(), attempt.observedAt);
-      verifyAttempt(attempt, session, rosterSha256, now);
-      return { ...attempt, payloadSha256: payload_sha256 };
+      verifyAttempt(attempt, session, rosterSha256, roster, now);
+      return { ...attempt, quotes: attempt.evidence.map(({ quote }) => quote), payloadSha256: payload_sha256 };
     });
   } finally { await client.end(); }
 }
