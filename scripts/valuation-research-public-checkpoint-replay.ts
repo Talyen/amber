@@ -9,6 +9,7 @@ import {
 import { pairedAbsoluteErrorBounds } from "./valuation-research-calibration.ts";
 import { minimumCashConversionIssuers, observedCashConversion } from "./valuation-research-cash-conversion.ts";
 import { sha256 } from "./valuation-research-engine-archive.ts";
+import { scoreFrozenFutureFairValues } from "./valuation-research-fair-value-checkpoint.ts";
 import type { ProspectiveQuarter } from "./valuation-research-prospective-clock.ts";
 import type { Evaluation, ForecastRow, recordProspectiveEntries } from "./valuation-research-prospective.ts";
 import { isDate, type ResearchCalendar } from "./valuation-research-time.ts";
@@ -824,8 +825,11 @@ export function scorePublicCheckpointReplay(input: {
   // enterprise IRR has no shareholder-return error until enterprise payoffs exist.
   const publishedEquity = dates.execution ? returnSamples((model) => model.publishedReturnBasis === "Equity IRR" ? model.irrPct : null) : null;
   const modeledShareholder = dates.execution ? returnSamples((model) => model.rankShareholderIrrPct) : null;
+  const futureFairValue = scoreFrozenFutureFairValues(input.forecasts, horizon, quarter.decision.date, dates.decision.date,
+    (securityId) => claims.get(securityId)?.decisionWealth);
   return {
     horizon, dates, observedAt: evidence.observedAt, rows: details, roster: expected.size,
+    ...(futureFairValue ? { futureFairValue } : {}),
     fundamentals: fundamentalRows ? summarizeFundamentals(fundamentalRows) : null,
     ...(fundamentalsBySize ? { fundamentalsBySize } : {}),
     shareholderReturns: publishedEquity && modeledShareholder ? {

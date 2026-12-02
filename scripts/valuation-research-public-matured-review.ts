@@ -1,4 +1,5 @@
 import { checkpointSessions, currentCheckpoints as currentBaseCheckpoints, type CheckpointReceipt as BaseReceipt } from "./valuation-research-checkpoint.ts";
+import { reviewFrozenFutureFairValues } from "./valuation-research-fair-value-checkpoint.ts";
 import type { ProspectiveQuarter } from "./valuation-research-prospective-clock.ts";
 import type { ResearchCalendar } from "./valuation-research-time.ts";
 import { exchangeDate } from "../src/lib/market-price.ts";
@@ -340,7 +341,8 @@ export function reviewMaturedCohorts(input: {
       const anyMeasured = !!receipt && (receipt.result.rows.some(({ actual, fromDecision, fromExecution }) =>
         actual && !actual.scopeChange && "revenue" in actual.reported &&
           (actual.reported.revenue !== null || actual.reported.cashFlowPerFormationShare !== null) ||
-        fromDecision?.status === "observed" || fromExecution?.status === "observed"));
+        fromDecision?.status === "observed" || fromExecution?.status === "observed") ||
+        (receipt.result.futureFairValue?.outcomeCoverage.measured?.issuers ?? 0) > 0);
       return {
         horizon, due, receipt: receipt?.evidenceSha256 ?? null, outcome: staleCalendar ? null : receipt?.result ?? null,
         checkpoint: staleCalendar ? undefined : receipt,
@@ -505,7 +507,13 @@ export function reviewMaturedCohorts(input: {
       };
       const cohortsWithSizeEvidence = checkpoints.filter(({ measured }) => measured.fundamentalsBySize).length;
       const { rankings: publicResearchRankings, benchmarks: publicBenchmarkComparisons } = publicRankingReview(checkpoints, minimumMaturedCohorts);
+      const futureFairValue = reviewFrozenFutureFairValues(cohorts.flatMap(({ quarter, horizons }) => {
+        const checkpoint = horizons.find((item) => item.horizon === horizon);
+        return checkpoint?.status === "measured" && checkpoint.outcome?.futureFairValue
+          ? [{ quarter: quarter.id, score: checkpoint.outcome.futureFairValue }] : [];
+      }), minimumMaturedCohorts);
       report.push({ incumbent, checkout, horizon, targets: targets.map((target) => summarizeTarget(target)),
+        ...(futureFairValue ? { futureFairValue } : {}),
         ...(rosterDefinition ? { rosterDefinition } : {}),
         ...(publicResearchRankings.length ? { publicResearchRankings } : {}),
         ...(publicBenchmarkComparisons.length ? { publicBenchmarkComparisons } : {}),
