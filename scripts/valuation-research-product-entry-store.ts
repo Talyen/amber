@@ -364,3 +364,24 @@ export async function loadHostedProductEntryHead(quarter: string, observedBy = D
   } finally { await client.end(); }
   return head ? loadHostedProductEntryRevision(quarter, head, observedBy) : null;
 }
+
+/** One metadata-only entry pin per cohort as of the review cutoff. */
+export async function listHostedProductReviewEntryPins(throughQuarter: string, observedBy: number) {
+  assert.match(throughQuarter, /^\d{4}q[1-4]$/);
+  const client = database();
+  try {
+    await client.connect();
+    const { rows } = await client.query<{ quarter: string; revision_sha256: string }>(`
+      select entry.quarter, entry.revision_sha256 from valuation_research_product_entries entry
+      where entry.quarter <= $1 and entry.recorded_at <= $2 and not exists (
+        select 1 from valuation_research_product_entries child where child.quarter = entry.quarter
+          and child.parent_sha256 = entry.revision_sha256 and child.recorded_at <= $2
+      ) order by entry.quarter`, [throughQuarter, new Date(observedBy).toISOString()]);
+    assert.equal(new Set(rows.map(({ quarter }) => quarter)).size, rows.length, "Product entry review pins contain a fork.");
+    return rows.map(({ quarter, revision_sha256 }) => {
+      assert.match(quarter, /^\d{4}q[1-4]$/);
+      assert.match(revision_sha256, digestPattern);
+      return { quarter, sha256: revision_sha256 };
+    });
+  } finally { await client.end(); }
+}

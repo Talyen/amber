@@ -1,17 +1,16 @@
-import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import ts from "typescript";
+import { encode, sha256 } from "./valuation-research-hash.ts";
+export { encode, sha256 } from "./valuation-research-hash.ts";
 
 export type EngineManifest = Record<string, string>;
 type EngineArchive = { schemaVersion: 1; files: Record<string, string> };
 export type EngineBundle = { bytes: Buffer; files: EngineManifest };
 
-export const sha256 = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
-export const encode = (value: unknown) => JSON.stringify(value) + "\n";
 
 function inSource(root: string, file: string) {
   const path = relative(root, file);
