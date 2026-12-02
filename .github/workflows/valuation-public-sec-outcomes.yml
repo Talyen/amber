@@ -21,6 +21,9 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,9 +32,9 @@ jobs:
       - name: Check for a possible matured filing cohort
         id: maturity
         env:
-          EVENT: ${{ github.event_name }}
+          AMBER_SEC_EVENT: ${{ github.event_name }}
         run: |
-          if [[ "$EVENT" == workflow_dispatch ]]; then
+          if [[ "$AMBER_SEC_EVENT" == workflow_dispatch ]]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
