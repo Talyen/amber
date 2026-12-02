@@ -1,0 +1,59 @@
+name: Hosted valuation research SEC outcomes
+
+on:
+  schedule:
+    - cron: "23 12,20 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Verify the registered maturity clock and private archive access"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-public-valuation-sec-outcomes
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - name: Check for a possible matured filing cohort
+        id: maturity
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" == workflow_dispatch ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+              scripts/valuation-research-hosted-public-sec-clock.ts | tee "$RUNNER_TEMP/amber-sec-clock.json"
+            eligible=$(jq -r '.eligible' "$RUNNER_TEMP/amber-sec-clock.json")
+            [[ "$eligible" == true || "$eligible" == false ]]
+            echo "run=$eligible" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.maturity.outputs.run == 'true'
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+        if: steps.maturity.outputs.run == 'true'
+      - name: Verify archive access or collect one due filing batch
+        if: steps.maturity.outputs.run == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'AmberStocks research@amberstocks.com' }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+        run: |
+          mode=tick
+          if [[ "$VERIFY_ONLY" == true ]]; then mode=verify; fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-hosted-public-sec-dispatch.ts "$mode"
