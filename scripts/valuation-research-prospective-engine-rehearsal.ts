@@ -190,7 +190,8 @@ if (scope) {
 }
 const { ledger, ...engines } = await replayResearchForecasts(quarter,
   { provenance, observedAt: latestObservation, companies }, { provenance, observedAt: latestObservation, quotes },
-  action ? (state) => { receiptSha256[publicForecastReplayFile] = writePublicForecastReplay(output, state); } : undefined);
+  action ? (state) => { receiptSha256[publicForecastReplayFile] = writePublicForecastReplay(output, state); } : undefined,
+  action ? 1 : undefined);
 const financialByIsin = new Map(financialRows.map(({ securityId, evidence }) => [securityId, evidence!]));
 const cashConversionPin = scope && publicCashConversionPin(decision);
 if (cashConversionPin) {
