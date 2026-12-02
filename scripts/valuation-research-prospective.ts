@@ -472,6 +472,7 @@ export function sourceFingerprint() {
     "scripts/valuation-research-fundamentals.ts", "scripts/valuation-research-calendar-custody.ts",
     "scripts/valuation-research-frozen-checkpoint-scorer.ts", "scripts/valuation-research-hash.ts",
     "scripts/valuation-research-future-fair-value.ts",
+    "scripts/valuation-research-fair-value-checkpoint.ts",
     "scripts/valuation-research-public-shadow-entry-merge.ts",
     "scripts/valuation-research-scoring.ts", "scripts/valuation-research-portfolio.ts",
     "scripts/valuation-research-time.ts", "src/lib/market-price.ts",

@@ -13,6 +13,7 @@ import { isDate, type ResearchCalendar } from "./valuation-research-time.ts";
 import { checkpointCatalogShards, checkpointFilings, earliestCheckpointPeriod } from "./valuation-research-sec-checkpoints.ts";
 import { holdingWealth, pairedNetWealthBounds, summarizeSelectedWealth, type CorporateAction, type VerifiedQuote } from "./valuation-research-wealth.ts";
 import { reconstructBenchmarkWindows, type BenchmarkInputs, type BenchmarkTrack } from "./valuation-research-benchmark-track.ts";
+import { reviewFrozenFutureFairValues, scoreFrozenFutureFairValues } from "./valuation-research-fair-value-checkpoint.ts";
 
 export type CheckpointHorizon = Horizon | 7;
 type Weights = { securityId: string; weight: number }[];
@@ -716,8 +717,11 @@ export function scoreProspectiveCheckpoint(input: {
   // enterprise IRR has no shareholder-return error until enterprise payoffs exist.
   const publishedEquity = dates.execution ? returnSamples((model) => model.publishedReturnBasis === "Equity IRR" ? model.irrPct : null) : null;
   const modeledShareholder = dates.execution ? returnSamples((model) => model.rankShareholderIrrPct) : null;
+  const futureFairValue = scoreFrozenFutureFairValues(input.forecasts, horizon, quarter.decision.date, dates.decision.date,
+    (securityId) => claims.get(securityId)?.decisionWealth);
   return {
     horizon, dates, observedAt: evidence.observedAt, rows: details, roster: expected.size,
+    ...(futureFairValue ? { futureFairValue } : {}),
     fundamentals: horizon === 7 ? null : fundamentals(input.forecasts),
     ...(bySize ? { fundamentalsBySize: bySize } : {}),
     shareholderReturns: publishedEquity && modeledShareholder ? {
@@ -909,7 +913,8 @@ export function reviewMaturedCohorts(input: {
       if (receipt && receipt.decisionManifestSha256 !== cohort.digest) throw new Error("The checkpoint belongs to a different decision.");
       const end = due ? (due.execution ?? due.decision).closeAt : null;
       const staleCalendar = !!receipt && JSON.stringify(receipt.result.dates) !== JSON.stringify(due);
-      const anyMeasured = !!receipt && (receipt.result.rows.some(({ actual, fromDecision, fromExecution }) =>
+      const anyMeasured = !!receipt && (Boolean(receipt.result.futureFairValue?.outcomeCoverage.measured?.issuers) ||
+        receipt.result.rows.some(({ actual, fromDecision, fromExecution }) =>
         actual && !actual.scopeChange && "revenue" in actual.reported &&
           (actual.reported.revenue !== null || actual.reported.cashFlowPerFormationShare !== null) ||
         fromDecision?.status === "observed" || fromExecution?.status === "observed"));
@@ -1059,7 +1064,10 @@ export function reviewMaturedCohorts(input: {
         };
       };
       const cohortsWithSizeEvidence = checkpoints.filter(({ measured }) => measured.fundamentalsBySize).length;
-      report.push({ incumbent, checkout, horizon, targets: targets.map((target) => summarizeTarget(target)),
+      const futureFairValue = reviewFrozenFutureFairValues(checkpoints.flatMap(({ quarter, measured }) =>
+        measured.futureFairValue ? [{ quarter: quarter.id, score: measured.futureFairValue }] : []), minimumMaturedCohorts);
+      report.push({ incumbent, checkout, horizon, ...(futureFairValue ? { futureFairValue } : {}),
+        targets: targets.map((target) => summarizeTarget(target)),
         ...(cohortsWithSizeEvidence ? { cohortsWithSizeEvidence, fundamentalsBySize: Object.fromEntries(fundamentalSizes.map((size) =>
           [size, [summarizeTarget("revenue", size), summarizeTarget("cash-flow-per-share", size)]])) } : {}) });
     }
