@@ -728,13 +728,14 @@ export function scoreProspectiveCheckpoint(input: {
   };
 }
 
-export function currentCheckpoints(receipts: CheckpointReceipt[]) {
-  const current = new Map<CheckpointHorizon, CheckpointReceipt>();
+export function currentCheckpoints<T extends Pick<CheckpointReceipt, "evidenceSha256" | "recordedAt" | "supersedes"> &
+  { result: Pick<CheckpointReceipt["result"], "horizon" | "observedAt"> }>(receipts: readonly T[]) {
+  const current = new Map<CheckpointHorizon, T>();
   for (const [horizon, versions] of Map.groupBy(receipts, ({ result }) => result.horizon)) {
     const records = new Map(versions.map((receipt) => [receipt.evidenceSha256, receipt]));
     if (records.size !== versions.length) throw new Error("Duplicate prospective checkpoint evidence.");
     const roots = versions.filter((receipt) => !receipt.supersedes);
-    const newer = new Map<string, CheckpointReceipt>();
+    const newer = new Map<string, T>();
     for (const receipt of versions) {
       const previous = receipt.supersedes;
       if (!previous) continue;

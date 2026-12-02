@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -8,6 +8,8 @@ import { Client } from "pg";
 import { makePublicSecFixture } from "./helpers/public-sec-fixture.ts";
 import { publicHoldingCohortPath } from "../scripts/valuation-research-holding-collection.ts";
 import { dispatchHostedPublicSec } from "../scripts/valuation-research-hosted-public-sec-dispatch.ts";
+import { hostedPublicSplitReview, reconcileHostedPublicSplits } from "../scripts/valuation-research-hosted-split-review.ts";
+import { latestHostedMarketSplitSnapshot, saveHostedMarketSplitSnapshot } from "../scripts/valuation-research-market-split-archive.ts";
 import { listHostedPublicCheckpointSeries, restoreHostedPublicCheckpoints } from "../scripts/valuation-research-public-checkpoint-store.ts";
 import { scorePublicCheckpointReplay } from "../scripts/valuation-research-public-checkpoint-replay.ts";
 import { listHostedSecAttempts, loadHostedSecAttemptSources } from "../scripts/valuation-research-sec-attempt-store.ts";
@@ -32,7 +34,7 @@ test("dispatcher retains initial and no-new SEC sources while avoiding pre-matur
   const setup = new Client({ connectionString: url.href });
   await setup.connect();
   try {
-    for (const name of ["0023_valuation_research_source_objects.sql", "0033_valuation_research_public_checkpoints.sql",
+  for (const name of ["0023_valuation_research_source_objects.sql", "0032_valuation_research_split_snapshots.sql", "0033_valuation_research_public_checkpoints.sql",
       "0035_valuation_research_sec_attempts.sql"]) await setup.query(readFileSync(`drizzle/${name}`, "utf8"));
   } finally { await setup.end(); }
   let now = Date.parse("2027-01-05T15:00:00Z");
@@ -153,4 +155,65 @@ test("dispatcher retains initial and no-new SEC sources while avoiding pre-matur
     if (quarter === "2027q1") throw unavailable;
     return ops.restore(destination, quarter);
   } }), (error: unknown) => error === unavailable);
+
+  const ticker = fixture.formation.forecasts[0].ticker;
+  const eventDate = "2027-03-03";
+  const rawSplit = Buffer.from(`act_symbol,ex_date,to_factor,for_factor\n${ticker},${eventDate},2,1\n`);
+  const revision = "a".repeat(32);
+  await saveHostedMarketSplitSnapshot({
+    schemaVersion: 1, revision, observedAt: new Date(now).toISOString(),
+    source: `https://www.dolthub.com/csv/post-no-preference/stocks/${revision}/split`,
+    csvSha256: sha256(rawSplit), rows: 1, basisSignals: 1, latestEffectiveDate: eventDate,
+  }, rawSplit);
+  const market = await latestHostedMarketSplitSnapshot(now);
+  const queue = await hostedPublicSplitReview("2026q4", 1, now, market, fixture.entryHash, ops);
+  assert.equal(queue.status, "split-review");
+  assert.equal(queue.counts.rows, 1);
+  assert.equal(queue.counts.withMarketSignals, 1);
+  const target = queue.rows[0];
+  assert.equal(target.issuerId, fixture.issuer);
+  assert.equal(target.shareWithholding, "missing-aligned-diluted-shares");
+  assert.equal(target.marketSignals[0].newPerOld, 2);
+  const proof = Buffer.from("Reviewed synthetic exchange notice confirming the exact class and split window.");
+  const proofName = "fixture-reviewed-class.txt";
+  const batchPath = join(root, "reviewed-splits.json");
+  const proofUrl = `https://www.sec.gov/Archives/edgar/data/${Number(fixture.issuer)}/synthetic/fixture.htm`;
+  const reviewedRow = { securityId: target.securityId, issuerId: target.issuerId, accession: target.accession,
+    from: target.from, through: target.through, changes: [{ date: eventDate, newPerOld: 2, source: proofUrl }] };
+  const batch = {
+    schemaVersion: 1, quarter: "public-shadow-2026q4", horizon: 1, observedAt: new Date(now).toISOString(),
+    basedOnEvidenceSha256: queue.basedOnEvidenceSha256, source: "Reviewed exchange class and split window",
+    supportingFiles: [{ name: proofName, sha256: sha256(proof) }],
+    rows: [reviewedRow],
+  };
+  writeFileSync(batchPath, JSON.stringify(batch));
+  writeFileSync(join(root, proofName), "Altered review source.");
+  await assert.rejects(reconcileHostedPublicSplits("2026q4", fixture.entryHash, batchPath, false, ops), /Market attachment changed/);
+  writeFileSync(join(root, proofName), proof);
+  await assert.rejects(reconcileHostedPublicSplits("2026q4", fixture.entryHash, batchPath, true, ops), /pinned class-level review/);
+  function approveSplit(row: typeof reviewedRow) {
+    const review = Buffer.from(JSON.stringify({ schemaVersion: 1, mode: "reviewed-class-split-window",
+      reviewedAt: batch.observedAt, complete: true, ...row,
+      authority: [{ sha256: sha256(proof), url: proofUrl, publisher: "sec", coverage: "both" }] }));
+    const reviewName = "fixture-review.json";
+    writeFileSync(join(root, reviewName), review);
+    writeFileSync(batchPath, JSON.stringify({ ...batch,
+      supportingFiles: [...batch.supportingFiles, { name: reviewName, sha256: sha256(review) }],
+      rows: [{ ...row, reviewSha256: sha256(review) }] }));
+  }
+  approveSplit({ ...reviewedRow, changes: [] });
+  await assert.rejects(reconcileHostedPublicSplits("2026q4", fixture.entryHash, batchPath, true, ops), /market signal unexplained/);
+  approveSplit(reviewedRow);
+  const verified = await reconcileHostedPublicSplits("2026q4", fixture.entryHash, batchPath, false, ops);
+  assert.equal(verified.status, "verified");
+  assert.equal(verified.reconciled, 1);
+  assert.equal((await listHostedPublicCheckpointSeries("2026q4"))[0].evidenceSha256, queue.basedOnEvidenceSha256);
+  const published = await reconcileHostedPublicSplits("2026q4", fixture.entryHash, batchPath, true, ops);
+  assert.equal(published.status, "stored");
+  assert.equal(published.evidenceSha256, verified.evidenceSha256);
+  assert.equal((await listHostedPublicCheckpointSeries("2026q4"))[0].evidenceSha256, published.evidenceSha256);
+  const repeated = await reconcileHostedPublicSplits("2026q4", fixture.entryHash, batchPath, true, ops);
+  assert.equal(repeated.status, "unchanged");
+  assert.equal(repeated.evidenceSha256, published.evidenceSha256);
+  assert.equal((await hostedPublicSplitReview("2026q4", 1, now, market, fixture.entryHash, ops)).rows.length, 0);
 });

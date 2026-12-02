@@ -25,7 +25,7 @@ import { isDate } from "./valuation-research-time.ts";
 import type { FiscalPeriod } from "./valuation-research-actuals.ts";
 import {
   isCheckpointStage, isPreparationStage, listCapturedQuarters, listResearchStages, persistResearchStage, restoreResearchStage,
-  type listProductReviewStages,
+  listProductReviewStages,
   type ArchiveFolders, type ArchiveStage, type CheckpointStage, type PreparationStage,
 } from "./valuation-research-archive-store.ts";
 import { mergeBenchmarkEvidence } from "./valuation-research-benchmark-evidence.ts";
@@ -41,6 +41,9 @@ import type { Horizon } from "./valuation-research-actuals.ts";
 import { captureFormationFilingCatalogs, formationFilingEvidence } from "./valuation-research-formation-filings.ts";
 import { retainedCalendar } from "./valuation-research-calendar-custody.ts";
 import { captureProductCheckpointScorer, withFrozenProductCheckpointScorer } from "./valuation-research-frozen-checkpoint-scorer.ts";
+import { buildSplitReview, type SplitReviewHorizon } from "./valuation-research-split-review.ts";
+import { latestHostedMarketSplitSnapshot } from "./valuation-research-market-split-archive.ts";
+import { verifyReviewedSplitSources, type ReviewedSplitBatch } from "./valuation-research-reviewed-split-evidence.ts";
 import type { loadHostedProductEntryRevision } from "./valuation-research-product-entry-store.ts";
 
 import { indexedQuotes, recordProspectiveEntries, subject, type VerifiedUnfilled } from "./valuation-research-product-entry.ts";
@@ -1001,29 +1004,70 @@ export async function productBenchmarkCheckpoint(quarterId: string, horizon: 3 |
   }
 }
 
-async function reconcileSplits(folders: ArchiveFolders, config: ReturnType<typeof configuration>, path: string, archive: boolean) {
+async function reconcileSplits(folders: ArchiveFolders, config: ReturnType<typeof configuration>, path: string, archive: boolean,
+  options: { verifyOnly?: boolean; reviewed?: boolean; trustedScorerRef?: string } = {}) {
   const { quarter } = config;
+  const { verifyOnly, reviewed, trustedScorerRef } = options;
+  const now = Date.now();
   const bytes = readFileSync(path);
   const batch = readJson<SplitCoverageBatch>(bytes);
   const remote = archive ? await restoreCheckpointState(folders, quarter) : undefined;
   const decision = readDecision(folders.ledger, quarter);
-  const head = currentCheckpoints(await readCheckpointReceipts(decision, archive)).get(batch.horizon);
+  const checkpoints = reviewed
+    ? await replayProductReviewCheckpoints(folders, config, decision, now, trustedScorerRef)
+    : await readCheckpointReceipts(decision, archive);
+  const head = currentCheckpoints(checkpoints).get(batch.horizon);
   if (!head) throw new Error("Collect the first-reported filing checkpoint before reconciling splits.");
   const previous = readJson<CheckpointEvidence>(readObject(folders.store, head.evidenceSha256));
-  const evidence = applySplitCoverageBatch(batch, bytes, quarter, head, previous, dirname(resolve(path)), Date.now(),
+  const evidence = applySplitCoverageBatch(batch, bytes, quarter, head, previous, dirname(resolve(path)), now,
     (raw) => retain(folders.store, raw));
   if (!evidence) {
-    console.log(JSON.stringify({ quarter: quarter.id, horizon: batch.horizon, unchanged: true }));
-    return;
+    const status = { quarter: quarter.id, horizon: batch.horizon, unchanged: true as const };
+    if (!reviewed) console.log(JSON.stringify(status));
+    return status;
+  }
+  if (reviewed) {
+    const market = await latestHostedMarketSplitSnapshot(Date.parse(batch.observedAt));
+    verifyReviewedSplitSources(batch as ReviewedSplitBatch, dirname(resolve(path)), decision.forecasts, market);
   }
   const temporary = mkdtempSync(resolve(tmpdir(), "amber-split-reconciliation-"));
   try {
     const manifest = resolve(temporary, "checkpoint-evidence.json");
     writeOnce(manifest, encode(evidence));
-    await appendCheckpoint(folders, config, manifest, archive, remote);
+    return await appendCheckpoint(folders, config, manifest, archive, remote, { verifyOnly, quiet: reviewed });
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
+}
+
+export async function hostedProductSplitReview(quarterId: string, horizon: SplitReviewHorizon, now: number,
+  market: Awaited<ReturnType<typeof latestHostedMarketSplitSnapshot>>, trustedScorerRef?: string) {
+  const config = configuration(quarterId);
+  const { quarter } = config;
+  const pinned = (await listProductReviewStages(quarterId, now)).filter((stage) => stage.quarter === quarterId &&
+    (!isCheckpointStage(stage.stage) || stage.stage.startsWith(`checkpoint-${horizon}-`)));
+  if (!pinned.some(({ stage }) => isCheckpointStage(stage))) return buildSplitReview(quarter, horizon, [], undefined, now, market);
+  const temporary = mkdtempSync(resolve(tmpdir(), "amber-product-split-review-"));
+  const folders = { store: resolve(temporary, "objects"), ledger: resolve(temporary, "ledger") };
+  try {
+    for (const { stage, sha256: expectedSha256 } of pinned) {
+      await restoreResearchStage(folders, quarterId, stage, writeOnce, { expectedSha256 });
+    }
+    const decision = readDecision(folders.ledger, quarter);
+    const head = currentCheckpoints(await replayProductReviewCheckpoints(folders, config, decision, now, trustedScorerRef)).get(horizon);
+    return buildSplitReview(quarter, horizon, decision.forecasts, head, now, market);
+  } finally { rmSync(temporary, { recursive: true, force: true }); }
+}
+
+export async function reconcileHostedProductSplitBatch(quarter: string, path: string, publish: boolean, trustedScorerRef?: string) {
+  const temporary = mkdtempSync(resolve(tmpdir(), "amber-product-split-verify-"));
+  const folders = { store: resolve(temporary, "objects"), ledger: resolve(temporary, "ledger") };
+  try {
+    const verified = await reconcileSplits(folders, configuration(quarter), path, true, { verifyOnly: !publish, reviewed: true, trustedScorerRef });
+    if (verified.unchanged) return { status: "unchanged" as const, quarter };
+    return { status: publish ? "stored" as const : "verified" as const,
+      quarter, stage: verified.stage, cashFlowPairs: verified.result.fundamentals?.cashFlowPerShare.paired ?? 0 };
+  } finally { rmSync(temporary, { recursive: true, force: true }); }
 }
 
 async function withCheckpointLock<T>(folders: ArchiveFolders, quarter: ProspectiveQuarter, work: () => Promise<T>) {
