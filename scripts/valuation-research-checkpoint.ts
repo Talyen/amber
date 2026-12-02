@@ -83,6 +83,8 @@ type VerifiedParent = {
 };
 type Wealth = ReturnType<typeof holdingWealth>;
 type ForecastField = "incumbent" | "checkout";
+const fundamentalSizes = ["large", "mid", "small", "unclassified"] as const;
+type FundamentalSize = typeof fundamentalSizes[number];
 type Scalar = { issuerId: string | null; actual: number; before: number | null; after: number | null;
   persistence: number | null; normalized: number | null; availableAt?: string };
 const observedSources = (source: Source | undefined) => !!source?.source?.trim() && !!source.vintage?.trim();
@@ -629,10 +631,10 @@ export function scoreProspectiveCheckpoint(input: {
     const actual = byId.get(row.securityId)?.actual;
     return actual?.scopeChange ? undefined : actual?.reported;
   };
-  const fundamentals = () => {
-    const revenue = summarize(input.forecasts.flatMap((row) =>
+  const fundamentals = (forecasts: readonly ForecastRow[]) => {
+    const revenue = summarize(forecasts.flatMap((row) =>
       measuredFundamental(row, comparableActual(row), horizon, "revenue")));
-    const cash = input.forecasts.map((row) => {
+    const cash = forecasts.map((row) => {
       const actual = comparableActual(row);
       const samples = measuredFundamental(row, actual, horizon, "cash");
       return { samples, drivers: compareCashDrivers(row, actual, horizon, samples[0]) };
@@ -642,6 +644,12 @@ export function scoreProspectiveCheckpoint(input: {
       ? summarizeCashDrivers(cash.flatMap(({ drivers }) => drivers), cashFlowPerShare.paired) : null;
     return { revenue, cashFlowPerShare, ...(cashFlowErrorDrivers ? { cashFlowErrorDrivers } : {}) };
   };
+  const bySize = horizon === 7 ? null : Object.fromEntries(fundamentalSizes.map((size) => {
+    const rows = input.forecasts.filter((row) => (row.size ?? "unclassified") === size);
+    const anchoredOperating = rows.filter((row) => !!row.fundamentalAnchor &&
+      (row.incumbent.route === "operating" || row.checkout.route === "operating")).length;
+    return [size, { roster: rows.length, anchoredOperating, ...fundamentals(rows) }];
+  })) as Record<FundamentalSize, ReturnType<typeof fundamentals> & { roster: number; anchoredOperating: number }>;
   const returnSamples = (field: (model: Evaluation) => number | null) => {
     const years = yearsBetween(quarter.decision.date, dates.decision.date);
     const rows = input.forecasts.map((row) => {
@@ -710,7 +718,8 @@ export function scoreProspectiveCheckpoint(input: {
   const modeledShareholder = dates.execution ? returnSamples((model) => model.rankShareholderIrrPct) : null;
   return {
     horizon, dates, observedAt: evidence.observedAt, rows: details, roster: expected.size,
-    fundamentals: horizon === 7 ? null : fundamentals(),
+    fundamentals: horizon === 7 ? null : fundamentals(input.forecasts),
+    ...(bySize ? { fundamentalsBySize: bySize } : {}),
     shareholderReturns: publishedEquity && modeledShareholder ? {
       role: horizon === 5 ? "primary" : "sensitivity",
       publishedEquity: publishedEquity.observed,
@@ -921,7 +930,7 @@ export function reviewMaturedCohorts(input: {
       });
       const targets = ["revenue", "cash-flow-per-share", "published-equity-return", "modeled-shareholder-return",
         "fair-value-gap-wealth", "shareholder-irr-wealth"] as const;
-      const summarizeTarget = (target: typeof targets[number]) => {
+      const summarizeTarget = (target: typeof targets[number], size?: FundamentalSize) => {
         const portfolioStrategy = target === "fair-value-gap-wealth" ? "fair-value-gap" :
           target === "shareholder-irr-wealth" ? "shareholder-irr" : null;
         const fundamental = target === "revenue" || target === "cash-flow-per-share";
@@ -929,9 +938,11 @@ export function reviewMaturedCohorts(input: {
           fundamental ? "mae-pct-of-formation-scale" : "annualized-return-mae-pct-points";
         const primaryControl = portfolioStrategy ? "eligible-equal-weight" : fundamental ? "persistence" : "flat-10-percent";
         const normalizedControl = fundamental ? "normalized-fundamental" : "normalized-cash-yield";
+        const fundamentals = (measured: CheckpointReceipt["result"]) =>
+          size ? measured.fundamentalsBySize?.[size] : measured.fundamentals;
         const forecastSummary = (measured: CheckpointReceipt["result"]) =>
-          target === "revenue" ? measured.fundamentals?.revenue :
-            target === "cash-flow-per-share" ? measured.fundamentals?.cashFlowPerShare :
+          target === "revenue" ? fundamentals(measured)?.revenue :
+            target === "cash-flow-per-share" ? fundamentals(measured)?.cashFlowPerShare :
               target === "published-equity-return" ? measured.shareholderReturns?.publishedEquity : measured.shareholderReturns?.modeledShareholder;
         const calibrationFor = (measured: CheckpointReceipt["result"]) => target === "published-equity-return"
           ? measured.shareholderReturns?.calibration?.publishedEquity
@@ -983,7 +994,7 @@ export function reviewMaturedCohorts(input: {
           }];
         });
         const errorDrivers = target === "cash-flow-per-share" ? checkpoints.flatMap(({ quarter, measured }) => {
-          const drivers = measured.fundamentals?.cashFlowErrorDrivers;
+          const drivers = fundamentals(measured)?.cashFlowErrorDrivers;
           return drivers ? [{ quarter: quarter.id, ...drivers }] : [];
         }) : [];
         const forecastDiagnostics = portfolioStrategy ? [] : checkpoints.flatMap(({ quarter, measured }) => {
@@ -1046,7 +1057,10 @@ export function reviewMaturedCohorts(input: {
             }) : [],
         };
       };
-      report.push({ incumbent, checkout, horizon, targets: targets.map(summarizeTarget) });
+      const cohortsWithSizeEvidence = checkpoints.filter(({ measured }) => measured.fundamentalsBySize).length;
+      report.push({ incumbent, checkout, horizon, targets: targets.map((target) => summarizeTarget(target)),
+        ...(cohortsWithSizeEvidence ? { cohortsWithSizeEvidence, fundamentalsBySize: Object.fromEntries(fundamentalSizes.map((size) =>
+          [size, [summarizeTarget("revenue", size), summarizeTarget("cash-flow-per-share", size)]])) } : {}) });
     }
   }
   return {
