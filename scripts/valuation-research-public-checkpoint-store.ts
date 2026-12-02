@@ -12,9 +12,11 @@ import type { ResearchCalendar } from "./valuation-research-time.ts";
 type Formation = { quarter: ProspectiveQuarter; decisionManifestSha256: string; entrySha256: string };
 type Schedule = { calendar: ResearchCalendar; calendarBytes: Buffer; calendarSha256: string };
 type Horizon = 1 | 3 | 5 | 7;
-// Never constrains the injected scorer's version-specific input while keeping
-// the transport independent of any production or public scoring graph.
-export type PublicCheckpointReplay = (input: never) => unknown;
+export type PublicCheckpointReplayInput<F extends Formation> = F & {
+  calendar: ResearchCalendar; evidence: CheckpointEvidence; directory: string; now: number;
+  prior?: CheckpointReceipt; retainRaw: (bytes: Buffer) => string; findRetainedRaw: (hash: string) => Buffer;
+};
+export type PublicCheckpointReplay<F extends Formation> = (input: PublicCheckpointReplayInput<F>) => unknown;
 type Row = { evidence_sha256: string; parent_sha256: string | null; payload_sha256: string;
   payload: Buffer; source_sha256s: string[] };
 const digest = /^[a-f0-9]{64}$/;
@@ -71,6 +73,11 @@ function objectsFor(receipt: CheckpointReceipt, entry: Buffer, get: (hash: strin
     ...(evidence.benchmarkInputs ?? []).map((item) => item.sha256),
     ...evidence.rows.flatMap((row) => row.actuals ? attachmentPins(row.actuals).map((item) => item.sha256) : [])];
   const observationHash = evidence.secCollection?.observationSha256;
+  if (evidence.secCollection) {
+    assert.ok(Number.isFinite(Date.parse(evidence.secCollection.observedAt)) &&
+      Date.parse(evidence.secCollection.observedAt) <= Date.parse(evidence.observedAt),
+    "An SEC source observation cannot postdate its checkpoint evidence.");
+  }
   if (observationHash) {
     const observation = JSON.parse(get(observationHash).toString("utf8")) as {
       quarter: string; horizon: number; observedAt: string; issuers: { evidence: { sha256: string }[] }[];
@@ -89,8 +96,8 @@ function objectsFor(receipt: CheckpointReceipt, entry: Buffer, get: (hash: strin
   }
   return { evidence, pins: unique };
 }
-function validate(receipt: CheckpointReceipt, quarter: string, entry: Buffer, formation: Formation, schedule: Schedule,
-  prior: CheckpointReceipt | undefined, get: (hash: string) => Buffer, replay?: PublicCheckpointReplay) {
+function validate<F extends Formation>(receipt: CheckpointReceipt, quarter: string, entry: Buffer, formation: F, schedule: Schedule,
+  prior: CheckpointReceipt | undefined, get: (hash: string) => Buffer, replay?: PublicCheckpointReplay<F>) {
   scope(quarter, receipt.entrySha256, receipt.result.horizon);
   assert.equal(receipt.schemaVersion, 1);
   assert.equal(receipt.quarter, `public-shadow-${quarter}`);
@@ -120,7 +127,7 @@ function validate(receipt: CheckpointReceipt, quarter: string, entry: Buffer, fo
     "Public checkpoint evidence is outside its registered clock.");
   if (replay) {
     const result = replay({ ...formation, calendar: schedule.calendar, evidence, directory: "",
-      now, prior, retainRaw: sha256, findRetainedRaw: get } as never);
+      now, prior, retainRaw: sha256, findRetainedRaw: get });
     assert.equal(encode(result), encode(receipt.result), "Stored public checkpoint does not replay.");
   }
   return pins;
@@ -190,8 +197,8 @@ export async function loadHostedPublicCheckpointEntry(quarter: string, entryHash
 }
 
 // The caller obtains formation with loadFormation from the independently restored capture.
-export async function saveHostedPublicCheckpoint(quarter: string, archive: string, entryHash: string, horizon: Horizon,
-  formation: Formation, schedule: Schedule, evidenceHash: string, replay: PublicCheckpointReplay) {
+export async function saveHostedPublicCheckpoint<F extends Formation>(quarter: string, archive: string, entryHash: string, horizon: Horizon,
+  formation: F, schedule: Schedule, evidenceHash: string, replay: PublicCheckpointReplay<F>) {
   scope(quarter, entryHash, horizon);
   assert.match(evidenceHash, digest);
   const folder = join(archive, "checkpoints", entryHash, String(horizon));
@@ -206,7 +213,7 @@ export async function saveHostedPublicCheckpoint(quarter: string, archive: strin
   const entry = readFileSync(join(archive, "entry", "reconciled", entryHash + ".json"));
   const get = (hash: string) => hash === entryHash ? entry : readObject(archive, hash);
   assert.equal(typeof replay, "function", "Checkpoint publishing requires scorer replay.");
-  const pins = validate(receipt, quarter, entry, formation, schedule, parent, get, replay);
+  const pins = validate(receipt, quarter, entry, formation, originalSchedule(receipt, schedule, get), parent, get, replay);
   const connection = client();
   try {
     await connection.connect();
@@ -265,8 +272,8 @@ export async function saveHostedPublicCheckpoint(quarter: string, archive: strin
   } finally { await connection.end(); }
 }
 
-export async function restoreHostedPublicCheckpoints(quarter: string, archive: string, entryHash: string, horizon: Horizon,
-  formation: Formation, schedule: Schedule, replay?: PublicCheckpointReplay) {
+export async function restoreHostedPublicCheckpoints<F extends Formation>(quarter: string, archive: string, entryHash: string, horizon: Horizon,
+  formation: F, schedule: Schedule, replay?: PublicCheckpointReplay<F>) {
   scope(quarter, entryHash, horizon);
   const connection = client();
   try {

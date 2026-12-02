@@ -51,6 +51,8 @@ test("hosted public checkpoints retain source closures and immutable SEC and wea
     sources: ["fixture"], closed, earlyCloses: [] };
   const calendar = readProspectiveCalendar(calendarSource), calendarBytes = Buffer.from(encode(calendarSource));
   const schedule = { calendar, calendarBytes, calendarSha256: sha256(calendarBytes) };
+  const extendedSource = { ...calendarSource, through: "2030-01-05" }, extendedBytes = Buffer.from(encode(extendedSource));
+  const extended = { calendar: readProspectiveCalendar(extendedSource), calendarBytes: extendedBytes, calendarSha256: sha256(extendedBytes) };
   const quarter = { id: "public-shadow-2026q4", decision: calendar.session("2026-12-31"), entry: calendar.session("2027-01-04") };
   const formation = { quarter, entrySha256: entryHash, decisionManifestSha256: sha256("decision"), forecasts: [], portfolios: {}, entries: [] };
   const dates = { decision: calendar.session("2029-12-31"), execution: calendar.session("2030-01-04") };
@@ -69,7 +71,14 @@ test("hosted public checkpoints retain source closures and immutable SEC and wea
     entrySha256: entryHash, sources: { fundamentals: { source: "SEC", vintage: "fixture", supportingFiles: [{ name: "filing.json", sha256: sha256(filing) }] } },
     secCollection: { observedAt, issuerStatuses: {}, securitiesAdded: 0, observationSha256: observationHash }, benchmarks: [], rows: [] };
   const resultFor = (observedAt: string) => ({ horizon: 3, observedAt, dates, rows: [] });
-  const scorer: PublicCheckpointReplay = ((input: { evidence: { observedAt: string } }) => resultFor(input.evidence.observedAt)) as PublicCheckpointReplay;
+  const scorer: PublicCheckpointReplay<typeof formation> = (input) => resultFor(input.evidence.observedAt);
+  if (false) {
+    const incomplete = { quarter, entrySha256: entryHash, decisionManifestSha256: formation.decisionManifestSha256 };
+    // @ts-expect-error A scorer requiring forecasts and entries cannot accept an incomplete formation.
+    const rejected: PublicCheckpointReplay<typeof incomplete> = scorer;
+    void incomplete;
+    void rejected;
+  }
   const add = (value: typeof evidence & { supersedes?: { sha256: string; reason: string } }) => {
     const hash = retain(Buffer.from(JSON.stringify(value)));
     const receipt = { schemaVersion: 1, quarter: quarter.id, decisionManifestSha256: formation.decisionManifestSha256,
@@ -85,12 +94,23 @@ test("hosted public checkpoints retain source closures and immutable SEC and wea
       supportingFiles: [{ name: "market.csv", sha256: sha256(wealth) }] } } };
   const second = add(secondEvidence);
   await assert.rejects(saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, schedule, first.evidenceSha256,
-    undefined as unknown as PublicCheckpointReplay), /requires scorer replay/);
+    undefined as unknown as PublicCheckpointReplay<typeof formation>), /requires scorer replay/);
   await assert.rejects(saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, schedule, first.evidenceSha256,
-    (() => ({ invalid: true })) as PublicCheckpointReplay), /does not replay/);
+    () => ({ invalid: true })), /does not replay/);
   await assert.rejects(saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, schedule, second.evidenceSha256, scorer));
   assert.equal((await saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, schedule, first.evidenceSha256, scorer)).status, "stored");
-  assert.equal((await saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, schedule, first.evidenceSha256, scorer)).status, "already-stored");
+  assert.equal((await saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, extended, first.evidenceSha256, scorer)).status, "already-stored");
+  const secondPath = join(folder, `after-${first.evidenceSha256}.json`), secondBytes = readFileSync(secondPath);
+  const lateAt = "2030-01-06T20:30:00.000Z";
+  const lateObservation = Buffer.from(encode({ quarter: quarter.id, horizon: 3, observedAt: lateAt,
+    issuers: [{ evidence: [{ name: "raw.json", sha256: sha256(raw) }] }], status: {} }));
+  const lateEvidence = { ...secondEvidence, secCollection: { ...evidence.secCollection, observedAt: lateAt,
+    observationSha256: retain(lateObservation) } };
+  const lateSha = retain(Buffer.from(JSON.stringify(lateEvidence)));
+  writeFileSync(secondPath, encode({ ...second, evidenceSha256: lateSha }));
+  await assert.rejects(saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, schedule, lateSha, scorer),
+    /observation cannot postdate/);
+  writeFileSync(secondPath, secondBytes);
   const parentPath = join(folder, "after-root.json"), parentBytes = readFileSync(parentPath);
   const tamperedParent = JSON.parse(parentBytes.toString("utf8"));
   tamperedParent.result.extra = "altered local parent";
@@ -111,8 +131,6 @@ test("hosted public checkpoints retain source closures and immutable SEC and wea
   assert.deepEqual(readFileSync(join(restored, "entry", "reconciled", entryHash + ".json")), entryBytes);
   assert.ok(existsSync(join(restored, "checkpoints", entryHash, "3", `after-${first.evidenceSha256}.json`)));
   assert.equal((await restoreHostedPublicCheckpoints("2026q4", restored, entryHash, 3, formation, schedule)).status, "restored");
-  const extendedSource = { ...calendarSource, through: "2030-01-05" }, extendedBytes = Buffer.from(encode(extendedSource));
-  const extended = { calendar: readProspectiveCalendar(extendedSource), calendarBytes: extendedBytes, calendarSha256: sha256(extendedBytes) };
   assert.equal((await restoreHostedPublicCheckpoints("2026q4", join(directory, "calendar-extended"), entryHash, 3, formation, extended, scorer)).status, "restored");
   const conflict = join(directory, "conflict"), existing = join(conflict, "entry", "reconciled", entryHash + ".json");
   mkdirSync(join(conflict, "entry", "reconciled"), { recursive: true });
