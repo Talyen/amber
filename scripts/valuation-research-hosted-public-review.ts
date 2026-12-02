@@ -2,18 +2,20 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Client } from "pg";
 import { exchangeDate } from "../src/lib/market-price.ts";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { publicHoldingCohortPath } from "./valuation-research-holding-collection.ts";
 import { restoreHostedPublicDecisionInput } from "./valuation-research-hosted-holding-input.ts";
 import { prospectiveQuarter } from "./valuation-research-prospective-clock.ts";
 import { publicCaptureHead } from "./valuation-research-public-capture-store.ts";
+import { listHostedPublicCheckpointSeries, loadHostedPublicCheckpointEntry,
+  restoreHostedPublicCheckpoints } from "./valuation-research-public-checkpoint-store.ts";
+import { scorePublicCheckpointReplay } from "./valuation-research-public-checkpoint-replay.ts";
 import {
   restoreHostedQuarterlyReviews, saveHostedQuarterlyReview, verifyHostedQuarterlyReviewAccess,
 } from "./valuation-research-public-review-store.ts";
 import {
-  calendarFrom, publicShadowQuarterlyReviewPlan, runPublicShadowQuarterlyReview,
+  calendarFrom, loadFormation, publicShadowQuarterlyReviewPlan, runPublicShadowQuarterlyReview,
 } from "./valuation-research-public-shadow-review.ts";
 
 const calendarFile = "research/valuation/prospective-calendar.json";
@@ -24,26 +26,10 @@ type Operations = {
   reviews?: typeof restoreHostedQuarterlyReviews;
   save?: typeof saveHostedQuarterlyReview;
   verify?: typeof verifyHostedQuarterlyReviewAccess;
-  checkpoints?: typeof hasHostedPublicCheckpoints;
+  checkpointSeries?: typeof listHostedPublicCheckpointSeries;
+  checkpointEntry?: typeof loadHostedPublicCheckpointEntry;
+  restoreCheckpoint?: typeof restoreHostedPublicCheckpoints;
 };
-
-// This runner cannot yet replay the canonical checkpoint scorer. Do not
-// publish or deduplicate a review if any persisted checkpoint needs replay.
-export async function hasHostedPublicCheckpoints(quarters: string[]) {
-  if (quarters.some((quarter) => !/^[0-9]{4}q[1-4]$/.test(quarter))) throw new Error("Invalid checkpoint quarter.");
-  if (!quarters.length) return false;
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error("DATABASE_URL is required to check public checkpoints.");
-  const client = new Client({ connectionString, connectionTimeoutMillis: 20_000, query_timeout: 60_000 });
-  try {
-    await client.connect();
-    const row = (await client.query<{ present: boolean }>(`select exists (
-      select 1 from valuation_research_public_checkpoints where quarter = any($1::text[])
-    ) as present`, [quarters])).rows[0];
-    if (typeof row?.present !== "boolean") throw new Error("Invalid checkpoint readiness response.");
-    return row.present;
-  } finally { await client.end(); }
-}
 
 function quarterIndex(date: string) {
   const [year, month] = date.split("-").map(Number);
@@ -84,16 +70,17 @@ export async function runHostedPublicQuarterlyReview(verifyOnly: boolean, now = 
         quarter: target?.quarter ?? null, expectedCohorts: quarters.length };
     }
 
-    if (await (operations.checkpoints ?? hasHostedPublicCheckpoints)(quarters)) {
-      throw new Error("A public checkpoint requires qualified replay before the quarterly review can continue.");
-    }
+    const checkpoints = await Promise.all(quarters.map(async (quarter) => ({
+      quarter, series: await (operations.checkpointSeries ?? listHostedPublicCheckpointSeries)(quarter),
+    })));
     const heads = await Promise.all(quarters.map(async (quarter) => ({
       quarter, head: await (operations.head ?? publicCaptureHead)(quarter),
     })));
     const inputs = sha256(encode({
       calendarSha256: schedule.calendarSha256, policySha256: sha256(policyBytes),
       captures: heads.map(({ quarter, head }) => [quarter, head?.sha256 ?? null]),
-      reviewCode: ["public-shadow-review", "public-matured-review", "checkpoint", "prospective"].map((name) =>
+      checkpoints: checkpoints.map(({ quarter, series }) => [quarter, series]),
+      reviewCode: ["public-shadow-review", "public-matured-review", "public-checkpoint-replay", "public-paired-wealth", "checkpoint", "prospective"].map((name) =>
         sha256(readFileSync(`scripts/valuation-research-${name}.ts`))),
     }));
     if (revisions.get(target.quarter)?.hostedInputsSha256 === inputs) {
@@ -106,6 +93,20 @@ export async function runHostedPublicQuarterlyReview(verifyOnly: boolean, now = 
       const restored = await (operations.restore ?? restoreHostedPublicDecisionInput)(root, quarter);
       assert.ok(restored.status === "restored" && restored.sha256 === head.sha256,
         "Public capture changed while restoring a review. Retry with the current archive.");
+    }
+    for (const { quarter, series } of checkpoints) {
+      const capture = heads.find((row) => row.quarter === quarter)?.head;
+      if (series.length) assert.ok(capture && capture.kind === "entry", "Checkpoint evidence requires its captured entry.");
+      const archive = publicHoldingCohortPath(root, quarter);
+      for (const item of series) {
+        const entry = await (operations.checkpointEntry ?? loadHostedPublicCheckpointEntry)(quarter, item.entrySha256);
+        assert.ok(entry, "The checkpoint's reconciled entry is missing.");
+        const formation = loadFormation(archive, item.entrySha256, schedule.calendar, entry);
+        const restored = await (operations.restoreCheckpoint ?? restoreHostedPublicCheckpoints)(
+          quarter, archive, item.entrySha256, item.horizon, formation, schedule, scorePublicCheckpointReplay);
+        assert.ok(restored.status === "restored" && restored.evidenceSha256 === item.evidenceSha256,
+          "Public checkpoint changed while restoring a review. Retry with the current archive.");
+      }
     }
     const result = runPublicShadowQuarterlyReview(root, schedule, now, false, inputs);
     assert.ok(result.status === "quarterly-review-archived" || result.status === "quarterly-review-revised" ||
