@@ -439,7 +439,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
       const migrations = ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
         "0022_valuation_research_quote_batches.sql", "0023_valuation_research_source_objects.sql",
         "0025_valuation_research_close_preparation.sql", "0036_valuation_research_partial_quotes.sql",
-        "0037_valuation_research_product_entries.sql", "0039_valuation_research_product_reviews.sql"]
+        "0032_valuation_research_split_snapshots.sql", "0037_valuation_research_product_entries.sql", "0039_valuation_research_product_reviews.sql"]
         .map((file) => readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
       for (let pass = 0; pass < 2; pass++) {
         for (const schema of migrations) await connection.query(schema);
@@ -534,6 +534,18 @@ test("prospective capture freezes the roster and rankings before entry and prese
         // trust root. The hosted CLI uses the protected main history.
         const program = `import { runHostedProductQuarterlyReview } from ${JSON.stringify(review.href)};
           console.log(JSON.stringify(await runHostedProductQuarterlyReview(${mode === "verify"}, Date.now(), "HEAD")));`;
+        return spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+          "--import", preload, "--import", fixture, "--input-type=module", "--eval", program], {
+          encoding: "utf8", env: { ...process.env, DATABASE_URL: database.href,
+            AMBER_FIXTURE_CLOCK: clock, AMBER_BROWSER_TEST_DATABASE_URL: database.href, AMBER_FIXTURE_ARCHIVE_ONLY: "1" },
+        });
+      }
+      function hostedSplit(clock: string, batchPath?: string) {
+        const product = new URL("../scripts/valuation-research-prospective.ts", import.meta.url);
+        const command = batchPath === undefined ? 'hostedProductSplitReview("2026q4", 1, Date.now(), null, "HEAD")' :
+          `reconcileHostedProductSplitBatch("2026q4", ${JSON.stringify(batchPath)}, false, "HEAD")`;
+        const program = `import { hostedProductSplitReview, reconcileHostedProductSplitBatch } from ${JSON.stringify(product.href)};
+          console.log(JSON.stringify(await ${command}));`;
         return spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
           "--import", preload, "--import", fixture, "--input-type=module", "--eval", program], {
           encoding: "utf8", env: { ...process.env, DATABASE_URL: database.href,
@@ -767,12 +779,23 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.match(inconsistent.stderr, /Compact filing inputs differ from their original SEC responses/);
       rmSync(join(directory, factsName));
       const splitCoveragePath = join(directory, "split-coverage.json");
+      const reviewedRow = { securityId: rows[2].securityId, issuerId: issuer, accession: original,
+        from: quarter.decision.date, through: "2027-12-31", changes: [] };
+      const classWindowReview = pin("class-window-review.json", JSON.stringify({ schemaVersion: 1, mode: "reviewed-class-split-window",
+        complete: true, reviewedAt: revisedAt, ...reviewedRow,
+        authority: [{ sha256: sourceProof.sha256, publisher: "sec", coverage: "both",
+          url: `https://www.sec.gov/Archives/edgar/data/${Number(issuer)}/synthetic/fixture.htm` }] }));
       const splitCoverage = {
         schemaVersion: 1, quarter: quarter.id, horizon: 1, observedAt: revisedAt, basedOnEvidenceSha256: stored.evidenceSha256,
-        source: "Fixture exchange action coverage", supportingFiles: [sourceProof],
-        rows: [{ securityId: rows[2].securityId, issuerId: issuer, accession: original,
-          from: quarter.decision.date, through: "2027-12-31", changes: [] }],
+        source: "Fixture exchange action coverage", supportingFiles: [sourceProof, classWindowReview],
+        rows: [{ ...reviewedRow, reviewSha256: classWindowReview.sha256 }],
       };
+      const queuedSplit = hostedSplit(revisedAt);
+      assert.equal(queuedSplit.status, 0, queuedSplit.stderr);
+      const productQueue = JSON.parse(queuedSplit.stdout);
+      assert.equal(productQueue.basedOnEvidenceSha256, stored.evidenceSha256);
+      assert.equal(productQueue.counts.rows, 1);
+      assert.equal(productQueue.rows[0].accession, original);
       const importSplits = (label: string) => scheduled(revisedAt, label, {}, "reconcile-splits",
         ["--archive", "--evidence", splitCoveragePath]);
       writeFileSync(splitCoveragePath, JSON.stringify({ ...splitCoverage, rows: [{ ...splitCoverage.rows[0], accession: later }] }));
@@ -796,6 +819,11 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(changedSource.status, 1, changedSource.stdout);
       assert.match(changedSource.stderr, /Market attachment changed/);
       writeFileSync(join(directory, sourceProof.name), originalSourceProof);
+      const beforeVerifiedSplit = await archiveDigests();
+      const verifiedSplit = hostedSplit(revisedAt, splitCoveragePath);
+      assert.equal(verifiedSplit.status, 0, verifiedSplit.stderr);
+      assert.equal(JSON.parse(verifiedSplit.stdout).cashFlowPairs, 1);
+      assert.deepEqual(await archiveDigests(), beforeVerifiedSplit);
       const supplement = importSplits("append-share-proof");
       assert.equal(supplement.status, 0, supplement.stderr);
       rmSync(join(directory, sourceProof.name));

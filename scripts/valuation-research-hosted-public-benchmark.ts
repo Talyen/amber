@@ -1,31 +1,16 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gunzipSync } from "node:zlib";
 import { mergeBenchmarkEvidence } from "./valuation-research-benchmark-evidence.ts";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { packageHostedBenchmarkWindow } from "./valuation-research-hosted-benchmark-window.ts";
 import { hasHostedBenchmarkWindow } from "./valuation-research-hosted-benchmark-marker.ts";
-import { restoreHostedPublicHoldingInput } from "./valuation-research-hosted-holding-input.ts";
-import { currentCheckpoints, type CheckpointReceipt } from "./valuation-research-checkpoint.ts";
 import { scorePublicCheckpointReplay, checkpointSessions, type CheckpointEvidence } from "./valuation-research-public-checkpoint-replay.ts";
-import { listHostedPublicCheckpointSeries, restoreHostedPublicCheckpoints, saveHostedPublicCheckpoint } from "./valuation-research-public-checkpoint-store.ts";
-import { publicCaptureHead } from "./valuation-research-public-capture-store.ts";
-import { mergePublicEntryAttempts, readPublicShadowEntryAttempts } from "./valuation-research-public-shadow-entry-merge.ts";
-import { calendarFrom, loadFormation } from "./valuation-research-public-shadow-review.ts";
+import { publishHostedPublicCheckpointRevision, withHostedPublicCheckpoint,
+  type HostedPublicCheckpointOptions } from "./valuation-research-hosted-public-checkpoint.ts";
 
-type Schedule = ReturnType<typeof calendarFrom>;
 type Horizon = 3 | 5 | 7;
-type Operations = {
-  schedule?: Schedule;
-  head?: typeof publicCaptureHead;
-  restore?: typeof restoreHostedPublicHoldingInput;
-  packageWindow?: typeof packageHostedBenchmarkWindow;
-};
-const calendarFile = "research/valuation/prospective-calendar.json";
-const digest = /^[a-f0-9]{64}$/;
-const maxObject = 256 * 1024 * 1024;
+type Operations = HostedPublicCheckpointOptions & { packageWindow?: typeof packageHostedBenchmarkWindow };
 
 /**
  * Restore a captured public cohort, replay any existing checkpoint and attach
@@ -37,60 +22,18 @@ export async function hostedPublicBenchmarkCheckpoint(quarter: string, horizon: 
   assert.match(quarter, /^\d{4}q[1-4]$/);
   assert.ok([3, 5, 7].includes(horizon));
   assert.ok(mode === "verify" || mode === "publish");
-  const now = Date.now(), schedule = operations.schedule ?? calendarFrom(calendarFile);
-  const root = mkdtempSync(join(tmpdir(), "amber-hosted-public-benchmark-"));
-  try {
-    const head = await (operations.head ?? publicCaptureHead)(quarter);
-    assert.ok(head && head.kind === "entry", "A verified hosted public entry is required.");
-    const capture = await (operations.restore ?? restoreHostedPublicHoldingInput)(root, quarter);
-    assert.ok(capture.status === "restored" && capture.sha256 === head.sha256,
-      "The hosted capture changed during restore. Retry with its current entry.");
-    const archive = capture.path;
-    const decisionBytes = readFileSync(join(archive, "decision", "steps", "forecast", "decision-forecast-ledger.json"));
-    const decisionSha256 = sha256(decisionBytes);
-    const attempts = readPublicShadowEntryAttempts(join(archive, "entry"), decisionSha256);
-    assert.ok(attempts.length, "The public entry capture has no execution attempts.");
-    const entryBytes = Buffer.from(encode(mergePublicEntryAttempts(attempts)));
-    const entryHash = sha256(entryBytes);
-    const entryPath = join(archive, "entry", "reconciled", `${entryHash}.json`);
-    mkdirSync(join(archive, "entry", "reconciled"), { recursive: true, mode: 0o700 });
-    if (existsSync(entryPath)) assert.deepEqual(readFileSync(entryPath), entryBytes, "The reconciled public entry changed.");
-    else writeFileSync(entryPath, entryBytes, { flag: "wx", mode: 0o600 });
-    const formation = loadFormation(archive, entryHash, schedule.calendar, entryBytes);
-    assert.equal(formation.quarter.id, `public-shadow-${quarter}`);
+  const now = Date.now();
+  return withHostedPublicCheckpoint(quarter, horizon, {
+    ...operations,
+    beforeCheckpointRestore(formation, schedule) {
+      const exit = checkpointSessions(formation.quarter, schedule.calendar, horizon).execution;
+      assert.ok(exit && Date.parse(exit.closeAt) <= now, "The benchmark checkpoint has not matured.");
+    },
+  }, async (checkpoint) => {
+    const { root, schedule, formation, prior, captureSha256, entryHash,
+      findRetainedRaw, retainRaw, assertCaptureCurrent } = checkpoint;
     const execution = checkpointSessions(formation.quarter, schedule.calendar, horizon).execution;
-    assert.ok(execution && Date.parse(execution.closeAt) <= now, "The benchmark checkpoint has not matured.");
-    const remote = (await listHostedPublicCheckpointSeries(quarter)).filter((item) =>
-      item.entrySha256 === entryHash && item.horizon === horizon);
-    assert.ok(remote.length <= 1, "Multiple hosted checkpoint heads were found.");
-    if (remote.length) {
-      const restored = await restoreHostedPublicCheckpoints(quarter, archive, entryHash, horizon, formation, schedule, scorePublicCheckpointReplay);
-      assert.ok(restored.status === "restored" && restored.evidenceSha256 === remote[0].evidenceSha256,
-        "The checkpoint changed during restore. Retry with the current revision.");
-    }
-    const folder = join(archive, "checkpoints", entryHash, String(horizon));
-    const receipts = existsSync(folder) ? readdirSync(folder).filter((name) => /^after-(?:root|[a-f0-9]{64})\.json$/.test(name))
-      .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as CheckpointReceipt) : [];
-    const prior = currentCheckpoints(receipts).get(horizon);
-    assert.equal(prior?.evidenceSha256 ?? null, remote[0]?.evidenceSha256 ?? null,
-      "The verified local checkpoint does not match the hosted head.");
-    const objectDir = join(archive, "checkpoints", "objects");
-    const findRetainedRaw = (hash: string) => {
-      assert.match(hash, digest);
-      const path = join(objectDir, hash);
-      const bytes = existsSync(path) ? readFileSync(path) : gunzipSync(readFileSync(path + ".gz"), { maxOutputLength: maxObject });
-      assert.ok(bytes.length <= maxObject && sha256(bytes) === hash, "A checkpoint source object changed.");
-      return bytes;
-    };
-    const retainRaw = (bytes: Buffer) => {
-      const hash = sha256(bytes), path = join(objectDir, hash);
-      assert.ok(bytes.length <= maxObject);
-      mkdirSync(objectDir, { recursive: true, mode: 0o700 });
-      if (existsSync(path) || existsSync(path + ".gz")) assert.deepEqual(findRetainedRaw(hash), bytes);
-      else writeFileSync(path, bytes, { flag: "wx", mode: 0o600 });
-      return hash;
-    };
-
+    assert.ok(execution);
     const output = join(root, "benchmark-package");
     await (operations.packageWindow ?? packageHostedBenchmarkWindow)(schedule.calendar, formation.quarter.decision.date,
       execution.date, output, now);
@@ -109,12 +52,10 @@ export async function hostedPublicBenchmarkCheckpoint(quarter: string, horizon: 
       ...(prior && priorBytes ? { previous: { evidenceBytes: priorBytes, evidenceSha256: prior.evidenceSha256 },
         readPreviousObject: findRetainedRaw } : {}),
     });
-    const currentHead = await (operations.head ?? publicCaptureHead)(quarter);
-    assert.ok(currentHead?.kind === "entry" && currentHead.sha256 === head.sha256,
-      "The hosted public capture changed during benchmark reconstruction.");
+    await assertCaptureCurrent();
     const previous = priorBytes ? JSON.parse(priorBytes.toString("utf8")) as CheckpointEvidence : undefined;
     if (merged.status === "unchanged" && previous && prior && hasHostedBenchmarkWindow(previous, prior.result,
-      { captureSha256: head.sha256, from: formation.quarter.decision.date, through: execution.date, benchmarks: requiredBenchmarks })) {
+      { captureSha256, from: formation.quarter.decision.date, through: execution.date, benchmarks: requiredBenchmarks })) {
       return { status: "unchanged" as const, quarter, horizon, entrySha256: entryHash, evidenceSha256: merged.evidenceSha256 };
     }
     const evidence = merged.status === "revised" ? merged.evidence : {
@@ -133,7 +74,7 @@ export async function hostedPublicBenchmarkCheckpoint(quarter: string, horizon: 
       else supporting.push({ name, sha256: hash });
     }
     evidence.hostedBenchmark = {
-      captureSha256: head.sha256, from: formation.quarter.decision.date, through: execution.date,
+      captureSha256, from: formation.quarter.decision.date, through: execution.date,
       packageSha256: sha256(packageBytes), provenanceSha256: sha256(provenanceBytes), benchmarks: requiredBenchmarks,
       inputSha256s: evidence.benchmarkInputs!.map(({ sha256: hash }) => hash).sort(),
     };
@@ -141,22 +82,11 @@ export async function hostedPublicBenchmarkCheckpoint(quarter: string, horizon: 
       directory: output, now, prior, retainRaw, findRetainedRaw });
     const evidenceSha256 = retainRaw(Buffer.from(encode(evidence)));
     if (mode === "verify") return { status: "verified" as const, quarter, horizon, entrySha256: entryHash, evidenceSha256 };
-    assert.equal(retainRaw(schedule.calendarBytes), schedule.calendarSha256);
-    const scorerFiles = ["public-checkpoint-replay", "public-paired-wealth", "actuals", "sec-checkpoints", "cash-conversion",
-      "calibration", "benchmark-track", "benchmark-evidence", "wealth", "time"];
-    const scorerSha256 = sha256(encode(scorerFiles.map((name) => {
-      const path = `scripts/valuation-research-${name}.ts`;
-      return [path, sha256(readFileSync(path))];
-    })));
-    const receipt = { schemaVersion: 1, quarter: formation.quarter.id, decisionManifestSha256: formation.decisionManifestSha256,
-      entrySha256: entryHash, evidenceSha256, recordedAt: new Date(now).toISOString(), calendarSha256: schedule.calendarSha256,
-      scorerSha256, runtime: process.version, supersedes: evidence.supersedes, result };
-    mkdirSync(folder, { recursive: true, mode: 0o700 });
-    writeFileSync(join(folder, `after-${prior?.evidenceSha256 ?? "root"}.json`), encode(receipt), { flag: "wx", mode: 0o600 });
-    const stored = await saveHostedPublicCheckpoint(quarter, archive, entryHash, horizon, formation, schedule,
-      evidenceSha256, scorePublicCheckpointReplay);
+    const stored = await publishHostedPublicCheckpointRevision(quarter, checkpoint, evidence, result, now,
+      ["public-checkpoint-replay", "public-paired-wealth", "actuals", "sec-checkpoints", "cash-conversion",
+        "calibration", "benchmark-track", "benchmark-evidence", "wealth", "time"]);
     return { status: stored.status, quarter, horizon, entrySha256: entryHash, evidenceSha256: stored.evidenceSha256 };
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  });
 }
 
 if (import.meta.main) {
