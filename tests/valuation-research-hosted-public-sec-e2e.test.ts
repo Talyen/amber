@@ -87,4 +87,48 @@ test("dispatcher retains initial and no-new SEC sources while avoiding pre-matur
     for (const bytes of fixture.sourceFiles.values()) assert.deepEqual(retained.sources.get(sha256(bytes)), bytes);
   }
   assert.equal(downloads, fixture.sourceFiles.size * 2);
+
+  // More facts would produce a revision, but the captured entry changes while
+  // the first SEC response is being fetched. The attempt must retain its
+  // original observation and sources without publishing that stale revision.
+  now = Date.parse("2028-01-17T17:00:00Z");
+  const factsPath = `/api/xbrl/companyfacts/CIK${fixture.issuer}.json`;
+  const enhanced = JSON.parse(fixture.sourceFiles.get(factsPath)!.toString("utf8"));
+  const tags = enhanced.facts["us-gaap"];
+  for (const [tag, unit, values] of [
+    ["NetCashProvidedByUsedInOperatingActivities", "USD", [30, 28, 20]],
+    ["PaymentsToAcquirePropertyPlantAndEquipment", "USD", [7, 6, 5]],
+    ["ShareBasedCompensation", "USD", [3, 2, 2]],
+    ["WeightedAverageNumberOfDilutedSharesOutstanding", "shares", [10, 10, 10]],
+  ] as const) {
+    tags[tag] = { units: { [unit]: tags.Revenues.units.USD.map((row: object, index: number) =>
+      ({ ...row, val: values[index] * 1e6 })) } };
+  }
+  fixture.sourceFiles.set(factsPath, Buffer.from(JSON.stringify(enhanced)));
+  let captureAdvanced = false, raceDownloads = 0;
+  const advancedSha = "e".repeat(64);
+  await assert.rejects(dispatchHostedPublicSec({ ...ops, now,
+    head: async (quarter: string) => quarter === "2026q4"
+      ? { sequence: captureAdvanced ? 2 : 1, kind: "entry" as const, parentSha256: "c".repeat(64),
+        sha256: captureAdvanced ? advancedSha : captureSha } : null,
+    download: async (path: string) => {
+      raceDownloads++;
+      captureAdvanced = true;
+      const bytes = fixture.sourceFiles.get(path);
+      assert.ok(bytes, path);
+      return bytes;
+    },
+  }), /capture changed during SEC collection/);
+  assert.equal(raceDownloads, fixture.sourceFiles.size);
+  assert.equal((await listHostedPublicCheckpointSeries("2026q4"))[0].evidenceSha256, series[0].evidenceSha256);
+  const afterRace = await listHostedSecAttempts();
+  assert.equal(afterRace.length, 3);
+  const failed = afterRace.find(({ finish }) => finish?.status === "failed");
+  assert.ok(failed?.finish?.observationSha256);
+  assert.equal(failed.finish.checkpointEvidenceSha256, null);
+  const failedSources = await loadHostedSecAttemptSources(failed.start.attemptId);
+  assert.ok(failedSources?.observationBytes);
+  const failedObservation = JSON.parse(failedSources.observationBytes.toString("utf8"));
+  assert.equal(failedObservation.issuers[0].detail, undefined);
+  for (const bytes of fixture.sourceFiles.values()) assert.deepEqual(failedSources.sources.get(sha256(bytes)), bytes);
 });
