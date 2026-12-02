@@ -16,7 +16,7 @@ import { readProspectiveCalendar } from "../scripts/valuation-research-prospecti
 import { assembleProspectiveFundSources } from "../scripts/valuation-research-prospective-fund-sources.ts";
 import { selectPublicPreparation } from "../scripts/valuation-research-public-shadow-preparation.ts";
 import { registerPublicShadowQuarter } from "../scripts/valuation-research-public-shadow-registration.ts";
-import { hostedPublicPreparationDigest, loadHostedPublicPreparation, saveHostedPublicPreparation,
+import { hostedPublicPreparationDigest, loadHostedPublicPreparation, loadSelectedHostedPublicPreparation, selectHostedPublicPreparation, saveHostedPublicPreparation,
   verifyHostedPublicPreparationAccess } from "../scripts/valuation-research-public-preparation-store.ts";
 import { capturePublicSnapshotManifest, packPublicCaptureBundle } from "../scripts/valuation-research-public-capture-bundle.ts";
 import { publicCaptureHead, savePublicCaptureRecord } from "../scripts/valuation-research-public-capture-store.ts";
@@ -101,8 +101,7 @@ sys.stdout.buffer.write(output.getvalue())
   return execFileSync(process.env.AMBER_SHADOW_PYTHON ?? "python3", ["-c", python]);
 }
 
-async function recurringFixture(root: string, includeLargeCaps: boolean) {
-  const observed = "2027-03-31T15:00:00.000Z";
+async function recurringFixture(root: string, includeLargeCaps: boolean, observed = "2027-03-31T15:00:00.000Z") {
   const archive = fixture(root, observed);
   const research = join(root, "research/valuation");
   for (const name of ["prospective-public-neutral-registration-2026q4.json",
@@ -354,6 +353,9 @@ test("private Postgres preserves immutable preparations and restores a recurring
     await client.query(migration);
     await client.query(migration);
     await client.query(readFileSync(join(repo, "drizzle/0027_valuation_research_public_capture.sql"), "utf8"));
+    const regularMigration = readFileSync(join(repo, "drizzle/0038_valuation_research_regular_preparations.sql"), "utf8");
+    await client.query(regularMigration);
+    await client.query(regularMigration);
   } finally {
     await client.end();
   }
@@ -384,13 +386,45 @@ test("private Postgres preserves immutable preparations and restores a recurring
   assert.equal((await saveHostedPublicPreparation(quarter, archived.bytes)).status, "already-stored");
   assert.equal(installHostedPublicPreparation(quarter, join(directory, "restored"), archived), true);
 
+  // Independent regular evidence supersedes the early fallback at first selection.
+  t.mock.timers.setTime(Date.parse("2026-12-31T18:30:00.000Z"));
+  const regularSource = fixture(join(directory, "regular"), "2026-12-31T18:00:00.000Z");
+  renameSync(join(regularSource, "decision-backup"), join(regularSource, "decision"));
+  const regular = packHostedPublicPreparation(quarter, regularSource, "regular");
+  await assert.rejects(saveHostedPublicPreparation(quarter, archived.bytes, "regular"), /within four hours/);
+  assert.equal((await saveHostedPublicPreparation(quarter, regular, "regular")).status, "stored");
+  const timestamps = new Client({ connectionString: database.href });
+  await timestamps.connect();
+  try {
+    // A row recorded after the close must never displace the early backup.
+    await timestamps.query("update valuation_research_regular_preparations set recorded_at = $2 where quarter = $1", [quarter, "2026-12-31T21:01:00Z"]);
+    assert.equal((await selectHostedPublicPreparation(quarter))?.sha256, archived.sha256);
+    // Reset the disposable fixture to exercise an independent on-time selection.
+    await timestamps.query("delete from valuation_research_preparation_selections where quarter = $1", [quarter]);
+    await timestamps.query("update valuation_research_regular_preparations set recorded_at = $2 where quarter = $1", [quarter, "2026-12-31T18:30:00Z"]);
+  } finally { await timestamps.end(); }
+  const selected = await Promise.all([selectHostedPublicPreparation(quarter), selectHostedPublicPreparation(quarter)]);
+  assert.deepEqual(selected.map((result) => result?.sha256), [sha256(regular), sha256(regular)]);
+  assert.equal((await loadSelectedHostedPublicPreparation(quarter))?.sha256, sha256(regular));
+  assert.equal((await loadHostedPublicPreparation(quarter))?.sha256, archived.sha256);
+  t.mock.timers.setTime(Date.parse("2026-12-31T21:01:00.000Z"));
+  await assert.rejects(saveHostedPublicPreparation(quarter, regular, "regular"), /before the decision close/);
+
   const march = "2027q1";
   const setTime = (stamp: string) => t.mock.timers.setTime(Date.parse(stamp));
   setTime("2027-03-31T15:30:00.000Z");
   const marchSource = await recurringFixture(join(directory, "march"), true);
-  renameSync(join(marchSource, "decision-backup"), join(marchSource, "decision"));
-  const preparation = packHostedPublicPreparation(march, marchSource, "regular");
+  const preparation = packHostedPublicPreparation(march, marchSource);
   assert.equal((await saveHostedPublicPreparation(march, preparation)).status, "stored");
+  assert.equal((await selectHostedPublicPreparation(march))?.sha256, sha256(preparation));
+  assert.equal((await loadSelectedHostedPublicPreparation(march))?.sha256, sha256(preparation));
+  // A later regular candidate cannot change a fallback already chosen for a decision attempt.
+  setTime("2027-03-31T17:30:00.000Z");
+  const refreshed = await recurringFixture(join(directory, "march-refresh"), true, "2027-03-31T17:00:00.000Z");
+  renameSync(join(refreshed, "decision-backup"), join(refreshed, "decision"));
+  const refreshedBytes = packHostedPublicPreparation(march, refreshed, "regular");
+  assert.equal((await saveHostedPublicPreparation(march, refreshedBytes, "regular")).status, "stored");
+  assert.equal((await selectHostedPublicPreparation(march))?.sha256, sha256(preparation));
   const trust = { calendarBytes: readFileSync("research/valuation/prospective-calendar.json"),
     quarterRegistrationBytes: readFileSync(join(marchSource, "quarter-registration.json")) };
   const primary = JSON.parse(trust.quarterRegistrationBytes.toString("utf8")).primary;
@@ -416,7 +450,7 @@ test("private Postgres preserves immutable preparations and restores a recurring
   const absentLocalSources = join(directory, "absent-local-roster");
   await runPublicHostedCapture(lateMac, absentLocalSources, march);
   assert.deepEqual(capturePublicSnapshotManifest(lateMac), capturePublicSnapshotManifest(marchSource));
-  assert.ok(existsSync(join(lateMac, "decision/fund-sources/spy-sponsor-holdings.xlsx")));
+  assert.ok(existsSync(join(lateMac, "decision-backup/fund-sources/spy-sponsor-holdings.xlsx")));
   await runPublicHostedCapture(lateMac, absentLocalSources, march);
   assert.equal((await publicCaptureHead(march))?.sha256, entered.sha256);
 });

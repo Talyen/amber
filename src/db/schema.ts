@@ -616,6 +616,28 @@ export const valuationResearchHostedPreparations = pgTable("valuation_research_h
     sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
 ]);
 
+export const valuationResearchRegularPreparations = pgTable("valuation_research_regular_preparations", {
+  quarter: text("quarter").primaryKey(),
+  payloadSha256: text("payload_sha256").notNull(),
+  payload: researchPreparationBytes("payload").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  check("valuation_research_regular_preparations_quarter_check", sql`${table.quarter} ~ '^[0-9]{4}q[1-4]$'`),
+  check("valuation_research_regular_preparations_payload_check", sql`octet_length(${table.payload}) between 1 and 67108864`),
+  check("valuation_research_regular_preparation_digest", sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
+]);
+
+export const valuationResearchPreparationSelections = pgTable("valuation_research_preparation_selections", {
+  quarter: text("quarter").primaryKey(),
+  basis: text("basis").notNull(),
+  payloadSha256: text("payload_sha256").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  check("valuation_research_preparation_selections_quarter_check", sql`${table.quarter} ~ '^[0-9]{4}q[1-4]$'`),
+  check("valuation_research_preparation_selections_basis_check", sql`${table.basis} in ('early-backup', 'regular')`),
+  check("valuation_research_preparation_selections_payload_sha256_check", sql`${table.payloadSha256} ~ '^[a-f0-9]{64}$'`),
+]);
+
 export const valuationResearchMonthlyBackups = pgTable("valuation_research_monthly_backups", {
   kind: text("kind").notNull(),
   month: text("month").notNull(),

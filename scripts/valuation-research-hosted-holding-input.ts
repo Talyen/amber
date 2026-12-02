@@ -4,16 +4,16 @@ import { join } from "node:path";
 import { installPublicCaptureBundle, type PublicCaptureTrust } from "./valuation-research-public-capture-bundle.ts";
 import { loadPublicCaptureRecord, publicCaptureHead, type PublicCaptureHead, type PublicCaptureRecord } from "./valuation-research-public-capture-store.ts";
 import { installHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
-import { loadHostedPublicPreparation } from "./valuation-research-public-preparation-store.ts";
+import { loadSelectedHostedPublicPreparation } from "./valuation-research-public-preparation-store.ts";
 import { publicHoldingCohortPath } from "./valuation-research-holding-collection.ts";
 import { publicShadowQuarterRegistrationFile } from "./valuation-research-public-shadow-registration.ts";
 
 type Dependencies = {
   head: (quarter: string) => Promise<PublicCaptureHead | null>;
   record: (quarter: string, digest: string) => Promise<PublicCaptureRecord | null>;
-  preparation: typeof loadHostedPublicPreparation;
+  preparation: typeof loadSelectedHostedPublicPreparation;
 };
-const hosted: Dependencies = { head: publicCaptureHead, record: loadPublicCaptureRecord, preparation: loadHostedPublicPreparation };
+const hosted: Dependencies = { head: publicCaptureHead, record: loadPublicCaptureRecord, preparation: loadSelectedHostedPublicPreparation };
 
 async function restoreHostedPublicCohort(root: string, quarter: string, requireEntry: boolean, dependencies: Dependencies) {
   assert.match(quarter, /^\d{4}q[1-4]$/);

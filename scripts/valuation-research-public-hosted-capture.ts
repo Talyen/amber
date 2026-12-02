@@ -10,7 +10,7 @@ import { publicHostedCapturePhase } from "./valuation-research-hosted-public-clo
 import { prospectiveQuarter, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import type { PublicCaptureTrust } from "./valuation-research-public-capture-bundle.ts";
 import { installHostedPublicPreparation } from "./valuation-research-public-hosted-bundle.ts";
-import { loadHostedPublicPreparation, verifyHostedPublicPreparationAccess } from "./valuation-research-public-preparation-store.ts";
+import { loadHostedPublicPreparation, loadSelectedHostedPublicPreparation, selectHostedPublicPreparation, verifyHostedPublicPreparationAccess } from "./valuation-research-public-preparation-store.ts";
 import { verifiedPreparationMembers } from "./valuation-research-public-preparation-backup.ts";
 import { publicPreparationAvailable, publicPreparationDirectory } from "./valuation-research-public-shadow-preparation.ts";
 import { loadPublicShadowRegistration, publicShadowQuarterRegistrationFile } from "./valuation-research-public-shadow-registration.ts";
@@ -163,7 +163,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
       const preparedDirectory = join(scratch, "trusted-preparation");
       let trust: PublicCaptureTrust | undefined;
       if (recurring) {
-        const preparation = await loadHostedPublicPreparation(quarter);
+        const preparation = head ? await loadSelectedHostedPublicPreparation(quarter) : await selectHostedPublicPreparation(quarter);
         if (!preparation) {
           notices({ status: "waiting-for-hosted-preparation", quarter });
           return;
@@ -222,7 +222,7 @@ export async function runPublicHostedCapture(local?: string, fundSources?: strin
           renameSync(join(preparedDirectory, publicShadowQuarterRegistrationFile), join(archive, publicShadowQuarterRegistrationFile));
           renameSync(recurringPreparationDirectory(preparedDirectory), publicPreparationDirectory(archive, basis));
         } else if (!(local && copyLocalPreparation(local, archive, firstScope))) {
-          const preparation = await loadHostedPublicPreparation(quarter);
+          const preparation = await selectHostedPublicPreparation(quarter);
           if (!preparation) {
             notices({ status: "waiting-for-hosted-preparation", quarter });
             return;
