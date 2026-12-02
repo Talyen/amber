@@ -53,6 +53,8 @@ export type CheckpointEvidence = {
   sources: { fundamentals?: FundamentalSource; wealth?: MarketSource };
   benchmarks: BenchmarkTrack[];
   benchmarkInputs?: FilePin[];
+  hostedBenchmark?: { captureSha256: string; from: string; through: string; packageSha256: string;
+    provenanceSha256: string; benchmarks: string[]; inputSha256s: string[] };
   rows: CheckpointRow[];
   secCollection?: { observedAt: string; issuerStatuses: Record<string, number>; securitiesAdded: number; observationSha256?: string };
 };

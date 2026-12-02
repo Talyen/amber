@@ -9,10 +9,10 @@ import { mergePublicEntryAttempts } from "../../scripts/valuation-research-publi
 import { loadFormation } from "../../scripts/valuation-research-public-shadow-review.ts";
 
 // Synthetic registered cohort and original SEC responses; no external calls.
-export function makePublicSecFixture(root: string, options: { benchmarks?: boolean } = {}) {
+export function makePublicSecFixture(root: string, options: { benchmarks?: boolean; calendarThrough?: string } = {}) {
   const archive = join(root, "captured");
   const calendarSource = JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8"));
-  calendarSource.through = "2030-01-31";
+  calendarSource.through = options.calendarThrough ?? "2030-01-31";
   const calendarBytes = Buffer.from(encode(calendarSource));
   const calendar = readProspectiveCalendar(calendarSource);
   const schedule = { calendar, calendarBytes, calendarSha256: sha256(calendarBytes) };

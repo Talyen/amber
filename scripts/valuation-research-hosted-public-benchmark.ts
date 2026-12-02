@@ -6,9 +6,10 @@ import { gunzipSync } from "node:zlib";
 import { mergeBenchmarkEvidence } from "./valuation-research-benchmark-evidence.ts";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { packageHostedBenchmarkWindow } from "./valuation-research-hosted-benchmark-window.ts";
+import { hasHostedBenchmarkWindow } from "./valuation-research-hosted-benchmark-marker.ts";
 import { restoreHostedPublicHoldingInput } from "./valuation-research-hosted-holding-input.ts";
 import { currentCheckpoints, type CheckpointReceipt } from "./valuation-research-checkpoint.ts";
-import { scorePublicCheckpointReplay, checkpointSessions } from "./valuation-research-public-checkpoint-replay.ts";
+import { scorePublicCheckpointReplay, checkpointSessions, type CheckpointEvidence } from "./valuation-research-public-checkpoint-replay.ts";
 import { listHostedPublicCheckpointSeries, restoreHostedPublicCheckpoints, saveHostedPublicCheckpoint } from "./valuation-research-public-checkpoint-store.ts";
 import { publicCaptureHead } from "./valuation-research-public-capture-store.ts";
 import { mergePublicEntryAttempts, readPublicShadowEntryAttempts } from "./valuation-research-public-shadow-entry-merge.ts";
@@ -102,20 +103,43 @@ export async function hostedPublicBenchmarkCheckpoint(quarter: string, horizon: 
     }));
     const requiredBenchmarks = [...new Set(formation.forecasts.flatMap(({ broadBenchmark, sizeBenchmark }) =>
       [broadBenchmark, sizeBenchmark].filter((symbol): symbol is string => typeof symbol === "string" && symbol.length > 0)))].sort();
+    const priorBytes = prior ? findRetainedRaw(prior.evidenceSha256) : undefined;
     const merged = mergeBenchmarkEvidence({
       ...formation, calendar: schedule.calendar, horizon, observedAt: now, requiredBenchmarks, packageBytes, provenanceBytes, files,
-      ...(prior ? { previous: { evidenceBytes: findRetainedRaw(prior.evidenceSha256), evidenceSha256: prior.evidenceSha256 },
+      ...(prior && priorBytes ? { previous: { evidenceBytes: priorBytes, evidenceSha256: prior.evidenceSha256 },
         readPreviousObject: findRetainedRaw } : {}),
     });
     const currentHead = await (operations.head ?? publicCaptureHead)(quarter);
     assert.ok(currentHead?.kind === "entry" && currentHead.sha256 === head.sha256,
       "The hosted public capture changed during benchmark reconstruction.");
-    if (merged.status === "unchanged") return { status: "unchanged" as const, quarter, horizon, entrySha256: entryHash,
-      evidenceSha256: merged.evidenceSha256 };
-    for (const attachment of merged.attachments) assert.equal(retainRaw(attachment.bytes), attachment.sha256);
-    const result = scorePublicCheckpointReplay({ ...formation, calendar: schedule.calendar, evidence: merged.evidence,
+    const previous = priorBytes ? JSON.parse(priorBytes.toString("utf8")) as CheckpointEvidence : undefined;
+    if (merged.status === "unchanged" && previous && prior && hasHostedBenchmarkWindow(previous, prior.result,
+      { captureSha256: head.sha256, from: formation.quarter.decision.date, through: execution.date, benchmarks: requiredBenchmarks })) {
+      return { status: "unchanged" as const, quarter, horizon, entrySha256: entryHash, evidenceSha256: merged.evidenceSha256 };
+    }
+    const evidence = merged.status === "revised" ? merged.evidence : {
+      ...previous!, observedAt: new Date(now).toISOString(),
+      supersedes: { sha256: prior!.evidenceSha256, reason: "Bind verified benchmark observations to the captured entry." },
+    };
+    if (merged.status === "revised") {
+      for (const attachment of merged.attachments) assert.equal(retainRaw(attachment.bytes), attachment.sha256);
+    }
+    const supporting = evidence.sources.wealth?.supportingFiles;
+    assert.ok(supporting, "Benchmark provenance requires wealth source attachments.");
+    for (const bytes of [packageBytes, provenanceBytes]) {
+      const hash = retainRaw(bytes), name = `benchmark-proof-${hash}`;
+      const same = supporting.find((pin) => pin.sha256 === hash || pin.name === name);
+      if (same) assert.ok(same.sha256 === hash && same.name === name, "Benchmark provenance conflicts with a prior source.");
+      else supporting.push({ name, sha256: hash });
+    }
+    evidence.hostedBenchmark = {
+      captureSha256: head.sha256, from: formation.quarter.decision.date, through: execution.date,
+      packageSha256: sha256(packageBytes), provenanceSha256: sha256(provenanceBytes), benchmarks: requiredBenchmarks,
+      inputSha256s: evidence.benchmarkInputs!.map(({ sha256: hash }) => hash).sort(),
+    };
+    const result = scorePublicCheckpointReplay({ ...formation, calendar: schedule.calendar, evidence,
       directory: output, now, prior, retainRaw, findRetainedRaw });
-    const evidenceSha256 = retainRaw(Buffer.from(encode(merged.evidence)));
+    const evidenceSha256 = retainRaw(Buffer.from(encode(evidence)));
     if (mode === "verify") return { status: "verified" as const, quarter, horizon, entrySha256: entryHash, evidenceSha256 };
     assert.equal(retainRaw(schedule.calendarBytes), schedule.calendarSha256);
     const scorerFiles = ["public-checkpoint-replay", "public-paired-wealth", "actuals", "sec-checkpoints", "cash-conversion",
@@ -126,7 +150,7 @@ export async function hostedPublicBenchmarkCheckpoint(quarter: string, horizon: 
     })));
     const receipt = { schemaVersion: 1, quarter: formation.quarter.id, decisionManifestSha256: formation.decisionManifestSha256,
       entrySha256: entryHash, evidenceSha256, recordedAt: new Date(now).toISOString(), calendarSha256: schedule.calendarSha256,
-      scorerSha256, runtime: process.version, supersedes: merged.evidence.supersedes, result };
+      scorerSha256, runtime: process.version, supersedes: evidence.supersedes, result };
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     writeFileSync(join(folder, `after-${prior?.evidenceSha256 ?? "root"}.json`), encode(receipt), { flag: "wx", mode: 0o600 });
     const stored = await saveHostedPublicCheckpoint(quarter, archive, entryHash, horizon, formation, schedule,

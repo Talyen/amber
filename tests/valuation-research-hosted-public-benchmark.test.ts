@@ -10,6 +10,8 @@ import { reconstructBenchmarkWindows, type BenchmarkInputs } from "../scripts/va
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { publicHoldingCohortPath } from "../scripts/valuation-research-holding-collection.ts";
 import { hostedPublicBenchmarkCheckpoint } from "../scripts/valuation-research-hosted-public-benchmark.ts";
+import { dispatchHostedPublicBenchmark, hasPublishedHostedBenchmark, verifyHostedPublicBenchmark } from "../scripts/valuation-research-hosted-public-benchmark-dispatch.ts";
+import { hasHostedBenchmarkWindow } from "../scripts/valuation-research-hosted-benchmark-marker.ts";
 import { scorePublicCheckpointReplay } from "../scripts/valuation-research-public-checkpoint-replay.ts";
 import { listHostedPublicCheckpointSeries, restoreHostedPublicCheckpoints, saveHostedPublicCheckpoint } from "../scripts/valuation-research-public-checkpoint-store.ts";
 
@@ -31,15 +33,19 @@ test("hosted benchmark checkpoint preserves an existing filing revision and repl
   const db = new Client({ connectionString: url.href });
   await db.connect();
   try {
-    for (const name of ["0023_valuation_research_source_objects.sql", "0033_valuation_research_public_checkpoints.sql"]) {
+    for (const name of ["0023_valuation_research_source_objects.sql", "0026_valuation_research_hosted_preparations.sql",
+      "0027_valuation_research_public_capture.sql", "0028_valuation_research_monthly_backups.sql",
+      "0033_valuation_research_public_checkpoints.sql"]) {
       await db.query(readFileSync(`drizzle/${name}`, "utf8"));
     }
   } finally { await db.end(); }
+  assert.equal((await verifyHostedPublicBenchmark()).status, "verified");
+  assert.deepEqual(await listHostedPublicCheckpointSeries("2026q4"), []);
   let now = Date.parse("2030-01-15T15:00:00Z");
   t.mock.method(Date, "now", () => now);
   const root = mkdtempSync(join(tmpdir(), "amber-public-benchmark-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const fixture = makePublicSecFixture(root, { benchmarks: true });
+  const fixture = makePublicSecFixture(root, { benchmarks: true, calendarThrough: "2030-02-28" });
   const { formation, entryHash, schedule } = fixture;
   const objectDir = join(fixture.archive, "checkpoints", "objects");
   const folder = join(fixture.archive, "checkpoints", entryHash, "3");
@@ -113,7 +119,7 @@ test("hosted benchmark checkpoint preserves an existing filing revision and repl
   now = Date.parse("2027-01-05T15:00:00Z");
   await assert.rejects(hostedPublicBenchmarkCheckpoint("2026q4", 3, "verify", operations), /not matured/);
   assert.equal(packages, 0);
-  now = Date.parse("2030-01-15T15:00:00Z");
+  now = Date.parse("2030-02-02T15:00:00Z");
   const verified = await hostedPublicBenchmarkCheckpoint("2026q4", 3, "verify", operations);
   assert.equal(verified.status, "verified");
   assert.equal((await listHostedPublicCheckpointSeries("2026q4"))[0].evidenceSha256, originalHash);
@@ -145,6 +151,37 @@ test("hosted benchmark checkpoint preserves an existing filing revision and repl
   assert.equal(evidence.supersedes.sha256, originalHash);
   assert.equal(latest.result.rows[0].fromExecution.status, "unresolved");
   assert.equal((await hostedPublicBenchmarkCheckpoint("2026q4", 3, "publish", operations)).status, "unchanged");
+  const due = { quarter: "2026q4", horizon: 3 as const, from: "2026-12-31", through: "2030-01-04",
+    closeAt: "2030-01-04T21:00:00.000Z" };
+  const expected = { captureSha256: captureHash, from: due.from, through: due.through };
+  assert.equal(hasHostedBenchmarkWindow(evidence, latest.result, expected), true);
+  assert.equal(hasHostedBenchmarkWindow({ ...evidence, benchmarkInputs: [] }, latest.result, expected), false);
+  assert.equal(hasHostedBenchmarkWindow(evidence, { benchmarkReconstruction: [] }, expected), false);
+  assert.equal(await hasPublishedHostedBenchmark(due, await operations.head()), true);
+  assert.equal(await hasPublishedHostedBenchmark(due, { ...await operations.head(), sha256: "f".repeat(64) }), false);
+  const restoredObjects = join(restored, "checkpoints", "objects");
+  const findRetainedRaw = (hash: string) => readFileSync(join(restoredObjects, hash));
+  const retainRestored = (bytes: Buffer) => {
+    const hash = sha256(bytes), path = join(restoredObjects, hash);
+    if (!exists(path)) writeFileSync(path, bytes, { flag: "wx" });
+    else assert.deepEqual(readFileSync(path), bytes);
+    return hash;
+  };
+  const later = { ...evidence, observedAt: new Date(now).toISOString(),
+    supersedes: { sha256: latest.evidenceSha256, reason: "Append later filing evidence." },
+    sources: { ...evidence.sources, fundamentals: { ...evidence.sources.fundamentals, vintage: "later filing" } } };
+  const laterHash = retainRestored(Buffer.from(encode(later)));
+  const laterResult = scorePublicCheckpointReplay({ ...formation, calendar: schedule.calendar, evidence: later,
+    directory: root, now, prior: latest, retainRaw: retainRestored, findRetainedRaw });
+  const laterReceipt = { ...latest, evidenceSha256: laterHash, recordedAt: new Date(now).toISOString(),
+    supersedes: later.supersedes, result: laterResult };
+  writeFileSync(join(restored, "checkpoints", entryHash, "3", `after-${latest.evidenceSha256}.json`), encode(laterReceipt));
+  await saveHostedPublicCheckpoint("2026q4", restored, entryHash, 3, formation, schedule, laterHash, scorePublicCheckpointReplay);
+  assert.equal(await hasPublishedHostedBenchmark(due, await operations.head()), true);
+  const current = await dispatchHostedPublicBenchmark({ schedule, now, publicQuarters: async () => ["2026q4"], head: operations.head,
+    backups: async () => { throw new Error("Current benchmark should not read monthly sources."); },
+    publish: async () => { throw new Error("Current benchmark should not be republished."); } });
+  assert.equal(current.status, "benchmark-checkpoints-current");
 });
 
 function exists(path: string) {
