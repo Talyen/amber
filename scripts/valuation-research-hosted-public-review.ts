@@ -20,6 +20,13 @@ import {
 
 const calendarFile = "research/valuation/prospective-calendar.json";
 const policyFile = "research/valuation/prospective-registration.json";
+const reviewSources = [
+  "actuals", "benchmark-track", "calendar-custody", "calibration", "cash-conversion", "checkpoint",
+  "engine-archive", "fundamentals", "hosted-public-review", "portfolio", "prospective", "prospective-clock",
+  "public-checkpoint-replay", "public-checkpoint-store", "public-matured-review", "public-paired-wealth",
+  "public-portfolio-controls", "public-profitability", "public-shadow-entry-merge", "public-shadow-registration",
+  "public-shadow-review", "sec-checkpoints", "time", "wealth",
+].map((name) => `scripts/valuation-research-${name}.ts`).concat("src/lib/market-price.ts");
 type Operations = {
   schedule?: ReturnType<typeof calendarFrom>;
   head?: typeof publicCaptureHead;
@@ -38,7 +45,6 @@ function quarterIndex(date: string) {
 }
 
 export async function runHostedPublicQuarterlyReview(verifyOnly: boolean, now = Date.now(), operations: Operations = {}) {
-  if (verifyOnly) await (operations.verify ?? verifyHostedQuarterlyReviewAccess)();
   const schedule = operations.schedule ?? calendarFrom(calendarFile);
   const policyBytes = readFileSync(policyFile);
   const policy = JSON.parse(policyBytes.toString("utf8")) as {
@@ -47,6 +53,16 @@ export async function runHostedPublicQuarterlyReview(verifyOnly: boolean, now = 
   const today = exchangeDate(now);
   assert.ok(today <= schedule.calendar.through, "Extend the registered exchange calendar before reviewing.");
   const first = quarterIndex(exchangeDate(Date.parse(policy.schedule.firstFormationClose)));
+  const listCheckpoints = operations.checkpointSeries ?? listHostedPublicCheckpointSeries;
+  const readCaptureHead = operations.head ?? publicCaptureHead;
+  if (verifyOnly) {
+    const firstQuarter = `${Math.floor(first / 4)}q${first % 4 + 1}`;
+    await Promise.all([
+      (operations.verify ?? verifyHostedQuarterlyReviewAccess)(),
+      listCheckpoints(firstQuarter),
+      readCaptureHead(firstQuarter),
+    ]);
+  }
   const quarters: string[] = [];
   for (let index = first; index <= quarterIndex(today); index++) {
     const year = Math.floor(index / 4), number = index % 4 + 1;
@@ -71,18 +87,13 @@ export async function runHostedPublicQuarterlyReview(verifyOnly: boolean, now = 
         quarter: target?.quarter ?? null, expectedCohorts: quarters.length };
     }
 
-    const checkpoints = await Promise.all(quarters.map(async (quarter) => ({
-      quarter, series: await (operations.checkpointSeries ?? listHostedPublicCheckpointSeries)(quarter),
-    })));
-    const heads = await Promise.all(quarters.map(async (quarter) => ({
-      quarter, head: await (operations.head ?? publicCaptureHead)(quarter),
-    })));
+    const checkpoints = await Promise.all(quarters.map(async (quarter) => ({ quarter, series: await listCheckpoints(quarter) })));
+    const heads = await Promise.all(quarters.map(async (quarter) => ({ quarter, head: await readCaptureHead(quarter) })));
     const inputs = sha256(encode({
       calendarSha256: schedule.calendarSha256, policySha256: sha256(policyBytes),
       captures: heads.map(({ quarter, head }) => [quarter, head?.sha256 ?? null]),
       checkpoints: checkpoints.map(({ quarter, series }) => [quarter, series]),
-      reviewCode: ["public-shadow-review", "public-matured-review", "public-checkpoint-replay", "public-paired-wealth", "checkpoint", "prospective"].map((name) =>
-        sha256(readFileSync(`scripts/valuation-research-${name}.ts`))),
+      reviewCode: reviewSources.map((path) => [path, sha256(readFileSync(path))]),
     }));
     if (revisions.get(target.quarter)?.hostedInputsSha256 === inputs) {
       return { status: "quarterly-review-current" as const, quarter: target.quarter };

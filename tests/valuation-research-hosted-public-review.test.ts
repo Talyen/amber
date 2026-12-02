@@ -9,11 +9,15 @@ test("a hosted runner catches a missing freeze and does not republish unchanged 
   let stored: Buffer | undefined;
   let verified = 0;
   let checkpointPresent = false;
+  const checkedQuarters: string[] = [];
 
   const operations = {
     head: async () => null,
-    checkpointSeries: async (quarter: string) => checkpointPresent && quarter === "2026q4"
-      ? [{ entrySha256: "a".repeat(64), horizon: 1 as const, evidenceSha256: "b".repeat(64) }] : [],
+    checkpointSeries: async (quarter: string) => {
+      checkedQuarters.push(quarter);
+      return checkpointPresent && quarter === "2026q4"
+        ? [{ entrySha256: "a".repeat(64), horizon: 1 as const, evidenceSha256: "b".repeat(64) }] : [];
+    },
     verify: async () => { verified++; },
     reviews: async (root: string, quarter: string) => {
       if (!stored) return { status: "missing" as const, quarter };
@@ -32,6 +36,7 @@ test("a hosted runner catches a missing freeze and does not republish unchanged 
   };
   assert.equal((await runHostedPublicQuarterlyReview(true, Date.parse("2026-12-10T15:00:00Z"), operations)).quarter, null);
   assert.equal(verified, 1);
+  assert.deepEqual(checkedQuarters, ["2026q4"]);
   assert.equal((await runHostedPublicQuarterlyReview(false, Date.parse("2027-01-04T12:00:00Z"), operations)).status,
     "waiting-for-quarterly-review");
   assert.equal(stored, undefined);
