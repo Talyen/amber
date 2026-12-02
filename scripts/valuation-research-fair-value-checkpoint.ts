@@ -122,7 +122,58 @@ export function scoreFrozenFutureFairValues(
   };
 }
 
-type FrozenFairValueCheckpoint = NonNullable<ReturnType<typeof scoreFrozenFutureFairValues>>;
+type CurrentFairValueCheckpoint = NonNullable<ReturnType<typeof scoreFrozenFutureFairValues>>;
+type PriceGrowthControl = CurrentFairValueCheckpoint["priceGrowthControls"][number];
+type FrozenFairValueCheckpoint = Omit<CurrentFairValueCheckpoint, "priceGrowthControls"> & { priceGrowthControls?: PriceGrowthControl[] };
+type GrowthControlSlice = "overall" | "atLeast100B";
+type ForecastWindow = { quarter: string; formation: string; through: string };
+
+function selectDisjointWindows<T extends ForecastWindow>(windows: readonly T[]) {
+  const selected: T[] = [];
+  for (const window of windows.toSorted((a, b) => a.through.localeCompare(b.through) || a.formation.localeCompare(b.formation))) {
+    if (!selected.length || window.formation > selected.at(-1)!.through) selected.push(window);
+  }
+  return selected;
+}
+
+function reviewPriceGrowthControl(
+  windows: readonly (ForecastWindow & { priceGrowthControls?: readonly PriceGrowthControl[] })[],
+  annualPriceGrowthBps: number,
+  slice: GrowthControlSlice,
+  minimumMaturedCohorts: number,
+) {
+  const reported = windows.flatMap((window) => {
+    const control = window.priceGrowthControls?.find((item) => item.annualPriceGrowthBps === annualPriceGrowthBps)?.[slice];
+    return control ? [{ ...window, ...control }] : [];
+  });
+  const measured = reported.flatMap(({ formation, through, quarter, priceGrowthMaePp, checkoutMarketAnchorMaePp }) =>
+    priceGrowthMaePp === null || checkoutMarketAnchorMaePp === null ? [] :
+      [{ formation, through, quarter, priceGrowthMaePp, checkoutMarketAnchorMaePp }]);
+  const bounded = reported.flatMap(({ formation, through, quarter, checkoutAnchorMinusPriceGrowthBoundsPp: bounds }) =>
+    bounds ? [{ formation, through, quarter, ...bounds }] : []);
+  const averageScore = (sample: typeof measured) => {
+    const count = sample.length;
+    const mean = (key: "priceGrowthMaePp" | "checkoutMarketAnchorMaePp") => count
+      ? sample.reduce((sum, row) => sum + row[key], 0) / count : null;
+    const priceGrowthMaePp = mean("priceGrowthMaePp");
+    const checkoutMarketAnchorMaePp = mean("checkoutMarketAnchorMaePp");
+    return { cohorts: sample.map(({ quarter }) => quarter), priceGrowthMaePp, checkoutMarketAnchorMaePp,
+      checkoutAnchorMinusPriceGrowthPp: priceGrowthMaePp === null || checkoutMarketAnchorMaePp === null
+        ? null : checkoutMarketAnchorMaePp - priceGrowthMaePp };
+  };
+  const averageBounds = (sample: typeof bounded) => ({
+    cohorts: sample.map(({ quarter }) => quarter),
+    boundsPp: sample.length ? {
+      lower: sample.reduce((sum, row) => sum + row.lower, 0) / sample.length,
+      upper: sample.reduce((sum, row) => sum + row.upper, 0) / sample.length,
+    } : null,
+  });
+  return {
+    status: measured.length < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison",
+    averageAcrossFormations: averageScore(measured), disjointFormations: averageScore(selectDisjointWindows(measured)),
+    missingPriceBounds: averageBounds(bounded), disjointMissingPriceBounds: averageBounds(selectDisjointWindows(bounded)),
+  };
+}
 
 /** Give formations equal weight and report a sensitivity using disjoint windows. */
 export function reviewFrozenFutureFairValues(
@@ -143,10 +194,7 @@ export function reviewFrozenFutureFairValues(
       matchedIssuerIds: score.matchedIssuerIds,
     }];
   });
-  const disjoint: typeof measured = [];
-  for (const item of measured.toSorted((a, b) => a.through.localeCompare(b.through) || a.formation.localeCompare(b.formation))) {
-    if (!disjoint.length || item.formation > disjoint.at(-1)!.through) disjoint.push(item);
-  }
+  const disjoint = selectDisjointWindows(measured);
   const summarize = (sample: typeof measured) => {
     const average = (key: "incumbentMaePp" | "candidateMaePp" | "unchangedPriceMaePp") => sample.length
       ? sample.reduce((sum, row) => sum + row[key], 0) / sample.length : null;
@@ -157,5 +205,12 @@ export function reviewFrozenFutureFairValues(
   };
   return { target: "future-fair-value-per-share", measure: "cap-weighted-mae-pct-of-formation-close",
     status: measured.length < minimumMaturedCohorts ? "below-monitoring-floor" : "descriptive-cohort-comparison",
-    minimumMaturedCohorts, coverage, averageAcrossFormations: summarize(measured), disjointFormations: summarize(disjoint) };
+    minimumMaturedCohorts, coverage, averageAcrossFormations: summarize(measured), disjointFormations: summarize(disjoint),
+    ...(coverage.some((window) => window.priceGrowthControls) ? {
+      priceGrowthControlComparisons: annualPriceGrowthControls.map((annualPriceGrowthBps) => ({ annualPriceGrowthBps,
+        overall: reviewPriceGrowthControl(coverage, annualPriceGrowthBps, "overall", minimumMaturedCohorts),
+        atLeast100B: reviewPriceGrowthControl(coverage, annualPriceGrowthBps, "atLeast100B", minimumMaturedCohorts),
+      })),
+    } : {}),
+  };
 }

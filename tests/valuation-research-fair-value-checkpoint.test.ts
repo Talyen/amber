@@ -86,3 +86,32 @@ test("review weights formation dates equally and reports disjoint windows and re
   assert.deepEqual(report.disjointFormations.cohorts, ["2020q2"]);
   assert.equal(report.disjointFormations.checkoutMarketAnchorMaePp, 10);
 });
+
+test("review averages each price-growth control over its own paired dates and preserves missing-price bounds", () => {
+  const large = { ...row, marketCap: 200_000_000_000 };
+  const first = scoreFrozenFutureFairValues([large], 5, formation, through, () => path)!;
+  const last = { ...first, formation: "2025-07-01", through: "2030-07-01",
+    priceGrowthControls: first.priceGrowthControls.map((control) => ({ ...control, atLeast100B: {
+      ...control.atLeast100B, matchedMarketCap: 0, priceGrowthMaePp: null, checkoutMarketAnchorMaePp: null,
+      checkoutAnchorMinusPriceGrowthBoundsPp: { lower: -8, upper: 8 },
+    } })) };
+  const overlapping = { ...first, formation: "2021-06-30", through: "2026-06-30",
+    priceGrowthControls: first.priceGrowthControls.map((control) => ({ ...control, atLeast100B: {
+      ...control.atLeast100B, matchedMarketCap: 1, priceGrowthMaePp: 50, checkoutMarketAnchorMaePp: 25,
+    } })) };
+  const legacy = { ...first, priceGrowthControls: undefined };
+  const report = reviewFrozenFutureFairValues([{ quarter: "2020q2", score: first }, { quarter: "2021q2", score: overlapping },
+    { quarter: "2025q3", score: last }, { quarter: "2019q4", score: legacy }], 3)!;
+  const [four, eight] = report.priceGrowthControlComparisons!;
+  assert.equal(four.annualPriceGrowthBps, 400);
+  assert.equal(eight.annualPriceGrowthBps, 800);
+  assert.equal(four.atLeast100B.status, "below-monitoring-floor");
+  assert.equal(four.overall.status, "descriptive-cohort-comparison");
+  assert.deepEqual(four.atLeast100B.averageAcrossFormations.cohorts, ["2020q2", "2021q2"]);
+  assert.equal(four.atLeast100B.averageAcrossFormations.checkoutMarketAnchorMaePp, (10 + 25) / 2);
+  assert.deepEqual(four.atLeast100B.disjointFormations.cohorts, ["2020q2"]);
+  assert.deepEqual(four.atLeast100B.disjointMissingPriceBounds.cohorts, ["2020q2", "2025q3"]);
+  assert.equal(four.atLeast100B.disjointMissingPriceBounds.boundsPp?.upper,
+    (first.priceGrowthControls[0].atLeast100B.checkoutAnchorMinusPriceGrowthBoundsPp!.upper + 8) / 2);
+  assert.equal(reviewFrozenFutureFairValues([{ quarter: "2019q4", score: legacy }], 3)!.priceGrowthControlComparisons, undefined);
+});
