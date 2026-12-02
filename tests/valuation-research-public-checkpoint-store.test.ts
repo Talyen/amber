@@ -110,6 +110,14 @@ test("hosted public checkpoints retain source closures and immutable SEC and wea
   writeFileSync(secondPath, encode({ ...second, evidenceSha256: lateSha }));
   await assert.rejects(saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, schedule, lateSha, scorer),
     /observation cannot postdate/);
+  const lateResponse = { ...secondEvidence, rows: [{ securityId: "fixture", actuals: {
+    filings: [], companyFacts: { name: "facts.json", sha256: sha256(raw) },
+    originalSecResponses: { filings: [], companyFacts: { name: "facts.json", sha256: sha256(raw) }, observedAt: lateAt },
+  } }] };
+  const lateResponseSha = retain(Buffer.from(JSON.stringify(lateResponse)));
+  writeFileSync(secondPath, encode({ ...second, evidenceSha256: lateResponseSha }));
+  await assert.rejects(saveHostedPublicCheckpoint("2026q4", archive, entryHash, 3, formation, schedule, lateResponseSha, scorer),
+    /original SEC response cannot postdate/);
   writeFileSync(secondPath, secondBytes);
   const parentPath = join(folder, "after-root.json"), parentBytes = readFileSync(parentPath);
   const tamperedParent = JSON.parse(parentBytes.toString("utf8"));

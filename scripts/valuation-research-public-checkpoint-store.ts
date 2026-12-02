@@ -66,6 +66,12 @@ function objectsFor(receipt: CheckpointReceipt, entry: Buffer, get: (hash: strin
   assert.equal(sha256(entry), receipt.entrySha256);
   const evidenceBytes = get(receipt.evidenceSha256);
   const evidence = JSON.parse(evidenceBytes.toString("utf8")) as CheckpointEvidence;
+  for (const row of evidence.rows) {
+    const observedAt = row.actuals?.originalSecResponses?.observedAt;
+    if (observedAt !== undefined) assert.ok(Number.isFinite(Date.parse(observedAt)) &&
+      Date.parse(observedAt) <= Date.parse(evidence.observedAt),
+    "An original SEC response cannot postdate its checkpoint evidence.");
+  }
   const pins = [receipt.evidenceSha256, receipt.calendarSha256, receipt.entrySha256,
     ...(receipt.sourceObjectSha256s ?? []), ...(receipt.secSourceObjects ?? []),
     ...(evidence.sources.fundamentals?.supportingFiles ?? []).map((item) => item.sha256),
