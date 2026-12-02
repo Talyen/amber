@@ -154,17 +154,21 @@ function canRetainResponse(source: Source, ticker: string, raw: Buffer) {
 
 export function holdingSourceReader(directory: string, lastClose: number, fetchSource?: ReturnType<typeof holdingSourceFetcher>,
   wanted?: ReadonlyMap<string, string>, observedBy?: number) {
+  const sourceNames = wanted ? [...wanted.keys()] : existsSync(directory) ? readdirSync(directory) : [];
+  const revisedDividendFiles = new Map<string, string>();
+  for (const name of sourceNames) {
+    const ticker = /^dividends-([A-Z0-9]+(?:[.-][A-Z0-9]+)?)\.R[a-f0-9]{64}\.json$/.exec(name)?.[1];
+    if (!ticker) continue;
+    assert.ok(!revisedDividendFiles.has(ticker), "A report cannot pin competing dividend responses.");
+    revisedDividendFiles.set(ticker, name);
+  }
   async function observe(source: Source, ticker: string, url: string) {
     const original = `${source}-${ticker}.json`;
-    const candidates = wanted ? [...wanted.keys()] : existsSync(directory) ? readdirSync(directory) : [];
-    const revised = source === "dividends" ? candidates.filter((name) =>
-      name.startsWith(`${source}-${ticker}.R`) && /^dividends-[A-Z0-9]+(?:[.-][A-Z0-9]+)?\.R[a-f0-9]{64}\.json$/.test(name)) : [];
-    assert.ok(revised.length <= 1, "A report cannot pin competing dividend responses.");
-    let name = revised[0] ?? original;
+    let name = source === "dividends" ? revisedDividendFiles.get(ticker) ?? original : original;
     let path = join(directory, name);
     const existed = existsSync(path);
     if (wanted && !wanted.has(name)) return null;
-    if (!existsSync(path) && fetchSource) {
+    if (!existed && fetchSource) {
       const raw = await fetchSource(source, url);
       if (raw && canRetainResponse(source, ticker, raw)) {
         const pin: Pin = { url, observedAt: new Date(Date.now()).toISOString(), sha256: sha256(raw), gzipBase64: gzipSync(raw).toString("base64") };
