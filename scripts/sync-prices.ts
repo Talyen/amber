@@ -50,8 +50,13 @@ export function completedDailyCloses(result: YahooChartResult, now: number): Clo
   });
   const marketDate = (seconds: number) => dateFormat.format(seconds * 1000);
   const today = marketDate(now);
-  const sessionCompleted = session && Number.isFinite(session.start) && Number.isFinite(session.end) &&
-    session.end > session.start && marketDate(session.start) === today && now >= session.end;
+  const validSession = session && Number.isFinite(session.start) && Number.isFinite(session.end) &&
+    session.end > session.start ? session : null;
+  const sessionDate = validSession ? marketDate(validSession.start) : null;
+  // Yahoo rolls currentTradingPeriod.regular to the next trading day after post-market closes
+  // (20:00 ET) while marketDate(now) is still today.
+  const sessionCompleted = validSession !== null && sessionDate !== null &&
+    (sessionDate > today || (sessionDate === today && now >= validSession.end));
   const quote = result.indicators?.quote?.[0];
   const closes: Close[] = [];
 
@@ -161,7 +166,20 @@ async function run() {
     (company.marketCapShares ?? company.annuals.at(-1)?.dilutedShares ?? 0) > 0
   );
   if (!meetsQuoteCoverage(refreshed.length, snapshots.length)) {
-    throw new Error(`Quote refresh reached ${refreshed.length}/${snapshots.length} on ${latestDate ?? "no trading date"}; ${MIN_QUOTE_COVERAGE * 100}% required.`);
+    const dateCounts = new Map<string, number>();
+    for (const { closes } of candidates) {
+      const date = closes.at(-1)!.date;
+      dateCounts.set(date, (dateCounts.get(date) ?? 0) + 1);
+    }
+    const breakdown = [...dateCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([date, count]) => `${date}:${count}`)
+      .join(", ");
+    throw new Error(
+      `Quote refresh reached ${refreshed.length}/${snapshots.length} on ${latestDate ?? "no trading date"}; ` +
+      `${MIN_QUOTE_COVERAGE * 100}% required (fetched ${candidates.length}/${snapshots.length}${breakdown ? `; dates: ${breakdown}` : ""}).`
+    );
   }
 
   for (const { company, closes } of refreshed) {

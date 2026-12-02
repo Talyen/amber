@@ -42,4 +42,39 @@ test("retains historical closes when today's regular session cannot be verified"
     ...chart.meta,
     currentTradingPeriod: { regular: { start: seconds("2026-11-25T14:30:00Z"), end: NaN } },
   } }, now), validHistory);
+  assert.deepEqual(completedDailyCloses({ ...chart, meta: {
+    ...chart.meta,
+    currentTradingPeriod: { regular: {
+      start: seconds("2026-11-24T14:30:00Z"),
+      end: seconds("2026-11-24T21:00:00Z"),
+    } },
+  } }, seconds("2026-11-25T20:00:00Z")), validHistory);
+});
+
+test("keeps today's close after Yahoo rolls currentTradingPeriod to the next session", () => {
+  const chart = {
+    meta: {
+      currency: "USD",
+      instrumentType: "EQUITY",
+      exchangeTimezoneName: "America/New_York",
+      currentTradingPeriod: { regular: {
+        start: seconds("2026-12-02T14:30:00Z"),
+        end: seconds("2026-12-02T21:00:00Z"),
+      } },
+    },
+    timestamp: ["2026-11-30", "2026-12-01"].map((date) => seconds(`${date}T14:30:00Z`)),
+    indicators: { quote: [{ close: [349.08, 351.19], volume: [41000000, 38431177] }] },
+  };
+
+  // 20:13 EST on 2026-12-01 (01:13 UTC on 2026-12-02): post-market ended and Yahoo rolled to Dec 2.
+  const eveningAfterRollover = completedDailyCloses(chart, seconds("2026-12-02T01:13:00Z"));
+  assert.deepEqual(eveningAfterRollover.at(-1), { date: "2026-12-01", price: 351.19, volume: 38431177 });
+
+  // Intraday on 2026-12-02 still excludes the in-progress Dec 2 bar.
+  const nextDayIntraday = completedDailyCloses({
+    ...chart,
+    timestamp: ["2026-11-30", "2026-12-01", "2026-12-02"].map((date) => seconds(`${date}T14:30:00Z`)),
+    indicators: { quote: [{ close: [349.08, 351.19, 355.0], volume: [41000000, 38431177, 1000000] }] },
+  }, seconds("2026-12-02T15:00:00Z"));
+  assert.deepEqual(nextDayIntraday.at(-1), { date: "2026-12-01", price: 351.19, volume: 38431177 });
 });
