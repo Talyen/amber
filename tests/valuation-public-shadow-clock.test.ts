@@ -205,8 +205,24 @@ test("late-available forecast evidence revises the quarterly review and retains 
     "../research/valuation/prospective-public-shadow-registration-2026q4.json", import.meta.url,
   )));
   const policy = publicProfitabilityPolicy(quarter.decision)!;
+  const sourceRoot = join(archive, "decision");
+  const writeSource = (name: string, value: unknown) => {
+    const bytes = Buffer.from(encode(value));
+    writeFileSync(join(sourceRoot, name), bytes);
+    return sha256(bytes);
+  };
+  const catalogHash = writeSource("cat-ledger.json", [
+    { securityId: "test-security", cik: "0000000001", size: "mid", disposition: "operating-history-candidate" },
+    { securityId: "missing", cik: null, size: "small", disposition: "unresolved-identity" },
+  ]);
+  const catalogReceipt = writeSource("catalog-intake.json", { outputLedgerSha256: catalogHash });
+  const financialHash = writeSource("financial-ledger.json", [
+    { securityId: "test-security", cik: "0000000001", size: "mid", evidence: { status: "operating-financial-inputs-available", inputs: {} } },
+  ]);
+  const financialReceipt = writeSource("financial-report.json", { decision: quarter.decision,
+    catalogReceiptSha256: catalogReceipt, outputLedgerSha256: financialHash });
   const freeze = { entry: quarter.entry, frozenAt: "2027-01-01T01:00:00.000Z", shadowRegistrationSha256,
-    receiptSha256: { [profitabilityRegistration]: policy.sha256 },
+    receiptSha256: { [profitabilityRegistration]: policy.sha256, "financial-report.json": financialReceipt },
     engineSha256: { checkout: "1".repeat(64), incumbent: "2".repeat(64), legacy: "3".repeat(64) } };
   const rows = [{
     securityId: "test-security", issuerId: "0000000001", ticker: "TEST", size: "mid", quote: { status: "fresh" },
@@ -215,7 +231,14 @@ test("late-available forecast evidence revises the quarterly review and retains 
     legacy: reference, incumbent: reference, checkout: { ...reference, fairValue: 47, assumptions: { growth: 1 } },
   }] as const;
   const profitabilityFormation = publicProfitabilityFormation(rows, quarter.decision, policy.minimum);
-  const ledger = Buffer.from(encode({ freeze, rows, profitabilityFormation }));
+  const pairedRankingsByGroup = Object.fromEntries(["combined", "large", "mid", "small"].map((group) => {
+    const members = group === "combined" || group === "mid" ? rows : [];
+    return [group, { irr: selectTopFifth(members.map(({ issuerId, securityId, checkout }) =>
+      ({ issuerId, securityId, score: checkout.rankShareholderIrrPct })), 50),
+    cashYield: selectTopFifth(members.map(({ issuerId, securityId, controls }) =>
+      ({ issuerId, securityId, score: controls.returnPct })), 50) }];
+  }));
+  const ledger = Buffer.from(encode({ freeze, rows, profitabilityFormation, pairedRankingsByGroup }));
   writeFileSync(join(folder, "decision-forecast-ledger.json"), ledger);
   writeFileSync(join(folder, "decision-forecast-intake.json"), encode({ ...freeze, decision: quarter.decision, forecastLedgerSha256: sha256(ledger) }));
 
@@ -225,7 +248,11 @@ test("late-available forecast evidence revises the quarterly review and retains 
   const report = JSON.parse(readFileSync(revised.path, "utf8"));
   assert.equal(report.supersedes, sha256(initial));
   assert.deepEqual(readFileSync(origin.path), initial);
-  const { drift, profitabilityCoverage, profitabilityPortfolios } = report.formations[0];
+  const { drift, formationCoverage, profitabilityCoverage, profitabilityPortfolios } = report.formations[0];
+  assert.equal(formationCoverage.screenedRoster.securities, 2);
+  assert.equal(formationCoverage.screenedRoster.securitiesWithoutIssuer, 1);
+  assert.equal(formationCoverage.marketCapRankings.combined.eligibleIssuers, 1);
+  assert.equal(formationCoverage.marketCapRankings.combined.status, "below-minimum");
   assert.equal(profitabilityCoverage.mid.eligibleIssuers, 1);
   assert.equal(profitabilityCoverage.mid.pairedIssuers, 0);
   assert.equal(profitabilityPortfolios, 0);
