@@ -57,13 +57,6 @@ jobs:
           if [[ "$VERIFY_ONLY" == true ]]; then
             node "${args[@]}" check
           else
-            node "${args[@]}" review "$SERIES" "$QUARTER" "$HORIZON" > "$RUNNER_TEMP/valuation-split-review.json"
-            jq '{quarter,horizon,status,counts,basedOnEvidenceSha256}' "$RUNNER_TEMP/valuation-split-review.json"
+            node "${args[@]}" review "$SERIES" "$QUARTER" "$HORIZON" |
+              jq '{quarter,horizon,status,counts,basedOnEvidenceSha256}'
           fi
-      - uses: actions/upload-artifact@v4
-        if: inputs.verify_only != true
-        with:
-          name: valuation-split-review
-          path: ${{ runner.temp }}/valuation-split-review.json
-          if-no-files-found: error
-          retention-days: 7
