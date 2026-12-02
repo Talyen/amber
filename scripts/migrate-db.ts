@@ -70,6 +70,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0034_valuation_research_public_reviews.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0035_valuation_research_sec_attempts.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0036_valuation_research_partial_quotes.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0037_valuation_research_product_entries.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -515,6 +516,22 @@ async function migrate() {
   `;
   if (!partialQuotes?.identity || partialQuotes.checks !== 2) throw new Error("Could not verify partial research quotes.");
   console.log("[amber-migrate] Verified partial research quotes.");
+
+  const [productEntries] = await sql`
+    select exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_product_entries')
+      and contype = 'p' and convalidated and pg_get_constraintdef(oid) = 'PRIMARY KEY (quarter, revision_sha256)') as identity,
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_product_entries')
+      and conname = 'valuation_product_entry_one_successor' and contype = 'u' and convalidated) as successor,
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_product_entries')
+      and conname = 'valuation_product_entry_parent' and contype = 'f' and convalidated) as parent,
+      exists (select 1 from pg_index where indexrelid = to_regclass('public.valuation_product_entry_one_root_idx')
+      and indisunique and indisvalid) as root,
+      (select count(*)::int from pg_constraint where conrelid = to_regclass('public.valuation_research_product_entries')
+      and contype = 'c' and convalidated) as checks
+  `;
+  if (!productEntries?.identity || !productEntries.successor || !productEntries.parent || !productEntries.root ||
+      productEntries.checks !== 4) throw new Error("Could not verify product entry revisions.");
+  console.log("[amber-migrate] Verified product entry revisions.");
 
   const [splitArchive] = await sql`
     select exists(select 1 from pg_constraint

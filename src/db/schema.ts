@@ -567,6 +567,30 @@ export const valuationResearchPartialQuotes = pgTable("valuation_research_partia
     AND ${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
 ]);
 
+export const valuationResearchProductEntries = pgTable("valuation_research_product_entries", {
+  quarter: text("quarter").notNull(),
+  revisionSha256: text("revision_sha256").notNull(),
+  parentSha256: text("parent_sha256"),
+  decisionSha256: text("decision_sha256").notNull(),
+  originalEntrySha256: text("original_entry_sha256").notNull(),
+  payload: researchPreparationBytes("payload").notNull(),
+  sourceSha256s: text("source_sha256s").array().notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.quarter, table.revisionSha256] }),
+  unique("valuation_product_entry_one_successor").on(table.quarter, table.parentSha256),
+  foreignKey({ columns: [table.quarter, table.parentSha256], foreignColumns: [table.quarter, table.revisionSha256],
+    name: "valuation_product_entry_parent" }),
+  check("valuation_product_entry_scope", sql`${table.quarter} ~ '^[0-9]{4}q[1-4]$' AND
+    ${table.decisionSha256} ~ '^[a-f0-9]{64}$' AND ${table.originalEntrySha256} ~ '^[a-f0-9]{64}$'`),
+  check("valuation_product_entry_parent_format", sql`${table.parentSha256} IS NULL OR
+    (${table.parentSha256} ~ '^[a-f0-9]{64}$' AND ${table.parentSha256} <> ${table.revisionSha256})`),
+  check("valuation_product_entry_size", sql`octet_length(${table.payload}) BETWEEN 1 AND 16777216
+    AND cardinality(${table.sourceSha256s}) BETWEEN 4 AND 10000`),
+  check("valuation_product_entry_digest", sql`${table.revisionSha256} = encode(sha256(${table.payload}), 'hex')`),
+  uniqueIndex("valuation_product_entry_one_root_idx").on(table.quarter).where(sql`${table.parentSha256} IS NULL`),
+]);
+
 export const valuationResearchSplitSnapshots = pgTable("valuation_research_split_snapshots", {
   revision: text("revision").primaryKey(),
   csvSha256: text("csv_sha256").notNull().references(() => valuationResearchSourceObjects.sourceSha256),
