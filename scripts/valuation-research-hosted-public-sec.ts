@@ -73,6 +73,8 @@ function localSeries(archive: string, entry: string, horizon: Horizon) {
 export async function collectHostedPublicSec(input: {
   quarter: string; archive: string; entrySha256: string; horizon: Horizon; schedule: Schedule; observedAt: number;
   issuerIds: readonly string[]; verifyCurrentCapture: () => Promise<void>; download?: Edgardownload;
+  onObservation?: (coverage: { observation: Buffer; sources: { sha256: string; path: string }[];
+    securitiesRequested: number; securitiesAdded: number; issuerStatuses: Record<string, number> }) => void;
 }) {
   const { quarter, archive, entrySha256, horizon, schedule, observedAt } = input;
   assert.match(quarter, /^[0-9]{4}q[1-4]$/);
@@ -121,6 +123,7 @@ export async function collectHostedPublicSec(input: {
       });
     const coverage = { sourceObservation, observation, sources, securitiesRequested: targets.length,
       securitiesAdded: collection.rows.length, issuerStatuses: collection.issuerStatuses };
+    input.onObservation?.(coverage);
     if (!collection.rows.length) return { status: collection.issuerStatuses["source-unavailable"] === collection.receipt.length
       ? "source-unavailable" as const : "no-new-comparable-public-filings" as const, ...coverage };
     const evidence = attachCollectedFundamentals({ quarter: formation.quarter.id, horizon, observedAt: new Date(observedAt).toISOString(),
