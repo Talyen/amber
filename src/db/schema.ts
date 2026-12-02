@@ -624,6 +624,25 @@ export const valuationResearchPublicCheckpoints = pgTable("valuation_research_pu
     .where(sql`${table.parentSha256} is null`),
 ]);
 
+export const valuationResearchPublicReviews = pgTable("valuation_research_public_reviews", {
+  quarter: text("quarter").notNull(),
+  payloadSha256: text("payload_sha256").notNull(),
+  parentSha256: text("parent_sha256"),
+  payload: researchPreparationBytes("payload").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.quarter, table.payloadSha256], name: "valuation_research_public_reviews_pkey" }),
+  unique("valuation_research_public_review_one_successor").on(table.quarter, table.parentSha256),
+  foreignKey({ columns: [table.quarter, table.parentSha256], foreignColumns: [table.quarter, table.payloadSha256],
+    name: "valuation_research_public_review_parent" }),
+  check("valuation_research_public_review_quarter", sql`${table.quarter} ~ '^[0-9]{4}q[1-4]$'`),
+  check("valuation_research_public_review_parent_format", sql`${table.parentSha256} is null or
+    (${table.parentSha256} ~ '^[a-f0-9]{64}$' and ${table.parentSha256} <> ${table.payloadSha256})`),
+  check("valuation_research_public_review_size", sql`octet_length(${table.payload}) between 1 and 16777216`),
+  check("valuation_research_public_review_digest", sql`${table.payloadSha256} = encode(sha256(${table.payload}), 'hex')`),
+  uniqueIndex("valuation_research_public_review_one_root_idx").on(table.quarter).where(sql`${table.parentSha256} is null`),
+]);
+
 export const valuationResearchPublicCapture = pgTable("valuation_research_public_capture", {
   quarter: text("quarter").notNull(),
   sequence: integer("sequence").notNull(),
