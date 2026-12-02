@@ -53,7 +53,17 @@ test("hosted dividend review follows pinned monthly sources while withholding un
     sha256: backup.sha256, benchmark: false, holdingReceipts: backup.holdingReceipts, recordedAt: "2027-02-03T17:00:00Z", bytes });
   const restore: typeof restoreHostedMarketMonths = (root, months, options) =>
     restoreHostedMarketMonths(root, months, { ...options, list, load });
-  const result = await hostedHoldingCoverage(scope.id, "2027-01-29", "public", { readRoster: async () => roster, restore });
+  const result = await hostedHoldingCoverage(scope.id, "2027-01-29", "public", {
+    readRoster: async () => roster, restore,
+    delistings: async () => ({ archivedIndexRows: 1, originalIndexRows: 1, leads: [{
+      issuerId: "0000000001", issuerName: "Example", filedDate: "2027-01-22", form: "25-NSE",
+      filingUrl: "https://www.sec.gov/Archives/edgar/data/1/example.txt", indexDate: "2027-01-22",
+      sourceSha256: "f".repeat(64), recordedAt: "2027-01-25T10:00:00.000Z",
+      sourceVerifiedAt: "2027-01-25T10:00:00.000Z", evidence: "replayed-original-index",
+    }] }),
+  });
+  assert.equal(result.delistingIndexCoverage.originalIndexRows, 1);
+  assert.equal(result.portfolios.sample.delistingNoticeLeadWeight, 0.5);
   const [first, second] = result.dividendReview.events;
   assert.equal(first.securityId, ids[0]);
   assert.equal(first.classId, ids[0].slice(5));
