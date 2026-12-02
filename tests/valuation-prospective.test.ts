@@ -429,7 +429,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
       await connection.connect();
       const migrations = ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
         "0022_valuation_research_quote_batches.sql", "0023_valuation_research_source_objects.sql",
-        "0025_valuation_research_close_preparation.sql"]
+        "0025_valuation_research_close_preparation.sql", "0036_valuation_research_partial_quotes.sql"]
         .map((file) => readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
       for (let pass = 0; pass < 2; pass++) {
         for (const schema of migrations) await connection.query(schema);
