@@ -1,0 +1,78 @@
+name: Hosted product valuation benchmark checkpoints
+
+on:
+  schedule:
+    - cron: "31 19 11,18,25 * *"
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Check archive access or verify a selected checkpoint without publication"
+        type: boolean
+        default: true
+      quarter:
+        description: "Optional captured quarter for a specific checkpoint"
+        type: string
+        required: false
+      horizon:
+        description: "Horizon for the selected quarter, in years"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-product-valuation-benchmark-checkpoints
+  cancel-in-progress: false
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - name: Check for a completed benchmark horizon
+        id: maturity
+        env:
+          AMBER_BENCHMARK_EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$AMBER_BENCHMARK_EVENT" == workflow_dispatch ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+              scripts/valuation-research-hosted-public-benchmark-clock.ts | tee "$RUNNER_TEMP/amber-product-benchmark-clock.json"
+            eligible=$(jq -r '.eligible' "$RUNNER_TEMP/amber-product-benchmark-clock.json")
+            [[ "$eligible" == true || "$eligible" == false ]]
+            echo "run=$eligible" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.maturity.outputs.run == 'true'
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+        if: steps.maturity.outputs.run == 'true'
+      - name: Verify or publish a benchmark checkpoint
+        if: steps.maturity.outputs.run == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AMBER_BENCHMARK_VERIFY: ${{ inputs.verify_only }}
+          AMBER_BENCHMARK_QUARTER: ${{ inputs.quarter }}
+          AMBER_BENCHMARK_HORIZON: ${{ inputs.horizon }}
+        run: |
+          if [[ -n "$AMBER_BENCHMARK_QUARTER" || -n "$AMBER_BENCHMARK_HORIZON" ]]; then
+            [[ -n "$AMBER_BENCHMARK_QUARTER" && -n "$AMBER_BENCHMARK_HORIZON" ]]
+            mode=benchmark-publish
+            if [[ "$AMBER_BENCHMARK_VERIFY" == true ]]; then mode=benchmark-verify; fi
+            pnpm valuation:prospective "$mode" "$AMBER_BENCHMARK_QUARTER" --horizon "$AMBER_BENCHMARK_HORIZON"
+          else
+            mode=tick
+            if [[ "$AMBER_BENCHMARK_VERIFY" == true ]]; then mode=verify; fi
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+              scripts/valuation-research-hosted-product-benchmark-dispatch.ts "$mode"
+          fi
