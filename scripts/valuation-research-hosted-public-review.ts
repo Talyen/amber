@@ -21,6 +21,7 @@ import {
 const calendarFile = "research/valuation/prospective-calendar.json";
 const policyFile = "research/valuation/prospective-registration.json";
 type Operations = {
+  schedule?: ReturnType<typeof calendarFrom>;
   head?: typeof publicCaptureHead;
   restore?: typeof restoreHostedPublicDecisionInput;
   reviews?: typeof restoreHostedQuarterlyReviews;
@@ -38,7 +39,7 @@ function quarterIndex(date: string) {
 
 export async function runHostedPublicQuarterlyReview(verifyOnly: boolean, now = Date.now(), operations: Operations = {}) {
   if (verifyOnly) await (operations.verify ?? verifyHostedQuarterlyReviewAccess)();
-  const schedule = calendarFrom(calendarFile);
+  const schedule = operations.schedule ?? calendarFrom(calendarFile);
   const policyBytes = readFileSync(policyFile);
   const policy = JSON.parse(policyBytes.toString("utf8")) as {
     schedule: { firstFormationClose: string };

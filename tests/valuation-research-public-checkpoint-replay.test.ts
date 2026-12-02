@@ -8,7 +8,7 @@ import { ResearchCalendar } from "../scripts/valuation-research-time.ts";
 
 // Each synthetic case is captured from the canonical e67d9eb scorer and
 // independently compared to the replay before publication of the fixture.
-for (const horizon of [3, 5, 7]) test(`public checkpoint replay matches canonical year ${horizon}`, () => {
+for (const horizon of [3, 5, 7, "sec"]) test(`public checkpoint replay matches canonical year ${horizon}`, () => {
   const { input, calendar, objects, expected } = JSON.parse(gunzipSync(readFileSync(
     new URL(`./fixtures/public-checkpoint-replay-${horizon}.json.gz`, import.meta.url))).toString());
   const findRetainedRaw = (hash: string) => {
@@ -20,5 +20,6 @@ for (const horizon of [3, 5, 7]) test(`public checkpoint replay matches canonica
   const actual = scorePublicCheckpointReplay({ ...input, calendar: new ResearchCalendar(calendar.sessions, calendar.from, calendar.through),
     directory: "", retainRaw: sha256, findRetainedRaw });
   assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
-  assert.ok(actual.actualCoveragePortfolioWealth);
+  if (horizon === "sec") assert.equal(actual.fundamentals?.cashFlowPerShare.paired, 1);
+  else assert.ok(actual.actualCoveragePortfolioWealth);
 });
