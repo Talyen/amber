@@ -60,7 +60,7 @@ function makeHostedFixture(root: string, disagree = false) {
     return { ...backup, selectionSha256, recordedAt: "2027-02-01T17:00:00Z" };
   });
   const options = {
-    list: async () => rows,
+    list: async (_kind: string, month?: string) => rows.filter((row) => row.month === month),
     load: async (_kind: string, month: string, selection: string) => {
       const backup = rows.find((row) => row.month === month && row.selectionSha256 === selection);
       return backup ? { sha256: backup.sha256, bytes: readFileSync(backup.file) } : null;
@@ -106,9 +106,10 @@ test("hosted benchmark packaging gives no result for a missing, future, or confl
   const { rows, options } = makeHostedFixture(root, true);
   const output = join(root, "unverified");
   await assert.rejects(packageHostedBenchmarkWindow(calendar, from, through, output, now,
-    { ...options, list: async () => rows.slice(0, 1) }), /missing for 2027-01/);
+    { ...options, list: async (_kind, month) => rows.slice(0, 1).filter((row) => row.month === month) }), /missing for 2027-01/);
   await assert.rejects(packageHostedBenchmarkWindow(calendar, from, through, output, now,
-    { ...options, list: async () => [rows[0], { ...rows[1], recordedAt: "2027-02-03T00:00:00Z" }] }), /missing for 2027-01/);
+    { ...options, list: async (_kind, month) => month === "2027-01"
+      ? [{ ...rows[1], recordedAt: "2027-02-03T00:00:00Z" }] : options.list(_kind, month) }), /missing for 2027-01/);
   await assert.rejects(packageHostedBenchmarkWindow(calendar, from, through, output, now, options),
     /Overlapping benchmark windows disagree/);
   assert.equal(existsSync(output), false);

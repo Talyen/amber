@@ -35,16 +35,20 @@ export async function packageHostedBenchmarkWindow(calendar: ResearchCalendar, f
   assert.ok(!existsSync(output), "Use a fresh benchmark evidence directory.");
   const windows = requiredHostedBenchmarkMonths(calendar, from, through, now);
   const months = [...windows.keys()];
-  const revisions = (await (options.list ?? listHostedMarketBackups)("registered")).filter((row) =>
-    windows.has(row.month) && row.benchmark && Date.parse(row.recordedAt) <= now);
-  const present = new Set(revisions.map(({ month }) => month));
-  const missing = months.filter((month) => !present.has(month));
+  const list = options.list ?? listHostedMarketBackups;
+  const revisions = new Map<string, Awaited<ReturnType<typeof listHostedMarketBackups>>>();
+  for (const month of months) {
+    const rows = await list("registered", month);
+    assert.ok(rows.every((row) => row.month === month), "Hosted benchmark metadata belongs to another month.");
+    revisions.set(month, rows.filter((row) => row.benchmark && Date.parse(row.recordedAt) <= now));
+  }
+  const missing = months.filter((month) => !revisions.get(month)?.length);
   if (missing.length) throw new Error(`Hosted benchmark archives are missing for ${missing.join(", ")}.`);
 
   const root = mkdtempSync(join(tmpdir(), "amber-hosted-benchmark-window-"));
   try {
     const restored = await restoreHostedMarketMonths(root, months, {
-      list: async (_kind, month) => revisions.filter((row) => row.month === month),
+      list: async (_kind, month) => revisions.get(month ?? "") ?? [],
       load: options.load,
       directories: [benchmarkDirectory],
     });
