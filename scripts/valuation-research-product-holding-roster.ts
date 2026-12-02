@@ -13,9 +13,10 @@ type ProductEntry = ReturnType<typeof recordProspectiveEntries> & {
   schemaVersion: 1; quarter: string; recordedAt: string; decisionManifestSha256: string;
 };
 
-type ReconciledEntry = ReturnType<typeof reconcileProductEntryAttempts>;
+type ReconciledEntry = ReturnType<typeof reconcileProductEntryAttempts>["receipt"];
 
-export function buildProductHoldingRoster(quarter: ProspectiveQuarter, files: HoldingFiles, revision?: ReconciledEntry): HoldingSourceRoster {
+export function buildProductHoldingRoster(quarter: ProspectiveQuarter, files: HoldingFiles,
+  revision?: { bytes: Buffer; sha256: string }): HoldingSourceRoster {
   const decisionSha256 = sha256(files.manifest);
   const originalSha256 = sha256(files.entry);
   const manifest = JSON.parse(files.manifest.toString("utf8")) as {
@@ -35,17 +36,19 @@ export function buildProductHoldingRoster(quarter: ProspectiveQuarter, files: Ho
   assert.equal(entry.quarter, quarter.id);
   assert.equal(entry.decisionManifestSha256, decisionSha256);
   assert.ok(Date.parse(entry.recordedAt) >= Date.parse(quarter.entry.closeAt), "Expected an after-close product entry receipt.");
+  let reconciled: ReconciledEntry | undefined;
   if (revision) {
-    const { receipt } = revision;
     assert.equal(sha256(revision.bytes), revision.sha256);
-    assert.equal(receipt.originalEntrySha256, originalSha256);
-    assert.equal(receipt.decisionManifestSha256, decisionSha256);
-    assert.equal(receipt.quarter, quarter.id);
-    assert.deepEqual(receipt.entry, quarter.entry);
-    assert.deepEqual(receipt.decision, quarter.decision);
-    assert.deepEqual(receipt.portfolios, portfolios);
+    reconciled = JSON.parse(revision.bytes.toString("utf8")) as ReconciledEntry;
+    assert.equal(reconciled.mode, "product-entry-reconciliation");
+    assert.equal(reconciled.originalEntrySha256, originalSha256);
+    assert.equal(reconciled.decisionManifestSha256, decisionSha256);
+    assert.equal(reconciled.quarter, quarter.id);
+    assert.deepEqual(reconciled.entry, quarter.entry);
+    assert.deepEqual(reconciled.decision, quarter.decision);
+    assert.deepEqual(reconciled.portfolios, portfolios);
   }
-  const rows = revision?.receipt.rows ?? entry.rows;
+  const rows = reconciled?.rows ?? entry.rows;
   const entries = new Map(rows.map((row) => [row.securityId, row]));
   assert.equal(entries.size, rows.length);
   const byId = new Map(forecasts.map((row) => [row.securityId, row]));
@@ -65,7 +68,7 @@ export function buildProductHoldingRoster(quarter: ProspectiveQuarter, files: Ho
     .map(({ securityId, issuerId, ticker, exchange, size }) => ({ securityId, issuerId, ticker, exchange, size, classId: null }));
   return { scope: { quarter: quarter.id, decision: quarter.decision, entry: quarter.entry }, selected, portfolios,
     decisionSha256, entrySha256: revision?.sha256 ?? originalSha256,
-    entryAttemptSha256: revision?.receipt.sourceAttemptSha256 ?? [originalSha256], portfolioSecurities: intended.size,
+    entryAttemptSha256: reconciled?.sourceAttemptSha256 ?? [originalSha256], portfolioSecurities: intended.size,
     entryStatuses: Object.fromEntries(rows.map(({ securityId, status }) => [securityId, status])) };
 }
 
