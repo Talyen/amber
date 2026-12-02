@@ -9,9 +9,14 @@ test("an immature hosted public SEC plan performs no archive reads", async () =>
   assert.deepEqual(result, { status: "waiting-for-public-sec-work", matured: 0, pending: 0 });
 });
 
-test("a matured registered quarter without a hosted entry fails explicitly", async () => {
-  await assert.rejects(planHostedPublicSec({ now: Date.parse("2027-12-31T21:00:01Z"), publicQuarters: async () => [] }),
-    /2026q4 lacks a hosted entry capture/);
+test("a missing entry is reported and does not stop inspection of later cohorts", async () => {
+  assert.deepEqual(await planHostedPublicSec({ now: Date.parse("2027-12-31T21:00:01Z"), publicQuarters: async () => [] }),
+    { status: "public-sec-entry-evidence-incomplete", matured: 1, pending: 0, missingEntryQuarters: ["2026q4"] });
+  const checked: string[] = [];
+  await assert.rejects(planHostedPublicSec({ now: Date.parse("2028-04-15T15:00:00Z"),
+    publicQuarters: async () => ["2027q1"],
+    head: async (quarter) => { checked.push(quarter); throw new Error("Verified archive lookup"); } }), /Verified archive lookup/);
+  assert.deepEqual(checked, ["2027q1"]);
 });
 
 test("one due cohort rotates a bounded batch of previously unattempted issuers", (t) => {

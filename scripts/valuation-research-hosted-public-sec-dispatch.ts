@@ -86,13 +86,14 @@ async function inspectQuarter(root: string, quarter: string, schedule: Schedule,
 
 async function scan(root: string, schedule: Schedule, now: number, ops: Operations) {
   const matured = windows(schedule, now);
-  if (!matured.length) return { matured, candidates: [] as Candidate[] };
+  if (!matured.length) return { matured, candidates: [] as Candidate[], missingEntryQuarters: [] as string[] };
   const available = new Set(await (ops.publicQuarters ?? listHostedPublicCaptureQuarters)("entry"));
   const quarters = [...new Set(matured.map(({ quarter }) => quarter))];
-  for (const quarter of quarters) assert.ok(available.has(quarter), `Matured public cohort ${quarter} lacks a hosted entry capture.`);
   const candidates: Candidate[] = [];
-  for (const quarter of quarters) candidates.push(...await inspectQuarter(root, quarter, schedule, now, ops));
-  return { matured, candidates };
+  for (const quarter of quarters) {
+    if (available.has(quarter)) candidates.push(...await inspectQuarter(root, quarter, schedule, now, ops));
+  }
+  return { matured, candidates, missingEntryQuarters: quarters.filter((quarter) => !available.has(quarter)) };
 }
 
 /** Fair selection is independent of capture collection and does not issue source requests. */
@@ -128,22 +129,26 @@ export async function planHostedPublicSec(ops: Operations = {}) {
   const now = ops.now ?? Date.now(), schedule = ops.schedule ?? calendarFrom(calendarFile);
   const root = mkdtempSync(join(tmpdir(), "amber-public-sec-plan-"));
   try {
-    const { matured, candidates } = await scan(root, schedule, now, ops);
+    const { matured, candidates, missingEntryQuarters } = await scan(root, schedule, now, ops);
     if (!matured.length) return { status: "waiting-for-public-sec-work" as const, matured: 0, pending: 0 };
-    const starts = (await listHostedSecAttempts()).map(({ start }) => start);
+    const starts = candidates.length ? (await listHostedSecAttempts()).map(({ start }) => start) : [];
     const pending = selectPublicSecWork(candidates, starts, now);
-    return { status: pending.length ? "ready" as const : "waiting-for-public-sec-work" as const,
-      matured: matured.length, pending: pending.length };
+    const status = pending.length ? "ready" as const : missingEntryQuarters.length
+      ? "public-sec-entry-evidence-incomplete" as const : "waiting-for-public-sec-work" as const;
+    return { status, matured: matured.length, pending: pending.length,
+      ...(missingEntryQuarters.length ? { missingEntryQuarters } : {}) };
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
 export async function dispatchHostedPublicSec(ops: Operations = {}) {
   const now = ops.now ?? Date.now(), schedule = ops.schedule ?? calendarFrom(calendarFile);
+  if (!windows(schedule, now).length) return { status: "waiting-for-public-sec-work" as const };
   const locked = await withHostedSecAttemptLock(async () => {
     const root = mkdtempSync(join(tmpdir(), "amber-public-sec-tick-"));
     try {
-      const { candidates } = await scan(root, schedule, now, ops);
-      const starts = (await listHostedSecAttempts()).map(({ start }) => start);
+      const { candidates, missingEntryQuarters } = await scan(root, schedule, now, ops);
+      const issues = missingEntryQuarters.length ? { missingEntryQuarters } : {};
+      const starts = candidates.length ? (await listHostedSecAttempts()).map(({ start }) => start) : [];
       const pending = selectPublicSecWork(candidates, starts, now);
       for (const { candidate, issuers } of pending) {
         const { task } = candidate;
@@ -174,8 +179,9 @@ export async function dispatchHostedPublicSec(ops: Operations = {}) {
         const finished = await finishHostedSecAttempt(start, { status: result.status, ...retained(observed),
           ...(result.status === "checkpoint-appended" ? { checkpointEvidenceSha256: result.evidenceSha256 } : {}) });
         return { status: finished.status, quarter: task.quarter, horizon: task.horizon, issuerCount: issuers.length,
-          securitiesRequested: finished.securitiesRequested, securitiesAdded: finished.securitiesAdded };
+          securitiesRequested: finished.securitiesRequested, securitiesAdded: finished.securitiesAdded, ...issues };
       }
+      if (missingEntryQuarters.length) return { status: "public-sec-entry-evidence-incomplete" as const, ...issues };
       return { status: "waiting-for-public-sec-work" as const };
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
@@ -189,6 +195,7 @@ if (import.meta.main) {
     const result = command === "verify" ? await verifyHostedPublicSec() :
       command === "plan" ? await planHostedPublicSec() : await dispatchHostedPublicSec();
     console.log(JSON.stringify(result));
+    if (command === "tick" && result.status === "public-sec-entry-evidence-incomplete") process.exitCode = 1;
   } catch (error) {
     const code = (error as { code?: unknown })?.code;
     console.error(typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? `Hosted public SEC operation failed (SQLSTATE ${code}).` :
