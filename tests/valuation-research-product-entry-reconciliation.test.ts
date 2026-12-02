@@ -69,10 +69,10 @@ test("a later original-session close improves the selected weights while retaini
   assert.deepEqual(oldRoster.portfolios, newRoster.portfolios);
   assert.equal(oldRoster.entrySha256, sha256(original));
   assert.deepEqual(oldRoster.entryAttemptSha256, [sha256(original)]);
-  assert.equal(oldRoster.entryStatuses[forecasts[9].securityId], "unresolved");
+  assert.equal(oldRoster.entryStatuses?.[forecasts[9].securityId], "unresolved");
   assert.equal(newRoster.entrySha256, after.sha256);
   assert.deepEqual(newRoster.entryAttemptSha256, after.receipt.sourceAttemptSha256);
-  assert.equal(newRoster.entryStatuses[forecasts[9].securityId], "filled");
+  assert.equal(newRoster.entryStatuses?.[forecasts[9].securityId], "filled");
   assert.throws(() => buildProductHoldingRoster(quarter, files, { ...after, bytes: Buffer.from("modified") }));
 });
 
