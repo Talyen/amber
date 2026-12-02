@@ -3,7 +3,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { Client } from "pg";
 import { exchangeDate } from "../src/lib/market-price.ts";
 import { sha256 } from "./valuation-research-engine-archive.ts";
-import { readDelistingNotices } from "./valuation-research-delisting-notices.ts";
+import { readDelistingNotices } from "./valuation-research-delisting-parser.ts";
 import { isDate } from "./valuation-research-time.ts";
 
 type Receipt = ReturnType<typeof readDelistingNotices>;
