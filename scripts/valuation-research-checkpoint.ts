@@ -6,7 +6,7 @@ import {
   compactCompanyFacts, compactFilingCatalog, firstReportedTarget, parseActualFacts, parseOriginalFilings, type FiledShareScale, type Horizon,
 } from "./valuation-research-actuals.ts";
 import { pairedAbsoluteErrorBounds } from "./valuation-research-calibration.ts";
-import { sha256 } from "./valuation-research-engine-archive.ts";
+import { sha256 } from "./valuation-research-hash.ts";
 import type { ProspectiveQuarter } from "./valuation-research-prospective-clock.ts";
 import type { Evaluation, ForecastRow, recordProspectiveEntries } from "./valuation-research-prospective.ts";
 import { isDate, type ResearchCalendar } from "./valuation-research-time.ts";

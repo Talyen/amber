@@ -6,7 +6,7 @@ import {
   parseActualFacts, parseOriginalFilings, type Horizon,
 } from "./valuation-research-actuals.ts";
 import type { CheckpointEvidence, CheckpointReceipt, CheckpointRow, TargetFiles } from "./valuation-research-checkpoint.ts";
-import { sha256 } from "./valuation-research-engine-archive.ts";
+import { sha256 } from "./valuation-research-hash.ts";
 import type { ForecastRow } from "./valuation-research-prospective.ts";
 import { isDate } from "./valuation-research-time.ts";
 
