@@ -66,6 +66,8 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0028_valuation_research_monthly_backups.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0030_valuation_research_holding_attempts.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0032_valuation_research_split_snapshots.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0033_valuation_research_public_checkpoints.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0034_valuation_research_public_reviews.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -513,6 +515,57 @@ async function migrate() {
     throw new Error("Could not verify hosted split snapshots.");
   }
   console.log("[amber-migrate] Verified hosted split snapshots.");
+
+  const [publicCheckpoints] = await sql`
+    select
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_public_checkpoints')
+        and contype = 'p' and convalidated and pg_get_constraintdef(oid) = 'PRIMARY KEY (quarter, entry_sha256, horizon, evidence_sha256)') as identity,
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_public_checkpoints')
+        and conname = 'valuation_public_checkpoint_successor' and contype = 'u' and convalidated) as successor,
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_public_checkpoints')
+        and conname = 'valuation_public_checkpoint_parent' and contype = 'f' and convalidated) as parent,
+      exists (select 1 from pg_index where indexrelid = to_regclass('public.valuation_public_checkpoint_one_root_idx')
+        and indisunique and indisvalid) as root,
+      (select count(*)::int from pg_constraint where conrelid = to_regclass('public.valuation_research_public_checkpoints')
+        and contype = 'c' and convalidated) as checks,
+      exists (select 1 from information_schema.columns where table_schema = 'public'
+        and table_name = 'valuation_research_public_checkpoints' and column_name = 'source_sha256s'
+        and udt_name = '_text' and is_nullable = 'NO') as objects
+  `;
+  if (!publicCheckpoints?.identity || !publicCheckpoints.successor || !publicCheckpoints.parent ||
+      !publicCheckpoints.root || publicCheckpoints.checks !== 4 || !publicCheckpoints.objects) {
+    throw new Error("Could not verify public checkpoint archives.");
+  }
+  console.log("[amber-migrate] Verified public checkpoint archives.");
+
+  const [publicReviews] = await sql`
+    select
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_public_reviews')
+        and contype = 'p' and convalidated and pg_get_constraintdef(oid) = 'PRIMARY KEY (quarter, payload_sha256)') as identity,
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_public_reviews')
+        and contype = 'u' and convalidated and conname = 'valuation_research_public_review_one_successor'
+        and pg_get_constraintdef(oid) = 'UNIQUE (quarter, parent_sha256)') as one_successor,
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_public_reviews')
+        and contype = 'f' and convalidated and conname = 'valuation_research_public_review_parent'
+        and confrelid = to_regclass('public.valuation_research_public_reviews')
+        and pg_get_constraintdef(oid) like 'FOREIGN KEY (quarter, parent_sha256)%') as parent_reference,
+      exists (select 1 from pg_index where indexrelid = to_regclass('public.valuation_research_public_review_one_root_idx')
+        and indisunique and indisvalid and pg_get_expr(indpred, indrelid) like '%parent_sha256 IS NULL%') as one_root,
+      (select count(*)::int from pg_constraint where conrelid = to_regclass('public.valuation_research_public_reviews')
+        and contype = 'c' and convalidated and conname in ('valuation_research_public_review_quarter',
+          'valuation_research_public_review_parent_format', 'valuation_research_public_review_size',
+          'valuation_research_public_review_digest')) as integrity_checks,
+      (select count(*)::int from information_schema.columns where table_schema = 'public'
+        and table_name = 'valuation_research_public_reviews' and is_nullable = 'NO'
+        and ((column_name in ('quarter', 'payload_sha256') and udt_name = 'text')
+          or (column_name = 'payload' and udt_name = 'bytea')
+          or (column_name = 'recorded_at' and udt_name = 'timestamptz'))) as required_columns
+  `;
+  if (!publicReviews?.identity || !publicReviews.one_successor || !publicReviews.parent_reference ||
+      !publicReviews.one_root || publicReviews.integrity_checks !== 4 || publicReviews.required_columns !== 4) {
+    throw new Error("Could not verify public quarterly review archives.");
+  }
+  console.log("[amber-migrate] Verified public quarterly review archives.");
 
   const [delistingArchive] = await sql`
     select
