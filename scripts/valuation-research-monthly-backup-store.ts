@@ -106,7 +106,8 @@ export async function listHostedHoldingAttempts(): Promise<HostedHoldingAttempt[
       for (const attempt of projected) {
         assert.ok((attempt.series === "public" || attempt.series === "product") && /^\d{4}q[1-4]$/.test(attempt.quarter) &&
           isDate(attempt.day) && digestPattern.test(attempt.sha256) &&
-          (attempt.status === "captured" || attempt.status === "missing-source-responses"), "Invalid hosted holding attempt.");
+          (attempt.status === "captured" || attempt.status === "missing-source-responses") &&
+          (attempt.dividendRowsChecked === undefined || attempt.dividendRowsChecked === true), "Invalid hosted holding attempt.");
         const key = `${row.month}/${attempt.series}/${attempt.quarter}/${attempt.day}`;
         const next = { ...attempt, month: row.month };
         const previous = attempts.get(key);
