@@ -41,6 +41,12 @@ function evidenceDigests(stage: ArchiveStage, manifest: Record<string, unknown>)
       : stage === "entry" ? [manifest.quoteEvidenceSha256]
         : isCheckpointStage(stage) ? [manifest.evidenceSha256, ...(Array.isArray(manifest.secSourceObjects) ? manifest.secSourceObjects : [])] : [];
   if (stage === "entry" && manifest.unfilledEvidenceSha256 !== null) references.push(manifest.unfilledEvidenceSha256);
+  if (manifest.calendarObjectSha256 !== undefined) {
+    if (manifest.calendarObjectSha256 !== manifest.calendarSha256) {
+      throw new Error("The archived exchange calendar does not match the recorded calendar digest.");
+    }
+    references.push(manifest.calendarObjectSha256);
+  }
   if (references.some((digest) => typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest))) {
     throw new Error("The valuation archive has invalid evidence references.");
   }

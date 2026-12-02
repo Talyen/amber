@@ -12,9 +12,9 @@ import { isProspectiveQuoteSession, prospectiveQuarter, readProspectiveCalendar 
 import { packResearchArchive, unpackResearchArchive } from "../scripts/valuation-research-archive-store.ts";
 import { checkpointSessions, reviewMaturedCohorts } from "../scripts/valuation-research-checkpoint.ts";
 
-const calendarData = JSON.parse(readFileSync(
-  new URL("../research/valuation/prospective-calendar.json", import.meta.url), "utf8",
-));
+const originalCalendar = readFileSync(new URL("../research/valuation/prospective-calendar.json", import.meta.url));
+const originalCalendarSha256 = createHash("sha256").update(originalCalendar).digest("hex");
+const calendarData = JSON.parse(originalCalendar.toString("utf8"));
 const calendar = readProspectiveCalendar(calendarData);
 const quarter = prospectiveQuarter(calendar, "2026q4");
 
@@ -411,6 +411,15 @@ test("prospective capture freezes the roster and rankings before entry and prese
     assert.deepEqual(readFileSync(join(recovered.ledger, "2026q4", file)), readFileSync(join(ledger, "2026q4", file)));
   }
   assert.deepEqual(readFileSync(join(recovered.ledger, "2026q4", "checkpoints", firstVersion.stage + ".json")), firstBytes);
+  assert.equal(fallbackManifest.calendarObjectSha256, originalCalendarSha256);
+  assert.equal(entry.calendarObjectSha256, originalCalendarSha256);
+  assert.equal(firstScore.calendarObjectSha256, originalCalendarSha256);
+  assert.deepEqual(readFileSync(join(recovered.store, "objects", originalCalendarSha256)), originalCalendar);
+  const recoveredEntry = join(recovered.ledger, "2026q4", "entry.json");
+  writeFileSync(recoveredEntry, JSON.stringify({ ...entry, calendarObjectSha256: "f".repeat(64) }));
+  assert.throws(() => packResearchArchive(recovered, "2026q4", "entry"), /archived exchange calendar.*digest/);
+  writeFileSync(recoveredEntry, JSON.stringify({ ...entry, calendarObjectSha256: undefined }));
+  assert.ok(packResearchArchive(recovered, "2026q4", "entry").length > 0);
 
   const postgresUrl = process.env.AMBER_TEST_POSTGRES_URL;
   await t.test("fresh runners recover a late review from immutable Postgres stages", {
@@ -810,6 +819,12 @@ test("prospective capture freezes the roster and rankings before entry and prese
       const revisedMarketStage = JSON.parse(revisedMarket.stdout).stage;
       const marketReceipt = JSON.parse(readFileSync(join(restoredMarket.root, "ledger", quarter.id, "checkpoints",
         revisedMarketStage + ".json"), "utf8"));
+      const extendedCalendar = readFileSync(marketCalendar);
+      const extendedCalendarSha256 = createHash("sha256").update(extendedCalendar).digest("hex");
+      assert.notEqual(extendedCalendarSha256, originalCalendarSha256);
+      assert.equal(marketReceipt.calendarObjectSha256, extendedCalendarSha256);
+      assert.deepEqual(readFileSync(join(marketObjects, extendedCalendarSha256)), extendedCalendar);
+      assert.deepEqual(readFileSync(join(marketObjects, originalCalendarSha256)), originalCalendar);
       assert.deepEqual(marketReceipt.sourceObjectSha256s, [sourcePackage.sha256, usageTerms.sha256].sort());
       const holding = marketReceipt.result.rows.find((item: { securityId: string }) => item.securityId === securityId);
       assert.equal(holding.fromDecision.gross, 2);

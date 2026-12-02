@@ -62,6 +62,7 @@ export type CheckpointEvidence = {
 export type CheckpointReceipt = {
   schemaVersion: 1; quarter: string; decisionManifestSha256: string; entrySha256: string;
   evidenceSha256: string; recordedAt: string; calendarSha256: string; scorerSha256: string; runtime: string;
+  calendarObjectSha256?: string;
   supersedes?: CheckpointEvidence["supersedes"];
   secSourceObjects?: string[];
   sourceObjectSha256s?: string[];

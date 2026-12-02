@@ -62,6 +62,7 @@ type PinnedBundle = { sha256: string; files: EngineManifest };
 type Prepared = {
   schemaVersion: 1; mode: "prospective"; quarter: ProspectiveQuarter; preparedAt: string;
   registrationSha256: string; calendarSha256: string; inputsSha256: string; runtime: string;
+  calendarObjectSha256?: string;
   checkout: PinnedBundle; incumbent: PinnedBundle; legacy: PinnedBundle;
   scorerSha256: string;
 };
@@ -88,6 +89,7 @@ type DecisionManifest = {
   schemaVersion: 1; mode: "prospective"; quarter: ProspectiveQuarter; frozenAt: string;
   preparationStage?: PreparationStage; inputsObservedAt?: string;
   preparedSha256: string; registrationSha256: string; calendarSha256: string;
+  calendarObjectSha256?: string;
   inputsSha256: string; quotesSha256: string; modelInputsSha256: string; runtime: string;
   checkout: PinnedBundle; incumbent: PinnedBundle; legacy: PinnedBundle;
   artifacts: { forecasts: string; portfolios: string }; rosterSize: number;
@@ -393,7 +395,12 @@ function configuration(id: string) {
   if (registration.schemaVersion !== 1 || Date.parse(first.decision.closeAt) !== Date.parse(registration.schedule.firstFormationClose) ||
       Date.parse(first.entry.closeAt) !== Date.parse(registration.schedule.firstScheduledEntryClose) ||
       quarter.decision.date < first.decision.date) throw new Error("The requested quarter is outside the registered series.");
-  return { registration, calendar, quarter, registrationSha256: sha256(registrationBytes), calendarSha256: sha256(calendarBytes) };
+  return { registration, calendar, quarter, calendarBytes, registrationSha256: sha256(registrationBytes),
+    calendarSha256: sha256(calendarBytes) };
+}
+
+function archiveCalendar(store: string, config: ReturnType<typeof configuration>) {
+  return { calendarSha256: config.calendarSha256, calendarObjectSha256: retain(store, config.calendarBytes) };
 }
 
 function sourceFingerprint() {
@@ -485,7 +492,7 @@ function preferredPreparation(stages: ReadonlySet<ArchiveStage>) {
 }
 
 async function prepare(store: string, config: ReturnType<typeof configuration>, stage: PreparationStage) {
-  const { quarter, registration, registrationSha256, calendarSha256 } = config;
+  const { quarter, registration, registrationSha256 } = config;
   const output = preparationPath(store, quarter.id, stage);
   if (existsSync(output)) throw new Error(`${quarter.id} already has a frozen ${stage} roster.`);
   if (!isPreparationTime(quarter, Date.now())) throw new Error("Prepare during the final hour before the registered exchange close.");
@@ -509,7 +516,7 @@ async function prepare(store: string, config: ReturnType<typeof configuration>, 
   const inputsSha256 = retain(store, encode({ ...inputs, formationFilingCatalogs }));
   const state: Prepared = {
     schemaVersion: 1, mode: "prospective", quarter, preparedAt: new Date(now).toISOString(),
-    registrationSha256, calendarSha256, inputsSha256, runtime: process.version, scorerSha256: sourceFingerprint(),
+    registrationSha256, ...archiveCalendar(store, config), inputsSha256, runtime: process.version, scorerSha256: sourceFingerprint(),
     checkout, incumbent, legacy,
   };
   writeOnce(output, encode(state));
@@ -572,7 +579,7 @@ async function freeze(store: string, ledger: string, config: ReturnType<typeof c
   const manifest: DecisionManifest = {
     schemaVersion: 1, mode: "prospective", quarter, frozenAt: new Date(now).toISOString(), preparedSha256,
     preparationStage, inputsObservedAt: inputs.observedAt,
-    registrationSha256, calendarSha256, inputsSha256: prepared.inputsSha256, quotesSha256, modelInputsSha256,
+    registrationSha256, ...archiveCalendar(store, config), inputsSha256: prepared.inputsSha256, quotesSha256, modelInputsSha256,
     runtime: process.version, checkout: prepared.checkout, incumbent: prepared.incumbent, legacy: prepared.legacy,
     artifacts: { forecasts: sha256(forecasts), portfolios: sha256(portfolios) }, rosterSize: result.rows.length,
   };
@@ -623,7 +630,7 @@ async function appendEntries(store: string, ledger: string, config: ReturnType<t
     throw new Error("The product database has no verified entry-session evidence yet.");
   }
   writeOnce(path, JSON.stringify({
-    schemaVersion: 1, quarter: quarter.id, recordedAt: new Date(Date.now()).toISOString(),
+    schemaVersion: 1, quarter: quarter.id, recordedAt: new Date(Date.now()).toISOString(), ...archiveCalendar(store, config),
     decisionManifestSha256: decision.manifestSha256, quoteEvidenceSha256: retain(store, encode(quotes)),
     unfilledEvidenceSha256: evidence ? retain(store, evidence) : null, ...entries,
   }, null, 2) + "\n");
@@ -634,9 +641,9 @@ function reviewDeadline(config: ReturnType<typeof configuration>) {
   return Date.parse(config.quarter.decision.closeAt) + config.registration.baselineReview.reviewWithinDays * dayMs;
 }
 
-function reviewQuarter(ledger: string, config: ReturnType<typeof configuration>) {
+function reviewQuarter(folders: ArchiveFolders, config: ReturnType<typeof configuration>) {
   const { quarter, registration } = config;
-  const decision = readDecision(ledger, quarter);
+  const decision = readDecision(folders.ledger, quarter);
   const entry = resolve(decision.directory, "entry.json");
   const receipt = existsSync(entry) ? readJson<{
     decisionManifestSha256: string; coverage: ReturnType<typeof recordProspectiveEntries>["coverage"];
@@ -645,7 +652,7 @@ function reviewQuarter(ledger: string, config: ReturnType<typeof configuration>)
   const reviewedAt = Date.now();
   const deadline = reviewDeadline(config);
   return {
-    schemaVersion: 1, quarter: quarter.id, decisionManifestSha256: decision.manifestSha256,
+    schemaVersion: 1, quarter: quarter.id, decisionManifestSha256: decision.manifestSha256, ...archiveCalendar(folders.store, config),
     reviewedAt: new Date(reviewedAt).toISOString(), reviewDeadline: new Date(deadline).toISOString(),
     reviewTimeliness: reviewedAt <= deadline ? "on-time" : "late",
     ...reviewProspectiveForecasts(decision.forecasts, registration.baselineReview.absoluteCoverageDropTolerancePctPoints, quarter.decision.date),
@@ -783,7 +790,7 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
   const receipt: CheckpointReceipt = {
     schemaVersion: 1, quarter: quarter.id, decisionManifestSha256: decision.manifestSha256, entrySha256,
     evidenceSha256: retain(folders.store, evidenceBytes), recordedAt: new Date(Date.now()).toISOString(),
-    calendarSha256: config.calendarSha256, scorerSha256: sourceFingerprint(), runtime: process.version,
+    ...archiveCalendar(folders.store, config), scorerSha256: sourceFingerprint(), runtime: process.version,
     supersedes: evidence.supersedes, sourceObjectSha256s: sourceObjectSha256s.length ? sourceObjectSha256s : undefined,
     result: content,
   };
@@ -982,7 +989,7 @@ async function monitor(folders: ArchiveFolders, config: ReturnType<typeof config
     });
   }
   return {
-    schemaVersion: 1, reviewQuarter: config.quarter.id, calendarSha256: config.calendarSha256,
+    schemaVersion: 1, reviewQuarter: config.quarter.id, ...archiveCalendar(folders.store, config),
     ...reviewMaturedCohorts({ cohorts, calendar: config.calendar, now: Date.now(),
       minimumMaturedCohorts: config.registration.baselineReview.minimumMaturedCohortsPerTarget }),
   };
@@ -1074,7 +1081,7 @@ async function scheduled(folders: ArchiveFolders, explicitQuarter?: string) {
       await hydrate(["decision", "entry"]);
       await advance("entry", () => appendEntries(folders.store, folders.ledger, config, { scheduledCapture: true }));
       await advance("review", () => {
-        writeOnce(archivePath(folders, id, "review"), JSON.stringify(reviewQuarter(folders.ledger, config), null, 2) + "\n");
+        writeOnce(archivePath(folders, id, "review"), JSON.stringify(reviewQuarter(folders, config), null, 2) + "\n");
       });
       await advance("monitor", async () => {
         writeOnce(archivePath(folders, id, "monitor"), JSON.stringify(await monitor(folders, config, true), null, 2) + "\n");
@@ -1194,7 +1201,7 @@ async function main() {
       await appendEntries(store, ledger, config, { exceptionPath: values["unfilled-evidence"] });
       break;
     case "review":
-      console.log(JSON.stringify(reviewQuarter(ledger, config), null, 2));
+      console.log(JSON.stringify(reviewQuarter({ store, ledger }, config), null, 2));
       break;
     case "rehearse":
       await rehearse(store, config);
