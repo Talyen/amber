@@ -37,6 +37,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           VERIFY_ONLY: ${{ inputs.verify_only }}
         run: |
+          git rev-parse --verify --quiet refs/remotes/origin/main^{commit} >/dev/null
           mode=tick
           if [[ "$VERIFY_ONLY" == true ]]; then mode=verify; fi
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
