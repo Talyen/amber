@@ -1,0 +1,43 @@
+name: Verify valuation exchange calendar
+
+on:
+  schedule:
+    - cron: "41 18 4 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-valuation-exchange-calendar
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify and retain the official calendar source
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-hosted-calendar.ts "$RUNNER_TEMP/calendar-source" "$RUNNER_TEMP/calendar-review"
+      - name: Provide the review receipt and any proposed extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: valuation-calendar-review
+          path: ${{ runner.temp }}/calendar-review/
+          retention-days: 7
+          if-no-files-found: error
