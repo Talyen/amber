@@ -95,7 +95,8 @@ export async function planHostedHoldingSchedule(operations: Operations = {}) {
       if (quarter < "2026q4") continue;
       for (const { month } of holdingSourceMonths(calendar, prospectiveQuarter(calendar, quarter), longest, now)) {
         const prior = history.get(`${quarter}/${month}/${series}`) ?? [];
-        if (prior.length >= maximumHoldingAttempts || prior.some((attempt) => attempt.status === "captured")) continue;
+        const checked = prior.filter((attempt) => attempt.dividendRowsChecked);
+        if (checked.length >= maximumHoldingAttempts || checked.some((attempt) => attempt.status === "captured")) continue;
         const lastAttempt = prior.map((attempt) => attempt.day).sort().at(-1) ?? "";
         if (lastAttempt >= today) continue;
         const key = `${quarter}/${month}`;

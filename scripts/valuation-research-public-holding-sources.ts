@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -154,11 +154,21 @@ function canRetainResponse(source: Source, ticker: string, raw: Buffer) {
 
 export function holdingSourceReader(directory: string, lastClose: number, fetchSource?: ReturnType<typeof holdingSourceFetcher>,
   wanted?: ReadonlyMap<string, string>, observedBy?: number) {
+  const sourceNames = wanted ? [...wanted.keys()] : existsSync(directory) ? readdirSync(directory) : [];
+  const revisedDividendFiles = new Map<string, string>();
+  for (const name of sourceNames) {
+    const ticker = /^dividends-([A-Z0-9]+(?:[.-][A-Z0-9]+)?)\.R[a-f0-9]{64}\.json$/.exec(name)?.[1];
+    if (!ticker) continue;
+    assert.ok(!revisedDividendFiles.has(ticker), "A report cannot pin competing dividend responses.");
+    revisedDividendFiles.set(ticker, name);
+  }
   async function observe(source: Source, ticker: string, url: string) {
-    const name = `${source}-${ticker}.json`;
-    const path = join(directory, name);
+    const original = `${source}-${ticker}.json`;
+    let name = source === "dividends" ? revisedDividendFiles.get(ticker) ?? original : original;
+    let path = join(directory, name);
+    const existed = existsSync(path);
     if (wanted && !wanted.has(name)) return null;
-    if (!existsSync(path) && fetchSource) {
+    if (!existed && fetchSource) {
       const raw = await fetchSource(source, url);
       if (raw && canRetainResponse(source, ticker, raw)) {
         const pin: Pin = { url, observedAt: new Date(Date.now()).toISOString(), sha256: sha256(raw), gzipBase64: gzipSync(raw).toString("base64") };
@@ -166,7 +176,7 @@ export function holdingSourceReader(directory: string, lastClose: number, fetchS
       }
     }
     if (!existsSync(path) && !wanted) return null;
-    const { url: observedUrl, observedAt, sha256: digest, gzipBase64 } = read<Pin>(path);
+    let { url: observedUrl, observedAt, sha256: digest, gzipBase64 } = read<Pin>(path);
     assert.equal(observedUrl, url);
     if (wanted) assert.equal(digest, wanted.get(name));
     assert.ok(Date.parse(observedAt) >= lastClose && Date.parse(observedAt) <= (observedBy ?? Date.now()));
@@ -178,7 +188,24 @@ export function holdingSourceReader(directory: string, lastClose: number, fetchS
     } catch {
       data = null;
     }
-    return { sha256: digest, observedAt, data };
+    // Keep a previously archived null response intact, but allow a later
+    // successful response to coexist under its content digest.
+    if (existed && !wanted && fetchSource && source === "dividends" && dividendRows(data) === null) {
+      const next = await fetchSource(source, url);
+      if (next && canRetainResponse(source, ticker, next) && Array.isArray(dividendRows(JSON.parse(next.toString("utf8"))))) {
+        const pin: Pin = { url, observedAt: new Date(Date.now()).toISOString(), sha256: sha256(next), gzipBase64: gzipSync(next).toString("base64") };
+        name = `${source}-${ticker}.R${pin.sha256}.json`;
+        path = join(directory, name);
+        if (!existsSync(path)) saveHoldingFile(directory, name, pin);
+        ({ url: observedUrl, observedAt, sha256: digest, gzipBase64 } = read<Pin>(path));
+        assert.equal(observedUrl, url);
+        assert.ok(Date.parse(observedAt) >= lastClose && Date.parse(observedAt) <= (observedBy ?? Date.now()));
+        const stored = gunzipSync(Buffer.from(gzipBase64, "base64"));
+        assert.equal(sha256(stored), digest);
+        data = JSON.parse(stored.toString("utf8"));
+      }
+    }
+    return { sha256: digest, observedAt, data, ...(name !== original ? { name } : {}) };
   }
   const inFlight = new Map<string, ReturnType<typeof observe>>();
   return (source: Source, ticker: string, url: string) => {
@@ -274,6 +301,7 @@ async function observeHolding(holding: Holding, window: Window, readSource: Retu
     return { date, chartAmounts: left.map(({ amount }) => amount), reported: right, status };
   });
   return { ...holding, chart, dividends, cashLeads, chartSha256: chartRecord?.sha256 ?? null, dividendSha256: dividendRecord?.sha256 ?? null,
+    ...(dividendRecord?.name ? { dividendFile: dividendRecord.name } : {}),
     ...(requireDividendRows && dividendRows(dividendRecord?.data) === null ? { nasdaqReturnedNull: true } : {}) };
 }
 

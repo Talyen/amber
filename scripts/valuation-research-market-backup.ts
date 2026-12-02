@@ -15,10 +15,10 @@ const regCalendar = "research/valuation/prospective-calendar.json";
 const monthPattern = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const digest = /^[a-f0-9]{64}$/;
-const holdingMember = /^prospective-market-holding-monthly\/(?:sources\/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\/(?:chart|dividends)-[A-Z0-9]+(?:[.-][A-Z0-9]+)?\.json|(?:reports|product-reports)\/\d{4}q[1-4]\/\d{4}-\d{2}\/(?:\d{4}-\d{2}-\d{2}|rehearsal|report-[a-f0-9]{64})\.json)$/;
+const holdingMember = /^prospective-market-holding-monthly\/(?:sources\/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\/(?:chart|dividends)-[A-Z0-9]+(?:[.-][A-Z0-9]+)?(?:\.R[a-f0-9]{64})?\.json|(?:reports|product-reports)\/\d{4}q[1-4]\/\d{4}-\d{2}\/(?:\d{4}-\d{2}-\d{2}|rehearsal|report-[a-f0-9]{64})\.json)$/;
 const benchmarkMember = /^prospective-benchmark-monthly\/\d{4}-\d{2}\/[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
 type Receipt = Parameters<typeof readArchivedHoldingFiles>[2] & {
-  status: "captured" | "missing-source-responses"; missingSourceResponses: number;
+  status: "captured" | "missing-source-responses"; missingSourceResponses: number; nullDividendResponses?: number;
 };
 type Kind = "registered" | "rehearsal";
 type Selection = { month: string; holdings: string[]; benchmark?: string };
@@ -30,6 +30,7 @@ const parse = <T>(bytes: Buffer) => JSON.parse(bytes.toString("utf8")) as T;
 export type MarketHoldingAttempt = {
   series: "public" | "product"; quarter: string; day: string; sha256: string;
   status: "captured" | "missing-source-responses";
+  dividendRowsChecked?: true;
 };
 
 function holdingAttempts(selection: Selection, members: Map<string, Buffer>, kind: Kind): MarketHoldingAttempt[] {
@@ -42,9 +43,11 @@ function holdingAttempts(selection: Selection, members: Map<string, Buffer>, kin
     assert.ok(isDate(day) && day <= exchangeDate(observedAt), "A holding attempt cannot follow its receipt.");
     assert.ok(receipt.status === "captured" || receipt.status === "missing-source-responses", "Invalid holding attempt status.");
     assert.ok(Number.isSafeInteger(receipt.missingSourceResponses) && receipt.missingSourceResponses >= 0);
-    assert.equal(receipt.status === "captured", receipt.missingSourceResponses === 0);
+    if (receipt.nullDividendResponses !== undefined) assert.ok(Number.isSafeInteger(receipt.nullDividendResponses) && receipt.nullDividendResponses >= 0);
+    assert.equal(receipt.status === "captured", receipt.missingSourceResponses === 0 && !receipt.nullDividendResponses);
     return { series: name.startsWith(`${holdingRoot}/product-reports/`) ? "product" : "public",
-      quarter: receipt.quarter, day, sha256: sha256(bytes), status: receipt.status };
+      quarter: receipt.quarter, day, sha256: sha256(bytes), status: receipt.status,
+      ...(receipt.nullDividendResponses !== undefined ? { dividendRowsChecked: true as const } : {}) };
   });
 }
 
@@ -95,8 +98,9 @@ function verifiedMembers(root: string, calendarBytes: Buffer, selection: Selecti
     const last = calendar.sessionsBetween(receipt.from, receipt.through).at(-1);
     assert.ok(last && Date.parse(last.closeAt) <= Date.parse(receipt.observedAt) && Date.parse(receipt.observedAt) <= now);
     const sources = join(holdingRoot, "sources", `${receipt.from}_${receipt.through}`);
-    const { reportFile, wanted, missingSourceResponses } = readArchivedHoldingFiles(join(root, folder), join(root, sources), receipt);
+    const { reportFile, wanted, missingSourceResponses, nullDividendResponses } = readArchivedHoldingFiles(join(root, folder), join(root, sources), receipt);
     if (kind === "registered") assert.equal(missingSourceResponses, receipt.missingSourceResponses);
+    if (receipt.nullDividendResponses !== undefined) assert.equal(nullDividendResponses, receipt.nullDividendResponses);
     names.add(name);
     names.add(join(folder, reportFile));
     for (const source of wanted.keys()) names.add(join(sources, source));
