@@ -1,12 +1,12 @@
 import { MIN_QUOTE_COVERAGE, isFreshPriceDate, meetsQuoteCoverage } from "../src/lib/market-price.ts";
 import {
-  loadProductQuotes, productQuoteListingCheck, publishResearchOnlyQuotes,
+  corroborateProductQuoteListings, loadProductQuotes, productQuoteListingCheck, publishResearchOnlyQuotes,
   type ProductQuote, type ProductQuoteSnapshot,
 } from "./valuation-research-live-source.ts";
 import type { ExchangeSession, ResearchCalendar } from "./valuation-research-time.ts";
 import { loadPartialResearchQuotes, researchQuoteRosterDigest, savePartialResearchQuotes } from "./valuation-research-partial-quotes.ts";
 import { researchCloseFromChart, researchCloseUrl, researchCloseVendor, type QuoteSecurity, type ResearchChart } from "./valuation-research-close-chart.ts";
-import { sha256 } from "./valuation-research-engine-archive.ts";
+import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 
 export { researchCloseFromChart } from "./valuation-research-close-chart.ts";
 
@@ -180,4 +180,78 @@ export async function loadScheduledResearchQuotes(
   const verified = snapshot([...final.accepted.values()], retained);
   requireResearchQuoteCoverage(verified, roster, session);
   return verified;
+}
+
+/**
+ * Revisit only selected unresolved entry positions using the original roster.
+ * Completed batches remain usable after the direct-source request window closes.
+ */
+export async function collectTargetedResearchQuotes(
+  calendar: ResearchCalendar, session: ExchangeSession, roster: readonly QuoteSecurity[], targetTickers: readonly string[],
+  operations: { loadQuotes?: typeof loadProductQuotes; fetchClose?: typeof fetchClose;
+    loadAttempts?: typeof loadPartialResearchQuotes; saveAttempt?: typeof savePartialResearchQuotes;
+    corroborate?: typeof corroborateProductQuoteListings } = {},
+) {
+  const targets = new Set(targetTickers);
+  if (!targets.size || targets.size !== targetTickers.length) throw new Error("Entry retry targets must be nonempty and unique.");
+  const rosterTickers = new Set(roster.map(({ ticker }) => ticker));
+  if (rosterTickers.size !== roster.length || targetTickers.some((ticker) => !rosterTickers.has(ticker))) {
+    throw new Error("Entry retry targets must belong to the unique frozen roster.");
+  }
+  const rosterSha256 = researchQuoteRosterDigest(roster);
+  const loadQuotes = operations.loadQuotes ?? loadProductQuotes;
+  const loadAttempts = operations.loadAttempts ?? loadPartialResearchQuotes;
+  const readAttempts = () => loadAttempts(session, rosterSha256, roster);
+  const verifyCompletedClock = (batch: ProductQuoteSnapshot) => {
+    if (batch.quotes.length) {
+      const observedAt = Date.parse(batch.observedAt);
+      if (!Number.isFinite(observedAt) || observedAt < Date.parse(session.closeAt) || observedAt > Date.now()) {
+        throw new Error("A completed entry quote batch is outside its observation clock.");
+      }
+    }
+    return batch;
+  };
+  const asSnapshots = (attempts: Awaited<ReturnType<typeof readAttempts>>) => attempts.map((attempt) => ({
+    provenance: vendor, observedAt: attempt.observedAt, quotes: attempt.quotes,
+  }));
+  const existing = verifyCompletedClock(await loadQuotes(session.date));
+  let attempts = await readAttempts();
+  const initial = mergeResearchQuoteAttempts([existing, ...asSnapshots(attempts)], roster, session);
+  const missing = roster.filter(({ ticker }) => targets.has(ticker) && !initial.accepted.has(ticker) && !initial.conflicts.has(ticker));
+  const startedAt = Date.now();
+  if (missing.length && fallbackWindow(session, calendar, startedAt)) {
+    for (let start = 0; start < missing.length; start += 6) {
+      const now = Date.now();
+      if (!fallbackWindow(session, calendar, now) || now - startedAt >= captureBudget) break;
+      const group = await Promise.all(missing.slice(start, start + 6).map((issuer) =>
+        (operations.fetchClose ?? fetchClose)(issuer, session, startedAt)));
+      const evidence = group.filter((item) => item !== null);
+      if (evidence.length) await (operations.saveAttempt ?? savePartialResearchQuotes)(session, rosterSha256, roster, evidence);
+      await new Promise((ready) => setTimeout(ready, 250));
+    }
+    attempts = await readAttempts();
+  }
+  const latest = verifyCompletedClock(await loadQuotes(session.date));
+  const merged = mergeResearchQuoteAttempts([existing, latest, ...asSnapshots(attempts)], roster, session);
+  const quotes = [...merged.accepted.values()].filter(({ ticker }) => targets.has(ticker));
+  if (!quotes.length) return { status: "no-targeted-entry-quotes" as const, conflicts: [...merged.conflicts].filter((ticker) => targets.has(ticker)) };
+  const relevant = attempts.filter((attempt) => attempt.quotes.some(({ ticker }) => quotes.some((quote) => quote.ticker === ticker)));
+  const objects = new Map<string, Buffer>();
+  for (const { schemaVersion, session: date, rosterSha256: digest, observedAt, evidence, payloadSha256 } of relevant) {
+    const bytes = Buffer.from(encode({ schemaVersion, session: date, rosterSha256: digest, observedAt, evidence }));
+    if (sha256(bytes) !== payloadSha256) throw new Error("Partial entry quote evidence changed after replay.");
+    objects.set(payloadSha256, bytes);
+  }
+  const snapshot: ProductQuoteSnapshot = {
+    provenance: "Verified selected-position retry for the original scheduled close",
+    observedAt: new Date(Date.now()).toISOString(), quotes,
+    ...(relevant.length ? { partialResearchQuotes: { rosterSha256,
+      attempts: relevant.map(({ payloadSha256, observedAt }) => ({ sha256: payloadSha256, observedAt })) } } : {}),
+  };
+  const corroborated = await (operations.corroborate ?? corroborateProductQuoteListings)(snapshot);
+  if (!corroborated.listingDirectory) throw new Error("A targeted entry retry requires SEC listing evidence.");
+  const matched = matchingResearchQuotes(corroborated, roster, session);
+  if (!matched.size) return { status: "no-targeted-entry-quotes" as const, conflicts: [...merged.conflicts].filter((ticker) => targets.has(ticker)) };
+  return { status: "targeted-entry-quotes" as const, snapshot: { ...corroborated, quotes: [...matched.values()] }, objects,
+    conflicts: [...merged.conflicts].filter((ticker) => targets.has(ticker)) };
 }
