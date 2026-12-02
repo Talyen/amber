@@ -47,15 +47,15 @@ async function collector(script: string, args: string[], receipt: string) {
   }
 }
 
-export async function collectHostedPublicPreparation(archive: string): Promise<void> {
+export async function collectHostedPublicPreparation(archive: string, basis: "early-backup" | "regular" = "early-backup"): Promise<void> {
   const target = resolve(archive);
   const calendar = readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8")));
   const scope = loadPublicShadowRegistration(calendar, target);
   assert.ok(scope.quarter === "2026q4" && !scope.quarterly, "Hosted preparation is registered only for the first public cohort.");
   beforeDecision(Date.now(), scope.decision);
-  const destination = publicPreparationDirectory(target, "early-backup");
-  if (publicPreparationAvailable(target, "early-backup")) {
-    verifiedPreparationMembers(target, "early-backup", scope, "preparation", Date.now());
+  const destination = publicPreparationDirectory(target, basis);
+  if (publicPreparationAvailable(target, basis)) {
+    verifiedPreparationMembers(target, basis, scope, "preparation", Date.now());
     beforeDecision(Date.now(), scope.decision);
     return;
   }
@@ -64,7 +64,7 @@ export async function collectHostedPublicPreparation(archive: string): Promise<v
   assert.deepEqual(funds.map(({ ticker }) => ticker), ["IJR", "SPSM", "IJH", "MDY"]);
   mkdirSync(target, { recursive: true, mode: 0o700 });
   const staged = mkdtempSync(join(target, ".hosted-preparation-"));
-  const root = publicPreparationDirectory(staged, "early-backup");
+  const root = publicPreparationDirectory(staged, basis);
   mkdirSync(root, { mode: 0o700 });
   try {
     for (const fund of funds) {
@@ -86,14 +86,14 @@ export async function collectHostedPublicPreparation(archive: string): Promise<v
       [root, "collect", join(root, "cat-ledger.json")], join(root, "catalog-intake.json"));
     const completedAt = Date.now();
     beforeDecision(completedAt, scope.decision);
-    verifiedPreparationMembers(staged, "early-backup", scope, "preparation", completedAt);
+    verifiedPreparationMembers(staged, basis, scope, "preparation", completedAt);
     beforeDecision(Date.now(), scope.decision);
     try {
       renameSync(root, destination);
     } catch (error) {
       if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "") ||
-          !publicPreparationAvailable(target, "early-backup")) throw error;
-      verifiedPreparationMembers(target, "early-backup", scope, "preparation", Date.now());
+          !publicPreparationAvailable(target, basis)) throw error;
+      verifiedPreparationMembers(target, basis, scope, "preparation", Date.now());
       beforeDecision(Date.now(), scope.decision);
     }
   } finally {

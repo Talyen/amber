@@ -71,6 +71,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0035_valuation_research_sec_attempts.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0036_valuation_research_partial_quotes.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0037_valuation_research_product_entries.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0038_valuation_research_regular_preparations.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -439,6 +440,24 @@ async function migrate() {
     throw new Error("Could not verify hosted valuation research preparations.");
   }
   console.log("[amber-migrate] Verified hosted valuation research preparations.");
+
+  const [regularPreparation] = await sql`
+    select to_regclass('public.valuation_research_regular_preparations') is not null as storage,
+      to_regclass('public.valuation_research_preparation_selections') is not null as selection,
+      exists (select 1 from pg_constraint where conrelid = to_regclass('public.valuation_research_regular_preparations')
+        and conname = 'valuation_research_regular_preparation_digest' and convalidated
+        and pg_get_constraintdef(oid) like '%payload_sha256 = encode(sha256(payload)%') as digest,
+      (select count(*)::int from pg_constraint where conrelid in
+        (to_regclass('public.valuation_research_regular_preparations'), to_regclass('public.valuation_research_preparation_selections'))
+        and contype = 'p' and convalidated) as identities,
+      (select count(*)::int from information_schema.columns where table_schema = 'public' and is_nullable = 'NO'
+        and ((table_name = 'valuation_research_regular_preparations' and column_name in ('quarter', 'payload_sha256', 'payload', 'recorded_at'))
+          or (table_name = 'valuation_research_preparation_selections' and column_name in ('quarter', 'basis', 'payload_sha256', 'recorded_at')))) as required_columns
+  `;
+  if (!regularPreparation?.storage || !regularPreparation.selection || !regularPreparation.digest || regularPreparation.identities !== 2 ||
+      regularPreparation.required_columns !== 8) {
+    throw new Error("Could not verify regular public preparations and selections.");
+  }
 
   const [publicCapture] = await sql`
     select

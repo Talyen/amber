@@ -78,15 +78,17 @@ jobs:
             tee "$RUNNER_TEMP/amber-preparation-plan.json"
           eligible=$(jq -er '.eligible | tostring' "$RUNNER_TEMP/amber-preparation-plan.json")
           echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
+          echo "basis=$(jq -r .basis "$RUNNER_TEMP/amber-preparation-plan.json")" >> "$GITHUB_OUTPUT"
       - name: Check the private preparation archive
         id: archive
         if: steps.plan.outputs.eligible == 'true' || inputs.verify_only == true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           QUARTER: ${{ steps.cohort.outputs.quarter }}
+          BASIS: ${{ steps.plan.outputs.basis }}
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
-            scripts/valuation-research-public-hosted-handoff.ts verify --quarter "$QUARTER" |
+            scripts/valuation-research-public-hosted-handoff.ts verify --quarter "$QUARTER" --basis "$BASIS" |
             tee "$RUNNER_TEMP/amber-preparation-archive.json"
           stored=$(jq -er '(.storedSha256 != null) | tostring' "$RUNNER_TEMP/amber-preparation-archive.json")
           echo "stored=$stored" >> "$GITHUB_OUTPUT"
@@ -96,14 +98,16 @@ jobs:
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'AmberStocks research@amberstocks.com' }}
           QUARTER: ${{ steps.cohort.outputs.quarter }}
+          BASIS: ${{ steps.plan.outputs.basis }}
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
-            scripts/valuation-research-public-hosted-handoff.ts collect "$RUNNER_TEMP/amber-public-preparation" --quarter "$QUARTER"
+            scripts/valuation-research-public-hosted-handoff.ts collect "$RUNNER_TEMP/amber-public-preparation" --quarter "$QUARTER" --basis "$BASIS"
       - name: Publish the verified preparation to the private archive
         if: steps.collect.outcome == 'success'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           QUARTER: ${{ steps.cohort.outputs.quarter }}
+          BASIS: ${{ steps.plan.outputs.basis }}
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
-            scripts/valuation-research-public-hosted-handoff.ts publish "$RUNNER_TEMP/amber-public-preparation" --quarter "$QUARTER"
+            scripts/valuation-research-public-hosted-handoff.ts publish "$RUNNER_TEMP/amber-public-preparation" --quarter "$QUARTER" --basis "$BASIS"

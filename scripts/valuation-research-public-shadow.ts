@@ -343,8 +343,8 @@ if (mode === "register") {
   } else if (mode === "capture" && phase === "decision") {
     let pinned = selectPublicPreparation(archive, decision, now);
     if (!pinned && !scope.quarterly && process.env.DATABASE_URL) {
-      const { loadHostedPublicPreparation } = await import("./valuation-research-public-preparation-store.ts");
-      const stored = await loadHostedPublicPreparation(scope.quarter);
+      const { selectHostedPublicPreparation } = await import("./valuation-research-public-preparation-store.ts");
+      const stored = await selectHostedPublicPreparation(scope.quarter);
       if (stored) {
         const { installHostedPublicPreparation } = await import("./valuation-research-public-hosted-bundle.ts");
         if (installHostedPublicPreparation(scope.quarter, archive, stored)) {

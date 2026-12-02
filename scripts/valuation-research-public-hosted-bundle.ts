@@ -48,7 +48,7 @@ function verifyRecurringRoster(scope: ReturnType<typeof loadPublicShadowRegistra
 
 export function packHostedPublicPreparation(quarter: string, archive: string, basis: Basis = "early-backup"): Buffer {
   const { scope, calendarSha256, registrationSha256 } = trustedPreparation(quarter, archive);
-  assert.ok(basis === "early-backup" || basis === "regular" && scope.quarterly, "Invalid hosted preparation basis.");
+  assert.ok(basis === "early-backup" || basis === "regular", "Invalid hosted preparation basis.");
   const { members, verified } = verifiedPreparationMembers(archive, basis, scope, "preparation", Date.now());
   assert.ok(verified.catalogIssuers > 0, "Hosted preparation must include original issuer catalogs.");
   verifyRecurringRoster(scope, archive, basis);
@@ -82,7 +82,6 @@ function unpack(quarter: string, staging: string, bytes: Buffer) {
     writeFileSync(target, raw, { flag: "wx", mode: 0o600 });
   }
   const { scope, registrationSha256 } = trustedPreparation(quarter, staging);
-  assert.ok(basis === "early-backup" || scope.quarterly, "The first cohort uses the original hosted backup basis.");
   assert.equal(bundle.registrationSha256, registrationSha256);
   assert.equal(sha256(retainedCalendar(bundle.calendarSha256, undefined, bundle.calendarData)), bundle.calendarSha256);
   const { members, verified } = verifiedPreparationMembers(staging, basis, scope, "preparation", Date.now());
