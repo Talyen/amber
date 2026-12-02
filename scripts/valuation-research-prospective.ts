@@ -403,6 +403,8 @@ function sourceFingerprint() {
     "scripts/valuation-research-product-entry.ts",
     "scripts/valuation-research-product-entry-reconciliation.ts",
     "scripts/valuation-research-close-chart.ts",
+    "scripts/valuation-research-product-entry-reconciliation.ts", "scripts/valuation-research-product-entry-targeted.ts",
+    "scripts/valuation-research-product-entry-store.ts", "scripts/valuation-research-hosted-product-entry-retry.ts",
     "scripts/sync-prices.ts",
     "scripts/valuation-research-archive-store.ts",
     "scripts/valuation-research-checkpoint.ts", "scripts/valuation-research-actuals.ts", "scripts/valuation-research-wealth.ts",
@@ -1018,6 +1020,24 @@ async function scheduled(folders: ArchiveFolders, explicitQuarter?: string) {
         writeOnce(archivePath(folders, id, "monitor"), JSON.stringify(await monitor(folders, config, true), null, 2) + "\n");
       });
     }
+    if (afterEntry && remote.has("entry")) {
+      await hydrate(["decision", "entry"]);
+      const decision = readDecision(folders.ledger, quarter);
+      const preparation = decision.manifest.preparationStage ?? "prepared";
+      if (!existsSync(resolve(folders.store, "objects", decision.manifest.inputsSha256))) {
+        await restoreResearchStage(folders, id, preparation, writeOnce);
+      }
+      const roster = readJson<ProductInputs>(readObject(folders.store, decision.manifest.inputsSha256)).companies;
+      const original = readFileSync(resolve(decision.directory, "entry.json"));
+      const { retryHostedProductEntry } = await import("./valuation-research-hosted-product-entry-retry.ts");
+      const result = await retryHostedProductEntry({ quarter, decisionManifestSha256: decision.manifestSha256,
+        decisionManifest: readFileSync(resolve(decision.directory, "manifest.json")),
+        frozenForecasts: readFileSync(resolve(decision.directory, "forecasts.jsonl")),
+        frozenPortfolios: readFileSync(resolve(decision.directory, "portfolios.json")), original,
+        originalEntrySha256: sha256(original), attempts: [], readObject: (digest) => readObject(folders.store, digest),
+        observedBy: Date.now() }, config.calendar, roster);
+      console.log(JSON.stringify(result));
+    }
   }
 }
 
@@ -1059,6 +1079,7 @@ async function verifyReadiness(config: ReturnType<typeof configuration>) {
   const checkout = currentBundle();
   const scorerSha256 = sourceFingerprint();
   await verifyCaptureDatabase();
+  await (await import("./valuation-research-product-entry-store.ts")).verifyHostedProductEntryAccess();
   await Promise.all([
     withFrozenEngine(legacy, loadLegacyReference),
     withFrozenEngine(incumbent, loadCurrentValuationEngine),
