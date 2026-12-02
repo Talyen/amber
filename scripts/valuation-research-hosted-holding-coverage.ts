@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { exchangeDate } from "../src/lib/market-price.ts";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { restoreHostedPublicHoldingInput } from "./valuation-research-hosted-holding-input.ts";
+import { reviewHostedDividendSources, summarizeHostedDividendSources } from "./valuation-research-hosted-dividend-review.ts";
 import { restoreHostedMarketMonths } from "./valuation-research-hosted-market-restore.ts";
 import {
   archiveName, names, replay, reportFolder, rosterReader, sourceFolder, type HoldingSeries, type Receipt, type RosterReader,
@@ -14,7 +15,8 @@ import type { HoldingSourceRoster } from "./valuation-research-public-holding-so
 
 const calendarFile = "research/valuation/prospective-calendar.json";
 type Calendar = ReturnType<typeof readProspectiveCalendar>;
-type Window = { receipt: Receipt; receiptSha256: string; report: Awaited<ReturnType<typeof replay>> };
+type Window = { receipt: Receipt; receiptSha256: string; report: Awaited<ReturnType<typeof replay>>;
+  dividendReview?: ReturnType<typeof reviewHostedDividendSources> };
 
 function monthsBetween(from: string, through: string) {
   const months: string[] = [];
@@ -38,8 +40,10 @@ async function readWindows(root: string, quarter: string, months: readonly strin
       assert.equal(receipt.mode, "collect");
       assert.equal(receipt.quarter, quarter);
       assert.equal(receipt.month, month);
-      const report = await replay(directory, sourceFolder(output, receipt), readRoster, calendar, receipt);
-      windows.push({ receipt, receiptSha256: sha256(bytes), report });
+      const source = sourceFolder(output, receipt);
+      const report = await replay(directory, source, readRoster, calendar, receipt);
+      const receiptSha256 = sha256(bytes);
+      windows.push({ receipt, receiptSha256, report, dividendReview: reviewHostedDividendSources(source, receipt, receiptSha256, report) });
       break;
     }
   }
@@ -183,7 +187,9 @@ export async function hostedHoldingCoverage(quarter: string, through: string, se
       directories: ["prospective-market-holding-monthly"],
     });
     const windows = await readWindows(root, quarter, months, series, calendar, readRoster, now);
+    const dividendReview = summarizeHostedDividendSources(roster, windows.flatMap((window) => window.dividendReview ?? []), through);
     return { series, ...buildHostedHoldingCoverage(roster, windows, calendar, through, now),
+      dividendReview,
       backups: revisions.map(({ month, selectionSha256, sha256: digest }) => ({ month, selectionSha256, sha256: digest })) };
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
