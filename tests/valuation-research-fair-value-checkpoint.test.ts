@@ -53,6 +53,25 @@ test("missing or changed share classes retain their cap weights and leave price 
   assert.equal(scoreFrozenFutureFairValues([{ ...row, futureFairValue: undefined }], 5, formation, through, () => path), null);
 });
 
+test("fixed growth controls use the paired forecast sample, with a separate largest-company score", () => {
+  const large = { ...row, marketCap: 200_000_000_000 };
+  const unresolved = { ...row, securityId: "class-b", issuerId: "issuer-b", marketCap: 100_000_000_000 };
+  const missingBaseline = { ...row, securityId: "class-c", issuerId: "issuer-c", marketCap: 300_000_000_000,
+    futureFairValue: { ...row.futureFairValue, incumbent: null } };
+  const score = scoreFrozenFutureFairValues([large, unresolved, missingBaseline], 5, formation, through,
+    (id) => id === large.securityId ? path : undefined)!;
+  const [four, eight] = score.priceGrowthControls;
+  assert.equal(four.annualPriceGrowthBps, 400);
+  assert.equal(eight.annualPriceGrowthBps, 800);
+  assert.equal(four.atLeast100B.matchedMarketCap, large.marketCap);
+  assert.equal(four.atLeast100B.checkoutMarketAnchorMaePp, 10);
+  assert.ok(Math.abs(four.atLeast100B.priceGrowthMaePp! - (200 - 100 * 1.04 ** 5)) < 1e-10);
+  const bounds = four.atLeast100B.checkoutAnchorMinusPriceGrowthBoundsPp!;
+  assert.ok(bounds.lower < bounds.upper && bounds.upper < 0);
+  const review = reviewFrozenFutureFairValues([{ quarter: "2020q2", score }], 4)!;
+  assert.deepEqual(review.coverage[0].priceGrowthControls, score.priceGrowthControls);
+});
+
 test("review weights formation dates equally and reports disjoint windows and repeat issuers", () => {
   const first = scoreFrozenFutureFairValues([row], 5, formation, through, () => path)!;
   const second = {

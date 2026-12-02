@@ -44,6 +44,8 @@ function formationUnitClose(securityId: string, formation: string, through: stri
 }
 
 const noForecasts: FutureFairValues = { 3: null, 5: null, 7: null };
+const annualPriceGrowthControls = [400, 800] as const;
+const primaryCompanyCap = 100_000_000_000;
 type ValueRow = Pick<ForecastRow, "securityId" | "issuerId" | "marketCap" | "quote" | "futureFairValue">;
 
 /** Score price alone on the original share basis from verified decision paths with pinned raw market inputs. */
@@ -84,6 +86,24 @@ export function scoreFrozenFutureFairValues(
   }).sort((a, b) => b.candidateWeightedError - a.candidateWeightedError || a.securityId.localeCompare(b.securityId));
   const pairedCap = valueContributors.reduce((sum, row) => sum + row.marketCap, 0);
   const eligibleCap = measured.reduce((sum, row) => sum + row.marketCap, 0);
+  const priceGrowthControls = annualPriceGrowthControls.map((annualPriceGrowthBps) => {
+    const priceFactor = (1 + annualPriceGrowthBps / 10_000) ** horizon;
+    const common = measured.map((row) => ({ ...row, candidate: row.anchoredCheckout, incumbent: {
+      ...noForecasts,
+      [horizon]: row.incumbent[horizon] === null ? null : row.formationClose * priceFactor,
+    } }));
+    const summarize = (rows: typeof common) => {
+      const score = scoreFutureFairValue(rows).find((row) => row.horizon === horizon)!;
+      return {
+        matchedMarketCap: score.formations[0]?.matchedMarketCap ?? 0,
+        priceGrowthMaePp: score.incumbentMaePp,
+        checkoutMarketAnchorMaePp: score.candidateMaePp,
+        checkoutAnchorMinusPriceGrowthBoundsPp: boundFairValueErrorDifferences(rows, horizon).anchoredMinusIncumbentPp,
+      };
+    };
+    return { annualPriceGrowthBps, overall: summarize(common),
+      atLeast100B: summarize(common.filter((row) => row.marketCap >= primaryCompanyCap)) };
+  });
   return {
     role: "future-fair-value-price-only",
     horizon, formation, through, eligibleIssuers: measured.length, eligibleMarketCap: eligibleCap,
@@ -92,6 +112,7 @@ export function scoreFrozenFutureFairValues(
     comparisons: { checkoutIntrinsic: compare("checkout"), incumbentMarketAnchor: compare("anchoredIncumbent"),
       checkoutMarketAnchor: compare("anchoredCheckout") },
     missingPriceBounds: boundFairValueErrorDifferences(measured.map((row) => ({ ...row, candidate: row.anchoredCheckout })), horizon),
+    priceGrowthControls,
     matchedIssuerIds: valueContributors.map(({ issuerId }) => issuerId).sort(),
     largestCheckoutMarketAnchorErrors: valueContributors.slice(0, 5).map((row) => ({
       securityId: row.securityId, formationCapWeight: row.marketCap / eligibleCap,
@@ -113,6 +134,7 @@ export function reviewFrozenFutureFairValues(
     eligibleMarketCap: score.eligibleMarketCap, outcomeCoverage: score.outcomeCoverage,
     matchedMarketCap: score.comparisons.checkoutMarketAnchor.formations[0]?.matchedMarketCap ?? 0,
     ...(score.missingPriceBounds ? { missingPriceBounds: score.missingPriceBounds } : {}),
+    ...(score.priceGrowthControls ? { priceGrowthControls: score.priceGrowthControls } : {}),
   }));
   const measured = checkpoints.flatMap(({ quarter, score }) => {
     const { incumbentMaePp, candidateMaePp, unchangedPriceMaePp } = score.comparisons.checkoutMarketAnchor;
