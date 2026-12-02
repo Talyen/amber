@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
-import { recordProspectiveEntries } from "./valuation-research-prospective.ts";
+import { recordProspectiveEntries } from "./valuation-research-product-entry.ts";
 import { publicCloseListingFile, readPublicCloseListingCheck, type ProductQuote } from "./valuation-research-live-source.ts";
 import type { PortfolioSelection } from "./valuation-research-portfolio.ts";
 import { verifiedPublicProfitabilityFormation, verifyPublicProfitabilityPin,

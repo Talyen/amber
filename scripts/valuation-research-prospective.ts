@@ -12,7 +12,7 @@ import {
   isClosePreparationTime, isFreezeTime, isPreparationTime, prospectiveQuarter, readProspectiveCalendar, type ProspectiveQuarter,
 } from "./valuation-research-prospective-clock.ts";
 import {
-  corroborateProductQuoteListings, loadProductInputs, loadProductQuotes, productQuoteListingCheck, verifyCaptureDatabase,
+  corroborateProductQuoteListings, loadProductInputs, loadProductQuotes, verifyCaptureDatabase,
   type ProductInputs, type ProductQuote, type ProductQuoteSnapshot, type SourceCompany,
 } from "./valuation-research-live-source.ts";
 import { loadScheduledResearchQuotes, requireResearchQuoteCoverage } from "./valuation-research-close-fallback.ts";
@@ -36,6 +36,10 @@ import {
 } from "./valuation-research-sec-checkpoints.ts";
 import type { Horizon } from "./valuation-research-actuals.ts";
 import { captureFormationFilingCatalogs, formationFilingEvidence } from "./valuation-research-formation-filings.ts";
+import type { loadHostedProductEntryRevision } from "./valuation-research-product-entry-store.ts";
+
+import { indexedQuotes, recordProspectiveEntries, subject, type VerifiedUnfilled } from "./valuation-research-product-entry.ts";
+export { recordProspectiveEntries } from "./valuation-research-product-entry.ts";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const valuationMetadata = resolve(repo, "research/valuation");
@@ -61,7 +65,6 @@ type Prepared = {
 };
 type Readiness = "fresh" | "missing" | "stale" | "unmatched-identity" | "unreconciled-share-basis";
 type Quoted = { status: Readiness; price: number | null; quoteDate: string | null; listedShares: number | null };
-type VerifiedUnfilled = { securityId: string; date: string; source: string; reason: string };
 type Registration = {
   schemaVersion: 1; reference: string; referenceEngine: string; repairedEngine: string; repairedEngineManifest: string;
   referenceEngineManifest: string;
@@ -127,18 +130,6 @@ function writeOnce(file: string, bytes: Buffer | string, sameBytesAllowed = fals
 
 function readJson<T>(bytes: Buffer): T {
   return JSON.parse(bytes.toString("utf8")) as T;
-}
-
-function subject(input: Pick<ProductQuote, "ticker" | "exchange" | "cik">) {
-  const issuerId = /^\d{1,10}$/.test(input.cik) && Number(input.cik) > 0 ? input.cik.padStart(10, "0") : null;
-  return { issuerId, securityId: `${input.exchange}:${input.ticker}:${issuerId ?? input.cik}` };
-}
-
-function indexedQuotes(source: ProductQuoteSnapshot) {
-  const confirmListing = productQuoteListingCheck(source);
-  const rows = new Map(source.quotes.map((row) => [row.ticker, { ...row, listingConfirmed: confirmListing(row) }]));
-  if (rows.size !== source.quotes.length) throw new Error("The quote snapshot repeats a ticker.");
-  return rows;
 }
 
 type IndexedQuote = ProductQuote & { listingConfirmed: boolean };
@@ -348,47 +339,6 @@ export function buildProspectiveForecasts(
   return { rows, portfolios, modelInputs };
 }
 
-export function recordProspectiveEntries(
-  quarter: ProspectiveQuarter, forecasts: Pick<ForecastRow, "ticker" | "securityId">[],
-  portfolios: Readonly<Record<string, { intended: readonly { securityId: string; weight: number }[] }>>,
-  quotes: ProductQuoteSnapshot, unfilled: VerifiedUnfilled[] = [],
-) {
-  if (!(Date.parse(quotes.observedAt) >= Date.parse(quarter.entry.closeAt))) throw new Error("The scheduled entry session has not closed.");
-  const prices = indexedQuotes(quotes);
-  const listed = new Set(forecasts.map(({ securityId }) => securityId));
-  const exceptions = new Map(unfilled.map((row) => [row.securityId, row]));
-  if (exceptions.size !== unfilled.length || unfilled.some(({ securityId, date, source, reason }) =>
-    !listed.has(securityId) || date !== quarter.entry.date || !source.trim() || !reason.trim())) {
-    throw new Error("Verified unfilled orders require dated evidence for the frozen security.");
-  }
-  const rows = forecasts.map(({ ticker, securityId }) => {
-    const quote = prices.get(ticker);
-    const match = quote && quote.listingConfirmed && subject(quote).securityId === securityId;
-    const observed = match && quote.priceAsOf === quarter.entry.date && Number.isFinite(quote.price) && quote.price > 0;
-    const explanation = exceptions.get(securityId);
-    if (observed && explanation) throw new Error(`The entry has conflicting fill evidence: ${securityId}.`);
-    return { securityId, ticker, entryDate: quarter.entry.date,
-      status: observed ? "filled" : explanation ? "verified-unfilled" : "unresolved",
-      price: observed ? quote.price : null, quoteDate: match ? quote.priceAsOf : null,
-      reason: observed ? null : explanation?.reason ?? (quote && !match ? "unmatched-identity" : "missing-scheduled-close"),
-      source: explanation?.source ?? (observed ? quote.source ?? quotes.provenance : null),
-    };
-  });
-  const indexed = new Map(rows.map(({ securityId, status }) => [securityId, status]));
-  const coverage = Object.fromEntries(Object.entries(portfolios).map(([id, { intended }]) => {
-    const summary = { filledWeight: 0, cashWeight: 0, unresolvedWeight: 0 };
-    for (const { securityId, weight } of intended) {
-      const status = indexed.get(securityId);
-      if (!status) throw new Error(`The portfolio selected a security outside the frozen roster: ${securityId}.`);
-      if (status === "filled") summary.filledWeight += weight;
-      else if (status === "verified-unfilled") summary.cashWeight += weight;
-      else summary.unresolvedWeight += weight;
-    }
-    return [id, summary];
-  }));
-  return { rows, coverage };
-}
-
 export function reviewProspectiveForecasts(rows: ForecastRow[], tolerance: number, decisionDate: string) {
   if (!rows.length) throw new Error("No forecast roster for review.");
   const count = <T>(values: T[]) => Object.fromEntries([...Map.groupBy(values, (value) => String(value ?? "none"))]
@@ -450,7 +400,11 @@ function sourceFingerprint() {
     "scripts/valuation-research-prospective-clock.ts", "scripts/valuation-research-live-source.ts",
     "scripts/valuation-research-formation-filings.ts", "scripts/valuation-research-close-fallback.ts",
     "scripts/valuation-research-partial-quotes.ts",
+    "scripts/valuation-research-product-entry.ts",
+    "scripts/valuation-research-product-entry-reconciliation.ts",
     "scripts/valuation-research-close-chart.ts",
+    "scripts/valuation-research-product-entry-reconciliation.ts", "scripts/valuation-research-product-entry-targeted.ts",
+    "scripts/valuation-research-product-entry-store.ts", "scripts/valuation-research-hosted-product-entry-retry.ts",
     "scripts/sync-prices.ts",
     "scripts/valuation-research-archive-store.ts",
     "scripts/valuation-research-checkpoint.ts", "scripts/valuation-research-actuals.ts", "scripts/valuation-research-wealth.ts",
@@ -697,20 +651,69 @@ function reviewQuarter(ledger: string, config: ReturnType<typeof configuration>)
   };
 }
 
-function readCheckpointReceipts(decision: ReturnType<typeof readDecision>) {
+type FrozenDecision = ReturnType<typeof readDecision>;
+type ProductEntryReceipt = ReturnType<typeof recordProspectiveEntries> & {
+  schemaVersion: number; quarter: string; recordedAt: string; decisionManifestSha256: string;
+};
+
+async function readProductCheckpointEntry(decision: FrozenDecision, useArchive: boolean, pin?: string, observedBy = Date.now()) {
+  const bytes = readFileSync(resolve(decision.directory, "entry.json"));
+  const originalSha256 = sha256(bytes);
+  const original = readJson<ProductEntryReceipt>(bytes);
+  if (original.schemaVersion !== 1 || original.quarter !== decision.manifest.quarter.id ||
+      original.decisionManifestSha256 !== decision.manifestSha256 ||
+      !(Date.parse(original.recordedAt) >= Date.parse(decision.manifest.quarter.entry.closeAt) &&
+        Date.parse(original.recordedAt) <= observedBy)) {
+    throw new Error("The checkpoint requires a frozen entry receipt for the exact registered session.");
+  }
+  const archived = async (): Promise<Awaited<ReturnType<typeof loadHostedProductEntryRevision>>> => {
+    if (pin === originalSha256 || !useArchive) return null;
+    const { loadHostedProductEntryHead, loadHostedProductEntryRevision } = await import("./valuation-research-product-entry-store.ts");
+    return pin ? loadHostedProductEntryRevision(decision.manifest.quarter.id, pin, observedBy)
+      : loadHostedProductEntryHead(decision.manifest.quarter.id, observedBy);
+  };
+  const revision = await archived();
+  if (revision && (pin || revision.receipt.sourceAttemptSha256.length > 1)) {
+    if (revision.receipt.originalEntrySha256 !== originalSha256 ||
+        revision.receipt.decisionManifestSha256 !== decision.manifestSha256) {
+      throw new Error("The entry revision belongs to a different original freeze.");
+    }
+    return { sha256: revision.sha256, rows: revision.receipt.rows, ancestry: revision.ancestry };
+  }
+  if (pin && pin !== originalSha256) throw new Error("The checkpoint's pinned product entry revision is unavailable.");
+  return { sha256: originalSha256, rows: original.rows, ancestry: [] };
+}
+
+async function readCheckpointReceipts(decision: FrozenDecision, useArchive: boolean) {
   const root = resolve(decision.directory, "checkpoints");
   if (!existsSync(root)) return [];
-  const entries = resolve(decision.directory, "entry.json");
-  const entrySha256 = sha256(readFileSync(entries));
-  return readdirSync(root).filter((file) => isCheckpointStage(file.slice(0, -5)) && file.endsWith(".json")).map((file) => {
+  const files = readdirSync(root).filter((file) => isCheckpointStage(file.slice(0, -5)) && file.endsWith(".json"));
+  const receipts = [];
+  const entryVersions = new Map<string, { ancestry: string[]; observedBy: number }>();
+  for (const file of files) {
     const receipt = readJson<CheckpointReceipt>(readFileSync(resolve(root, file)));
     if (receipt.schemaVersion !== 1 || receipt.quarter !== decision.manifest.quarter.id ||
-        receipt.decisionManifestSha256 !== decision.manifestSha256 || receipt.entrySha256 !== entrySha256 ||
+        receipt.decisionManifestSha256 !== decision.manifestSha256 ||
         file !== `checkpoint-${receipt.result.horizon}-${receipt.evidenceSha256}.json`) {
       throw new Error("A checkpoint artifact no longer matches its decision, entry or evidence identity.");
     }
-    return receipt;
-  });
+    const observedBy = Date.parse(receipt.result.observedAt);
+    const cached = entryVersions.get(receipt.entrySha256);
+    if (!cached || !(cached.observedBy <= observedBy)) {
+      const entry = await readProductCheckpointEntry(decision, useArchive, receipt.entrySha256, observedBy);
+      entryVersions.set(receipt.entrySha256, { ancestry: entry.ancestry, observedBy });
+    }
+    receipts.push(receipt);
+  }
+  const byEvidence = new Map(receipts.map((receipt) => [receipt.evidenceSha256, receipt]));
+  for (const receipt of receipts) {
+    const parent = receipt.supersedes && byEvidence.get(receipt.supersedes.sha256);
+    if (parent && parent.entrySha256 !== receipt.entrySha256 &&
+        !entryVersions.get(receipt.entrySha256)?.ancestry.includes(parent.entrySha256)) {
+      throw new Error("A checkpoint cannot move to an older or unrelated product entry version.");
+    }
+  }
+  return receipts;
 }
 
 async function restoreCheckpointState(folders: ArchiveFolders, quarter: ProspectiveQuarter) {
@@ -726,18 +729,14 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
   const { quarter } = config;
   const remote = useArchive ? restored ?? await restoreCheckpointState(folders, quarter) : new Set<ArchiveStage>();
   const decision = readDecision(folders.ledger, quarter);
-  const entryBytes = readFileSync(resolve(decision.directory, "entry.json"));
-  const entries = readJson<{ schemaVersion: number; decisionManifestSha256: string; rows: ReturnType<typeof recordProspectiveEntries>["rows"] }>(entryBytes);
-  if (entries.schemaVersion !== 1 || entries.decisionManifestSha256 !== decision.manifestSha256) {
-    throw new Error("The checkpoint requires the cohort's frozen entry receipt.");
-  }
-  const entrySha256 = sha256(entryBytes);
   const evidenceBytes = readFileSync(path);
   const evidenceSha256 = sha256(evidenceBytes);
   const evidence = readJson<CheckpointEvidence>(evidenceBytes);
   const stage: CheckpointStage = `checkpoint-${evidence.horizon}-${evidenceSha256}`;
   if (!isCheckpointStage(stage)) throw new Error("Unknown prospective checkpoint horizon.");
-  const previous = readCheckpointReceipts(decision);
+  const previous = await readCheckpointReceipts(decision, useArchive);
+  const { sha256: entrySha256, rows: entries, ancestry } =
+    await readProductCheckpointEntry(decision, useArchive, evidence.entrySha256, Date.parse(evidence.observedAt));
   if (previous.some((receipt) => receipt.evidenceSha256 === evidenceSha256)) {
     if (useArchive && !remote.has(stage)) await persistResearchStage(folders, quarter.id, stage);
     console.log(JSON.stringify({ quarter: quarter.id, stage, unchanged: true }));
@@ -749,7 +748,7 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
   }
   const content = scoreProspectiveCheckpoint({
     quarter, calendar: config.calendar, decisionManifestSha256: decision.manifestSha256, entrySha256,
-    forecasts: decision.forecasts, portfolios: decision.portfolios, entries: entries.rows,
+    forecasts: decision.forecasts, portfolios: decision.portfolios, entries, entryAncestry: ancestry,
     evidence, directory: dirname(resolve(path)), now: Date.now(), retainRaw: (bytes) => retain(folders.store, bytes),
     findRetainedRaw: (digest) => readObject(folders.store, digest), prior: head,
   });
@@ -808,7 +807,7 @@ async function reconcileSplits(folders: ArchiveFolders, config: ReturnType<typeo
   const batch = readJson<SplitCoverageBatch>(bytes);
   const remote = archive ? await restoreCheckpointState(folders, quarter) : undefined;
   const decision = readDecision(folders.ledger, quarter);
-  const head = currentCheckpoints(readCheckpointReceipts(decision)).get(batch.horizon);
+  const head = currentCheckpoints(await readCheckpointReceipts(decision, archive)).get(batch.horizon);
   if (!head) throw new Error("Collect the first-reported filing checkpoint before reconciling splits.");
   const previous = readJson<CheckpointEvidence>(readObject(folders.store, head.evidenceSha256));
   const evidence = applySplitCoverageBatch(batch, bytes, quarter, head, previous, dirname(resolve(path)), Date.now(),
@@ -861,12 +860,10 @@ async function collectFundamentals(folders: ArchiveFolders, config: ReturnType<t
   }
   if (archive) await restoreCheckpointState(folders, quarter);
   const decision = readDecision(folders.ledger, quarter);
-  const entryBytes = readFileSync(resolve(decision.directory, "entry.json"));
-  const entries = readJson<{ decisionManifestSha256: string }>(entryBytes);
-  if (entries.decisionManifestSha256 !== decision.manifestSha256) throw new Error("The entry receipt belongs to another freeze.");
-  const head = currentCheckpoints(readCheckpointReceipts(decision)).get(horizon);
+  const head = currentCheckpoints(await readCheckpointReceipts(decision, archive)).get(horizon);
   const observedAt = new Date(now).toISOString();
   if (head && Date.parse(head.result.observedAt) > now) throw new Error("The collector clock precedes the archived checkpoint.");
+  const entry = await readProductCheckpointEntry(decision, archive, head?.entrySha256, now);
   const targets = unfinishedOperatingTargets(decision.forecasts, head);
   if (!targets.length) {
     console.log(JSON.stringify({ quarter: quarter.id, horizon, sec: "no-remaining-public-filing-targets" }));
@@ -890,7 +887,7 @@ async function collectFundamentals(folders: ArchiveFolders, config: ReturnType<t
     }
     if (!collection.rows.length) return;
     const evidence = attachCollectedFundamentals({
-      quarter: quarter.id, horizon, observedAt, decisionManifestSha256: decision.manifestSha256, entrySha256: sha256(entryBytes),
+      quarter: quarter.id, horizon, observedAt, decisionManifestSha256: decision.manifestSha256, entrySha256: entry.sha256,
     }, collection, head ? { evidenceSha256: head.evidenceSha256, evidence: readJson<CheckpointEvidence>(readObject(folders.store, head.evidenceSha256)) } : undefined);
     evidence.secCollection!.observationSha256 = sourceObservation;
     const path = resolve(temporary, "checkpoint-evidence.json");
@@ -921,7 +918,7 @@ async function monitor(folders: ArchiveFolders, config: ReturnType<typeof config
     cohorts.push({
       quarter, digest: decision.manifestSha256, model: decision.manifest.checkout.sha256,
       prior: decision.manifest.incumbent.sha256, investigateDrift: drift?.investigate ?? null,
-      checkpoints: readCheckpointReceipts(decision),
+      checkpoints: await readCheckpointReceipts(decision, useArchive),
     });
   }
   return {
@@ -1023,6 +1020,24 @@ async function scheduled(folders: ArchiveFolders, explicitQuarter?: string) {
         writeOnce(archivePath(folders, id, "monitor"), JSON.stringify(await monitor(folders, config, true), null, 2) + "\n");
       });
     }
+    if (afterEntry && !late && remote.has("entry")) {
+      await hydrate(["decision", "entry"]);
+      const decision = readDecision(folders.ledger, quarter);
+      const preparation = decision.manifest.preparationStage ?? "prepared";
+      if (!existsSync(resolve(folders.store, "objects", decision.manifest.inputsSha256))) {
+        await restoreResearchStage(folders, id, preparation, writeOnce);
+      }
+      const roster = readJson<ProductInputs>(readObject(folders.store, decision.manifest.inputsSha256)).companies;
+      const original = readFileSync(resolve(decision.directory, "entry.json"));
+      const { retryHostedProductEntry } = await import("./valuation-research-hosted-product-entry-retry.ts");
+      const result = await retryHostedProductEntry({ quarter, decisionManifestSha256: decision.manifestSha256,
+        decisionManifest: readFileSync(resolve(decision.directory, "manifest.json")),
+        frozenForecasts: readFileSync(resolve(decision.directory, "forecasts.jsonl")),
+        frozenPortfolios: readFileSync(resolve(decision.directory, "portfolios.json")), original,
+        originalEntrySha256: sha256(original), attempts: [], readObject: (digest) => readObject(folders.store, digest),
+        observedBy: Date.now() }, config.calendar, roster);
+      console.log(JSON.stringify(result));
+    }
   }
 }
 
@@ -1041,7 +1056,7 @@ async function scheduledFundamentals(folders: ArchiveFolders) {
     if (!remote.has("entry")) continue;
     await restoreCheckpointState(folders, config.quarter);
     const decision = readDecision(folders.ledger, config.quarter);
-    const scored = currentCheckpoints(readCheckpointReceipts(decision));
+    const scored = currentCheckpoints(await readCheckpointReceipts(decision, true));
     for (const horizon of due) {
       if (unfinishedOperatingTargets(decision.forecasts, scored.get(horizon)).length) pending.push({ config, horizon });
     }
@@ -1064,6 +1079,7 @@ async function verifyReadiness(config: ReturnType<typeof configuration>) {
   const checkout = currentBundle();
   const scorerSha256 = sourceFingerprint();
   await verifyCaptureDatabase();
+  await (await import("./valuation-research-product-entry-store.ts")).verifyHostedProductEntryAccess();
   await Promise.all([
     withFrozenEngine(legacy, loadLegacyReference),
     withFrozenEngine(incumbent, loadCurrentValuationEngine),
@@ -1128,6 +1144,7 @@ async function main() {
       for (const stage of [...archiveStages, ...[...remote].filter(isCheckpointStage).sort()]) {
         if (remote.has(stage)) await restoreResearchStage({ store, ledger }, config.quarter.id, stage, writeOnce);
       }
+      if ([...remote].some(isCheckpointStage)) await readCheckpointReceipts(readDecision(ledger, config.quarter), true);
       console.log(JSON.stringify({ quarter: config.quarter.id, restored: [...remote].sort() }));
       break;
     }
