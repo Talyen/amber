@@ -1,5 +1,15 @@
 # Prospective valuation capture
 
+## Rapid long-horizon development tests
+
+Dispatch the [development sweep](../../.github/workflows/valuation-development-sweep.yml) to restore the recorded historical development replay from the private archive and measure settings in one batch. The hosted run reports sample sizes and timings. The same command can use a local archive copy.
+
+```sh
+pnpm valuation:sweep --archive /path/to/frozen-replay.tar.gz --panel window-core --output sweep.json --benchmark
+```
+
+The sweep loads the 3-, 5-, and 7-year observations and prepares the incumbent, prior challenger, and legacy cash-yield forecasts once. It tests blends with a fixed 10% forecast and a range of calibration offsets. It records every score and checks stock rankings for the shortlist. The optional benchmark compares all four control scores with the existing full backtest. The legacy cash-yield control uses the incumbent's mature growth assumption. The matched sample comes from overlapping formations with observed returns. Use these results for exploration and freeze the shortlist before independent validation. One-year results have no weight in this sweep.
+
 The [research workflow](../../.github/workflows/valuation-research.yml) archives product financials in the hour before the quarter's exchange close and again in the final 15 minutes. It uses the near-close capture when available, keeps the earlier capture as a fallback, and records the input observation time. Financials reflect filings ingested by that time. Routine EDGAR ingestion runs overnight, so filings published during the session can be absent. The workflow uses the first completed closing-price batch for each registered session. [Nightly ingestion](../../.github/workflows/ingest-filings.yml) can supply it. If ingestion is late or fails, a scheduled runner can collect the official-session daily close directly using the archived roster. The direct collection starts 15 minutes after the registered close and stops before the next regular session opens. It requires a positive-volume close for the exact date, corroborating symbol and exchange metadata, a usable prior share basis, and the existing 90% quote coverage floor. It stores the batch in the research archive without updating product prices. A separate receipt records execution at the next scheduled close. The first decision and entry dates are December 31, 2026 and January 4, 2027.
 
 Manual dispatch defaults to a read-only readiness check of the registered calendar, executable engine references, and product and archive database access. The runner keeps captured inputs, forecasts and execution artifacts in its hash-checked database archive.
