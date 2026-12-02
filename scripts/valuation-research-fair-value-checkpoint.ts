@@ -1,4 +1,5 @@
 import { scoreFutureFairValue, type FairValueHorizon, type FutureFairValues } from "./valuation-research-future-fair-value.ts";
+import { boundFairValueErrorDifferences } from "./valuation-research-fair-value-missing-price.ts";
 import type { ForecastRow } from "./valuation-research-prospective.ts";
 import type { CorporateAction, VerifiedQuote } from "./valuation-research-wealth.ts";
 
@@ -90,6 +91,7 @@ export function scoreFrozenFutureFairValues(
       .map(([status, rows]) => [status, { issuers: rows.length, marketCap: rows.reduce((sum, row) => sum + row.marketCap, 0) }])),
     comparisons: { checkoutIntrinsic: compare("checkout"), incumbentMarketAnchor: compare("anchoredIncumbent"),
       checkoutMarketAnchor: compare("anchoredCheckout") },
+    missingPriceBounds: boundFairValueErrorDifferences(measured.map((row) => ({ ...row, candidate: row.anchoredCheckout })), horizon),
     matchedIssuerIds: valueContributors.map(({ issuerId }) => issuerId).sort(),
     largestCheckoutMarketAnchorErrors: valueContributors.slice(0, 5).map((row) => ({
       securityId: row.securityId, formationCapWeight: row.marketCap / eligibleCap,
@@ -110,6 +112,7 @@ export function reviewFrozenFutureFairValues(
     quarter, formation: score.formation, through: score.through, eligibleIssuers: score.eligibleIssuers,
     eligibleMarketCap: score.eligibleMarketCap, outcomeCoverage: score.outcomeCoverage,
     matchedMarketCap: score.comparisons.checkoutMarketAnchor.formations[0]?.matchedMarketCap ?? 0,
+    ...(score.missingPriceBounds ? { missingPriceBounds: score.missingPriceBounds } : {}),
   }));
   const measured = checkpoints.flatMap(({ quarter, score }) => {
     const { incumbentMaePp, candidateMaePp, unchangedPriceMaePp } = score.comparisons.checkoutMarketAnchor;

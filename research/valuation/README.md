@@ -18,6 +18,8 @@ New product and expanded public decision archives freeze three-, five-, and seve
 
 The price score uses the decision anniversary and the original security's verified closing quote. It adjusts for reconciled splits, preserves missing outcomes in coverage, and withholds comparisons across exits and spinoffs. It reports errors for the DCF, market-anchored estimate, and flat-price control on matched names as a percentage of formation price, weighted by formation market capitalization. Quarterly reviews show equal-date results, disjoint-window sensitivity, and repeated issuers. The wealth and filing checkpoints continue to report their own measures.
 
+Each price checkpoint also bounds the difference in error when a company has both forecasts but its terminal price is unresolved. A missing price can favor either forecast by at most the gap between the forecasts. The bound weights every such company by formation capitalization. Quarterly coverage reports retain these bounds with the share of capitalization carrying both forecasts.
+
 Archived research quotes require a completed regular-session price bar with positive reported volume for the scheduled date. A zero-volume or missing-volume bar leaves the research price unresolved. Verified exchange evidence can still identify an unfilled order.
 
 A filing dated on the formation day needs a matching accession in a public SEC Submissions catalog captured before the decision close. The SEC acceptance must be at or before the archived database observation time. The archive keeps the original catalog for review. An unverified filing leaves the affected forecast withheld.
