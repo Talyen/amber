@@ -40,6 +40,7 @@ import {
 import type { Horizon } from "./valuation-research-actuals.ts";
 import { captureFormationFilingCatalogs, formationFilingEvidence } from "./valuation-research-formation-filings.ts";
 import { retainedCalendar } from "./valuation-research-calendar-custody.ts";
+import { captureProductCheckpointScorer, withFrozenProductCheckpointScorer } from "./valuation-research-frozen-checkpoint-scorer.ts";
 import type { loadHostedProductEntryRevision } from "./valuation-research-product-entry-store.ts";
 
 import { indexedQuotes, recordProspectiveEntries, subject, type VerifiedUnfilled } from "./valuation-research-product-entry.ts";
@@ -421,6 +422,7 @@ export function sourceFingerprint() {
     "scripts/valuation-research-calibration.ts",
     "scripts/valuation-research-sec-checkpoints.ts", "scripts/valuation-research-benchmark-track.ts",
     "scripts/valuation-research-fundamentals.ts", "scripts/valuation-research-calendar-custody.ts",
+    "scripts/valuation-research-frozen-checkpoint-scorer.ts", "scripts/valuation-research-hash.ts",
     "scripts/valuation-research-public-shadow-entry-merge.ts",
     "scripts/valuation-research-scoring.ts", "scripts/valuation-research-portfolio.ts",
     "scripts/valuation-research-time.ts", "src/lib/market-price.ts",
@@ -699,7 +701,7 @@ async function readProductCheckpointEntry(decision: FrozenDecision, useArchive: 
 
 /** Recompute archived outcomes from their original clock, inputs and verified parent. */
 async function replayProductReviewCheckpoints(folders: ArchiveFolders, config: ReturnType<typeof configuration>,
-  decision: FrozenDecision, now: number) {
+  decision: FrozenDecision, now: number, trustedScorerRef?: string) {
   const receipts = await readCheckpointReceipts(decision, true);
   currentCheckpoints(receipts);
   const byEvidence = new Map(receipts.map((item) => [item.evidenceSha256, item]));
@@ -715,16 +717,23 @@ async function replayProductReviewCheckpoints(folders: ArchiveFolders, config: R
     }
     const embedded = item.calendarObjectSha256 && readObject(folders.store, item.calendarObjectSha256).toString("base64");
     const calendarBytes = retainedCalendar(item.calendarSha256, config.calendarBytes, embedded);
-    const calendar = readProspectiveCalendar(readJson<Parameters<typeof readProspectiveCalendar>[0]>(calendarBytes));
-    const quarter = prospectiveQuarter(calendar, item.quarter);
-    if (!isDeepStrictEqual(quarter, decision.manifest.quarter)) throw new Error("The checkpoint calendar changed its formation clocks.");
     const entry = await readProductCheckpointEntry(decision, true, item.entrySha256, Date.parse(proof.observedAt));
-    const result = scoreProspectiveCheckpoint({
-      quarter, calendar, decisionManifestSha256: decision.manifestSha256, entrySha256: entry.sha256, entries: entry.rows,
-      entryAncestry: entry.ancestry, forecasts: decision.forecasts, portfolios: decision.portfolios,
-      evidence: proof, directory: decision.directory, now: recordedAt, prior,
-      retainRaw: (bytes) => sha256(bytes), findRetainedRaw: (digest) => readObject(folders.store, digest),
-    });
+    async function score(scorer: { scoreProspectiveCheckpoint: typeof scoreProspectiveCheckpoint },
+      clock: { readProspectiveCalendar: typeof readProspectiveCalendar; prospectiveQuarter: typeof prospectiveQuarter }) {
+      const calendar = clock.readProspectiveCalendar(readJson<Parameters<typeof readProspectiveCalendar>[0]>(calendarBytes));
+      const quarter = clock.prospectiveQuarter(calendar, item.quarter);
+      if (!isDeepStrictEqual(quarter, decision.manifest.quarter)) throw new Error("The checkpoint calendar changed its formation clocks.");
+      return scorer.scoreProspectiveCheckpoint({
+        quarter, calendar, decisionManifestSha256: decision.manifestSha256, entrySha256: entry.sha256, entries: entry.rows,
+        entryAncestry: entry.ancestry, forecasts: decision.forecasts, portfolios: decision.portfolios,
+        evidence: proof, directory: decision.directory, now: recordedAt, prior,
+        retainRaw: sha256, findRetainedRaw: (digest) => readObject(folders.store, digest),
+      });
+    }
+    const result = item.scorerObjectSha256
+      ? await withFrozenProductCheckpointScorer(readObject(folders.store, item.scorerObjectSha256), score,
+        { repoRoot: repo, trustedRef: trustedScorerRef })
+      : await score({ scoreProspectiveCheckpoint }, { readProspectiveCalendar, prospectiveQuarter });
     if (!isDeepStrictEqual(readJson(Buffer.from(encode(result))), item.result)) {
       throw new Error("The archived product checkpoint result does not replay.");
     }
@@ -756,7 +765,8 @@ export function productQuarterlyReviewWindow(now: number) {
 
 /** Selective replay for the hosted review. No archive writes take place here. */
 export async function buildHostedProductReview(window: ReturnType<typeof productQuarterlyReviewWindow>, now: number,
-  stages: Awaited<ReturnType<typeof listProductReviewStages>>, entryPins: readonly { quarter: string; sha256: string }[]) {
+  stages: Awaited<ReturnType<typeof listProductReviewStages>>, entryPins: readonly { quarter: string; sha256: string }[],
+  trustedScorerRef?: string) {
   const { config } = window;
   const temporary = mkdtempSync(resolve(tmpdir(), "amber-hosted-product-review-"));
   const folders = { store: resolve(temporary, "objects"), ledger: resolve(temporary, "ledger") };
@@ -801,7 +811,7 @@ export async function buildHostedProductReview(window: ReturnType<typeof product
         }
         entry = await readProductCheckpointEntry(decision, true, revision ?? sha256(raw), now);
       }
-      const checkpoints = await replayProductReviewCheckpoints(folders, config, decision, now);
+      const checkpoints = await replayProductReviewCheckpoints(folders, config, decision, now, trustedScorerRef);
       formations.push({ quarter: quarter.id, decisionManifestSha256: decision.manifestSha256,
         entrySha256: entry?.sha256 ?? null, entryCoverage: entry?.coverage ?? null, drift });
       cohorts.push({ quarter, digest: decision.manifestSha256, model: decision.manifest.checkout.sha256,
@@ -906,10 +916,12 @@ async function appendCheckpoint(folders: ArchiveFolders, config: ReturnType<type
       existsSync(resolve(folders.store, "objects", digest))));
   }
   const sourceObjectSha256s = [...new Set(sourceObjects)].sort();
+  const scorer = useArchive && !options.verifyOnly ? captureProductCheckpointScorer(repo) : undefined;
   const receipt: CheckpointReceipt = {
     schemaVersion: 1, quarter: quarter.id, decisionManifestSha256: decision.manifestSha256, entrySha256,
     evidenceSha256: retain(folders.store, evidenceBytes), recordedAt: new Date(Date.now()).toISOString(),
     ...archiveCalendar(folders.store, config), scorerSha256: sourceFingerprint(), runtime: process.version,
+    ...(scorer ? { scorerObjectSha256: retain(folders.store, scorer.bytes) } : {}),
     supersedes: evidence.supersedes, sourceObjectSha256s: sourceObjectSha256s.length ? sourceObjectSha256s : undefined,
     result: content,
   };

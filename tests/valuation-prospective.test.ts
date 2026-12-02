@@ -529,9 +529,13 @@ test("prospective capture freezes the roster and rankings before entry and prese
         return { ...run, root };
       }
       function hostedReview(clock: string, mode = "tick") {
-        const review = fileURLToPath(new URL("../scripts/valuation-research-hosted-product-review.ts", import.meta.url));
+        const review = new URL("../scripts/valuation-research-hosted-product-review.ts", import.meta.url);
+        // The rehearsal uses its checked-out test commit as an independent
+        // trust root. The hosted CLI uses the protected main history.
+        const program = `import { runHostedProductQuarterlyReview } from ${JSON.stringify(review.href)};
+          console.log(JSON.stringify(await runHostedProductQuarterlyReview(${mode === "verify"}, Date.now(), "HEAD")));`;
         return spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
-          "--import", preload, "--import", fixture, review, mode], {
+          "--import", preload, "--import", fixture, "--input-type=module", "--eval", program], {
           encoding: "utf8", env: { ...process.env, DATABASE_URL: database.href,
             AMBER_FIXTURE_CLOCK: clock, AMBER_BROWSER_TEST_DATABASE_URL: database.href, AMBER_FIXTURE_ARCHIVE_ONLY: "1" },
         });
@@ -739,6 +743,9 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(stored.result.fundamentals.revenue.paired, 1);
       assert.equal(stored.result.fundamentals.cashFlowPerShare.paired, 0);
       assert.equal(stored.result.fundamentals.cashFlowErrorDrivers, undefined);
+      assert.match(stored.scorerObjectSha256, /^[a-f0-9]{64}$/);
+      const frozenScorer = readObject(stored.scorerObjectSha256);
+      assert.equal(createHash("sha256").update(frozenScorer).digest("hex"), stored.scorerObjectSha256);
       const automaticEvidence = JSON.parse(readObject(stored.evidenceSha256).toString());
       const initial = automaticEvidence.rows[0].actuals;
       assert.deepEqual(readObject(initial.originalSecResponses.filings[0].sha256), rawCatalog);

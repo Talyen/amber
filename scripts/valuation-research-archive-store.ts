@@ -47,6 +47,7 @@ function evidenceDigests(stage: ArchiveStage, manifest: Record<string, unknown>)
     }
     references.push(manifest.calendarObjectSha256);
   }
+  if (isCheckpointStage(stage) && manifest.scorerObjectSha256 !== undefined) references.push(manifest.scorerObjectSha256);
   if (references.some((digest) => typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest))) {
     throw new Error("The valuation archive has invalid evidence references.");
   }

@@ -6,7 +6,7 @@ import { listHostedProductReviewEntryPins, verifyHostedProductEntryAccess } from
 import { buildHostedProductReview, productQuarterlyReviewWindow, sourceFingerprint } from "./valuation-research-prospective.ts";
 import { loadHostedQuarterlyReviewChain, saveHostedQuarterlyReview, verifyHostedQuarterlyReviewAccess } from "./valuation-research-public-review-store.ts";
 
-export async function runHostedProductQuarterlyReview(verifyOnly: boolean, now = Date.now()) {
+export async function runHostedProductQuarterlyReview(verifyOnly: boolean, now = Date.now(), trustedScorerRef?: string) {
   const window = productQuarterlyReviewWindow(now);
   const { config, latest, quarters } = window;
   if (verifyOnly) {
@@ -39,7 +39,7 @@ export async function runHostedProductQuarterlyReview(verifyOnly: boolean, now =
   if (prior && JSON.parse(prior.bytes.toString("utf8")).hostedInputsSha256 === hostedInputsSha256) {
     return { status: "quarterly-review-current" as const, quarter, reviewSha256: prior.sha256 };
   }
-  const report = await buildHostedProductReview(window, now, stages, entryPins);
+  const report = await buildHostedProductReview(window, now, stages, entryPins, trustedScorerRef);
   const bytes = Buffer.from(encode({
     schemaVersion: 1, mode: "product-quarterly-review", reviewQuarter: quarter, reviewOpensAt, reviewDueAt,
     afterDeadline: now > Date.parse(reviewDueAt), hostedInputsSha256, calendarSha256: config.calendarSha256,
