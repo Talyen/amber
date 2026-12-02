@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
-import { recordProspectiveEntries } from "./valuation-research-prospective.ts";
+import { recordProspectiveEntries } from "./valuation-research-product-entry.ts";
 import type { ProductQuoteSnapshot } from "./valuation-research-live-source.ts";
 import type { reconcileProductEntryAttempts } from "./valuation-research-product-entry-reconciliation.ts";
 import type { ProspectiveQuarter } from "./valuation-research-prospective-clock.ts";
