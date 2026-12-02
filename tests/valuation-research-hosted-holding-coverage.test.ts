@@ -52,7 +52,7 @@ test("hosted coverage replays monthly sources and preserves missing sessions and
   const restore: typeof restoreHostedMarketMonths = (root, months, options) =>
     restoreHostedMarketMonths(root, months, { ...options, list, load });
   for (const series of ["public", "product"] as const) {
-    const result = await hostedHoldingCoverage(quarter.id, "2027-02-26", series, { readRoster: async () => roster, restore });
+    const result = await hostedHoldingCoverage(quarter.id, "2027-02-26", series, { readRoster: async () => roster, restore, delistings: async () => ({ leads: [], archivedIndexRows: 0, originalIndexRows: 0 }) });
     assert.equal(result.inputPins.length, 1);
     assert.equal(result.inputPins[0].month, "2027-01");
     assert.ok(result.missingWindowSessions.includes("2027-02-26"));

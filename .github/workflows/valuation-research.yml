@@ -63,7 +63,7 @@ jobs:
           args=(--store "$RUNNER_TEMP/amber-research-objects" --ledger "$RUNNER_TEMP/amber-research-ledger")
           if [ "$AMBER_RESEARCH_DELISTINGS" = true ] || [ "$AMBER_RESEARCH_SCHEDULE" = '17 9 * * 1-6' ]; then
             if [ "$AMBER_RESEARCH_VERIFY" = true ]; then
-              pnpm valuation:delisting-notices
+              pnpm valuation:delisting-notices --verify
             else
               pnpm valuation:delisting-notices --archive
             fi

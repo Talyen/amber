@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { exchangeDate } from "../src/lib/market-price.ts";
+import { loadHostedDelistingEvidence, type DelistingEvidence, type DelistingLead } from "./valuation-research-delisting-store.ts";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { restoreHostedPublicHoldingInput } from "./valuation-research-hosted-holding-input.ts";
 import { reviewHostedDividendSources, summarizeHostedDividendSources } from "./valuation-research-hosted-dividend-review.ts";
@@ -17,6 +18,12 @@ const calendarFile = "research/valuation/prospective-calendar.json";
 type Calendar = ReturnType<typeof readProspectiveCalendar>;
 type Window = { receipt: Receipt; receiptSha256: string; report: Awaited<ReturnType<typeof replay>>;
   dividendReview?: ReturnType<typeof reviewHostedDividendSources> };
+
+// A notice filed before formation can still refer to an upcoming issuer exit.
+// It remains a lead, not an inference about the selected security class.
+function delistingLookback(decisionDate: string) {
+  return new Date(Date.parse(decisionDate) - 90 * 86_400_000).toISOString().slice(0, 10);
+}
 
 function monthsBetween(from: string, through: string) {
   const months: string[] = [];
@@ -51,7 +58,7 @@ async function readWindows(root: string, quarter: string, months: readonly strin
 }
 
 export function buildHostedHoldingCoverage(roster: HoldingSourceRoster, windows: readonly Window[], calendar: Calendar,
-  through: string, observedBy: number) {
+  through: string, observedBy: number, delistings: DelistingEvidence = { leads: [], archivedIndexRows: 0, originalIndexRows: 0 }) {
   const { decision, entry, quarter } = roster.scope;
   assert.ok(through >= entry.date && Date.parse(calendar.session(through).closeAt) <= observedBy);
   const sessions = calendar.sessionsBetween(decision.date, through).map(({ date }) => date);
@@ -61,6 +68,7 @@ export function buildHostedHoldingCoverage(roster: HoldingSourceRoster, windows:
     ...row, quoteGaps: [] as string[], dividendHistoryGaps: [] as string[],
     cashLeads: [] as Window["report"]["rows"][number]["cashLeads"],
     otherActionLeads: [] as NonNullable<Window["report"]["rows"][number]["chart"]>["events"],
+    delistingNotices: [] as DelistingLead[],
   }]));
   assert.equal(rows.size, roster.selected.length);
   const inputPins = [];
@@ -89,6 +97,14 @@ export function buildHostedHoldingCoverage(roster: HoldingSourceRoster, windows:
     inputPins.push({ month: receipt.month, receiptSha256, reportSha256: receipt.reportSha256,
       sourceReceiptsSha256: receipt.sourceReceiptsSha256, entrySha256: receipt.entrySha256 });
   }
+  // Form 25 is an issuer-level lead; it does not establish that this share class
+  // exited, the effective session, or any recovery value.
+  for (const lead of delistings.leads) {
+    assert.ok(Date.parse(lead.recordedAt) <= observedBy &&
+      (!lead.sourceVerifiedAt || Date.parse(lead.sourceVerifiedAt) <= observedBy));
+    if (lead.filedDate < delistingLookback(decision.date) || lead.filedDate > through) continue;
+    for (const holding of rows.values()) if (holding.issuerId === lead.issuerId) holding.delistingNotices.push(lead);
+  }
   const missingWindowSessions = sessions.filter((date) => !covered.has(date));
   for (const row of rows.values()) {
     row.quoteGaps.push(...missingWindowSessions);
@@ -107,17 +123,19 @@ export function buildHostedHoldingCoverage(roster: HoldingSourceRoster, windows:
       cashActionLead: !unfilled && row.cashLeads.some(({ date }) => later(date)),
       cashSourceDisagreement: !unfilled && row.cashLeads.some(({ date, status }) => later(date) && status === "review"),
       otherActionLead: !unfilled && row.otherActionLeads.some(({ date }) => later(date)),
+      delistingNoticeLead: !unfilled && row.delistingNotices.length > 0,
+      delistingIdentityMissing: !unfilled && (!row.issuerId || !/^\d{10}$/.test(row.issuerId)),
     }] as const;
   }));
   const portfolios = Object.fromEntries(Object.entries(roster.portfolios).map(([name, portfolio]) => {
     const sums = { intendedWeight: 0, unresolvedEntryWeight: 0, quoteGapWeight: 0, dividendHistoryGapWeight: 0,
-      cashActionLeadWeight: 0, cashSourceDisagreementWeight: 0, otherActionLeadWeight: 0 };
+      cashActionLeadWeight: 0, cashSourceDisagreementWeight: 0, otherActionLeadWeight: 0, delistingNoticeLeadWeight: 0, delistingIdentityMissingWeight: 0 };
     for (const { securityId, weight } of portfolio.intended) {
       const flag = flags.get(securityId);
       assert.ok(flag && Number.isFinite(weight) && weight >= 0, "Invalid frozen holding weight.");
       sums.intendedWeight += weight;
       for (const key of ["unresolvedEntry", "quoteGap", "dividendHistoryGap", "cashActionLead",
-        "cashSourceDisagreement", "otherActionLead"] as const) if (flag[key]) sums[`${key}Weight`] += weight;
+        "cashSourceDisagreement", "otherActionLead", "delistingNoticeLead", "delistingIdentityMissing"] as const) if (flag[key]) sums[`${key}Weight`] += weight;
     }
     return [name, sums];
   }));
@@ -155,6 +173,9 @@ export function buildHostedHoldingCoverage(roster: HoldingSourceRoster, windows:
   return { schemaVersion: 1, quarter, decisionSha256: roster.decisionSha256, entrySha256: roster.entrySha256,
     through, observedAt: new Date(observedBy).toISOString(), scope: "Source leads and gaps; shareholder wealth remains unverified.",
     calendarSessions: sessions.length, missingWindowSessions, inputPins, portfolios, comparisons, queue,
+    delistingIndexCoverage: { from: delistingLookback(decision.date), through: exchangeDate(observedBy), archivedIndexRows: delistings.archivedIndexRows, originalIndexRows: delistings.originalIndexRows,
+      securitiesWithoutIssuerCik: [...rows.values()].filter(({ issuerId }) => !issuerId || !/^\d{10}$/.test(issuerId)).length,
+      scope: "Matches only the indexed filing CIK. Exchange-filed notices, absent indexes and unreplayed indexes can leave gaps; no match does not prove no notice." },
     rows: [...rows.values()] };
 }
 
@@ -162,6 +183,7 @@ type Options = {
   restore?: typeof restoreHostedMarketMonths;
   publicInput?: typeof restoreHostedPublicHoldingInput;
   readRoster?: RosterReader;
+  delistings?: typeof loadHostedDelistingEvidence;
   now?: number;
 };
 
@@ -187,8 +209,10 @@ export async function hostedHoldingCoverage(quarter: string, through: string, se
       directories: ["prospective-market-holding-monthly"],
     });
     const windows = await readWindows(root, quarter, months, series, calendar, readRoster, now);
+    const issuerIds = [...new Set(roster.selected.flatMap(({ issuerId }) => issuerId && /^\d{10}$/.test(issuerId) ? [issuerId] : []))];
+    const delistings = await (options.delistings ?? loadHostedDelistingEvidence)(delistingLookback(roster.scope.decision.date), exchangeDate(now), now, issuerIds);
     const dividendReview = summarizeHostedDividendSources(roster, windows.flatMap((window) => window.dividendReview ?? []), through);
-    return { series, ...buildHostedHoldingCoverage(roster, windows, calendar, through, now),
+    return { series, ...buildHostedHoldingCoverage(roster, windows, calendar, through, now, delistings),
       dividendReview,
       backups: revisions.map(({ month, selectionSha256, sha256: digest }) => ({ month, selectionSha256, sha256: digest })) };
   } finally { rmSync(root, { recursive: true, force: true }); }

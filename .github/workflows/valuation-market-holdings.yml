@@ -62,7 +62,7 @@ jobs:
             [[ "$VERIFY_ONLY" == true && -n "$QUARTER" && -z "$MONTH" ]]
             node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
               scripts/valuation-research-hosted-holding-coverage.ts "$COVERAGE_SERIES" "$QUARTER" "$COVERAGE_THROUGH" |
-              jq '{series, quarter, through, scope, calendarSessions, missingWindowSessions, portfolios,
+              jq '{series, quarter, through, scope, calendarSessions, missingWindowSessions, portfolios, delistingIndexCoverage, dividendReview,
                 comparisonCount: (.comparisons | length), positionsNeedingReview: (.queue | length)}'
             exit
           fi

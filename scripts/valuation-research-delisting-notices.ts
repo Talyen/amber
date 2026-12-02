@@ -44,7 +44,7 @@ export function readDelistingNotices(indexDate: string, bytes: Buffer) {
 }
 
 export async function collectDelistingNotices(from: string, through: string, download: Download,
-  alreadyCaptured: ReadonlySet<string>, save: (receipt: ReturnType<typeof readDelistingNotices>) => Promise<void>) {
+  alreadyCaptured: ReadonlySet<string>, save: (receipt: ReturnType<typeof readDelistingNotices>, raw: Buffer) => Promise<void>) {
   if (!isDate(from) || !isDate(through) || from > through) throw new Error("Invalid SEC index collection dates.");
   const quarters = new Set<string>();
   for (let day = from; day <= through; day = daysBefore(day, -1)) quarters.add(quarter(day));
@@ -73,8 +73,9 @@ export async function collectDelistingNotices(from: string, through: string, dow
         result.alreadyCaptured++;
         continue;
       }
-      const receipt = readDelistingNotices(date, await download(`${base}master.${date.replaceAll("-", "")}.idx`));
-      await save(receipt);
+      const raw = await download(`${base}master.${date.replaceAll("-", "")}.idx`);
+      const receipt = readDelistingNotices(date, raw);
+      await save(receipt, raw);
       result.scanned++;
       result.notices += receipt.notices.length;
     }
@@ -84,14 +85,20 @@ export async function collectDelistingNotices(from: string, through: string, dow
 
 async function main() {
   const { values } = parseArgs({
-    options: { from: { type: "string" }, through: { type: "string" }, archive: { type: "boolean" }, read: { type: "boolean" } },
+    options: { from: { type: "string" }, through: { type: "string" }, archive: { type: "boolean" }, read: { type: "boolean" }, verify: { type: "boolean" } },
   });
   const today = exchangeDate(Date.now());
   const through = values.through ?? daysBefore(today, 1);
   if (!isDate(through) || through >= today) throw new Error("Use an SEC index end date before today in New York.");
   const from = values.from ?? daysBefore(through, 20);
-  if (!isDate(from) || from > through || values.archive && values.read) {
+  if (!isDate(from) || from > through || [values.archive, values.read, values.verify].filter(Boolean).length > 1) {
     throw new Error("Use an ordered date range with at most one of --archive or --read.");
+  }
+  if (values.verify) {
+    const { verifyHostedDelistingAccess } = await import("./valuation-research-delisting-store.ts");
+    await verifyHostedDelistingAccess();
+    console.log(JSON.stringify({ status: "ready", from, through }));
+    return;
   }
   const database = process.env.DATABASE_URL;
   if ((values.archive || values.read) && !database) throw new Error("DATABASE_URL is required for the private delisting archive.");
@@ -105,10 +112,10 @@ async function main() {
   }
   const agent = process.env.SEC_USER_AGENT;
   if (!agent) throw new Error("Set SEC_USER_AGENT with the organization name and contact email.");
-  const existing = sql && !values.from && !values.through
-    ? await sql`select distinct index_date::text as index_date from valuation_research_delisting_indexes
-        where index_date between ${from}::date and ${through}::date`
-    : [];
+  const storage = values.archive ? await import("./valuation-research-delisting-store.ts") : null;
+  // Old notice-only rows are deliberately retried to acquire their original indexes.
+  const existing = storage && !values.from && !values.through
+    ? await storage.verifiedHostedDelistingDates(from, through) : new Set<string>();
   const result = await collectDelistingNotices(from, through, async (path) => {
     await delay(350);
     const response = await fetch(archives + path, {
@@ -119,12 +126,18 @@ async function main() {
       throw new Error(`SEC HTTP ${response.status} for ${path}.`);
     }
     return Buffer.from(await response.arrayBuffer());
-  }, new Set(existing.map(({ index_date }) => String(index_date))), async (receipt) => {
-    if (sql) await sql`insert into valuation_research_delisting_indexes (index_date, source_sha256, notices)
-      values (${receipt.indexDate}::date, ${receipt.sourceSha256}, ${JSON.stringify(receipt.notices)}::jsonb)
-      on conflict (index_date, source_sha256) do nothing`;
+  }, existing, async (receipt, raw) => {
+    if (storage) await storage.saveHostedDelistingIndex(receipt, raw);
   });
   console.log(JSON.stringify({ mode: sql ? "archived" : "read-only", from, through, ...result }));
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  try { await main(); }
+  catch (error) {
+    const code = (error as { code?: unknown })?.code;
+    console.error(typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? `Delisting archive failed (SQLSTATE ${code}).` :
+      error instanceof Error ? error.message : "Delisting archive failed.");
+    process.exitCode = 1;
+  }
+}
