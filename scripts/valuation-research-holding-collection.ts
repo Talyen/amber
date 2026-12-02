@@ -31,6 +31,7 @@ export type Receipt = Month & {
   observedAt: string; decisionSha256: string; entrySha256: string; entryAttempts: string[];
   portfolioSecurities: number; forecastOnlySecurities: number;
   status: "captured" | "missing-source-responses"; missingSourceResponses: number;
+  nullDividendResponses?: number;
   reportSha256: string; sourceReceiptsSha256: string;
 };
 export const names = (path: string) => existsSync(path) ? readdirSync(path).sort() : [];
@@ -111,7 +112,10 @@ export async function replay(folder: string, source: string, readRoster: RosterR
   const report = await buildHoldingSourceReport(roster, window, receipt.mode, reader, receipt.dividendHistoryBasis);
   assert.equal(encode(report), bytes.toString("utf8"));
   assert.equal(missingHoldingResponses(report), receipt.missingSourceResponses);
-  assert.equal(receipt.missingSourceResponses ? "missing-source-responses" : "captured", receipt.status);
+  if (receipt.nullDividendResponses !== undefined) {
+    assert.equal(receipt.nullDividendResponses, report.rows.filter((row) => row.nasdaqReturnedNull).length);
+  }
+  assert.equal(receipt.missingSourceResponses || receipt.nullDividendResponses ? "missing-source-responses" : "captured", receipt.status);
   return report;
 }
 
@@ -119,13 +123,14 @@ export async function archiveReport(folder: string, source: string, calendar: Re
   month: string, report: Report, attempt: string) {
   const reportSha256 = sha256(encode(report));
   const missingSourceResponses = missingHoldingResponses(report);
+  const nullDividendResponses = report.rows.filter((row) => row.nasdaqReturnedNull).length;
   const receipt: Receipt = { schemaVersion: 1, mode: report.mode, quarter: report.quarter, month, from: report.from, through: report.through,
     ...(report.dividendHistoryBasis ? { dividendHistoryBasis: report.dividendHistoryBasis } : {}),
     observedAt: new Date(Date.now()).toISOString(), decisionSha256: report.decisionSha256, entrySha256: report.entrySha256,
     entryAttempts: roster.entryAttemptSha256, portfolioSecurities: roster.portfolioSecurities,
     forecastOnlySecurities: roster.selected.length - roster.portfolioSecurities,
-    status: missingSourceResponses ? "missing-source-responses" : "captured",
-    missingSourceResponses, reportSha256, sourceReceiptsSha256: sourceReceiptDigest(source, wantedSources(report)) };
+    status: missingSourceResponses || nullDividendResponses ? "missing-source-responses" : "captured",
+    missingSourceResponses, nullDividendResponses, reportSha256, sourceReceiptsSha256: sourceReceiptDigest(source, wantedSources(report)) };
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   if (!existsSync(join(folder, reportName(reportSha256)))) saveHoldingFile(folder, reportName(reportSha256), report);
   await replay(folder, source, () => roster, calendar, receipt);
@@ -160,8 +165,9 @@ export async function collectBoundedHoldingMonth(root: string, quarter: string, 
     await replay(folder, source, readRoster, calendar, receipt);
     latest = receipt;
   }
-  if (latest?.status === "captured") return { status: "already-captured" as const, quarter, month, series };
-  if (attempts.length >= maximumHoldingAttempts) return { status: "attempts-exhausted" as const, quarter, month, series };
+  if (latest?.status === "captured" && latest.nullDividendResponses !== undefined) return { status: "already-captured" as const, quarter, month, series };
+  const checkedAttempts = attempts.filter((name) => read<Receipt>(join(folder, name)).nullDividendResponses !== undefined);
+  if (checkedAttempts.length >= maximumHoldingAttempts) return { status: "attempts-exhausted" as const, quarter, month, series };
   const today = exchangeDate(Date.now());
   if (attempts.at(-1)?.slice(0, -5) === today) return { status: "already-attempted-today" as const, quarter, month, series };
   mkdirSync(source, { recursive: true, mode: 0o700 });

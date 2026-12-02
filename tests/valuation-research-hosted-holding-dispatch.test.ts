@@ -16,7 +16,7 @@ test("hosted schedule catches up both cohorts and respects the pinned retry hist
     { month: "2026-12", series: "product", day: "2027-01-06", status: "captured" },
     { month: "2027-01", series: "public", day: "2027-04-02", status: "missing-source-responses" },
     { month: "2027-01", series: "product", day: "2027-04-01", status: "missing-source-responses" },
-  ].map((attempt) => ({ ...attempt, quarter, sha256: "a".repeat(64) }) as HostedHoldingAttempt);
+  ].map((attempt) => ({ ...attempt, quarter, sha256: "a".repeat(64), dividendRowsChecked: true }) as HostedHoldingAttempt);
   const dependencies = { publicQuarters: async () => [quarter], productEntries: async () => [quarter], attempts: async () => [] };
   assert.equal((await planHostedHoldingSchedule(dependencies)).status, "waiting-for-holding-window");
   clock.mock.mockImplementation(() => Date.parse("2027-04-02T17:00:00Z"));
@@ -31,6 +31,9 @@ test("hosted schedule catches up both cohorts and respects the pinned retry hist
   attempts.push(...["2027-02-01", "2027-02-02"].map((day) => ({ ...attempts[3], day })));
   const exhausted = await planHostedHoldingSchedule({ ...dependencies, attempts: async () => attempts });
   assert.ok(exhausted.tasks.every((task) => task.month !== "2027-01"));
+  const legacy = await planHostedHoldingSchedule({ ...dependencies, attempts: async () =>
+    attempts.map((attempt) => attempt.month === "2026-12" ? { ...attempt, dividendRowsChecked: undefined } : attempt) });
+  assert.deepEqual(legacy.tasks.find((task) => task.month === "2026-12")?.series, ["public", "product"]);
 });
 
 test("dispatch waits for registered completed windows and reads readiness without publishing", async (t) => {

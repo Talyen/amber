@@ -84,10 +84,11 @@ test("verified monthly backups retain revisions and drive hosted benchmark catch
   const differentEncoding = gzipSync(gunzipSync(bytes), { level: 1 });
   assert.notEqual(sha256(bytes), sha256(differentEncoding));
   await assert.rejects(saveHostedMarketBackup("registered", "2026-11", differentEncoding), /conflicts/);
-  writeFileSync(join(src, reports, "2026-12-02.json"), encode({ ...receipt, observedAt: "2026-12-02T11:00:00Z" }));
+  writeFileSync(join(src, reports, "2026-12-02.json"), encode({ ...receipt, observedAt: "2026-12-02T11:00:00Z", nullDividendResponses: 0 }));
   const [second] = syncMarketBackups(src, out).staged;
   await saveHostedMarketBackup("registered", "2026-11", readFileSync(second.file));
   const attempts = await listHostedHoldingAttempts();
+  assert.deepEqual(attempts.map(({ dividendRowsChecked }) => dividendRowsChecked), [undefined, true]);
   assert.deepEqual(attempts.map(({ month, quarter, series, day, status }) => ({ month, quarter, series, day, status })),
     ["2026-12-01", "2026-12-02"].map((day) => ({
       month: "2026-11", quarter: "2026q4", series: "public", day, status: "missing-source-responses",
