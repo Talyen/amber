@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import {
   collectBenchmarkMonth, completedBenchmarkMonths, firstBenchmarkMonth, verifyBenchmarkArchiveWindow,
 } from "./valuation-research-benchmark-archive.ts";
+import { packageHostedBenchmarkWindow } from "./valuation-research-hosted-benchmark-window.ts";
 import { syncMarketBackups } from "./valuation-research-market-backup.ts";
 import {
   listHostedMarketBackups, verifyHostedMarketBackupAccess, withHostedMarketMonthLock,
@@ -14,15 +15,19 @@ import { readProspectiveCalendar } from "./valuation-research-prospective-clock.
 const calendarFile = "research/valuation/prospective-calendar.json";
 const benchmarkDirectory = "prospective-benchmark-monthly";
 
-const [command, month, folder, ...extra] = process.argv.slice(2);
+const [command, month, folder, output, ...extra] = process.argv.slice(2);
 assert.ok(!extra.length && ((command === "plan" || command === "verify") && !month ||
-  (command === "collect" || command === "publish") && month && folder),
-  "Use plan, verify, collect MONTH WORKSPACE, or publish MONTH WORKSPACE.");
+  (command === "collect" || command === "publish") && month && folder && !output ||
+  command === "bundle" && month && folder && output),
+  "Use plan, verify, collect MONTH WORKSPACE, publish MONTH WORKSPACE, or bundle FROM THROUGH NEW_DIRECTORY.");
 const calendar = readProspectiveCalendar(JSON.parse(readFileSync(calendarFile, "utf8")));
-const windows = completedBenchmarkMonths(calendar, firstBenchmarkMonth, Date.now());
+const now = Date.now();
+const windows = completedBenchmarkMonths(calendar, firstBenchmarkMonth, now);
 
 try {
-  if (command === "plan" || command === "verify") {
+  if (command === "bundle") {
+    console.log(JSON.stringify(await packageHostedBenchmarkWindow(calendar, month, folder, output, now)));
+  } else if (command === "plan" || command === "verify") {
     if (command === "verify") await verifyHostedMarketBackupAccess();
     const archived = windows.length ? await listHostedMarketBackups("registered") : [];
     const benchmarks = new Set(archived.filter((backup) => backup.benchmark).map((backup) => backup.month));
@@ -46,9 +51,9 @@ try {
         assert.equal(staged.length, 1, "Publish one verified benchmark month per hosted run.");
         const [backup] = staged;
         assert.ok(backup.month === month && backup.benchmark);
-      const bytes = readFileSync(backup.file);
-      const locked = await withHostedMarketMonthLock(window.month, (save) => save("registered", bytes));
-      console.log(JSON.stringify(locked.acquired ? { month, ...locked.result } : { month, status: "monthly-writer-running" }));
+        const bytes = readFileSync(backup.file);
+        const locked = await withHostedMarketMonthLock(window.month, (save) => save("registered", bytes));
+        console.log(JSON.stringify(locked.acquired ? { month, ...locked.result } : { month, status: "monthly-writer-running" }));
       } finally {
         rmSync(staging, { recursive: true, force: true });
       }

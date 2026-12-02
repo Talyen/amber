@@ -56,8 +56,12 @@ export async function restoreHostedMarketMonths(root: string, months: readonly s
         assert.ok(stored && stored.sha256 === revision.sha256, "A hosted monthly revision is missing or changed.");
         const file = join(scratch, `${restored.length}.gz`), target = join(scratch, `revision-${restored.length}`);
         writeFileSync(file, stored.bytes, { flag: "wx", mode: 0o600 });
-        restoreMarketBackup(file, target, stored.sha256);
+        const checked = restoreMarketBackup(file, target, stored.sha256);
+        assert.ok(checked.month === month && checked.benchmark === revision.benchmark &&
+          checked.holdingReceipts === revision.holdingReceipts, "Hosted monthly backup metadata disagrees with its contents.");
         for (const name of directories) mergeVerifiedTree(join(target, name), join(root, name));
+        rmSync(file);
+        rmSync(target, { recursive: true, force: true });
         restored.push(revision);
       }
     }

@@ -13,6 +13,14 @@ on:
         description: "Replay November 2026 public benchmark collection in a temporary workspace"
         type: boolean
         default: false
+      bundle_from:
+        description: "Optional first registered close for a read-only hosted bundle verification"
+        type: string
+        required: false
+      bundle_through:
+        description: "Last registered close for the same hosted bundle verification"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -59,6 +67,18 @@ jobs:
         run: |
           python3 -m pip install 'lxml==6.2.1' 'openpyxl==3.1.5'
           python3 -c 'import lxml.etree, openpyxl'
+      - name: Restore and verify a registered benchmark window
+        if: github.event_name == 'workflow_dispatch' && (inputs.bundle_from != '' || inputs.bundle_through != '')
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+          BUNDLE_FROM: ${{ inputs.bundle_from }}
+          BUNDLE_THROUGH: ${{ inputs.bundle_through }}
+        run: |
+          [[ "$VERIFY_ONLY" == true && -n "$BUNDLE_FROM" && -n "$BUNDLE_THROUGH" ]]
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-hosted-benchmark.ts bundle "$BUNDLE_FROM" "$BUNDLE_THROUGH" \
+            "$RUNNER_TEMP/amber-verified-benchmark-window"
       - name: Rehearse public benchmark sources
         if: inputs.verify_only == true && inputs.rehearse_sources == true
         run: |
