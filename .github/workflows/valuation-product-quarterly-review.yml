@@ -1,0 +1,41 @@
+name: Quarterly valuation research product coverage review
+
+on:
+  schedule:
+    - cron: "53 17 1-21 1,4,7,10 *"
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Check the review clock and archive access without publishing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amber-product-valuation-quarterly-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.0"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - name: Verify or publish the quarterly product review
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+        run: |
+          mode=tick
+          if [[ "$VERIFY_ONLY" == true ]]; then mode=verify; fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
+            scripts/valuation-research-hosted-product-review.ts "$mode"

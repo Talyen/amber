@@ -115,6 +115,22 @@ export async function listCapturedQuarters(stage: "decision" | "entry" = "decisi
   return rows.map(({ cohort_key }) => String(cohort_key));
 }
 
+/** Pin the immutable inputs available when a product review starts. */
+export async function listProductReviewStages(throughQuarter: string, observedBy: number) {
+  const sql = archiveConnection();
+  const rows = await sql`select cohort_key, stage, payload_sha256 from valuation_research_archives
+    where cohort_key <= ${throughQuarter} and recorded_at <= ${new Date(observedBy).toISOString()}
+      and (stage in ('decision', 'entry') or stage like 'checkpoint-%')
+    order by cohort_key, stage`;
+  return rows.map(({ cohort_key, stage, payload_sha256 }) => {
+    if (!/^\d{4}q[1-4]$/.test(cohort_key) || !/^[a-f0-9]{64}$/.test(payload_sha256) ||
+        stage !== "decision" && stage !== "entry" && !isCheckpointStage(stage)) {
+      throw new Error("Invalid product review archive metadata.");
+    }
+    return { quarter: cohort_key as string, stage: stage as "decision" | "entry" | CheckpointStage, sha256: payload_sha256 as string };
+  });
+}
+
 // Keep source payload batches comfortably within the SQL-over-HTTP request and response limit.
 const batchBytes = 8 * 1024 * 1024;
 const transportLimit = 48 * 1024 * 1024;
@@ -234,11 +250,14 @@ export async function persistResearchStage(folders: ArchiveFolders, quarter: str
 }
 
 export async function restoreResearchStage(folders: ArchiveFolders, quarter: string, stage: ArchiveStage,
-  writeOnce: WriteOnce, options: { loadCheckpointSources?: boolean } = {}) {
+  writeOnce: WriteOnce, options: { loadCheckpointSources?: boolean; expectedSha256?: string } = {}) {
   const sql = archiveConnection();
   const [row] = await sql`select payload_sha256, payload_base64 from valuation_research_archives
     where cohort_key = ${quarter} and stage = ${stage}`;
   if (!row) throw new Error(`No private ${stage} archive recorded for ${quarter}.`);
+  if (options.expectedSha256 && row.payload_sha256 !== options.expectedSha256) {
+    throw new Error(`The pinned private ${stage} archive changed for ${quarter}.`);
+  }
   const payload = Buffer.from(row.payload_base64, "base64");
   if (!isCheckpointStage(stage) || options.loadCheckpointSources === false) {
     unpackResearchArchive(folders, quarter, stage, payload, row.payload_sha256, writeOnce);
