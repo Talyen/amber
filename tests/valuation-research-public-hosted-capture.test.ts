@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { publicHostedCapturePhase, runPublicCaptureProcess } from "../scripts/valuation-research-public-hosted-capture.ts";
+import { captureClosureIssue, publicHostedCapturePhase, runPublicCaptureProcess } from "../scripts/valuation-research-public-hosted-capture.ts";
 import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { loadPublicShadowRegistration } from "../scripts/valuation-research-public-shadow-registration.ts";
 
@@ -20,12 +20,30 @@ test("the hosted capture uses the registered decision, entry, and first review b
   assert.equal(phase(scope.entry.closeAt), null);
   assert.equal(phase("2027-01-04T21:00:00.001Z"), "entry");
   assert.equal(phase("2027-01-15T21:00:00.000Z"), "entry");
-  assert.equal(phase("2027-01-15T21:00:00.001Z"), null);
+  assert.equal(phase("2027-01-15T21:00:00.001Z"), "closure");
+  assert.equal(phase("2027-01-16T00:00:00.000Z"), null);
   const localPhase = (instant: string) => publicHostedCapturePhase(scope, 15, Date.parse(instant), true);
   assert.equal(localPhase(scope.entry.closeAt), null);
   assert.equal(localPhase("2027-01-15T21:00:00.000Z"), "entry");
   assert.equal(localPhase("2027-01-15T21:00:00.001Z"), "restore");
   assert.equal(localPhase("2027-02-01T21:00:00.000Z"), "restore");
+});
+
+test("closure reports a threatened freeze and missing entry evidence only at bounded times", () => {
+  const entry = { date: "2027-01-04", closeAt: "2027-01-04T21:00:00Z" };
+  const check = (phase: string, time: string, head: Parameters<typeof captureClosureIssue>[3], statuses: string[] = []) =>
+    captureClosureIssue(phase, Date.parse(time), entry, head, statuses);
+  assert.equal(check("decision", "2027-01-04T18:59:59Z", null), null);
+  assert.equal(check("decision", "2027-01-04T19:11:00Z", "decision-attempt"), "decision-freeze-at-risk");
+  assert.equal(check("decision", "2027-01-04T19:11:00Z", "decision"), null);
+  assert.equal(check("entry", "2027-01-04T22:23:00Z", null), "missed-decision-freeze-window");
+  assert.equal(check("entry", "2027-01-05T22:23:00Z", null), null);
+  assert.equal(check("entry", "2027-01-05T22:23:00Z", "decision"), null);
+  assert.equal(check("closure", "2027-01-15T22:23:00Z", null), "missed-decision-freeze-window");
+  assert.equal(check("closure", "2027-01-15T22:23:00Z", "decision"), "missing-entry-evidence");
+  assert.equal(check("closure", "2027-01-15T22:23:00Z", "entry", ["entry"]), "missing-entry-attempt");
+  assert.equal(check("closure", "2027-01-15T22:23:00Z", "entry", ["entry", "entry-retained"]), null);
+  assert.equal(check("closure", "2027-01-15T22:23:00Z", "entry", ["entry-complete"]), null);
 });
 
 test("an expired capture stops its collectors before returning retained progress", async () => {
@@ -40,4 +58,12 @@ test("an expired capture stops its collectors before returning retained progress
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test("a verified partial entry retains its coverage in the capture receipt", async () => {
+  const child = await runPublicCaptureProcess(process.execPath, ["-e",
+    'console.log(JSON.stringify({status:"entry",best:{entryStates:{filled:3,unresolved:1},inconsistentEntryMarks:0}}))',
+  ], process.env, 5000);
+  assert.equal(child.succeeded, true);
+  assert.deepEqual(child.receipts, [{ status: "entry", best: { entryStates: { filled: 3, unresolved: 1 }, inconsistentEntryMarks: 0 } }]);
 });
