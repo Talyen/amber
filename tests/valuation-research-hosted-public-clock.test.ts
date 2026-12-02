@@ -19,7 +19,8 @@ test("hosted public selection follows the exchange clock across years and early 
   assert.equal(scheduled("2026-12-31T19:23:00Z", "prepare").quarter, "2026q4");
   assert.equal(scheduled("2027-01-04T19:11:00Z", "decision").quarter, "2026q4");
   assert.equal(scheduled("2027-01-04T21:00:00Z", "entry").quarter, null);
-  assert.equal(scheduled("2027-01-15T22:23:00Z", "entry").quarter, null);
+  assert.equal(scheduled("2027-01-15T22:23:00Z", "entry").phase, "closure");
+  assert.equal(scheduled("2027-01-16T22:23:00Z", "entry").quarter, null);
   assert.equal(scheduled("2027-06-30T14:23:00Z", "prepare").quarter, "2027q2");
   assert.equal(scheduled("2028-07-03T15:11:00Z", "decision").quarter, "2028q2");
   assert.equal(scheduled("2028-07-03T18:11:00Z", "decision").quarter, null);
@@ -62,5 +63,8 @@ test("both workflows have an eligible run at every registered decision and entry
     assert.ok(select(scheduledRunsBetween(market, entry - 2 * hour, entry), "decision").length, quarter);
     assert.ok(select(scheduledRunsBetween(entries, entry + 1, entry + 6 * hour), "entry").length, quarter);
     assert.ok(select(scheduledRunsBetween(entries, decision + 12 * day, decision + 15 * day), "entry").length, quarter);
+    const closure = select(scheduledRunsBetween(entries, decision + 15 * day + 1, decision + 16 * day), "entry");
+    assert.equal(closure.length, 1, `${quarter} should have one bounded closure run`);
+    assert.equal(selectScheduledPublicCapture(calendar, firstFormationClose, 15, closure[0], "entry").phase, "closure");
   }
 });

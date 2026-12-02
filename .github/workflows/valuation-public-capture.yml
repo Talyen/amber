@@ -94,7 +94,7 @@ jobs:
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types \
             scripts/valuation-research-public-hosted-capture.ts verify --quarter "$QUARTER"
       - name: Capture and retain market evidence
-        if: inputs.verify_only != true && (steps.plan.outputs.phase == 'decision' || steps.plan.outputs.phase == 'entry')
+        if: inputs.verify_only != true && (steps.plan.outputs.phase == 'decision' || steps.plan.outputs.phase == 'entry' || steps.plan.outputs.phase == 'closure')
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'AmberStocks research@amberstocks.com' }}
