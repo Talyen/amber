@@ -405,7 +405,7 @@ function archiveCalendar(store: string, config: ReturnType<typeof configuration>
   return { calendarSha256: config.calendarSha256, calendarObjectSha256: retain(store, config.calendarBytes) };
 }
 
-function sourceFingerprint() {
+export function sourceFingerprint() {
   return sha256(encode([
     "scripts/valuation-research-prospective.ts", "scripts/valuation-research-engine-archive.ts",
     "scripts/valuation-research-prospective-clock.ts", "scripts/valuation-research-live-source.ts",
@@ -420,6 +420,8 @@ function sourceFingerprint() {
     "scripts/valuation-research-checkpoint.ts", "scripts/valuation-research-actuals.ts", "scripts/valuation-research-wealth.ts",
     "scripts/valuation-research-calibration.ts",
     "scripts/valuation-research-sec-checkpoints.ts", "scripts/valuation-research-benchmark-track.ts",
+    "scripts/valuation-research-fundamentals.ts", "scripts/valuation-research-calendar-custody.ts",
+    "scripts/valuation-research-public-shadow-entry-merge.ts",
     "scripts/valuation-research-scoring.ts", "scripts/valuation-research-portfolio.ts",
     "scripts/valuation-research-time.ts", "src/lib/market-price.ts",
     "src/lib/valuation-business.ts",
@@ -783,7 +785,7 @@ export async function buildHostedProductReview(window: ReturnType<typeof product
         await restoreResearchStage(folders, quarter.id, stage, writeOnce, { expectedSha256 });
       }
       const decision = readDecision(folders.ledger, quarter);
-      const drift = reviewProspectiveForecasts(decision.forecasts,
+      const { differences: _differences, ...drift } = reviewProspectiveForecasts(decision.forecasts,
         config.registration.baselineReview.absoluteCoverageDropTolerancePctPoints, quarter.decision.date);
       let entry = null;
       if (hasEntry) {

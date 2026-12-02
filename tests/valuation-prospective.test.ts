@@ -439,7 +439,7 @@ test("prospective capture freezes the roster and rankings before entry and prese
       const migrations = ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
         "0022_valuation_research_quote_batches.sql", "0023_valuation_research_source_objects.sql",
         "0025_valuation_research_close_preparation.sql", "0036_valuation_research_partial_quotes.sql",
-        "0037_valuation_research_product_entries.sql"]
+        "0037_valuation_research_product_entries.sql", "0039_valuation_research_product_reviews.sql"]
         .map((file) => readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
       for (let pass = 0; pass < 2; pass++) {
         for (const schema of migrations) await connection.query(schema);
@@ -528,6 +528,14 @@ test("prospective capture freezes the roster and rankings before entry and prese
         });
         return { ...run, root };
       }
+      function hostedReview(clock: string, mode = "tick") {
+        const review = fileURLToPath(new URL("../scripts/valuation-research-hosted-product-review.ts", import.meta.url));
+        return spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+          "--import", preload, "--import", fixture, review, mode], {
+          encoding: "utf8", env: { ...process.env, DATABASE_URL: database.href,
+            AMBER_FIXTURE_CLOCK: clock, AMBER_BROWSER_TEST_DATABASE_URL: database.href, AMBER_FIXTURE_ARCHIVE_ONLY: "1" },
+        });
+      }
       async function archiveDigests() {
         const { rows } = await connection.query<{ stage: string; payload_sha256: string }>(
           "SELECT stage, payload_sha256 FROM valuation_research_archives ORDER BY stage");
@@ -544,6 +552,13 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.equal(readiness.status, 0, readiness.stderr);
       assert.equal(JSON.parse(readiness.stdout).status, "ready");
       assert.deepEqual(await archiveDigests(), {});
+      const reviewReadiness = hostedReview("2026-12-01T18:00:00Z", "verify");
+      assert.equal(reviewReadiness.status, 0, reviewReadiness.stderr);
+      assert.deepEqual(JSON.parse(reviewReadiness.stdout), { status: "verified", quarter: null });
+      assert.equal(Number((await connection.query("SELECT count(*) FROM valuation_research_product_reviews")).rows[0].count), 0);
+      const earlyReview = hostedReview("2027-01-05T22:00:00Z");
+      assert.equal(earlyReview.status, 0, earlyReview.stderr);
+      assert.equal(JSON.parse(earlyReview.stdout).status, "waiting-for-quarterly-review");
       const prepare = scheduled("2026-12-31T20:30:00Z", "scheduled-prepare");
       assert.equal(prepare.status, 0, prepare.stderr);
       const early = await archiveDigests();
@@ -680,6 +695,28 @@ test("prospective capture freezes the roster and rankings before entry and prese
         assert.deepEqual(readFileSync(join(restore.root, "ledger", "2026q4", file)),
           readFileSync(join(recoveredQuarter, file)));
       }
+      const firstHostedReview = hostedReview("2027-01-12T22:00:00Z");
+      assert.equal(firstHostedReview.status, 0, firstHostedReview.stderr);
+      const firstHostedResult = JSON.parse(firstHostedReview.stdout);
+      assert.equal(firstHostedResult.status, "quarterly-review-archived");
+      assert.equal(firstHostedResult.quarter, "2026q4");
+      assert.equal(firstHostedResult.formations, 1);
+      const firstHostedBytes = (await connection.query<{ payload: Buffer }>(
+        "SELECT payload FROM valuation_research_product_reviews WHERE payload_sha256=$1", [firstHostedResult.reviewSha256])).rows[0].payload;
+      const firstHostedReceipt = JSON.parse(firstHostedBytes.toString());
+      assert.equal(firstHostedReceipt.afterDeadline, false);
+      assert.deepEqual(firstHostedReceipt.formations[0].entryCoverage, fallbackEntry.coverage);
+      assert.deepEqual(Buffer.from(firstHostedReceipt.calendar, "base64"), originalCalendar);
+      const sameHostedReview = hostedReview("2027-01-13T22:00:00Z");
+      assert.equal(sameHostedReview.status, 0, sameHostedReview.stderr);
+      assert.equal(JSON.parse(sameHostedReview.stdout).reviewSha256, firstHostedResult.reviewSha256);
+      assert.equal(JSON.parse(sameHostedReview.stdout).status, "quarterly-review-current");
+      const beforeOutcomes = hostedReview(clock);
+      assert.equal(beforeOutcomes.status, 0, beforeOutcomes.stderr);
+      const beforeOutcomesReview = JSON.parse(beforeOutcomes.stdout);
+      assert.equal(beforeOutcomesReview.quarter, "2027q3");
+      assert.deepEqual(beforeOutcomesReview.archiveIssues.map(({ quarter }: { quarter: string }) => quarter),
+        ["2027q1", "2027q2", "2027q3"]);
 
       const rawCatalogPath = join(directory, "raw-submissions.json");
       const rawFactsPath = join(directory, "raw-company-facts.json");
@@ -768,6 +805,40 @@ test("prospective capture freezes the roster and rankings before entry and prese
       assert.deepEqual(readFileSync(join(final.root, "store", "objects", sourceProof.sha256)),
         originalSourceProof);
       assert.deepEqual(readFileSync(join(final.root, "store", "objects", splitBatchDigest)), splitBatchBytes);
+      const publishedOutcomes = hostedReview(revisedAt);
+      assert.equal(publishedOutcomes.status, 0, publishedOutcomes.stderr);
+      const updatedReview = JSON.parse(publishedOutcomes.stdout);
+      assert.equal(updatedReview.status, "quarterly-review-revised");
+      const updatedBytes = (await connection.query<{ payload: Buffer; parent_sha256: string }>(
+        "SELECT payload,parent_sha256 FROM valuation_research_product_reviews WHERE payload_sha256=$1",
+        [updatedReview.reviewSha256])).rows[0];
+      assert.equal(updatedBytes.parent_sha256, beforeOutcomesReview.reviewSha256);
+      const updatedReceipt = JSON.parse(updatedBytes.payload.toString());
+      assert.equal(updatedReceipt.cohortStatus[0].horizons[0].status, "measured");
+      assert.equal(updatedReceipt.cohortStatus[0].horizons[0].receipt, finalReceipt.evidenceSha256);
+      const stageFile = join(final.root, "ledger", quarter.id, "checkpoints", finalStage + ".json");
+      const archivedRow = (await connection.query<{ payload_sha256: string; payload_base64: string }>(
+        "SELECT payload_sha256,payload_base64 FROM valuation_research_archives WHERE cohort_key=$1 AND stage=$2",
+        [quarter.id, finalStage])).rows[0];
+      const altered = structuredClone(finalReceipt);
+      altered.result.fundamentals.revenue.paired = 100;
+      writeFileSync(stageFile, JSON.stringify(altered));
+      const forgedOutcome = packResearchArchive({ store: join(final.root, "store"), ledger: join(final.root, "ledger") },
+        quarter.id, finalStage);
+      async function replaceCheckpoint(payload: string, digest: string) {
+        await connection.query("UPDATE valuation_research_archives SET payload_base64=$3,payload_sha256=$4 WHERE cohort_key=$1 AND stage=$2",
+          [quarter.id, finalStage, payload, digest]);
+      }
+      try {
+        await replaceCheckpoint(forgedOutcome.toString("base64"), createHash("sha256").update(forgedOutcome).digest("hex"));
+        const tampered = hostedReview(revisedAt);
+        assert.equal(tampered.status, 1, tampered.stdout);
+        assert.match(tampered.stderr, /archived product checkpoint result does not replay/);
+        const savedRevisions = await connection.query("SELECT count(*) FROM valuation_research_product_reviews WHERE quarter='2027q3'");
+        assert.equal(Number(savedRevisions.rows[0].count), 2);
+      } finally {
+        await replaceCheckpoint(archivedRow.payload_base64, archivedRow.payload_sha256);
+      }
 
       const marketCalendar = join(directory, "synthetic-market-calendar.json");
       const calendarFixture = JSON.parse(readFileSync(new URL("../research/valuation/prospective-calendar.json", import.meta.url), "utf8"));

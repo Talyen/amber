@@ -3,14 +3,8 @@ import { readFileSync } from "node:fs";
 import { listProductReviewStages } from "./valuation-research-archive-store.ts";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
 import { listHostedProductReviewEntryPins, verifyHostedProductEntryAccess } from "./valuation-research-product-entry-store.ts";
-import { buildHostedProductReview, productQuarterlyReviewWindow } from "./valuation-research-prospective.ts";
+import { buildHostedProductReview, productQuarterlyReviewWindow, sourceFingerprint } from "./valuation-research-prospective.ts";
 import { loadHostedQuarterlyReviewChain, saveHostedQuarterlyReview, verifyHostedQuarterlyReviewAccess } from "./valuation-research-public-review-store.ts";
-
-const reviewSources = [
-  "actuals", "archive-store", "benchmark-track", "calendar-custody", "calibration", "checkpoint",
-  "engine-archive", "hosted-product-review", "portfolio", "prospective", "prospective-clock", "product-entry",
-  "product-entry-reconciliation", "product-entry-store", "time", "wealth",
-];
 
 export async function runHostedProductQuarterlyReview(verifyOnly: boolean, now = Date.now()) {
   const window = productQuarterlyReviewWindow(now);
@@ -33,8 +27,7 @@ export async function runHostedProductQuarterlyReview(verifyOnly: boolean, now =
   const inputs = {
     calendarSha256: config.calendarSha256, registrationSha256: config.registrationSha256,
     archives: stages, entries: entryPins, runtime: process.version,
-    sources: Object.fromEntries(reviewSources.map((name) => [name, sha256(readFileSync(new URL(
-      `./valuation-research-${name}.ts`, import.meta.url)))])),
+    scorerSha256: sourceFingerprint(), runnerSha256: sha256(readFileSync(new URL(import.meta.url))),
     reachedCloses: quarters.map((scope) => [scope.id, [1, 3, 5, 7].map((years) => {
       const calendar = config.calendar;
       const close = calendar.coveredAnniversaryClose(years === 1 ? scope.decision.date : scope.entry.date, years)?.closeAt;
