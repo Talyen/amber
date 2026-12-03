@@ -64,3 +64,13 @@ test("small relative weights survive import without rounding to zero", () => {
   const result = parseBrokerageCsv("Symbol,Weight\nAAPL,0.004\nMSFT,0.002", known);
   assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 0.004 }, { ticker: "MSFT", value: 0.002 }]);
 });
+
+test("headerless tab-separated positions keep thousands separators inside dollar amounts", () => {
+  const result = parseBrokerageCsv("NVDA\t$1,250,000\nMSFT\t$250,000", known);
+  assert.deepEqual(result.holdings, [{ ticker: "NVDA", value: 1250000 }, { ticker: "MSFT", value: 250000 }]);
+});
+
+test("portfolio percentage headers retain unequal allocations", () => {
+  const result = parseBrokerageCsv("Symbol,% of Portfolio\nNVDA,75%\nMSFT,25%", known);
+  assert.deepEqual(result.holdings, [{ ticker: "NVDA", value: 75 }, { ticker: "MSFT", value: 25 }]);
+});

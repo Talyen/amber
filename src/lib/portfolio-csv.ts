@@ -88,6 +88,7 @@ const MARKET_VALUE_PERCENT = /^(?:(?:%|percent(?:age)?) (?:of )?(?:(?:total|port
 
 const WEIGHT_PATTERNS = [
   MARKET_VALUE_PERCENT,
+  /^(?:%|percent(?:age)?) of (?:the )?(?:total )?portfolio$/,
   /^(weight|allocation|% of account|percent of account|portfolio weight|weight %|allocation %)$/,
   /\b(weight|allocation|% of account|percent of account)\b/,
 ];
@@ -105,6 +106,14 @@ function detectDelimiter(text: string) {
   );
   const [csvHeader, tsvHeader] = samples.map(hasHeader);
   if (csvHeader !== tsvHeader) return tsvHeader ? "\t" : ",";
+
+  // In headerless TSVs, commas can be part of a dollar amount. Prefer
+  // the delimiter that actually separates ticker and allocation columns.
+  const [csvPositions, tsvPositions] = samples.map((rows) => rows.filter(([symbol, amount]) =>
+    /^\$?[A-Z][A-Z0-9.-]{0,9}$/i.test(symbol) &&
+    parseNumericCell(amount, amount?.includes("%") ? "weight" : "dollars") !== null
+  ).length);
+  if (csvPositions !== tsvPositions) return tsvPositions > csvPositions ? "\t" : ",";
 
   const [commas, tabs] = samples.map((rows) => rows.reduce((total, row) => total + row.length - 1, 0));
   return tabs > commas ? "\t" : ",";

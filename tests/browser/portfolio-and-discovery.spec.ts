@@ -78,3 +78,41 @@ test("reopening the revenue chart embed preserves the selected fiscal period", a
   await page.goto(src.pathname + src.search);
   await expect(page.getByRole("heading", { name: /Where Every \$1 of Revenue Goes/ })).toContainText(label);
 });
+
+test("Quick Paste retains a fractional holding written with a leading decimal point", async ({ page }) => {
+  await page.goto("/portfolio?h=AAPL:100");
+  await page.getByRole("button", { name: "Quick Paste" }).click();
+  await page.getByRole("textbox", { name: "Quick paste portfolio tickers" }).fill("NVDA .5%, MSFT 99.5%");
+  await page.getByRole("button", { name: "Apply Portfolio" }).click();
+  await expect(page.getByRole("slider", { name: "MSFT relative weight" })).toHaveValue("99.5");
+  await expect(page.getByRole("slider", { name: "NVDA relative weight" })).toHaveValue("0.5");
+});
+
+test("the market's next filing windows match the first six issuers in its calendar", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-15T12:00:00Z"));
+  await page.goto("/feed");
+  const preview = page.getByRole("heading", { name: "Next Filing Window" }).locator("../..").getByRole("link");
+  await expect(preview).toHaveCount(6);
+  const links = await preview.evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
+  await page.getByRole("button", { name: /^Upcoming \(/ }).click();
+  const calendar = page.getByRole("region", { name: "Upcoming SEC filing calendar" });
+  expect(await calendar.getByRole("link").evaluateAll(nodes => nodes.slice(0, 6).map(node => node.getAttribute("href")))).toEqual(links);
+});
+
+test("the filing topic expansion count reflects matching articles", async ({ page }) => {
+  await page.goto("/feed");
+  await page.getByRole("button", { name: /^Filings & 8-Ks/ }).click();
+  await page.getByRole("button", { name: /^Margins & Demand/ }).click();
+  const section = page.getByRole("heading", { name: "SEC Filings · Margins & Demand" }).locator("xpath=ancestor::section[1]");
+  const articles = section.getByRole("article");
+  const before = await articles.count();
+  expect(before).toBeGreaterThan(0);
+  const more = section.getByRole("button", { name: /^Show more SEC changes/ });
+  if (before < 6) {
+    await expect(more).toHaveCount(0);
+  } else if (await more.count()) {
+    const extra = Number((await more.innerText()).match(/\((\d+) more\)/)![1]);
+    await more.click();
+    await expect(articles).toHaveCount(before + extra);
+  }
+});

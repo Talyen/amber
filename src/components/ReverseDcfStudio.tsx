@@ -13,6 +13,7 @@ import {
 } from "@/lib/finance";
 import { exportReverseDcfCard } from "@/lib/export-card";
 import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
+import { REVERSE_DCF_PARAMS } from "@/lib/valuation-link";
 import { ChartShareBar } from "@/components/ChartShareBar";
 import { MetricHint } from "@/components/MetricHint";
 
@@ -20,6 +21,7 @@ interface ReverseDcfStudioProps {
   company: CompanySnapshot;
   latest: ComputedAnnual;
   defaults: CompanySnapshot["defaultDcf"];
+  initialQuery?: string;
 }
 
 function progressPct(value: number, min: number, max: number): string {
@@ -46,10 +48,10 @@ function readSharedValue(
   return Number.isFinite(value) && value >= min && value <= max ? value : fallback;
 }
 
-export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudioProps) {
+export function ReverseDcfStudio({ company, latest, defaults, initialQuery }: ReverseDcfStudioProps) {
   const sbcMax = Math.max(25, Math.ceil(defaults.sbcDragPct * 2) / 2);
   const [sharedParams] = useState(
-    () => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search)
+    () => new URLSearchParams(initialQuery ?? (typeof window === "undefined" ? "" : window.location.search))
   );
   const [wacc, setWacc] = useState(() =>
     readSharedValue(sharedParams, "wacc", defaults.wacc, WACC_MIN, WACC_MAX)
@@ -64,28 +66,24 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
     readSharedValue(sharedParams, "sbc", defaults.sbcDragPct, 0, sbcMax)
   );
 
-  // Keep URL query params cleanly synced so "Share" captures exact assumptions
-  useEffect(() => {
-    const isDefault =
-      wacc === defaults.wacc &&
-      terminalMultiple === defaults.terminalMultiple &&
-      targetFcfMargin === defaults.targetFcfMargin &&
-      sbcDrag === defaults.sbcDragPct;
+  const isDefault = wacc === defaults.wacc && terminalMultiple === defaults.terminalMultiple &&
+    targetFcfMargin === defaults.targetFcfMargin && sbcDrag === defaults.sbcDragPct;
+  const modelQuery = isDefault ? "" : new URLSearchParams({
+    wacc: String(wacc), mult: String(terminalMultiple),
+    margin: String(targetFcfMargin), sbc: String(sbcDrag),
+  }).toString();
+  const shareSuffix = modelQuery ? `&${modelQuery}` : "";
 
+  useEffect(() => {
     const url = new URL(window.location.href);
-    if (isDefault) {
-      url.searchParams.delete("wacc");
-      url.searchParams.delete("mult");
-      url.searchParams.delete("margin");
-      url.searchParams.delete("sbc");
-    } else {
-      url.searchParams.set("wacc", String(wacc));
-      url.searchParams.set("mult", String(terminalMultiple));
-      url.searchParams.set("margin", String(targetFcfMargin));
-      url.searchParams.set("sbc", String(sbcDrag));
+    const assumptions = new URLSearchParams(modelQuery);
+    for (const key of REVERSE_DCF_PARAMS) {
+      const value = assumptions.get(key);
+      if (value === null) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
     }
     if (url.href !== window.location.href) window.history.replaceState(null, "", url);
-  }, [wacc, terminalMultiple, targetFcfMargin, sbcDrag, defaults]);
+  }, [modelQuery]);
 
   const enterpriseValue = computeEnterpriseValue(company);
   const effectiveTargetTrueMargin = reverseDcfTargetMargin(targetFcfMargin, sbcDrag);
@@ -363,8 +361,8 @@ export function ReverseDcfStudio({ company, latest, defaults }: ReverseDcfStudio
                   mode
                 )
               }
-              embedPath={`/embed/${company.ticker}?chart=reverse-dcf`}
-              pagePath={`/t/${company.ticker}/valuation`}
+              embedPath={`/embed/${company.ticker}?chart=reverse-dcf${shareSuffix}`}
+              pagePath={`/t/${company.ticker}/valuation?model=reverse${shareSuffix}`}
               embedTitle={`${company.ticker} Reverse DCF Priced-In Growth on Amber`}
             />
           </div>

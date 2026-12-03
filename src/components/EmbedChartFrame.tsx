@@ -16,11 +16,13 @@ interface EmbedChartFrameProps {
   company: CompanySnapshot;
   chart: EmbedChartType;
   period?: string;
+  cadence?: "annual" | "quarterly";
+  reverseQuery?: string;
   valuation?: OfficialValuation;
   theme?: "dark" | "light";
 }
 
-export function EmbedChartFrame({ company, chart, theme, valuation, period }: EmbedChartFrameProps) {
+export function EmbedChartFrame({ company, chart, theme, valuation, period, cadence, reverseQuery }: EmbedChartFrameProps) {
   useEffect(() => {
     if (theme === "dark" || theme === "light") {
       document.documentElement.dataset.theme = theme;
@@ -67,9 +69,9 @@ export function EmbedChartFrame({ company, chart, theme, valuation, period }: Em
             Revenue flow is unavailable for {company.ticker} in the requested period.
           </p>
         ) : chart === "true-fcf" ? (
-          <TrueFcfChart company={company} series={series} />
+          <TrueFcfChart company={company} series={series} initialCadence={cadence} key={cadence} />
         ) : chart === "reverse-dcf" && reverseDcf ? (
-          <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} />
+          <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} initialQuery={reverseQuery} key={reverseQuery} />
         ) : (
           <RevenueSankey
             ticker={company.ticker}

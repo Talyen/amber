@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("ticker signals can find older bundled filings and open their permalinks", async ({ request }) => {
   const response = await request.get("/api/public/signals?ticker=BR&type=diffs&limit=2");
@@ -176,4 +176,39 @@ test.describe("database-backed public data", () => {
     const markdown = await request.get(`${path}?format=markdown`);
     expect(await markdown.text()).toContain("$100.00 (close 2026-01-15)");
   });
+});
+
+async function chartShareLinks(page: Page) {
+  await page.getByRole("button", { name: "Embed or share chart" }).click();
+  const [html, markdown] = await page.getByRole("dialog", { name: "Embed chart options" }).locator("pre").allTextContents();
+  return [
+    new URL(html.match(/src="([^"]+)"/)![1].replaceAll("&amp;", "&")),
+    new URL(markdown.match(/\]\(([^)]+)\)$/)![1]),
+  ];
+}
+
+test("the shared True FCF chart opens at the selected quarterly cadence", async ({ page }) => {
+  await page.goto("/embed/NVDA?chart=true-fcf");
+  await page.getByRole("button", { name: "Quarterly (8Q)" }).click();
+  const label = page.getByText("Quarterly Momentum", { exact: true });
+  await expect(label).toBeVisible();
+  for (const url of await chartShareLinks(page)) {
+    await page.goto(url.pathname + url.search);
+    await expect(label).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Annual", exact: true }).first().click();
+  await expect(label).toHaveCount(0);
+});
+
+test("the shared Reverse DCF chart restores all four adjusted assumptions", async ({ page }) => {
+  await page.goto("/embed/NVDA?chart=reverse-dcf");
+  const sliders = page.getByRole("slider");
+  await expect(sliders).toHaveCount(4);
+  for (const slider of await sliders.all()) await slider.press("Home");
+  const values = await sliders.evaluateAll(nodes => nodes.map(node => (node as HTMLInputElement).value));
+  for (const url of await chartShareLinks(page)) {
+    await page.goto(url.pathname + url.search);
+    await expect(sliders).toHaveCount(4);
+    for (const [index, value] of values.entries()) await expect(sliders.nth(index)).toHaveValue(value);
+  }
 });

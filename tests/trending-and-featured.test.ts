@@ -186,3 +186,13 @@ test("selectFeaturedSignals falls back to 3 filing cards when no insider buys ex
   assert.equal(featuredInsiderBuy, null);
   assert.equal(featuredDiffs.length, 3);
 });
+
+test("a stale purchase does not displace the third filing from the featured strip", () => {
+  const diffs = ["NVDA", "MSFT", "AMD"].map(ticker => makeDiff({ id: ticker, ticker, filingDate: "2026-11-23" }));
+  const result = selectFeaturedSignals({
+    diffs, entries: SAMPLE_ENTRIES, trendingTickers: [], now: new Date("2026-11-24T12:00:00Z"),
+    insiders: [makeInsider({ id: "old", ticker: "TEAM", filingDate: "2026-05-01", totalValue: 2 })],
+  });
+  assert.equal(result.featuredInsiderBuy, null);
+  assert.equal(result.featuredDiffs.length, 3);
+});

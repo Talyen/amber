@@ -246,11 +246,12 @@ export function SectorQuadrantChart({
                 : "var(--sbc)";
             const showLabel = idx < 12 || isHovered;
             return (
-              <g
+              <a
                 key={p.ticker}
+                href={`/t/${p.ticker}`}
+                aria-label={`Open ${p.ticker} workspace`}
                 onMouseEnter={() => setHovered(p.ticker)}
-                onMouseLeave={() => setHovered(null)}
-                style={{ cursor: "pointer" }}
+                onFocus={() => setHovered(p.ticker)}
               >
                 <circle
                   cx={cx}
@@ -274,7 +275,7 @@ export function SectorQuadrantChart({
                     {p.ticker}
                   </text>
                 )}
-              </g>
+              </a>
             );
           })}
         </svg>

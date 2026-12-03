@@ -144,15 +144,11 @@ export function selectFeaturedSignals({
 
   // Rank insider buys first so a standout C-suite / large-cap buy isn't blocked,
   // while keeping tickers distinct across all 3 cards.
-  const allBuys = insiders.filter(
-    (i) => i.transactionType === "Buy" && i.totalValue > 0
+  const qualifyingBuys = insiders.filter(
+    (i) => i.transactionType === "Buy" && i.totalValue >= 0.2 && ageInDays(i.filingDate, nowMs) <= 60
   );
-  const qualifyingBuys = allBuys.filter(
-    (i) => i.totalValue >= 0.2 && ageInDays(i.filingDate, nowMs) <= 60
-  );
-  const buyPool = qualifyingBuys.length > 0 ? qualifyingBuys : allBuys;
 
-  const rankedBuys = [...buyPool].sort((a, b) => {
+  const rankedBuys = qualifyingBuys.sort((a, b) => {
     const scoreDiff =
       scoreInsiderBuy(
         b,

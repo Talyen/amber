@@ -140,6 +140,7 @@ export function CompanyWorkspace({
     queueMicrotask(() => {
       if (!active) return;
       const params = new URLSearchParams(window.location.search);
+      if (params.get("cadence") === "quarterly") setFcfCadence("quarterly");
       const tabParam = params.get("tab");
       const model = valuationModelFromUrl(params);
       if (model) setValuationMode(model);
@@ -171,8 +172,10 @@ export function CompanyWorkspace({
       url.searchParams.set("tab", activeTab);
     }
     if (activeTab === "dcf") url.searchParams.set("model", valuationMode);
+    if (activeTab === "fcf" && fcfCadence === "quarterly") url.searchParams.set("cadence", fcfCadence);
+    else url.searchParams.delete("cadence");
     if (url.href !== window.location.href) window.history.replaceState(null, "", url);
-  }, [activeTab, restoredLocation, valuationMode]);
+  }, [activeTab, restoredLocation, valuationMode, fcfCadence]);
 
   // Keyboard shortcuts: 1–5 switch analysis tabs when not focused in an input
   useEffect(() => {

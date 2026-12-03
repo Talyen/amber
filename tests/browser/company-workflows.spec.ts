@@ -43,3 +43,21 @@ test("shared screens retain sectors with fewer covered companies", async ({ page
   await expect(sector).toHaveValue("Financials");
   await expect(sector.getByRole("option", { name: "Real Estate & REITs" })).toHaveCount(1);
 });
+
+test("bank rows in the sector table withhold the operating cash metric", async ({ page }) => {
+  await page.goto("/sectors/fintech-and-data");
+  const bank = page.getByRole("row").filter({ has: page.locator('a[href="/t/JPM"]') });
+  await expect(bank.locator('[data-label="True FCF"]')).toHaveText("—");
+});
+
+test("a sector map's workspace link remains reachable after leaving its bubble", async ({ page }) => {
+  await page.goto("/sectors/semiconductors");
+  const plot = page.getByRole("img", { name: /scatter plot/ });
+  await plot.locator("circle").first().hover();
+  const link = page.getByRole("link", { name: "Open workspace" });
+  await expect(link).toBeVisible();
+  const target = new URL((await link.getAttribute("href"))!, page.url());
+  await plot.hover({ position: { x: 2, y: 2 } });
+  await link.click({ timeout: 3000 });
+  await expect(page).toHaveURL(target.href);
+});

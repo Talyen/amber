@@ -15,6 +15,7 @@ interface TrueFcfChartProps {
   company: CompanySnapshot;
   series: ComputedAnnual[];
   cadence?: "annual" | "quarterly";
+  initialCadence?: "annual" | "quarterly";
   onCadenceChange?: (next: "annual" | "quarterly") => void;
 }
 
@@ -22,6 +23,7 @@ export function TrueFcfChart({
   company,
   series,
   cadence: controlledCadence,
+  initialCadence = "annual",
   onCadenceChange,
 }: TrueFcfChartProps) {
   const momentum = useMemo(
@@ -30,16 +32,13 @@ export function TrueFcfChart({
   );
   const quarterlySeries = momentum.quarters;
 
-  const [internalCadence, setInternalCadence] = useState<"annual" | "quarterly">("annual");
-  const cadence = controlledCadence ?? internalCadence;
+  const [internalCadence, setInternalCadence] = useState(initialCadence);
+  const cadence = quarterlySeries.length >= 4 ? controlledCadence ?? internalCadence : "annual";
   const setCadence = (next: "annual" | "quarterly") => {
     setInternalCadence(next);
     onCadenceChange?.(next);
   };
-  const activeSeries =
-    cadence === "quarterly" && quarterlySeries.length >= 4
-      ? quarterlySeries
-      : series;
+  const activeSeries = cadence === "quarterly" ? quarterlySeries : series;
 
   const [hoveredIdx, setHoveredIdx] = useState<number>(activeSeries.length - 1);
   const active =
@@ -140,8 +139,8 @@ export function TrueFcfChart({
 
           <ChartShareBar
             onDeliverCard={(mode) => exportTrueFcfCard(company, activeSeries, mode)}
-            embedPath={`/embed/${company.ticker}?chart=true-fcf`}
-            pagePath={`/t/${company.ticker}/sbc`}
+            embedPath={`/embed/${company.ticker}?chart=true-fcf${cadence === "quarterly" ? "&cadence=quarterly" : ""}`}
+            pagePath={`/t/${company.ticker}/sbc${cadence === "quarterly" ? "?cadence=quarterly" : ""}`}
             embedTitle={`${company.ticker} True Free Cash Flow vs. SBC on Amber`}
           />
         </div>

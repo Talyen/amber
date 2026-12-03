@@ -238,14 +238,14 @@ export function SignalFeed({
     };
   }, [newsQueryUrl, news?.url]);
 
-  const nextFilingWindows = useMemo(() => {
+  const projectedFilings = useMemo(() => {
     const base = selectedTicker
       ? entries.filter((e) => e.ticker === selectedTicker)
       : watchlistOnly
         ? entries.filter((e) => watchlist.has(e.ticker))
-        : entries.slice(0, 20);
+        : entries;
 
-    return computeUpcomingFilings(base, nowMs, 75).slice(0, 6);
+    return computeUpcomingFilings(base, nowMs, 75);
   }, [entries, watchlist, watchlistOnly, selectedTicker, nowMs]);
 
   const recentFilings = useMemo(
@@ -336,19 +336,19 @@ export function SignalFeed({
     return map;
   }, [scopedDiffs]);
 
-  const visibleDiffs = useMemo(() => {
+  const matchingDiffs = useMemo(() => {
     const activeTheme = selectedTheme
       ? CROSS_FILING_THEMES.find((t) => t.id === selectedTheme) ?? null
       : null;
-    const filtered = activeTheme
+    return activeTheme
       ? scopedDiffs.filter((d) =>
           activeTheme.pattern.test(
             `${d.headline} ${d.summary} ${d.currentExcerpt} ${d.category}`
           )
         )
       : scopedDiffs;
-    return showAllDiffs ? filtered.slice(0, 30) : filtered.slice(0, 6);
-  }, [scopedDiffs, selectedTheme, showAllDiffs]);
+  }, [scopedDiffs, selectedTheme]);
+  const visibleDiffs = matchingDiffs.slice(0, showAllDiffs ? 30 : 6);
 
   // Newspaper hierarchy: 1 Hero Lead + 2 Secondary Stories + 2-column Wire
   const heroStory = headlines[0] ?? null;
@@ -365,14 +365,8 @@ export function SignalFeed({
     ? entryByTicker.get(heroPrimaryTicker) ?? null
     : null;
 
-  const upcomingFilings = useMemo(() => {
-    const base = selectedTicker
-      ? entries.filter((e) => e.ticker === selectedTicker)
-      : watchlistOnly
-        ? entries.filter((e) => watchlist.has(e.ticker))
-        : entries;
-    return computeUpcomingFilings(base, nowMs, 30);
-  }, [entries, selectedTicker, watchlistOnly, watchlist, nowMs]);
+  const nextFilingWindows = projectedFilings.slice(0, 6);
+  const upcomingFilings = projectedFilings.filter((item) => item.daysUntil <= 30);
 
   const showFrontPage = filter === "all" || filter === "headlines";
   const showWire = (filter === "all" || filter === "headlines") && wirePool.length > 0;
@@ -1100,7 +1094,7 @@ export function SignalFeed({
                   })}
                 </div>
 
-                {scopedDiffs.length > 6 && (
+                {matchingDiffs.length > 6 && (
                   <div className="mt-3 flex justify-center">
                     <button
                       type="button"
@@ -1109,7 +1103,7 @@ export function SignalFeed({
                     >
                       {showAllDiffs
                         ? "Show fewer SEC changes"
-                        : `Show more SEC changes (${Math.min(30, scopedDiffs.length) - 6} more)`}
+                        : `Show more SEC changes (${Math.min(30, matchingDiffs.length) - 6} more)`}
                     </button>
                   </div>
                 )}

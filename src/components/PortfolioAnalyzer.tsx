@@ -542,7 +542,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
     for (const token of tokens) {
       // Matches "NVDA 30%", "NVDA:30", or "NVDA"
-      const m = token.match(/^([A-Za-z0-9.-]{1,10})(?:[\s:=]+(\d+(?:\.\d+)?)\s*%?)?$/);
+      const m = token.match(/^([A-Za-z0-9.-]{1,10})(?:[\s:=]+(\d+(?:\.\d+)?|\.\d+)\s*%?)?$/);
       if (!m) continue;
       const ticker = m[1].toUpperCase();
       if (!byTicker.has(ticker) || parsedTickers.includes(ticker)) continue;

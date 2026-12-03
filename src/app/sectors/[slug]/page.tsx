@@ -173,10 +173,11 @@ export default async function SectorHubPage({
                     <td
                       data-label="True FCF"
                       className={`font-mono-num font-semibold ${
+                        c.scenarioBasis.equityLensOnly ? "text-[var(--text-muted)]" :
                         c.trueFcf >= 0 ? "text-[var(--amber)]" : "text-[var(--negative)]"
                       }`}
                     >
-                      {formatCurrencyCompact(c.trueFcf)}
+                      {c.scenarioBasis.equityLensOnly ? "—" : formatCurrencyCompact(c.trueFcf)}
                     </td>
                     <td data-label="True FCF %" className="font-mono-num">
                       {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
