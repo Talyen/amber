@@ -140,6 +140,7 @@ export function CompareStudio({
     5,
     ...selectedItems.map((i) => i.sbcPctRevenue)
   );
+  const hasNegativeGrowth = selectedItems.some(item => (item.impliedCagr ?? 0) < 0);
   const maxImplied = Math.max(
     10,
     ...selectedItems.map((i) => Math.abs(i.impliedCagr ?? 0))
@@ -476,26 +477,34 @@ export function CompareStudio({
               Priced-In Growth (10Y Rev CAGR)
             </div>
             <div className="mt-4 space-y-3.5">
-              {selectedItems.map((item) => (
-                <div key={item.ticker}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                      {item.ticker}
-                    </span>
-                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                      {formatPct(item.impliedCagr)}
-                    </span>
+              {selectedItems.map((item) => {
+                const growth = item.impliedCagr ?? 0;
+                const width = (Math.abs(growth) / maxImplied) * (hasNegativeGrowth ? 50 : 100);
+                const zero = hasNegativeGrowth ? 50 : 0;
+                return (
+                  <div key={item.ticker}>
+                    <div className="mb-1 flex items-center justify-between text-xs">
+                      <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                        {item.ticker}
+                      </span>
+                      <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                        {formatPct(item.impliedCagr)}
+                      </span>
+                    </div>
+                    <div className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                      {hasNegativeGrowth && <div className="absolute inset-y-0 left-1/2 w-px bg-[var(--border-strong)]" />}
+                      <div
+                        className="absolute inset-y-0 rounded-full opacity-75 transition-all duration-200"
+                        style={{
+                          left: `${growth < 0 ? zero - width : zero}%`,
+                          width: `${width}%`,
+                          backgroundColor: growth < 0 ? "var(--negative)" : "var(--text-primary)",
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--text-primary)] opacity-75 transition-all duration-200"
-                      style={{
-                        width: `${Math.min(100, (Math.abs(item.impliedCagr ?? 0) / maxImplied) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>

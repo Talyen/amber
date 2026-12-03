@@ -20,6 +20,7 @@ test("round-trips the sector and non-default sort on an Explore lens", () => {
   }, buybacks, null);
   assert.deepEqual(readExploreLink(params, null, [buybacks], ["Semiconductors"], exploreSortKeys), {
     lensId: buybacks.id,
+    groupBySector: false,
     sector: "Semiconductors",
     sortKey: "marketCap",
     sortDir: "desc",

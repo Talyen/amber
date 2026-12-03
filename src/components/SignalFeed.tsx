@@ -280,14 +280,10 @@ export function SignalFeed({
 
   const visibleInsiders = useMemo(() => {
     if (filter === "insider-buys") {
-      return scopedInsiders
-        .filter((i) => i.transactionType === "Buy")
-        .slice(0, 40);
+      return scopedInsiders.filter((i) => i.transactionType === "Buy");
     }
     if (filter === "insider-sells") {
-      return scopedInsiders
-        .filter((i) => i.transactionType === "Sell")
-        .slice(0, 40);
+      return scopedInsiders.filter((i) => i.transactionType === "Sell");
     }
     const buys = scopedInsiders
       .filter((i) => i.transactionType === "Buy")

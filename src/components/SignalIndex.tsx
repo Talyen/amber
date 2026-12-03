@@ -342,6 +342,7 @@ export function SignalIndex({
       );
       setActiveLensId(state.lensId);
       setSelectedSector(state.sector);
+      setGroupBySector(state.groupBySector);
       setSortKey(state.sortKey);
       setSortDir(state.sortDir);
       setMinFcfMargin(state.fcf);
@@ -366,6 +367,7 @@ export function SignalIndex({
             state.rotce ||
             state.pffo ||
             state.irr ||
+            state.groupBySector ||
             state.sector !== "All"
         )
       );
@@ -399,6 +401,7 @@ export function SignalIndex({
     const url = new URL(window.location.href);
     writeExploreLink(url.searchParams, {
       sector: selectedSector,
+      groupBySector,
       sortKey,
       sortDir,
       fcf: minFcfMargin,
@@ -419,6 +422,7 @@ export function SignalIndex({
     activeLens,
     initialLens,
     hydratedLens,
+    groupBySector,
     minFcfMargin,
     maxSbcPct,
     maxImplied,
@@ -1206,6 +1210,7 @@ export function SignalIndex({
               savedScreens={savedScreens}
               onSaveScreen={async (name) => {
                 const filters = {
+                  ...(groupBySector ? { group: "sector" as const } : {}),
                   ...(selectedSector !== "All" ? { sector: selectedSector } : {}),
                   ...(minFcfMargin.trim() ? { fcf: minFcfMargin.trim() } : {}),
                   ...(maxSbcPct.trim() ? { sbc: maxSbcPct.trim() } : {}),
@@ -1262,6 +1267,7 @@ export function SignalIndex({
               }}
               onApplySavedScreen={(screen) => {
                 setSelectedSector(screen.filters.sector ?? "All");
+                setGroupBySector(screen.filters.group === "sector");
                 setMinFcfMargin(screen.filters.fcf ?? "");
                 setMaxSbcPct(screen.filters.sbc ?? "");
                 setMaxImplied(screen.filters.imp ?? "");

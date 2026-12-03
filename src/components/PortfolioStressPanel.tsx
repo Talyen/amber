@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
-import { formatPct } from "@/lib/finance";
+import { formatAllocationPct, formatPct } from "@/lib/finance";
 import {
   computePortfolioStress,
   computeSbcDilutionAttribution,
@@ -281,7 +281,7 @@ export function PortfolioStressPanel({
                     {row.ticker}
                   </span>
                   <span className="truncate text-[var(--text-secondary)]">
-                    {row.weightPct.toFixed(0)}% wt · {formatPct(row.sbcPctRevenue)} SBC/Rev
+                    {formatAllocationPct(row.weightPct)} wt · {formatPct(row.sbcPctRevenue)} SBC/Rev
                   </span>
                 </Link>
                 <div className="font-mono-num shrink-0 text-right text-[11px]">

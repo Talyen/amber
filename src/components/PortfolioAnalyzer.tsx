@@ -30,7 +30,7 @@ import { useSavedValuationPresets } from "@/lib/use-saved-valuation-presets";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MetricHint } from "@/components/MetricHint";
-import { formatPct, scenarioIrrLabel } from "@/lib/finance";
+import { formatAllocationPct, formatPct, scenarioIrrLabel } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 
 const LockPortfolioModal = dynamic(
@@ -531,6 +531,26 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     });
   }
 
+  function switchAllocationMode(next: "weight" | "dollars") {
+    if (next === inputMode) return;
+    markPortfolioEdited();
+    const knownTotal = holdings.reduce((sum, h) => sum + (dollars[h.ticker] ?? 0), 0);
+    const scale = next === "dollars" && knownTotal > 0 ? knownTotal : 100;
+    const values = Object.fromEntries([...normalizedWeights].map(([ticker, fraction]) =>
+      [ticker, Number((fraction * scale).toPrecision(12))]
+    ));
+    if (next === "dollars") {
+      setDollars(values);
+      if (knownTotal === 0 && hasAllocation) {
+        setHoldingsMessage("Dollar allocations are scaled to $100. Enter your actual position values to set the portfolio total.");
+      }
+    } else {
+      setWeights(values);
+      setHoldingsMessage(null);
+    }
+    setInputMode(next);
+  }
+
   function applyQuickPaste(e: React.FormEvent) {
     e.preventDefault();
     const tokens = pasteInput
@@ -539,18 +559,29 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
       .filter(Boolean);
     const parsedTickers: string[] = [];
     const parsedWeights: Record<string, number> = {};
+    const invalid: string[] = [];
 
     for (const token of tokens) {
       // Matches "NVDA 30%", "NVDA:30", or "NVDA"
       const m = token.match(/^([A-Za-z0-9.-]{1,10})(?:[\s:=]+(\d+(?:\.\d+)?|\.\d+)\s*%?)?$/);
-      if (!m) continue;
+      if (!m || !byTicker.has(m[1].toUpperCase())) {
+        invalid.push(token);
+        continue;
+      }
       const ticker = m[1].toUpperCase();
-      if (!byTicker.has(ticker) || parsedTickers.includes(ticker)) continue;
+      if (parsedTickers.includes(ticker)) {
+        invalid.push(token);
+        continue;
+      }
       parsedTickers.push(ticker);
       const weight = m[2] ? Number(m[2]) : 10;
       parsedWeights[ticker] = Number.isFinite(weight) ? weight : 10;
     }
 
+    if (invalid.length) {
+      setHoldingsMessage(`Could not import ${invalid.join(", ")}. Use each covered ticker once with an optional numeric weight.`);
+      return;
+    }
     if (parsedTickers.length > MAX_PORTFOLIO_HOLDINGS) {
       setHoldingsMessage(PORTFOLIO_HOLDING_LIMIT_MESSAGE);
       return;
@@ -942,7 +973,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                   <div className="mb-1 flex items-center justify-between text-xs">
                     <span className="text-[var(--text-secondary)]">{sector}</span>
                     <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                      {pct.toFixed(0)}%
+                      {formatAllocationPct(pct)}
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
@@ -1061,7 +1092,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs">
               <button
                 type="button"
-                onClick={() => { markPortfolioEdited(); setInputMode("weight"); }}
+                onClick={() => switchAllocationMode("weight")}
                 className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
                   inputMode === "weight"
                     ? "bg-[var(--amber-soft)] text-[var(--amber)]"
@@ -1073,7 +1104,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               </button>
               <button
                 type="button"
-                onClick={() => { markPortfolioEdited(); setInputMode("dollars"); }}
+                onClick={() => switchAllocationMode("dollars")}
                 className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
                   inputMode === "dollars"
                     ? "bg-[var(--amber-soft)] text-[var(--amber)]"
@@ -1213,7 +1244,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                               className="h-7 w-24 rounded border border-[var(--border)] bg-[var(--bg)] px-2 text-right text-xs text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
                             />
                             <span className="w-9 text-right text-[11px] text-[var(--text-muted)]">
-                              {pct.toFixed(0)}%
+                              {formatAllocationPct(pct)}
                             </span>
                           </div>
                         ) : (
@@ -1234,7 +1265,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                               aria-label={`${h.ticker} relative weight`}
                               className="amber-range w-20"
                             />
-                            <span className="w-10 text-right">{pct.toFixed(0)}%</span>
+                            <span className="w-10 text-right">{formatAllocationPct(pct)}</span>
                           </div>
                         )}
                       </td>

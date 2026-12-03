@@ -40,7 +40,8 @@ export function TrueFcfChart({
   };
   const activeSeries = cadence === "quarterly" ? quarterlySeries : series;
 
-  const [hoveredIdx, setHoveredIdx] = useState<number>(activeSeries.length - 1);
+  const [selection, setHoveredIdx] = useState<number | null>(null);
+  const hoveredIdx = selection ?? activeSeries.length - 1;
   const active =
     activeSeries[Math.min(hoveredIdx, activeSeries.length - 1)] ??
     activeSeries[activeSeries.length - 1];
@@ -110,7 +111,7 @@ export function TrueFcfChart({
                 type="button"
                 onClick={() => {
                   setCadence("annual");
-                  setHoveredIdx(series.length - 1);
+                  setHoveredIdx(null);
                 }}
                 className={`rounded px-2.5 py-1 font-medium transition-colors cursor-pointer ${
                   cadence === "annual"
@@ -124,7 +125,7 @@ export function TrueFcfChart({
                 type="button"
                 onClick={() => {
                   setCadence("quarterly");
-                  setHoveredIdx(quarterlySeries.length - 1);
+                  setHoveredIdx(null);
                 }}
                 className={`rounded px-2.5 py-1 font-medium transition-colors cursor-pointer ${
                   cadence === "quarterly"
@@ -132,7 +133,7 @@ export function TrueFcfChart({
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                Quarterly (8Q)
+                Quarterly ({quarterlySeries.length}Q)
               </button>
             </div>
           )}

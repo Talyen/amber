@@ -39,6 +39,7 @@ export function readExploreLink(
 
   return {
     lensId: lens?.id ?? null,
+    groupBySector: params.get("group") === "sector",
     sector,
     sortKey: sortKey ?? defaultKey,
     // Older links omitted the direction when it was descending.
@@ -65,6 +66,7 @@ export function writeExploreLink(
   params: URLSearchParams,
   state: Partial<Record<typeof numericFilters[number], string>> & {
     sector: string;
+    groupBySector?: boolean;
     sortKey: IndexSortKey;
     sortDir: SortDirection;
   },
@@ -77,6 +79,7 @@ export function writeExploreLink(
   };
   set("lens", lens?.id ?? (initialLens ? "all" : ""));
   for (const key of numericFilters) set(key, numericFilter(state[key] ?? null));
+  set("group", state.groupBySector ? "sector" : "");
   set("sector", state.sector === "All" ? "" : state.sector);
   const defaults = exploreSortDefaults(lens);
   const customSort = state.sortKey !== defaults.sortKey || state.sortDir !== defaults.sortDir;

@@ -184,7 +184,7 @@ export function computeSbcDilutionAttribution(
     raw.push({
       ticker: h.ticker,
       name: h.name,
-      weightPct: Number((w * 100).toFixed(1)),
+      weightPct: w * 100,
       sbcPctRevenue: h.sbcPctRevenue,
       weightedSbcPts,
       netDilutionCagr: h.netDilutionCagr,

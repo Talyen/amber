@@ -463,6 +463,7 @@ export function ExploreScreenerDrawer({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
         <button
           type="button"
+          aria-pressed={groupBySector}
           onClick={onToggleGroupBySector}
           className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
             groupBySector

@@ -6,6 +6,7 @@ import {
   type ReverseDcfResult,
   type ScenarioLens,
   formatCurrencyCompact,
+  formatAllocationPct,
   formatPct,
   scenarioIrrLabel,
 } from "@/lib/finance";
@@ -576,7 +577,9 @@ export function exportComparisonCard(
     height,
     theme,
     `Source: SEC EDGAR 10-K XBRL | Amber Comparison Studio`,
-    items.length === 2 ? `/compare/${items[0].ticker}-vs-${items[1].ticker}` : "/compare"
+    items.length === 1
+      ? `/compare?t=${encodeURIComponent(items[0].ticker)}`
+      : `/compare/${items.map(item => item.ticker).join("-vs-")}`
   );
 
   return deliverCanvasCard(
@@ -687,7 +690,7 @@ export function exportPortfolioCard(
 
     ctx.fillStyle = theme.textPrimary;
     ctx.font = '500 14px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText(`${h.weightPct.toFixed(0)}% weight`, 180, y + 22);
+    ctx.fillText(`${formatAllocationPct(h.weightPct)} weight`, 180, y + 22);
 
     ctx.fillStyle = theme.textSecondary;
     ctx.fillText(`True FCF Margin ${formatPct(h.trueFcfMargin)}`, 420, y + 22);

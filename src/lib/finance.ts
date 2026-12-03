@@ -968,6 +968,13 @@ export function formatCurrencyCompact(millions: number): string {
   return `${sign}$${abs.toFixed(0)}M`;
 }
 
+const allocationPercent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+export function formatAllocationPct(percent: number): string {
+  if (percent > 0 && percent < 0.01) return "<0.01%";
+  return `${allocationPercent.format(percent)}%`;
+}
+
 export function formatPct(value: number | null | undefined, showSign = false, decimals = 1): string {
   if (value == null) return "—";
   // Values that round to zero should never render as "-0.0%".

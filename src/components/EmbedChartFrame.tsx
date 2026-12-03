@@ -1,7 +1,7 @@
 "use client";
 
 import type { OfficialValuation } from "@/lib/official-valuation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AmberLogo } from "@/components/AmberLogo";
 import { RevenueSankey } from "@/components/RevenueSankey";
 import { TrueFcfChart } from "@/components/TrueFcfChart";
@@ -23,6 +23,7 @@ interface EmbedChartFrameProps {
 }
 
 export function EmbedChartFrame({ company, chart, theme, valuation, period, cadence, reverseQuery }: EmbedChartFrameProps) {
+  const [workspaceQuery, setWorkspaceQuery] = useState(reverseQuery ?? "");
   useEffect(() => {
     if (theme === "dark" || theme === "light") {
       document.documentElement.dataset.theme = theme;
@@ -44,7 +45,7 @@ export function EmbedChartFrame({ company, chart, theme, valuation, period, cade
     : chart === "true-fcf"
       ? `/t/${company.ticker}/sbc`
       : chart === "reverse-dcf"
-        ? `/t/${company.ticker}/valuation`
+        ? `/t/${company.ticker}/valuation?model=reverse${workspaceQuery ? `&${workspaceQuery}` : ""}`
         : `/t/${company.ticker}`;
 
   return (
@@ -71,7 +72,7 @@ export function EmbedChartFrame({ company, chart, theme, valuation, period, cade
         ) : chart === "true-fcf" ? (
           <TrueFcfChart company={company} series={series} initialCadence={cadence} key={cadence} />
         ) : chart === "reverse-dcf" && reverseDcf ? (
-          <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} initialQuery={reverseQuery} key={reverseQuery} />
+          <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} initialQuery={reverseQuery} onQueryChange={setWorkspaceQuery} key={reverseQuery} />
         ) : (
           <RevenueSankey
             ticker={company.ticker}

@@ -7,7 +7,7 @@ export interface SavedScreen {
   updatedAt: string;
 }
 
-const FILTER_KEYS: Array<keyof SavedScreenFiltersJson> = [
+const FILTER_KEYS: Array<Exclude<keyof SavedScreenFiltersJson, "group">> = [
   "sector",
   "fcf",
   "sbc",
@@ -24,7 +24,7 @@ const FILTER_KEYS: Array<keyof SavedScreenFiltersJson> = [
 export function normalizeSavedScreenFilters(raw: unknown): SavedScreenFiltersJson {
   if (!raw || typeof raw !== "object") return {};
   const obj = raw as Record<string, unknown>;
-  const out: SavedScreenFiltersJson = {};
+  const out: SavedScreenFiltersJson = obj.group === "sector" ? { group: "sector" } : {};
   for (const key of FILTER_KEYS) {
     const val = obj[key];
     if (typeof val !== "string") continue;

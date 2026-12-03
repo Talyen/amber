@@ -22,6 +22,7 @@ interface ReverseDcfStudioProps {
   latest: ComputedAnnual;
   defaults: CompanySnapshot["defaultDcf"];
   initialQuery?: string;
+  onQueryChange?: (query: string) => void;
 }
 
 function progressPct(value: number, min: number, max: number): string {
@@ -48,7 +49,7 @@ function readSharedValue(
   return Number.isFinite(value) && value >= min && value <= max ? value : fallback;
 }
 
-export function ReverseDcfStudio({ company, latest, defaults, initialQuery }: ReverseDcfStudioProps) {
+export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQueryChange }: ReverseDcfStudioProps) {
   const sbcMax = Math.max(25, Math.ceil(defaults.sbcDragPct * 2) / 2);
   const [sharedParams] = useState(
     () => new URLSearchParams(initialQuery ?? (typeof window === "undefined" ? "" : window.location.search))
@@ -76,6 +77,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery }: Re
 
   useEffect(() => {
     const url = new URL(window.location.href);
+    onQueryChange?.(modelQuery);
     const assumptions = new URLSearchParams(modelQuery);
     for (const key of REVERSE_DCF_PARAMS) {
       const value = assumptions.get(key);
@@ -83,7 +85,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery }: Re
       else url.searchParams.set(key, value);
     }
     if (url.href !== window.location.href) window.history.replaceState(null, "", url);
-  }, [modelQuery]);
+  }, [modelQuery, onQueryChange]);
 
   const enterpriseValue = computeEnterpriseValue(company);
   const effectiveTargetTrueMargin = reverseDcfTargetMargin(targetFcfMargin, sbcDrag);
