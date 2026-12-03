@@ -1,0 +1,157 @@
+[
+  {
+    "ticker": "GSK",
+    "cik": "0001131399",
+    "ordinaryPerListedShare": 2,
+    "source": "https://www.sec.gov/Archives/edgar/data/1131399/000113139926000004/gsk-20251231.htm",
+    "shares": {
+      "asOf": "2026-11-30",
+      "availableFrom": "2026-12-01",
+      "outstandingOrdinary": 4067451066,
+      "source": "https://www.sec.gov/Archives/edgar/data/1131399/000165495426010270/a3920f.htm"
+    },
+    "legacyPeriods": {
+      "2021-12-31": 4052,
+      "2022-12-31": 4084,
+      "2023-12-31": 4111,
+      "2024-12-31": 4142,
+      "2025-12-31": 4117
+    },
+    "legacyMarketCapShares": 4315.45
+  },
+  {
+    "ticker": "JD",
+    "cik": "0001549802",
+    "ordinaryPerListedShare": 2,
+    "source": "https://www.sec.gov/Archives/edgar/data/1549802/000119312526157870/d53690d20f.htm",
+    "shares": {
+      "asOf": "2026-09-30",
+      "availableFrom": "2026-11-17",
+      "outstandingOrdinary": 2691000000,
+      "source": "https://www.sec.gov/Archives/edgar/data/1549802/000119312526464688/d179042dex991.htm"
+    },
+    "legacyPeriods": {
+      "2021-12-31": 3107,
+      "2022-12-31": 3181,
+      "2023-12-31": 3171,
+      "2024-12-31": 3076,
+      "2025-12-31": 2978
+    },
+    "legacyMarketCapShares": 2978
+  },
+  {
+    "ticker": "BEKE",
+    "cik": "0001809587",
+    "ordinaryPerListedShare": 3,
+    "source": "https://www.sec.gov/Archives/edgar/data/1809587/000110465926048109/beke-20251231x20f.htm",
+    "shares": {
+      "asOf": "2026-09-30",
+      "availableFrom": "2026-11-17",
+      "outstandingOrdinary": 3300002619,
+      "source": "https://www.sec.gov/Archives/edgar/data/1809587/000110465926128755/tm2629897d1_ex99-1.htm"
+    },
+    "legacyPeriods": {
+      "2021-12-31": 3549,
+      "2022-12-31": 3569,
+      "2023-12-31": 3612,
+      "2024-12-31": 3537,
+      "2025-12-31": 3472
+    },
+    "legacyMarketCapShares": 3472
+  },
+  {
+    "ticker": "TIMB",
+    "cik": "0001826168",
+    "ordinaryPerListedShare": 5,
+    "source": "https://www.sec.gov/Archives/edgar/data/1826168/000129281426001915/timbform20f_2025.htm",
+    "shares": {
+      "asOf": "2025-12-31",
+      "availableFrom": "2026-03-30",
+      "outstandingOrdinary": 2392125889,
+      "source": "https://www.sec.gov/Archives/edgar/data/1826168/000129281426001915/timbform20f_2025.htm"
+    },
+    "legacyPeriods": {
+      "2021-12-31": 2421,
+      "2022-12-31": 2420,
+      "2023-12-31": 2421,
+      "2024-12-31": 2420,
+      "2025-12-31": 2414
+    },
+    "legacyMarketCapShares": 2392.125889
+  },
+  {
+    "ticker": "LI",
+    "cik": "0001791706",
+    "ordinaryPerListedShare": 2,
+    "source": "https://www.sec.gov/Archives/edgar/data/1791706/000110465926041705/li-20251231x20f.htm",
+    "shares": {
+      "asOf": "2026-03-18",
+      "availableFrom": "2026-04-10",
+      "outstandingOrdinary": 2136511006,
+      "source": "https://www.sec.gov/Archives/edgar/data/1791706/000110465926041705/li-20251231x20f.htm"
+    },
+    "legacyPeriods": {
+      "2021-12-31": 1853,
+      "2022-12-31": 1941,
+      "2023-12-31": 2115,
+      "2024-12-31": 2129,
+      "2025-12-31": 2143
+    },
+    "legacyMarketCapShares": 2027.7
+  },
+  {
+    "ticker": "TS",
+    "cik": "0001190723",
+    "ordinaryPerListedShare": 2,
+    "source": "https://www.sec.gov/Archives/edgar/data/1190723/000155485526000490/ts-20251231.htm",
+    "shares": {
+      "asOf": "2026-09-30",
+      "availableFrom": "2026-11-06",
+      "outstandingOrdinary": 1009639756,
+      "source": "https://www.sec.gov/Archives/edgar/data/1190723/000117184326007213/f6k_110426fs.htm"
+    },
+    "legacyPeriods": {
+      "2021-12-31": 1181,
+      "2022-12-31": 1181,
+      "2023-12-31": 1179,
+      "2024-12-31": 1127,
+      "2025-12-31": 1056
+    },
+    "legacyMarketCapShares": 1071.99493
+  },
+  {
+    "ticker": "HLN",
+    "cik": "0001900304",
+    "ordinaryPerListedShare": 2,
+    "source": "https://www.sec.gov/Archives/edgar/data/1900304/000110465926027443/hln-20251231x20f.htm",
+    "shares": {
+      "asOf": "2026-11-30",
+      "availableFrom": "2026-12-01",
+      "outstandingOrdinary": 8748432985,
+      "source": "https://www.sec.gov/Archives/edgar/data/1900304/000165495426010254/a3845f.htm"
+    },
+    "legacyPeriods": {
+      "2021-12-31": 9235,
+      "2022-12-31": 9239,
+      "2023-12-31": 9263,
+      "2024-12-31": 9175,
+      "2025-12-31": 9026
+    },
+    "legacyMarketCapShares": 8952.3
+  },
+  {
+    "ticker": "RIO",
+    "cik": "0000863064",
+    "ordinaryPerListedShare": 1,
+    "source": "https://www.sec.gov/Archives/edgar/data/863064/000162828026009531/rio-20251231.htm",
+    "shares": {
+      "asOf": "2025-12-31",
+      "availableFrom": "2026-02-19",
+      "outstandingOrdinary": 1627226528,
+      "source": "https://www.sec.gov/Archives/edgar/data/863064/000162828026009531/rio-20251231.htm"
+    },
+    "legacyPeriods": {},
+    "legacyMarketCapShares": 1256.010314,
+    "economicInterestSource": "https://www.riotinto.com/invest/shareholder-information/dual-listed-companies-structure"
+  }
+]
