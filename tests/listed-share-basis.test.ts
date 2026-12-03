@@ -79,7 +79,8 @@ test("legacy company rows use verified listed shares and correct independently r
       annuals: [period("FY25", entry.ordinary, "2025-12-31")] };
     const normalized = normalizeStoredListedShares(input);
     assert.equal(normalized.annuals[0].dilutedShares, entry.expectedDiluted, entry.ticker);
-    assert.ok(Math.abs(normalized.marketCapShares - entry.expectedListed) < 1e-9, entry.ticker);
+    assert.notEqual(normalized.marketCapShares, undefined, entry.ticker);
+    assert.ok(Math.abs(normalized.marketCapShares! - entry.expectedListed) < 1e-9, entry.ticker);
     assert.equal(normalized.marketCap, entry.expectedCap, entry.ticker);
     assert.deepEqual(normalizeStoredListedShares(normalized), normalized, entry.ticker);
   }
