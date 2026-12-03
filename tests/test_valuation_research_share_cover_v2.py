@@ -41,9 +41,9 @@ class CoverTest(unittest.TestCase):
 
     def test_depositary_receipts_are_not_treated_as_direct_common_shares(self):
         receipts = [("American Depositary Shares, each representing two ordinary shares", "EXM", "NYSE")]
-        self.assertEqual(self.status(receipts, allow_ancillary_debt=True), "cover-needs-review")
+        self.assertEqual(self.status(receipts, allow_ancillary_debt=True, require_direct_shares=True), "cover-needs-review")
         ordinary = [("Ordinary shares, 0.59 euro par value", "EXM", "NYSE")]
-        self.assertEqual(self.status(ordinary, allow_ancillary_debt=True), "verified-single-class-cover")
+        self.assertEqual(self.status(ordinary, allow_ancillary_debt=True, require_direct_shares=True), "verified-single-class-cover")
 
     def test_common_symbol_and_exchange_must_match(self):
         self.assertEqual(self.status([("Common stock", "OTHER", "NYSE"), ("5% notes", "EXM28", "NYSE")],

@@ -75,7 +75,7 @@ def verified_cover(packet, manifest, row, filing):
     try:
         status, _, _, _, _ = verify_share_cover(
             raw, row["cik"], filing["periodEnd"], filing["acceptedAt"], row["ticker"], exchange,
-            exact_date=True, allow_ancillary_debt=True,
+            exact_date=True, allow_ancillary_debt=True, require_direct_shares=True,
         )
     except ParseError:
         return None

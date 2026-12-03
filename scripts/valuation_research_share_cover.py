@@ -48,7 +48,7 @@ def one_common_class_with_debt(doc, issuer, ticker, exchange):
 
 
 def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *, exact_date=False, infer_us_exchange=False,
-                       allow_ancillary_debt=False):
+                       allow_ancillary_debt=False, require_direct_shares=False):
     doc = ElementTree.fromstring(raw)
 
     def values(field):
@@ -85,7 +85,8 @@ def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *
     if infer_us_exchange:
         venue_matches = (len(venues) == 1 and venues <= {"NASDAQ", "NYSE", "NYSEAMER"}) or verified_ancillary_debt
     titles = values("Security12bTitle")
-    direct_single_class = symbols == {ticker} and len(titles) == 1 and direct_common_share(next(iter(titles)))
+    direct_single_class = symbols == {ticker} and (
+        not require_direct_shares or (len(titles) == 1 and direct_common_share(next(iter(titles)))))
     symbol_matches = direct_single_class or verified_ancillary_debt
     status = "verified-single-class-cover" if (entities == {issuer} and valid_period and symbol_matches
                                                and venue_matches and len(share_records) == 1) else "cover-needs-review"
