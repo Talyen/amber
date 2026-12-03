@@ -2,12 +2,14 @@ import type { CompanySnapshot } from "@/lib/finance";
 import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import { buildSearchIndexEntry } from "@/data/search-index";
 import companiesJson from "@/data/generated/companies.json";
+import { sanitizeGeneratedCompany } from "@/data/generated-company-sanitize";
 import { exchangeDate } from "@/lib/market-price";
 
 export type { SearchIndexEntry } from "@/data/search-index";
 
 export const ALL_COMPANIES: CompanySnapshot[] =
-  (companiesJson as unknown as CompanySnapshot[]).map(resolveLiveValuationInput);
+  (companiesJson as unknown as CompanySnapshot[]).map((company) =>
+    resolveLiveValuationInput(sanitizeGeneratedCompany(company)));
 
 export const FEATURED_TICKERS = ["PLTR", "NVDA", "MSFT", "SNOW", "SHOP", "COST"];
 let companiesByTicker: Map<string, CompanySnapshot> | undefined;

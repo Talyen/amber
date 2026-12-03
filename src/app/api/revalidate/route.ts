@@ -49,6 +49,7 @@ export async function POST(request: Request) {
   revalidatePath("/compare");
   revalidatePath("/api/search-index");
   revalidatePath("/api/search-index/compact");
+  revalidatePath("/api/compare-history");
 
   for (const ticker of tickers) {
     revalidateTag(`ticker-${ticker}`);
