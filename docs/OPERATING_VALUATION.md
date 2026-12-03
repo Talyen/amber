@@ -42,7 +42,7 @@ node --experimental-strip-types scripts/valuation-universe-price.ts "$out/operat
 node --experimental-strip-types scripts/valuation-bank-publish.ts "$out/bank-inputs.json.gz" "$out/bank.json"
 node --experimental-strip-types scripts/valuation-publish-snapshot.ts "$out/operating.json" "$out/bank.json" "$out/replay.json"
 git show "$DATA_REV:latest.json" > "$out/expected.json"
-cmp "$out/expected.json" "$out/replay.json"
+node --experimental-strip-types scripts/valuation-verify-replay.ts "$out/expected.json" "$out/replay.json"
 ```
 
-During a rollback, restore both compressed inputs from the same known-good commit as the snapshot. This preserves replay for the restored publication.
+The replay comparison checks every field and number sign, with absolute and relative numerical tolerances of 1e-12 for differences in floating-point calculations across platforms. Byte comparison is also useful when replaying on the original runner. During a rollback, restore both compressed inputs from the same known-good commit as the snapshot. This preserves replay for the restored publication.
