@@ -8,6 +8,7 @@ export function toComparisonEntry(entry: SearchIndexEntry) {
   return {
     ticker, name, sector, marketCap, revenue, sbc, sbcPctRevenue,
     netDilutionCagr, impliedCagr,
+    ...(entry.officialValuation ? { officialValuation: entry.officialValuation } : {}),
     reportedFcf: scenarioBasis.equityLensOnly ? null : entry.reportedFcf,
     trueFcf: scenarioBasis.equityLensOnly ? null : entry.trueFcf,
     trueFcfMargin: scenarioBasis.equityLensOnly ? null : entry.trueFcfMargin,

@@ -531,6 +531,24 @@ export function CompareStudio({
               </thead>
               <tbody>
                 <tr>
+                  <th scope="row">Amber fair value per share</th>
+                  {selectedItems.map(({ ticker, officialValuation: value }) => (
+                    <td key={ticker} data-label={ticker} className="font-mono-num">
+                      {value?.status === "valued" ? (
+                        <>{`$${value.fairValue.toFixed(2)}`}<small className="block text-[var(--text-muted)]">{value.valuationDate}</small></>
+                      ) : "Unavailable"}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">Five-year target per share</th>
+                  {selectedItems.map(({ ticker, officialValuation: value }) => (
+                    <td key={ticker} data-label={ticker} className="font-mono-num">
+                      {value?.status === "valued" ? `$${value.fiveYearTarget.toFixed(2)}` : "Unavailable"}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
                   <th scope="row">Market Cap</th>
                   {selectedItems.map((i) => (
                     <td key={i.ticker} data-label={i.ticker} className="font-mono-num">

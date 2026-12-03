@@ -1,5 +1,6 @@
 "use client";
 
+import type { OfficialValuation } from "@/lib/official-valuation";
 import { useEffect } from "react";
 import { AmberLogo } from "@/components/AmberLogo";
 import { RevenueSankey } from "@/components/RevenueSankey";
@@ -9,15 +10,16 @@ import { computeCompanyValuation, isFinancialInstitution, type CompanySnapshot }
 import { SITE_HOST, SITE_URL } from "@/lib/site";
 import { trackDistribution } from "@/lib/distribution";
 
-export type EmbedChartType = "sankey" | "true-fcf" | "reverse-dcf";
+export type EmbedChartType = "valuation" | "sankey" | "true-fcf" | "reverse-dcf";
 
 interface EmbedChartFrameProps {
   company: CompanySnapshot;
   chart: EmbedChartType;
+  valuation?: OfficialValuation;
   theme?: "dark" | "light";
 }
 
-export function EmbedChartFrame({ company, chart, theme }: EmbedChartFrameProps) {
+export function EmbedChartFrame({ company, chart, theme, valuation }: EmbedChartFrameProps) {
   useEffect(() => {
     if (theme === "dark" || theme === "light") {
       document.documentElement.dataset.theme = theme;
@@ -33,7 +35,7 @@ export function EmbedChartFrame({ company, chart, theme }: EmbedChartFrameProps)
       ? chart === "true-fcf" ? "True FCF" : "Revenue Sankey"
       : null;
 
-  const targetPath = unavailableChart
+  const targetPath = chart === "valuation" || unavailableChart
     ? `/t/${company.ticker}/valuation`
     : chart === "true-fcf"
       ? `/t/${company.ticker}/sbc`
@@ -44,7 +46,17 @@ export function EmbedChartFrame({ company, chart, theme }: EmbedChartFrameProps)
   return (
     <div className="min-h-screen bg-[var(--bg)] p-3 text-[var(--text-primary)]">
       <div className="mx-auto max-w-4xl">
-        {unavailableChart ? (
+        {chart === "valuation" ? (
+          <section className="rounded-xl border border-[var(--border)] p-4">
+            <h1 className="font-semibold">{company.ticker} · Amber valuation</h1>
+            {valuation?.status === "valued" ? (
+              <div className="mt-2 space-y-1">
+                <p>Fair value as of {valuation.valuationDate}: <strong>${valuation.fairValue.toFixed(2)} per share</strong></p>
+                <p>Five-year target: ${valuation.fiveYearTarget.toFixed(2)} · Entry ceiling: ${valuation.entryCeiling.toFixed(2)}</p>
+              </div>
+            ) : <p>{valuation?.reason ?? "No published valuation for this share class."}</p>}
+          </section>
+        ) : unavailableChart ? (
           <p className="rounded-xl border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
             {unavailableChart} is unavailable for {company.ticker}. See Amber for available valuation metrics.
           </p>

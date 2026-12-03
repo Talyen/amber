@@ -53,7 +53,7 @@ import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import {
   computeRuleOf40Score,
   DISCOVERY_LENSES,
-  operatingFormationUpside,
+  underpricedUpside,
   type IndexSortKey,
 } from "@/lib/insights";
 
@@ -599,8 +599,8 @@ export function SignalIndex({
       } else if (sortKey === "fairValueUpsidePct" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin") {
         const metric = (row: ExploreEntry) => {
           if (sortKey === "trueFcfMargin" && row.scenarioBasis.equityLensOnly) return null;
-          if (sortKey === "fairValueUpsidePct" && activeLens?.id === "underpriced" && row.operatingValuation) {
-            return operatingFormationUpside(row);
+          if (sortKey === "fairValueUpsidePct" && activeLens?.id === "underpriced") {
+            return underpricedUpside(row);
           }
           return row[sortKey];
         };
@@ -845,33 +845,33 @@ export function SignalIndex({
         ) : isUnderpricedLens ? (
           <>
             <td data-label="Price" className="font-mono-num text-[var(--text-secondary)]">
-              {c.operatingValuation?.status === "valued"
-                ? `$${c.operatingValuation.formationPriceUsdPerShare.toFixed(2)}`
+              {c.officialValuation?.status === "valued"
+                ? `$${c.officialValuation.comparison.price.toFixed(2)}`
                 : typeof c.price === "number" ? `$${c.price.toFixed(2)}` : "—"}
-              {c.operatingValuation?.status === "valued" && (
+              {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
-                  Close {c.operatingValuation.formationSession}
+                  Close {c.officialValuation.comparison.date}
                 </span>
               )}
             </td>
-            <td data-label="Fair Value" title={c.operatingValuation ? "Estimated value at the displayed close" : c.fairValueIssue} className="font-mono-num font-medium text-[var(--text-primary)]">
+            <td data-label="Fair Value" title={c.officialValuation?.status === "valued" ? "Estimated value at the displayed close" : c.fairValueIssue} className="font-mono-num font-medium text-[var(--text-primary)]">
               {typeof c.fairValue === "number" ? `$${c.fairValue.toFixed(2)}` : "—"}
-              {c.operatingValuation && (
+              {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
-                  {c.operatingValuation.formationSession}
+                  {c.officialValuation.valuationDate}
                 </span>
               )}
             </td>
             <td
               data-label="Modeled Upside / Downside"
               className={`font-mono-num font-semibold ${
-                ((c.operatingValuation ? operatingFormationUpside(c) : c.fairValueUpsidePct) ?? 0) >= 0
+                (underpricedUpside(c) ?? 0) >= 0
                   ? "text-[var(--positive)]"
                   : "text-[var(--negative)]"
               }`}
             >
-              {typeof (c.operatingValuation ? operatingFormationUpside(c) : c.fairValueUpsidePct) === "number"
-                ? formatPct(c.operatingValuation ? operatingFormationUpside(c)! : c.fairValueUpsidePct!, true)
+              {typeof underpricedUpside(c) === "number"
+                ? formatPct(underpricedUpside(c)!, true)
                 : "—"}
             </td>
             <td data-label="True FCF %" className="font-mono-num">

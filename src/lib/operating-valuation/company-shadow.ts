@@ -3,11 +3,19 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import publishedBook from "../../data/generated/operating-valuation.json" with { type: "json" };
+import universeBook from "../../data/generated/operating-valuation-universe.json" with { type: "json" };
 import { loadOperatingValuationPreview } from "./operating-preview.ts";
+import type { ValuationSnapshot } from "../valuation-snapshot.ts";
 
 type Preview = ReturnType<typeof loadOperatingValuationPreview>;
 type Dated = Pick<Preview, "formationSession" | "cutoffUtc" | "benchmarkRate" | "minimumDiscount">;
-export type OperatingCompanyShadow = Dated & (Preview["valued"][number] | Preview["withheld"][number]);
+export type OperatingCompanyShadow = Dated & (Preview["valued"][number] | Preview["withheld"][number]) & {
+  filingAccession?: string;
+  modelVersion?: string;
+  scenarioOperatingEarningsPerShare?: number | null;
+  withinResearchUniverse?: boolean;
+  healthStatus?: string;
+};
 type Lookup = (ticker: string, cik: string | number | null | undefined) => OperatingCompanyShadow | undefined;
 
 let cached: { key: string; lookup: Lookup } | undefined;
@@ -64,6 +72,19 @@ function publishedLookup(): Lookup {
   const book = { ...publishedBook, withheld: [] } as unknown as Pick<Preview,
     "formationSession" | "cutoffUtc" | "benchmarkRate" | "minimumDiscount" | "valued" | "withheld">;
   return lookupForBook(book);
+}
+
+/** Resolve a complete refreshed book, retaining earlier verified values for gaps. */
+export function getRefreshedOperatingCompanyShadowLookup(snapshot?: ValuationSnapshot | null): Lookup {
+  if (isOperatingShadowEnabled()) return getOperatingCompanyShadowLookup();
+  const book = snapshot?.operating ?? universeBook;
+  const current = lookupForBook(book as unknown as Parameters<typeof lookupForBook>[0]);
+  const previous = getOperatingCompanyShadowLookup();
+  return (ticker, issuer) => {
+    const result = current(ticker, issuer);
+    if (result?.status === "valued") return result;
+    return previous(ticker, issuer) ?? result;
+  };
 }
 
 export function getOperatingCompanyShadowLookup(): Lookup {

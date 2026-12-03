@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+
+for (const ticker of ["NVDA", "AAPL", "ZION"]) {
+  test(`${ticker} uses the published valuation and resets its scenario`, async ({ page, request }) => {
+    const response = await request.get(`/api/v1/t/${ticker}`);
+    expect(response.ok()).toBeTruthy();
+    const { officialValuation } = await response.json();
+    expect(officialValuation.status).toBe("valued");
+
+    await page.goto(`/t/${ticker}/valuation`);
+    const input = page.getByLabel(ticker === "ZION" ? "Return on tangible equity (%)" : ticker === "AAPL" ? "Annual operating earnings per share growth (%)" : "Annual revenue growth (%)");
+    const section = input.locator("xpath=ancestor::section[1]");
+    await expect(section).toContainText(`$${officialValuation.fairValue.toFixed(2)} per share`);
+    await input.fill("5");
+    await expect(section.getByRole("heading")).toContainText("Your");
+    await section.getByRole("button", { name: "Reset to Amber valuation" }).click();
+    await expect(section).toContainText(`$${officialValuation.fairValue.toFixed(2)} per share`);
+  });
+}
+
+test("a bank without a qualified source reports an unavailable estimate", async ({ page, request }) => {
+  const response = await request.get("/api/v1/t/JPM");
+  const { officialValuation } = await response.json();
+  expect(officialValuation.status).toBe("unavailable");
+  await page.goto("/t/JPM/valuation");
+  await expect(page.getByText(officialValuation.reason)).toBeVisible();
+});
+
+test("portfolio shows the same published value and covered weight", async ({ page, request }) => {
+  const response = await request.get("/api/v1/t/NVDA");
+  const { officialValuation } = await response.json();
+  await page.goto("/portfolio?tickers=NVDA");
+  const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: /NVDA/ }) });
+  await expect(row).toContainText(`$${officialValuation.fairValue.toFixed(2)}`);
+  await expect(row).toContainText(officialValuation.valuationDate);
+  await expect(page.getByText(/Amber valuations cover \d+% of portfolio weight/)).toBeVisible();
+});
+
+
+test("the portable fallback serves companies recovered from production", async ({ request }) => {
+  const response = await request.get("/api/v1/t/ASML");
+  expect(response.ok()).toBeTruthy();
+  const result = await response.json();
+  expect(result.ticker).toBe("ASML");
+  expect(result.cik).toBe("0000937966");
+  expect(result.officialValuation.status).toBe("unavailable");
+  expect(result.officialValuation.reason).toContain("share class");
+});

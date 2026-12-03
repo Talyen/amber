@@ -11,7 +11,8 @@ import {
 } from "@/lib/agentic-data";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-import { getOperatingCompanyShadow, isOperatingShadowEnabled } from "@/lib/operating-valuation/company-shadow";
+import { isOperatingShadowEnabled } from "@/lib/operating-valuation/company-shadow";
+import { getValuationLookups } from "@/lib/official-valuation-reader";
 
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 
@@ -217,7 +218,9 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
         });
       }
       const insiders = await getInsiderTradesForTickers([company.ticker], 5, true);
-      const payload = buildPublicCompanyPayload(company, insiders, getOperatingCompanyShadow(company.ticker, company.cik));
+      const lookups = await getValuationLookups();
+      const operating = lookups.operating(company.ticker, company.cik);
+      const payload = buildPublicCompanyPayload(company, insiders, operating, lookups.official(company.ticker, company.cik));
       return rpcOk(id, {
         content: [{ type: "text", text: formatCompanyMarkdown(payload) }],
       });

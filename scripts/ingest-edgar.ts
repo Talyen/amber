@@ -7,7 +7,6 @@
  *
  * Writes compact normalized artifacts:
  *   - src/data/generated/companies.json
- *   - src/data/generated/search-index.json
  *
  * Usage:
  *   pnpm ingest:edgar                    # Check 125 candidates

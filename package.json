@@ -40,6 +40,7 @@
     "valuation:company-review-handoff": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-review-handoff.ts",
     "valuation:offline-review": "node scripts/valuation-research-offline-review.mjs",
     "valuation:publish-operating-book": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-publish-operating-book.ts",
+    "valuation:coverage": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-coverage.ts",
     "valuation:refresh": "python3 -B scripts/valuation-research-refresh-company.py",
     "valuation:sweep:company": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-sweep.ts",
     "valuation:sweep:three-year": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-three-year-cycle-sweep.ts",

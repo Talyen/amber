@@ -456,7 +456,7 @@ export function exportComparisonCard(
   if (items.length === 0) return Promise.resolve("failed");
 
   const width = 1200;
-  const height = 675;
+  const height = 855;
   const scale = 2;
   const canvas = document.createElement("canvas");
   canvas.width = width * scale;
@@ -512,6 +512,9 @@ export function exportComparisonCard(
     format: (item: ComparisonEntry) => string;
     color?: (item: ComparisonEntry) => string;
   }> = [
+    { label: "Amber fair value / share", format: i => i.officialValuation?.status === "valued" ? `$${i.officialValuation.fairValue.toFixed(2)}` : "Unavailable" },
+    { label: "Five-year target / share", format: i => i.officialValuation?.status === "valued" ? `$${i.officialValuation.fiveYearTarget.toFixed(2)}` : "Unavailable" },
+    { label: "Valuation date", format: i => i.officialValuation?.status === "valued" ? i.officialValuation.valuationDate : "—" },
     {
       label: "Market Cap",
       format: (i) => formatCurrencyCompact(i.marketCap),
@@ -955,7 +958,7 @@ export function exportScenarioThesisCard(
     {
       label: "5-YEAR EXIT VALUE / SHARE",
       value: `$${projection.yr5TargetPrice.toFixed(2)}`,
-      sub: `Today's fair value (${projection.hurdleRatePct.toFixed(1)}%): $${projection.fairValueToday.toFixed(2)}`,
+      sub: `Scenario fair value (${projection.hurdleRatePct.toFixed(1)}%): $${projection.fairValueToday.toFixed(2)}`,
       color: theme.textPrimary,
     },
     {

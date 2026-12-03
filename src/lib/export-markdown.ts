@@ -1,3 +1,4 @@
+import type { OfficialValuation } from "./official-valuation.ts";
 import {
   type CompanySnapshot,
   type ComputedAnnual,
@@ -10,11 +11,18 @@ import {
 import type { ComparisonEntry } from "@/lib/compare";
 import { SITE_URL } from "@/lib/site";
 
+function valuationLine(value?: OfficialValuation) {
+  if (value?.status === "unavailable") return `Amber valuation unavailable. ${value.reason}`;
+  if (!value) return "Amber valuation unavailable.";
+  return `Amber fair value at ${value.valuationDate}: $${value.fairValue.toFixed(2)} per share. Five-year target: $${value.fiveYearTarget.toFixed(2)}.`;
+}
+
 export function buildTickerMarkdown(
   company: CompanySnapshot,
   series: ComputedAnnual[],
   impliedCagr: number | null,
-  siteOrigin = SITE_URL
+  siteOrigin = SITE_URL,
+  valuation?: OfficialValuation,
 ): string {
   const latest = series[series.length - 1];
   const ev = computeEnterpriseValue(company);
@@ -28,6 +36,7 @@ export function buildTickerMarkdown(
   const lines = [
     `### ${company.name} (${company.ticker}): Fundamental Snapshot`,
     "",
+    valuationLine(valuation),
     `- **Price / Market Cap / EV:** $${company.price.toFixed(2)} | ${formatCurrencyCompact(company.marketCap)} Mkt Cap | ${formatCurrencyCompact(ev)} EV`,
     showFcf
       ? `- **True Free Cash Flow (${latest.fiscalYear}):** **${formatCurrencyCompact(latest.trueFcf)}** (${formatPct(latest.trueFcfMargin)} margin) vs. ${formatCurrencyCompact(latest.reportedFcf)} Reported FCF`
@@ -53,7 +62,8 @@ export function buildTickerPlainText(
   company: CompanySnapshot,
   series: ComputedAnnual[],
   impliedCagr: number | null,
-  siteOrigin = SITE_URL
+  siteOrigin = SITE_URL,
+  valuation?: OfficialValuation,
 ): string {
   const latest = series[series.length - 1];
   const ev = computeEnterpriseValue(company);
@@ -62,6 +72,7 @@ export function buildTickerPlainText(
 
   return [
     `${company.name} (${company.ticker}) — $${company.price.toFixed(2)}`,
+    valuationLine(valuation),
     `Market Cap: ${formatCurrencyCompact(company.marketCap)} | Enterprise Value: ${formatCurrencyCompact(ev)}`,
     `Revenue (${latest.fiscalYear}): ${formatCurrencyCompact(latest.revenue)}`,
     showFcf
@@ -79,7 +90,8 @@ export function buildTickerAiContext(
   company: CompanySnapshot,
   series: ComputedAnnual[],
   impliedCagr: number | null,
-  siteOrigin = SITE_URL
+  siteOrigin = SITE_URL,
+  valuation?: OfficialValuation,
 ): string {
   const latest = series[series.length - 1];
   const ev = computeEnterpriseValue(company);
@@ -90,6 +102,7 @@ export function buildTickerAiContext(
   const lines = [
     `Analyze ${company.name} (${company.ticker}) using the SEC EDGAR data below:`,
     "",
+    valuationLine(valuation),
     `Valuation & Balance Sheet:`,
     `- Share Price: $${company.price.toFixed(2)}`,
     `- Market Cap: ${formatCurrencyCompact(company.marketCap)} | Enterprise Value: ${formatCurrencyCompact(ev)}`,
@@ -136,6 +149,7 @@ export function buildComparisonMarkdown(
     "",
     "| Metric | " + items.map((i) => `**${i.ticker}**`).join(" | ") + " |",
     "| :--- | " + items.map(() => "---:").join(" | ") + " |",
+    "| Amber valuation | " + items.map(i => valuationLine(i.officialValuation)).join(" | ") + " |",
     "| Market Cap | " + items.map((i) => formatCurrencyCompact(i.marketCap)).join(" | ") + " |",
     "| Revenue | " + items.map((i) => formatCurrencyCompact(i.revenue)).join(" | ") + " |",
     "| Reported FCF | " + items.map((i) => i.reportedFcf === null ? "—" : formatCurrencyCompact(i.reportedFcf)).join(" | ") + " |",

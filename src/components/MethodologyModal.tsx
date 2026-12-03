@@ -93,7 +93,7 @@ export function MethodologyModal() {
               3. Reverse DCF Implied 10Y Revenue CAGR
             </h3>
             <p className="mt-1">
-              Rather than predicting a single fair value, Amber solves deterministically via binary search for the 10-year annual revenue growth rate whose discounted True FCF stream plus Terminal Value equals current Enterprise Value (<code className="font-mono-num">Market Cap + Debt − Cash</code>).
+              Reverse DCF solves for the 10-year annual revenue growth rate whose discounted True FCF stream plus Terminal Value equals current Enterprise Value (<code className="font-mono-num">Market Cap + Debt − Cash</code>).
             </p>
           </div>
 

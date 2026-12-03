@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getCompanySnapshot } from "@/data/repository";
 import { SITE_HOST } from "@/lib/site";
-import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
+import { getOfficialValuation } from "@/lib/official-valuation-reader";
 import {
   computeCompanyValuation,
   computeFinancialSectorMetrics,
@@ -51,7 +51,8 @@ export default async function OpenGraphImage({
     );
   }
 
-  const { latest, netDilutionCagr, reverseDcf, defaultDcf } = computeCompanyValuation(company);
+  const official = await getOfficialValuation(company.ticker, company.cik);
+  const { latest, netDilutionCagr } = computeCompanyValuation(company);
   const sectorNative = isFinancialInstitution(company);
   const reit = isReit(company);
   const sectorMetrics = sectorNative ? computeFinancialSectorMetrics(company) : null;
@@ -84,9 +85,9 @@ export default async function OpenGraphImage({
       accent: netDilutionCagr > 1.5 ? "#F87171" : netDilutionCagr < -0.5 ? "#4ADE80" : "#F2F2F3",
     },
     {
-      label: "IMPLIED 10Y REV CAGR",
-      value: reverseDcf ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : "—",
-      sub: reverseDcf ? `${formatPct(defaultDcf.wacc)} WACC | ${defaultDcf.terminalMultiple}x exit` : "Sector-specific valuation",
+      label: "AMBER FAIR VALUE",
+      value: official.status === "valued" ? `$${official.fairValue.toFixed(2)}` : "Unavailable",
+      sub: official.status === "valued" ? `Per share · ${official.valuationDate}` : "No published estimate",
       accent: "#E5A03C",
     },
   ];

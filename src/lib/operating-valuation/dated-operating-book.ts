@@ -41,7 +41,7 @@ function pinned<T>(read: ReadOperatingDefinition, name: string, expected: string
   return parse<T>(bytes);
 }
 
-function readSettings(read: ReadOperatingDefinition, pins: Record<string, string>): OperatingPriceSettings {
+export function readOperatingPriceSettings(read: ReadOperatingDefinition, pins: Record<string, string>): OperatingPriceSettings {
   const lead: OperatingPriceSettings["lead"] = {
     registration: pinned(read, "fair-value-operating-per-share-registration.json", pins["fair-value-operating-per-share-registration.json"]),
     pricedGrowth: pinned<{ models: { growthHurdle: OperatingPriceSettings["lead"]["pricedGrowth"] } }>(
@@ -82,6 +82,6 @@ export function loadDatedOperatingBook(inputFile: string, snapshotFile: string, 
     inputs,
     book,
     inputSha256: digest(inputsBytes),
-    settings: readSettings(read, book.sources.screenRegistration.modelInputs),
+    settings: readOperatingPriceSettings(read, book.sources.screenRegistration.modelInputs),
   };
 }

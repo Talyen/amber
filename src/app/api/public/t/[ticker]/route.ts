@@ -5,7 +5,7 @@ import {
   formatCompanyMarkdown,
 } from "@/lib/agentic-data";
 import { prefersMarkdown } from "@/lib/http-accept";
-import { getOperatingCompanyShadow } from "@/lib/operating-valuation/company-shadow";
+import { getValuationLookups } from "@/lib/official-valuation-reader";
 
 export async function GET(
   request: Request,
@@ -20,7 +20,9 @@ export async function GET(
     }
 
     const insiderTrades = await getInsiderTradesForTickers([company.ticker], 5, true);
-    const payload = buildPublicCompanyPayload(company, insiderTrades, getOperatingCompanyShadow(company.ticker, company.cik));
+    const lookups = await getValuationLookups();
+    const operating = lookups.operating(company.ticker, company.cik);
+    const payload = buildPublicCompanyPayload(company, insiderTrades, operating, lookups.official(company.ticker, company.cik));
     const format = new URL(request.url).searchParams.get("format");
     const wantsMarkdown = format === "markdown" ||
       (format !== "json" && prefersMarkdown(request.headers.get("accept")));

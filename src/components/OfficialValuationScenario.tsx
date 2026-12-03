@@ -1,0 +1,162 @@
+"use client";
+
+import { useState } from "react";
+import { valueBank } from "@/lib/bank-valuation/model";
+import type { OfficialValuation } from "@/lib/official-valuation";
+
+type Valued = Extract<OfficialValuation, { status: "valued" }>;
+
+export function OfficialValuationScenario({ valuation }: { valuation: Valued }) {
+  if (valuation.bank) return <BankScenario valuation={valuation} bank={valuation.bank} />;
+  if (valuation.operating?.annualizedOperatingEarningsPerShare) {
+    return <OperatingEarningsScenario valuation={valuation} earnings={valuation.operating.annualizedOperatingEarningsPerShare} />;
+  }
+  return <OperatingScenario valuation={valuation} />;
+}
+
+/** An earnings sensitivity anchored to the published target and actual filed earnings. */
+function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued; earnings: number }) {
+  const defaultMultiple = valuation.fiveYearTarget / earnings;
+  const [growth, setGrowth] = useState("0");
+  const [multiple, setMultiple] = useState(String(defaultMultiple));
+  const [hurdle, setHurdle] = useState(String(valuation.hurdleRate * 100));
+  const growthValue = Number(growth);
+  const multipleValue = Number(multiple);
+  const hurdleValue = Number(hurdle);
+  const changed = growthValue !== 0 || multipleValue !== defaultMultiple || hurdleValue !== valuation.hurdleRate * 100;
+  const valid = growth.trim() && multiple.trim() && hurdle.trim() && Number.isFinite(growthValue) &&
+    Number.isFinite(multipleValue) && Number.isFinite(hurdleValue) && growthValue > -100 &&
+    multipleValue > 0 && hurdleValue > -100;
+  const target = earnings * (1 + growthValue / 100) ** 5 * multipleValue;
+  const calculated = target / (1 + hurdleValue / 100) ** 5;
+  const value = valid && Number.isFinite(calculated) && calculated > 0
+    ? changed ? calculated : valuation.fairValue : null;
+
+  return (
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <h3 className="text-base font-semibold">{changed ? "Your earnings sensitivity" : "Amber valuation sensitivity"}</h3>
+      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+        Filed operating earnings were ${earnings.toFixed(2)} per diluted share, annualized. The starting inputs pair unchanged earnings with the multiple implied by Amber’s five-year target. Adjust them to explore a personal scenario. Amber’s published forecast uses peer growth and valuation signals. This sensitivity interprets its target using hypothetical earnings and a multiple.
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <label className="text-sm">Annual operating earnings per share growth (%)
+          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+            type="number" min="-99.99" step="any" value={growth} onChange={(event) => setGrowth(event.currentTarget.value)} />
+        </label>
+        <label className="text-sm">Year-five price / operating earnings
+          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+            type="number" min="0" step="any" value={multiple} onChange={(event) => setMultiple(event.currentTarget.value)} />
+        </label>
+        <label className="text-sm">Annual hurdle (%)
+          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+            type="number" min="-99.99" step="any" value={hurdle} onChange={(event) => setHurdle(event.currentTarget.value)} />
+        </label>
+      </div>
+      <p className="mt-4 text-sm">Estimated value at {valuation.valuationDate}
+        <strong className="ml-2">{value === null ? "Unavailable" : `$${value.toFixed(2)} per share`}</strong>
+      </p>
+      <button type="button" className="mt-3 text-sm text-[var(--amber)] hover:underline"
+        onClick={() => { setGrowth("0"); setMultiple(String(defaultMultiple)); setHurdle(String(valuation.hurdleRate * 100)); }}>
+        Reset to Amber valuation
+      </button>
+    </section>
+  );
+}
+
+function OperatingScenario({ valuation }: { valuation: Valued }) {
+  const referenceGrowth = valuation.operating?.referenceRevenueGrowth;
+  const [growth, setGrowth] = useState(String((referenceGrowth ?? 0) * 100));
+  const [margin, setMargin] = useState("100");
+  const [target, setTarget] = useState(String(valuation.fiveYearTarget));
+  const [hurdle, setHurdle] = useState(String(valuation.hurdleRate * 100));
+  const growthValue = Number(growth);
+  const marginValue = Number(margin);
+  const hurdleValue = Number(hurdle);
+  const targetValue = referenceGrowth === undefined ? Number(target) :
+    valuation.fiveYearTarget * ((1 + growthValue / 100) / (1 + referenceGrowth)) ** 5 * marginValue / 100;
+  const changed = hurdleValue !== valuation.hurdleRate * 100 ||
+    (referenceGrowth === undefined ? Number(target) !== valuation.fiveYearTarget :
+      growthValue !== referenceGrowth * 100 || marginValue !== 100);
+  const valid = hurdle.trim() && hurdleValue > -100 && Number.isFinite(hurdleValue) &&
+    (referenceGrowth === undefined ? target.trim() : growth.trim() && margin.trim() && growthValue > -100 && marginValue > 0);
+  const value = valid && Number.isFinite(targetValue) && targetValue > 0
+    ? targetValue / (1 + hurdleValue / 100) ** 5 : null;
+
+  return (
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <h3 className="text-base font-semibold">{changed ? "Your valuation scenario" : "Amber valuation scenario"}</h3>
+      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+        {referenceGrowth === undefined
+          ? "Adjust the target or hurdle to explore a personal scenario."
+          : "Explore a sensitivity using the filed revenue growth reference and a relative operating margin. The controls scale the published target as a personal scenario."}
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        {referenceGrowth === undefined ? (
+          <label className="text-sm">Five-year price target ($)
+            <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+              type="number" min="0" step="any" value={target} onChange={(event) => setTarget(event.currentTarget.value)} />
+          </label>
+        ) : (
+          <>
+            <label className="text-sm">Annual revenue growth (%)
+              <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+                type="number" min="-99.99" step="any" value={growth} onChange={(event) => setGrowth(event.currentTarget.value)} />
+            </label>
+            <label className="text-sm">Relative operating margin (%)
+              <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+                type="number" min="0" step="any" value={margin} onChange={(event) => setMargin(event.currentTarget.value)} />
+            </label>
+          </>
+        )}
+        <label className="text-sm">Annual hurdle (%)
+          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+            type="number" min="-99.99" step="any" value={hurdle} onChange={(event) => setHurdle(event.currentTarget.value)} />
+        </label>
+      </div>
+      <p className="mt-4 text-sm">Estimated value at {valuation.valuationDate}
+        <strong className="ml-2">{value === null ? "Unavailable" : `$${value.toFixed(2)} per share`}</strong>
+      </p>
+      <button type="button" className="mt-3 text-sm text-[var(--amber)] hover:underline"
+        onClick={() => { setGrowth(String((referenceGrowth ?? 0) * 100)); setMargin("100"); setTarget(String(valuation.fiveYearTarget)); setHurdle(String(valuation.hurdleRate * 100)); }}>
+        Reset to Amber valuation
+      </button>
+    </section>
+  );
+}
+
+function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullable<Valued["bank"]> }) {
+  const [roe, setRoe] = useState(String(bank.normalizedReturnOnTangibleEquity * 100));
+  const [capital, setCapital] = useState(String(bank.minimumCapitalGrowth * 100));
+  const estimate = roe.trim() && capital.trim() ? valueBank({
+    tangibleBookPerShare: bank.tangibleBookPerShare,
+    normalizedReturnOnTangibleEquity: Number(roe) / 100,
+    payoutRatio: bank.payoutRatio,
+    minimumCapitalGrowth: Number(capital) / 100,
+  }) : null;
+  const changed = Number(roe) !== bank.normalizedReturnOnTangibleEquity * 100 ||
+    Number(capital) !== bank.minimumCapitalGrowth * 100;
+
+  return (
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <h3 className="text-base font-semibold">{changed ? "Your bank valuation scenario" : "Amber bank valuation scenario"}</h3>
+      <p className="mt-2 text-sm text-[var(--text-secondary)]">Adjust returns and minimum capital growth. Fair value includes projected distributions and the discounted five-year share price.</p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className="text-sm">Return on tangible equity (%)
+          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+            type="number" step="any" value={roe} onChange={(event) => setRoe(event.currentTarget.value)} />
+        </label>
+        <label className="text-sm">Minimum annual capital growth (%)
+          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
+            type="number" min="0" max="20" step="any" value={capital} onChange={(event) => setCapital(event.currentTarget.value)} />
+        </label>
+      </div>
+      <p className="mt-4 text-sm">Estimated value at {valuation.valuationDate}
+        <strong className="ml-2">{estimate ? `$${estimate.fairValue.toFixed(2)} per share` : "Unavailable"}</strong>
+      </p>
+      <button type="button" className="mt-3 text-sm text-[var(--amber)] hover:underline"
+        onClick={() => { setRoe(String(bank.normalizedReturnOnTangibleEquity * 100)); setCapital(String(bank.minimumCapitalGrowth * 100)); }}>
+        Reset to Amber valuation
+      </button>
+    </section>
+  );
+}

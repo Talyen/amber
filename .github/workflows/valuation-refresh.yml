@@ -1,0 +1,77 @@
+name: Refresh Amber valuations
+
+on:
+  schedule:
+    - cron: "20 4 * * 2-6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: amber-valuation-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install public filing parser dependencies
+        run: python -m pip install 'lxml==6.2.1' 'openpyxl==3.1.5'
+      - name: Capture the current company universe
+        run: |
+          curl -fsSL --retry 3 --max-time 60 https://amberstocks.com/api/search-index -o "$RUNNER_TEMP/universe.json"
+          python -c 'import json,sys; rows=json.load(open(sys.argv[1])); assert isinstance(rows,list) and len(rows)>=650' "$RUNNER_TEMP/universe.json"
+          python -B scripts/valuation-universe-public.py "$RUNNER_TEMP/packet" --live-index "$RUNNER_TEMP/universe.json"
+      - name: Calculate operating and bank valuations
+        run: |
+          python -B scripts/valuation-universe-operating.py "$RUNNER_TEMP/packet" --output "$RUNNER_TEMP/operating-input.json"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-universe-price.ts "$RUNNER_TEMP/operating-input.json" --output "$RUNNER_TEMP/operating.json"
+          python -B scripts/valuation-bank-packet.py "$RUNNER_TEMP/packet" "$RUNNER_TEMP/bank-input.json"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-bank-publish.ts "$RUNNER_TEMP/bank-input.json" "$RUNNER_TEMP/bank.json"
+      - name: Check out the published data branch
+        uses: actions/checkout@v4
+        with:
+          ref: valuation-data
+          path: valuation-data
+      - name: Validate and atomically publish
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-publish-snapshot.ts "$RUNNER_TEMP/operating.json" "$RUNNER_TEMP/bank.json" "$RUNNER_TEMP/latest.json" valuation-data/latest.json "$RUNNER_TEMP/universe.json"
+          python -c 'import gzip,pathlib,sys; [(pathlib.Path(out).write_bytes(gzip.compress(pathlib.Path(src).read_bytes(),compresslevel=9,mtime=0))) for src,out in zip(sys.argv[1::2],sys.argv[2::2])]' "$RUNNER_TEMP/operating-input.json" valuation-data/operating-inputs.json.gz "$RUNNER_TEMP/bank-input.json" valuation-data/bank-inputs.json.gz
+          cp valuation-data/latest.json valuation-data/previous.json
+          cp "$RUNNER_TEMP/latest.json" valuation-data/latest.json
+          cd valuation-data
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add latest.json previous.json operating-inputs.json.gz bank-inputs.json.gz
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Refresh official valuations'
+          git push origin HEAD:valuation-data
+      - name: Wait for the published snapshot to reach the public reader
+        run: |
+          expected=$(sha256sum "$RUNNER_TEMP/latest.json" | cut -d' ' -f1)
+          for attempt in {1..40}; do
+            if curl -fsSL --max-time 30 https://raw.githubusercontent.com/Talyen/amber/valuation-data/latest.json -o "$RUNNER_TEMP/public-snapshot.json" && \
+              [ "$(sha256sum "$RUNNER_TEMP/public-snapshot.json" | cut -d' ' -f1)" = "$expected" ]; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo 'The published valuation snapshot did not reach the public reader.' >&2
+          exit 1
+      - name: Refresh product caches
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
+        run: |
+          test -n "$REVALIDATE_SECRET" && test -n "$AMBER_PROD_URL"
+          python -c 'import json,sys; rows=json.load(open(sys.argv[1])); json.dump({"tickers":[row["ticker"] for row in rows]},open(sys.argv[2],"w"))' "$RUNNER_TEMP/universe.json" "$RUNNER_TEMP/revalidate.json"
+          curl -fsS --retry 3 -X POST "${AMBER_PROD_URL}/api/revalidate" -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' --data-binary "@$RUNNER_TEMP/revalidate.json"

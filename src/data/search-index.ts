@@ -13,6 +13,7 @@ import { normalizeCompanyName } from "../lib/company-name.ts";
 import { solvedReverseDcfGrowth } from "../lib/reverse-dcf-display.ts";
 import type { ValuationBusiness } from "../lib/valuation-business.ts";
 import type { OperatingCompanyShadow } from "../lib/operating-valuation/company-shadow.ts";
+import { officialValuation, type OfficialValuation } from "../lib/official-valuation.ts";
 
 export interface SearchIndexEntry {
   ticker: string;
@@ -46,6 +47,7 @@ export interface SearchIndexEntry {
   ffoFiscalYear?: string | null;
   priceAsOf?: string | null;
   lastFilingDate: string;
+  officialValuation?: OfficialValuation;
   operatingValuation?: OperatingCompanyShadow;
   operatingValuationShadow?: OperatingCompanyShadow;
 }
@@ -54,26 +56,31 @@ export function applyOperatingCompanyValuation(
   entry: SearchIndexEntry,
   valuation: OperatingCompanyShadow,
 ): SearchIndexEntry {
-  const target = valuation.status === "valued"
-    ? valuation.targets.find((item) => item.years === 5)
-    : undefined;
+  return applyOfficialCompanyValuation(entry, officialValuation(entry.ticker, valuation.issuerId, valuation), valuation);
+}
+
+export function applyOfficialCompanyValuation(
+  entry: SearchIndexEntry,
+  valuation: OfficialValuation,
+  operating?: OperatingCompanyShadow,
+): SearchIndexEntry {
   const matchingClose = valuation.status === "valued" &&
-    entry.priceAsOf === valuation.formationSession &&
+    entry.priceAsOf === valuation.comparison.date &&
     typeof entry.price === "number" && entry.price > 0 &&
-    Math.abs(entry.price - valuation.formationPriceUsdPerShare) < 0.01;
+    Math.abs(entry.price - valuation.comparison.price) < 0.01;
   return {
     ...entry,
-    operatingValuation: valuation,
-    operatingValuationShadow: valuation,
-    fairValue: target?.currentEquivalentUsdPerShare,
-    fairValueUpsidePct: target && matchingClose
-      ? (target.currentEquivalentUsdPerShare / valuation.formationPriceUsdPerShare - 1) * 100
+    officialValuation: valuation,
+    ...(operating ? { operatingValuation: operating, operatingValuationShadow: operating } : {}),
+    fairValue: valuation.status === "valued" ? valuation.fairValue : undefined,
+    fairValueUpsidePct: valuation.status === "valued" && matchingClose
+      ? valuation.comparison.upside * 100
       : undefined,
     fairValueLow: undefined,
     fairValueHigh: undefined,
-    fairValueIssue: valuation.status === "withheld"
-      ? `Estimate unavailable: ${valuation.reason}`
-      : matchingClose ? undefined : `Estimate as of ${valuation.formationSession}; price comparison unavailable for this close.`,
+    fairValueIssue: valuation.status === "unavailable"
+      ? valuation.reason
+      : matchingClose ? undefined : `Estimate as of ${valuation.valuationDate}; price comparison unavailable for this close.`,
   };
 }
 
@@ -97,12 +104,13 @@ export type CommandSearchEntry = ReturnType<typeof toCommandSearchEntry>;
 export function toExploreEntry({
   ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
   sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
-  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, operatingValuation, operatingValuationShadow,
+  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, officialValuation, operatingValuation, operatingValuationShadow,
 }: SearchIndexEntry) {
   return {
     ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
     sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
     shareholderYieldPct, priceToTbv, rotcePct, priceToFfo,
+    ...(officialValuation ? { officialValuation } : {}),
     ...(operatingValuation ? { operatingValuation } : {}),
     ...(operatingValuationShadow ? { operatingValuationShadow } : {}),
   };
@@ -112,11 +120,11 @@ export type ExploreEntry = ReturnType<typeof toExploreEntry>;
 
 export function toPortfolioEntry({
   ticker, name, sector, priceAsOf, impliedCagr, trueFcfMargin, sbcPctRevenue,
-  netDilutionCagr, revenueCagr, scenarioBasis, baseScenario,
+  netDilutionCagr, revenueCagr, scenarioBasis, baseScenario, officialValuation,
 }: SearchIndexEntryWithBaseScenario) {
   return {
     ticker, name, sector, priceAsOf, impliedCagr, trueFcfMargin, sbcPctRevenue,
-    netDilutionCagr, revenueCagr, scenarioBasis, baseScenario,
+    netDilutionCagr, revenueCagr, scenarioBasis, baseScenario, officialValuation,
   };
 }
 

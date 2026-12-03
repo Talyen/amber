@@ -2,7 +2,7 @@
 
 Marathon Petroleum spent **$3.4 billion** repurchasing shares in fiscal 2025. General Motors spent **$6.0 billion**. Across the four years through fiscal 2025, Marathon’s weighted-average diluted share count fell **52%**, from **638 million to 306 million**. GM’s fell **34%**, from about **1.47 billion to 973 million**. Marathon led Amber’s ranking at **16.78% a year** after excluding Medline’s IPO-year comparison. [Marathon FY2021 10-K](https://www.sec.gov/Archives/edgar/data/1510295/000151029522000011/mpc-20211231.htm) · [Marathon FY2025 10-K](https://www.sec.gov/Archives/edgar/data/1510295/000151029526000009/mpc-20251231.htm) · [GM FY2021 10-K](https://www.sec.gov/Archives/edgar/data/1467858/000146785822000034/gm-20211231.htm) · [GM FY2025 10-K](https://www.sec.gov/Archives/edgar/data/1467858/000146785826000013/gm-20251231.htm)
 
-![Ranked chart of the ten fastest declines in weighted-average diluted shares among the Amber screen matches shown, from Marathon Petroleum at 16.78% a year to HCA Healthcare at 7.68%, fiscal 2021 to fiscal 2025.](buyback-cannibals.png)
+![Ranked chart of the ten fastest declines in weighted-average diluted shares among the Amber screen matches shown, from Marathon Petroleum at 16.78% a year to HCA Healthcare at 7.68%, fiscal 2021 to fiscal 2025.](../../public/research/buyback-cannibals.png)
 
 | Rank | Company | FY2021 diluted shares | FY2025 diluted shares | Annual change | Four-year change |
 | ---: | --- | ---: | ---: | ---: | ---: |

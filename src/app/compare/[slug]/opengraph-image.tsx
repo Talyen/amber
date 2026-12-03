@@ -51,7 +51,8 @@ export default async function CompareOpenGraphImage({
   }
 
   const rows: Array<{ label: string; format: (entry: ComparisonEntry) => string; accent?: boolean }> = [
-    { label: "Market Cap", format: (entry) => formatCurrencyCompact(entry.marketCap) },
+    { label: "Amber fair value / share", format: ({ officialValuation: v }) => v?.status === "valued" ? `$${v.fairValue.toFixed(2)}` : "Unavailable", accent: true },
+    { label: "Valuation date", format: ({ officialValuation: v }) => v?.status === "valued" ? v.valuationDate : "—" },
     { label: "True FCF (FCF − SBC)", format: (entry) => entry.trueFcf === null ? "—" : formatCurrencyCompact(entry.trueFcf), accent: true },
     { label: "True FCF Margin", format: (entry) => formatPct(entry.trueFcfMargin) },
     { label: "SBC Burden (% Rev)", format: (entry) => formatPct(entry.sbcPctRevenue) },
@@ -92,7 +93,7 @@ export default async function CompareOpenGraphImage({
           ))}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {rows.map((r) => (
             <div
               key={r.label}
@@ -103,7 +104,7 @@ export default async function CompareOpenGraphImage({
                 backgroundColor: "#111317",
                 border: "1px solid #23262E",
                 borderRadius: 10,
-                padding: "14px 24px",
+                padding: "10px 24px",
                 fontSize: 22,
               }}
             >

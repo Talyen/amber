@@ -1,0 +1,768 @@
+{
+  "scope": "Five surviving large US banks, annual June formations 2015-2021. Strict tagged tangible-equity and three-year average return inputs match the current bank method. SEC filings predate formation. Yahoo closes exclude dividends. Companies and periods overlap, and the sample excludes delisted companies. No independent corporate-action reconciliation.",
+  "source": "SEC Company Facts and Yahoo Finance chart",
+  "rows": [
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": {
+        "date": "2016-06-30",
+        "close": 42.38999938964844
+      },
+      "outcome": {
+        "date": "2021-06-30",
+        "close": 70.75
+      },
+      "financialPeriod": "2015-12-31",
+      "financialFiled": "2016-02-26",
+      "accession": "0000831001-16-000235",
+      "tangibleBookPerShare": 60.740061702634414,
+      "normalizedReturnOnTangibleEquity": 0.07131235976605062,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2015-12-31",
+          "accession": "0000831001-16-000235",
+          "filed": "2016-02-26"
+        },
+        {
+          "period": "2014-12-31",
+          "accession": "0000831001-15-000043",
+          "filed": "2015-02-25"
+        },
+        {
+          "period": "2013-12-31",
+          "accession": "0001104659-14-015152",
+          "filed": "2014-03-03"
+        },
+        {
+          "period": "2012-12-31",
+          "accession": "0001206774-13-000852",
+          "filed": "2013-03-01"
+        }
+      ],
+      "annualReturns": [
+        0.09259296193197845,
+        0.03942329220725657,
+        0.08192082515891685
+      ],
+      "shareCount": {
+        "value": 2948120153,
+        "tag": "EntityCommonStockSharesOutstanding"
+      },
+      "shareDate": "2016-01-31"
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": {
+        "date": "2017-06-30",
+        "close": 66.87999725341797
+      },
+      "outcome": {
+        "date": "2022-06-30",
+        "close": 45.9900016784668
+      },
+      "financialPeriod": "2016-12-31",
+      "financialFiled": "2017-02-24",
+      "accession": "0000831001-17-000038",
+      "tangibleBookPerShare": 64.6383211256069,
+      "normalizedReturnOnTangibleEquity": 0.06939423077506687,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2016-12-31",
+          "accession": "0000831001-17-000038",
+          "filed": "2017-02-24"
+        },
+        {
+          "period": "2015-12-31",
+          "accession": "0000831001-16-000235",
+          "filed": "2016-02-26"
+        },
+        {
+          "period": "2014-12-31",
+          "accession": "0000831001-15-000043",
+          "filed": "2015-02-25"
+        },
+        {
+          "period": "2013-12-31",
+          "accession": "0001104659-14-015152",
+          "filed": "2014-03-03"
+        }
+      ],
+      "annualReturns": [
+        0.07616643818596561,
+        0.09259296193197845,
+        0.03942329220725657
+      ],
+      "shareCount": {
+        "value": 2770709339,
+        "tag": "EntityCommonStockSharesOutstanding"
+      },
+      "shareDate": "2017-01-31"
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": {
+        "date": "2018-06-29",
+        "close": 66.91999816894531
+      },
+      "outcome": {
+        "date": "2023-06-30",
+        "close": 46.040000915527344
+      },
+      "financialPeriod": "2017-12-31",
+      "financialFiled": "2018-02-23",
+      "accession": "0000831001-18-000040",
+      "tangibleBookPerShare": 60.170834197662714,
+      "normalizedReturnOnTangibleEquity": 0.04017660205207723,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2017-12-31",
+          "accession": "0000831001-18-000040",
+          "filed": "2018-02-23"
+        },
+        {
+          "period": "2016-12-31",
+          "accession": "0000831001-17-000038",
+          "filed": "2017-02-24"
+        },
+        {
+          "period": "2015-12-31",
+          "accession": "0000831001-16-000235",
+          "filed": "2016-02-26"
+        },
+        {
+          "period": "2014-12-31",
+          "accession": "0000831001-15-000043",
+          "filed": "2015-02-25"
+        }
+      ],
+      "annualReturns": [
+        -0.048229593961712364,
+        0.07616643818596561,
+        0.09259296193197845
+      ],
+      "shareCount": {
+        "value": 2570065748,
+        "tag": "EntityCommonStockSharesOutstanding"
+      },
+      "shareDate": "2018-01-31"
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": {
+        "date": "2019-06-28",
+        "close": 70.02999877929688
+      },
+      "outcome": {
+        "date": "2024-06-28",
+        "close": 63.459999084472656
+      },
+      "financialPeriod": "2018-12-31",
+      "financialFiled": "2019-02-22",
+      "accession": "0000831001-19-000027",
+      "tangibleBookPerShare": 63.998504214103164,
+      "normalizedReturnOnTangibleEquity": 0.04573744999356132,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2018-12-31",
+          "accession": "0000831001-19-000027",
+          "filed": "2019-02-22"
+        },
+        {
+          "period": "2017-12-31",
+          "accession": "0000831001-18-000040",
+          "filed": "2018-02-23"
+        },
+        {
+          "period": "2016-12-31",
+          "accession": "0000831001-17-000038",
+          "filed": "2017-02-24"
+        },
+        {
+          "period": "2015-12-31",
+          "accession": "0000831001-16-000235",
+          "filed": "2016-02-26"
+        }
+      ],
+      "annualReturns": [
+        0.10927550575643072,
+        -0.048229593961712364,
+        0.07616643818596561
+      ],
+      "shareCount": {
+        "value": 2351523709,
+        "tag": "EntityCommonStockSharesOutstanding"
+      },
+      "shareDate": "2019-01-31"
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": {
+        "date": "2020-06-30",
+        "close": 51.099998474121094
+      },
+      "outcome": {
+        "date": "2025-06-30",
+        "close": 85.12000274658203
+      },
+      "financialPeriod": "2019-12-31",
+      "financialFiled": "2020-02-21",
+      "accession": "0000831001-20-000031",
+      "tangibleBookPerShare": 70.40822686040927,
+      "normalizedReturnOnTangibleEquity": 0.06088972050230271,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2019-12-31",
+          "accession": "0000831001-20-000031",
+          "filed": "2020-02-21"
+        },
+        {
+          "period": "2018-12-31",
+          "accession": "0000831001-19-000027",
+          "filed": "2019-02-22"
+        },
+        {
+          "period": "2017-12-31",
+          "accession": "0000831001-18-000040",
+          "filed": "2018-02-23"
+        },
+        {
+          "period": "2016-12-31",
+          "accession": "0000831001-17-000038",
+          "filed": "2017-02-24"
+        }
+      ],
+      "annualReturns": [
+        0.12162324971218977,
+        0.10927550575643072,
+        -0.048229593961712364
+      ],
+      "shareCount": {
+        "value": 2106486793,
+        "tag": "EntityCommonStockSharesOutstanding"
+      },
+      "shareDate": "2020-01-31"
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": {
+        "date": "2021-06-30",
+        "close": 70.75
+      },
+      "outcome": {
+        "date": "2026-06-30",
+        "close": 139.9600067138672
+      },
+      "financialPeriod": "2020-12-31",
+      "financialFiled": "2021-02-26",
+      "accession": "0000831001-21-000042",
+      "tangibleBookPerShare": 73.32519698465181,
+      "normalizedReturnOnTangibleEquity": 0.09882000488807308,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2020-12-31",
+          "accession": "0000831001-21-000042",
+          "filed": "2021-02-26"
+        },
+        {
+          "period": "2019-12-31",
+          "accession": "0000831001-20-000031",
+          "filed": "2020-02-21"
+        },
+        {
+          "period": "2018-12-31",
+          "accession": "0000831001-19-000027",
+          "filed": "2019-02-22"
+        },
+        {
+          "period": "2017-12-31",
+          "accession": "0000831001-18-000040",
+          "filed": "2018-02-23"
+        }
+      ],
+      "annualReturns": [
+        0.06556125919559873,
+        0.12162324971218977,
+        0.10927550575643072
+      ],
+      "shareCount": {
+        "value": 2087317952,
+        "tag": "EntityCommonStockSharesOutstanding"
+      },
+      "shareDate": "2021-01-31"
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": {
+        "date": "2015-06-30",
+        "close": 43.400001525878906
+      },
+      "outcome": {
+        "date": "2020-06-30",
+        "close": 36.81999969482422
+      },
+      "financialPeriod": "2014-12-31",
+      "financialFiled": "2015-02-27",
+      "accession": "0001193125-15-068728",
+      "tangibleBookPerShare": 14.54,
+      "normalizedReturnOnTangibleEquity": 0.2404687477722364,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2014-12-31",
+          "accession": "0001193125-15-068728",
+          "filed": "2015-02-27"
+        },
+        {
+          "period": "2013-12-31",
+          "accession": "0001193125-14-062530",
+          "filed": "2014-02-21"
+        },
+        {
+          "period": "2012-12-31",
+          "accession": "0001193125-13-071069",
+          "filed": "2013-02-22"
+        },
+        {
+          "period": "2011-12-31",
+          "accession": "0001193125-12-075125",
+          "filed": "2012-02-23"
+        }
+      ],
+      "annualReturns": [
+        0.2242393814640024,
+        0.24137556246331762,
+        0.25579129938938916
+      ],
+      "shareCount": {
+        "value": 1800000000,
+        "tag": "CommonStockSharesOutstanding"
+      },
+      "shareDate": "2014-12-31"
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": {
+        "date": "2016-06-30",
+        "close": 40.33000183105469
+      },
+      "outcome": {
+        "date": "2021-06-30",
+        "close": 56.970001220703125
+      },
+      "financialPeriod": "2015-12-31",
+      "financialFiled": "2016-02-25",
+      "accession": "0001193125-16-478568",
+      "tangibleBookPerShare": 16.422941176470587,
+      "normalizedReturnOnTangibleEquity": 0.2243230724271608,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2015-12-31",
+          "accession": "0001193125-16-478568",
+          "filed": "2016-02-25"
+        },
+        {
+          "period": "2014-12-31",
+          "accession": "0001193125-15-068728",
+          "filed": "2015-02-27"
+        },
+        {
+          "period": "2013-12-31",
+          "accession": "0001193125-14-062530",
+          "filed": "2014-02-21"
+        },
+        {
+          "period": "2012-12-31",
+          "accession": "0001193125-13-071069",
+          "filed": "2013-02-22"
+        }
+      ],
+      "annualReturns": [
+        0.20735427335416243,
+        0.2242393814640024,
+        0.24137556246331762
+      ],
+      "shareCount": {
+        "value": 1700000000,
+        "tag": "CommonStockSharesOutstanding"
+      },
+      "shareDate": "2015-12-31"
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": {
+        "date": "2017-06-30",
+        "close": 51.91999816894531
+      },
+      "outcome": {
+        "date": "2022-06-30",
+        "close": 46.02000045776367
+      },
+      "financialPeriod": "2016-12-31",
+      "financialFiled": "2017-02-23",
+      "accession": "0001193125-17-053947",
+      "tangibleBookPerShare": 17.147058823529413,
+      "normalizedReturnOnTangibleEquity": 0.20915393813814767,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2016-12-31",
+          "accession": "0001193125-17-053947",
+          "filed": "2017-02-23"
+        },
+        {
+          "period": "2015-12-31",
+          "accession": "0001193125-16-478568",
+          "filed": "2016-02-25"
+        },
+        {
+          "period": "2014-12-31",
+          "accession": "0001193125-15-068728",
+          "filed": "2015-02-27"
+        },
+        {
+          "period": "2013-12-31",
+          "accession": "0001193125-14-062530",
+          "filed": "2014-02-21"
+        }
+      ],
+      "annualReturns": [
+        0.19586815959627818,
+        0.20735427335416243,
+        0.2242393814640024
+      ],
+      "shareCount": {
+        "value": 1700000000,
+        "tag": "CommonStockSharesOutstanding"
+      },
+      "shareDate": "2016-12-31"
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": {
+        "date": "2018-06-29",
+        "close": 50.02000045776367
+      },
+      "outcome": {
+        "date": "2023-06-30",
+        "close": 33.040000915527344
+      },
+      "financialPeriod": "2017-12-31",
+      "financialFiled": "2018-02-22",
+      "accession": "0001193125-18-053893",
+      "tangibleBookPerShare": 18.211176470588235,
+      "normalizedReturnOnTangibleEquity": 0.19998833908520652,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2017-12-31",
+          "accession": "0001193125-18-053893",
+          "filed": "2018-02-22"
+        },
+        {
+          "period": "2016-12-31",
+          "accession": "0001193125-17-053947",
+          "filed": "2017-02-23"
+        },
+        {
+          "period": "2015-12-31",
+          "accession": "0001193125-16-478568",
+          "filed": "2016-02-25"
+        },
+        {
+          "period": "2014-12-31",
+          "accession": "0001193125-15-068728",
+          "filed": "2015-02-27"
+        }
+      ],
+      "annualReturns": [
+        0.19674258430517894,
+        0.19586815959627818,
+        0.20735427335416243
+      ],
+      "shareCount": {
+        "value": 1700000000,
+        "tag": "CommonStockSharesOutstanding"
+      },
+      "shareDate": "2017-12-31"
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": {
+        "date": "2019-06-28",
+        "close": 52.400001525878906
+      },
+      "outcome": {
+        "date": "2024-06-28",
+        "close": 39.70000076293945
+      },
+      "financialPeriod": "2018-12-31",
+      "financialFiled": "2019-02-22",
+      "accession": "0001193125-19-047201",
+      "tangibleBookPerShare": 20.1775,
+      "normalizedReturnOnTangibleEquity": 0.2023827737275791,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2018-12-31",
+          "accession": "0001193125-19-047201",
+          "filed": "2019-02-22"
+        },
+        {
+          "period": "2017-12-31",
+          "accession": "0001193125-18-053893",
+          "filed": "2018-02-22"
+        },
+        {
+          "period": "2016-12-31",
+          "accession": "0001193125-17-053947",
+          "filed": "2017-02-23"
+        },
+        {
+          "period": "2015-12-31",
+          "accession": "0001193125-16-478568",
+          "filed": "2016-02-25"
+        }
+      ],
+      "annualReturns": [
+        0.21453757728128015,
+        0.19674258430517894,
+        0.19586815959627818
+      ],
+      "shareCount": {
+        "value": 1600000000,
+        "tag": "CommonStockSharesOutstanding"
+      },
+      "shareDate": "2018-12-31"
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": {
+        "date": "2020-06-30",
+        "close": 36.81999969482422
+      },
+      "outcome": {
+        "date": "2025-06-30",
+        "close": 45.25
+      },
+      "financialPeriod": "2019-12-31",
+      "financialFiled": "2020-02-20",
+      "accession": "0001193125-20-043622",
+      "tangibleBookPerShare": 21.994,
+      "normalizedReturnOnTangibleEquity": 0.20432688649332884,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2019-12-31",
+          "accession": "0001193125-20-043622",
+          "filed": "2020-02-20"
+        },
+        {
+          "period": "2018-12-31",
+          "accession": "0001193125-19-047201",
+          "filed": "2019-02-22"
+        },
+        {
+          "period": "2017-12-31",
+          "accession": "0001193125-18-053893",
+          "filed": "2018-02-22"
+        },
+        {
+          "period": "2016-12-31",
+          "accession": "0001193125-17-053947",
+          "filed": "2017-02-23"
+        }
+      ],
+      "annualReturns": [
+        0.2017004978935274,
+        0.21453757728128015,
+        0.19674258430517894
+      ],
+      "shareCount": {
+        "value": 1500000000,
+        "tag": "CommonStockSharesOutstanding"
+      },
+      "shareDate": "2019-12-31"
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": {
+        "date": "2021-06-30",
+        "close": 56.970001220703125
+      },
+      "outcome": {
+        "date": "2026-06-30",
+        "close": 60.400001525878906
+      },
+      "financialPeriod": "2020-12-31",
+      "financialFiled": "2021-02-23",
+      "accession": "0001193125-21-052547",
+      "tangibleBookPerShare": 22.886666666666667,
+      "normalizedReturnOnTangibleEquity": 0.18450688224498157,
+      "payoutRatio": 0.45,
+      "annualFilings": [
+        {
+          "period": "2020-12-31",
+          "accession": "0001193125-21-052547",
+          "filed": "2021-02-23"
+        },
+        {
+          "period": "2019-12-31",
+          "accession": "0001193125-20-043622",
+          "filed": "2020-02-20"
+        },
+        {
+          "period": "2018-12-31",
+          "accession": "0001193125-19-047201",
+          "filed": "2019-02-22"
+        },
+        {
+          "period": "2017-12-31",
+          "accession": "0001193125-18-053893",
+          "filed": "2018-02-22"
+        }
+      ],
+      "annualReturns": [
+        0.13728257156013726,
+        0.2017004978935274,
+        0.21453757728128015
+      ],
+      "shareCount": {
+        "value": 1500000000,
+        "tag": "CommonStockSharesOutstanding"
+      },
+      "shareDate": "2020-12-31"
+    }
+  ],
+  "excluded": [
+    [
+      "JPM",
+      "2015-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2016-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2017-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2018-06-29",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2019-06-28",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2020-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2021-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2015-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2016-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2017-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2018-06-29",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2019-06-28",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2020-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2021-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2015-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2016-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2017-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2018-06-29",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2019-06-28",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2020-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2021-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "C",
+      "2015-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ]
+  ]
+}

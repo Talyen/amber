@@ -142,11 +142,11 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.equal(underpriced.filter(laterClose), true);
   assert.equal(underpriced.filter({ ...laterClose, revenueCagr: -1 }), false);
   assert.equal(underpriced.filter({ ...laterClose, operatingValuation: { ...shadow, capitalizationUsd: 99_000_000_000 } }), false);
-  const narrowDiscount = { ...shadow, targets: shadow.targets.map((target) =>
-    target.years === 5 ? { ...target, discountAtSnapshot: 0.19 } : target) };
-  assert.equal(underpriced.filter({ ...laterClose, operatingValuation: narrowDiscount }), false);
+  assert.ok(laterClose.officialValuation?.status === "valued");
+  const narrowDiscount = { ...laterClose.officialValuation, comparison: { ...laterClose.officialValuation.comparison, discount: 0.19 } };
+  assert.equal(underpriced.filter({ ...laterClose, officialValuation: narrowDiscount }), false);
   const legacy = { ...entry, operatingValuation: undefined, fairValueUpsidePct: 20, trueFcfMargin: 15 };
-  assert.equal(underpriced.filter(legacy), true);
+  assert.equal(underpriced.filter(legacy), false);
   const screened = screenCompaniesForAgent([laterClose], { lens: "underpriced" });
   assert.equal(screened.total_matches, 1);
   assert.equal(screened.companies[0].fair_value_upside_pct, null);
@@ -158,7 +158,7 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.match(formatCompanyMarkdown(withShadow), /Five-year estimate of value at the formation close: \$200.00 per share/);
   assert.match(formatCompanyMarkdown(withShadow), /formation price is 30.0% below that estimate/);
   assert.match(formatCompanyMarkdown(withShadow), /5 years \| \$322.10 \| \$160.00/);
-  const premium = { ...shadow, targets: shadow.targets.map(target => target.years === 5 ? { ...target, discountAtSnapshot: -0.15 } : target) };
+  const premium = { ...shadow, formationPriceUsdPerShare: 230, targets: shadow.targets.map(target => target.years === 5 ? { ...target, discountAtSnapshot: -0.15 } : target) };
   assert.match(formatCompanyMarkdown(buildPublicCompanyPayload(company, [], premium)), /formation price is 15.0% above that estimate/);
   assert.match(formatCompanyMarkdown(withShadow), /7 years \(exploratory\) \| \$380.00/);
   assert.match(formatCompanyMarkdown(withShadow), /8% and 10% annual growth are \$239.94 and \$272.82/);

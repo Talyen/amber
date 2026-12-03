@@ -52,6 +52,8 @@ import { buildCompanyBriefing } from "@/lib/insights";
 import { describeOperatingCheck } from "@/lib/operating-valuation/five-year-operating-check";
 import { operatingWithheldReason } from "@/lib/operating-valuation/withheld-reason";
 import type { OperatingCompanyShadow } from "@/lib/operating-valuation/company-shadow";
+import type { OfficialValuation } from "@/lib/official-valuation";
+import { OfficialValuationScenario } from "@/components/OfficialValuationScenario";
 
 const usdPerShare = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -77,6 +79,7 @@ interface CompanyWorkspaceProps {
   sectorPeers?: SearchIndexEntry[];
   initialTab?: ActiveTab;
   operatingPreview?: OperatingCompanyShadow;
+  officialValuation: OfficialValuation;
 }
 
 export function CompanyWorkspace({
@@ -87,6 +90,7 @@ export function CompanyWorkspace({
   sectorPeers = [],
   initialTab = "overview",
   operatingPreview,
+  officialValuation,
 }: CompanyWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [valuationMode, setValuationMode] = useState<"scenario" | "reverse">("scenario");
@@ -426,7 +430,8 @@ export function CompanyWorkspace({
                               company,
                               series,
                               impliedGrowth,
-                              window.location.origin
+                              window.location.origin,
+                              officialValuation
                             )
                           );
                           setCopiedLabel("Copied Text");
@@ -460,7 +465,8 @@ export function CompanyWorkspace({
                               company,
                               series,
                               impliedGrowth,
-                              window.location.origin
+                              window.location.origin,
+                              officialValuation
                             )
                           );
                           setCopiedLabel("Copied Markdown");
@@ -494,7 +500,8 @@ export function CompanyWorkspace({
                               company,
                               series,
                               impliedGrowth,
-                              window.location.origin
+                              window.location.origin,
+                              officialValuation
                             )
                           );
                           setCopiedLabel("Copied for AI");
@@ -1027,7 +1034,7 @@ export function CompanyWorkspace({
             >
               {activeTab === "dcf" && (
                 <div className="space-y-4">
-                  {operatingPreview?.status === "valued" && (
+                  {operatingPreview?.status === "valued" && officialValuation.status === "valued" && (
                     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="operating-valuation-title">
                       <h2 id="operating-valuation-title" className="text-lg font-semibold">Five-year operating valuation</h2>
                       <p className="mt-2 text-sm text-[var(--text-secondary)]">
@@ -1037,7 +1044,7 @@ export function CompanyWorkspace({
                       {fiveYearResearchTarget && (
                         <div className="mt-5">
                           <p className="text-sm text-[var(--text-secondary)]">Estimated value at the snapshot close</p>
-                          <p className="mt-1 text-2xl font-semibold tabular-nums">{usdPerShare.format(fiveYearResearchTarget.currentEquivalentUsdPerShare)} per share</p>
+                          <p className="mt-1 text-2xl font-semibold tabular-nums">{usdPerShare.format(officialValuation.fairValue)} per share</p>
                           <p className="mt-1 text-sm text-[var(--text-secondary)]">
                             The recorded closing price was {Math.abs(fiveYearResearchTarget.discountAtSnapshot * 100).toFixed(1)}% {fiveYearResearchTarget.discountAtSnapshot >= 0 ? "below" : "above"} this estimate. The estimate discounts the five-year target at {(operatingPreview.benchmarkRate * 100).toFixed(0)}% per year.
                           </p>
@@ -1083,6 +1090,32 @@ export function CompanyWorkspace({
                       </p>
                     </section>
                   )}
+                  {!operatingPreview && officialValuation.status === "valued" && (
+                    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+                      <h2 className="text-lg font-semibold">Amber valuation</h2>
+                      <p className="mt-2 text-sm text-[var(--text-secondary)]">Valuation as of {officialValuation.valuationDate}, based on a {usdPerShare.format(officialValuation.comparison.price)} closing price.</p>
+                      <p className="mt-4 text-2xl font-semibold">{usdPerShare.format(officialValuation.fairValue)} per share</p>
+                      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                        Five-year target {usdPerShare.format(officialValuation.fiveYearTarget)}. Entry ceiling {usdPerShare.format(officialValuation.entryCeiling)}.
+                      </p>
+                      {officialValuation.bank && (
+                        <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                          Fair value includes {usdPerShare.format(officialValuation.bank.presentValueOfDistributions)} in discounted distributions and {usdPerShare.format(officialValuation.bank.presentValueOfTerminalPrice)} in discounted terminal value.
+                        </p>
+                      )}
+                    </section>
+                  )}
+                  {!operatingPreview && officialValuation.status === "unavailable" && (
+                    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+                      <h2 className="text-lg font-semibold">Amber valuation</h2>
+                      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                        {officialValuation.reason}
+                      </p>
+                    </section>
+                  )}
+                  {officialValuation.status === "valued" && (
+                    <OfficialValuationScenario key={`${officialValuation.ticker}-${officialValuation.valuationDate}`} valuation={officialValuation} />
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1">
                       <button
@@ -1094,7 +1127,7 @@ export function CompanyWorkspace({
                             : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
-                        5-Year Scenario
+                        Custom Scenario
                       </button>
                       {reverseDcf && <button
                         type="button"

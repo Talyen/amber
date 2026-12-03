@@ -2,7 +2,7 @@
 
 CrowdStrike generated **$1.80 billion** of trailing free cash flow. It also recorded **$1.32 billion** of stock-based compensation over the same period. Subtract the second figure from the first and the remainder is **$477 million**, or **8.3% of revenue**. Palo Alto Networks and Palantir pass the same high-SBC screen, but the adjustment tells a different story at each company. [CrowdStrike cash-flow bridge](https://amberstocks.com/t/CRWD/sbc)
 
-![Stacked bars showing trailing stock-based compensation and free cash flow after stock-based compensation at CrowdStrike, Palo Alto Networks, and Palantir. Stock-based compensation represents 73%, 47%, and 24% of free cash flow, respectively.](hidden-dilution.png)
+![Stacked bars showing trailing stock-based compensation and free cash flow after stock-based compensation at CrowdStrike, Palo Alto Networks, and Palantir. Stock-based compensation represents 73%, 47%, and 24% of free cash flow, respectively.](../../public/research/hidden-dilution.png)
 
 | Company | FCF before SBC | SBC | FCF after SBC | SBC / FCF | After-SBC FCF margin |
 | --- | ---: | ---: | ---: | ---: | ---: |

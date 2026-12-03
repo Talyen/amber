@@ -1,17 +1,48 @@
-# Five-year company valuation
+# Amber's standard valuation
 
-Amber estimates a future USD price per share for eligible large, profitable operating companies. The five-year estimate combines a forecast from operating earnings with a growth-at-a-reasonable-price estimate. The latter can move the operating estimate by at most 40% of the starting share price. The company page shows the five-year price discounted back to the snapshot date at the reference rate. The entry ceiling applies an additional 20% discount to that present estimate.
+Amber publishes one official result per issuer and listed share class. The result gives a five-year expected share price, fair value per share on the valuation date, and the highest entry price that would provide a 20% discount. All amounts are USD per share. If Amber cannot verify an estimate, the result gives the reason.
 
-On the company valuation tab, the five-year target is the estimated future share price. The snapshot-date fair value discounts that target to the formation close. The entry ceiling shows the price that would give a further 20% discount. The Underpriced screener compares the estimate with the price at the valuation close. It shows covered companies with at least $100 billion in formation capitalization, positive historical revenue growth, and at least a 20% discount. The API includes the dated comparison in `underpriced_valuation_basis`. Other companies retain their existing valuation method.
+## How the estimate works
 
-The operating model has been tested on historical development data. Amber selected the model on historical price accuracy. Independent long-term benchmark outperformance remains unverified. See the [research decision and archived protocol](VALUATION_RESEARCH_PLAN.md).
+| Business | Calculation | What to check |
+| --- | --- | --- |
+| Profitable operating company | Project operating earnings using the company's filed economics and comparable businesses. Combine this with a growth-at-a-reasonable-price estimate when the inputs support it. The growth estimate can move the operating forecast by up to 40% of the starting share price. Discount the five-year target at 10% annually. | Check the valuation date, filing, method, and provisional status. A company outside the original healthy, growing research group can have an estimate with weaker supporting evidence. |
+| Deposit-taking bank with verified inputs | Start with tangible common equity per share. Project retained earnings and distributions from normalized returns on tangible equity. Discount the five-year terminal price and the intervening distributions separately and add them. | Preferred equity, goodwill and other intangible assets must be accounted for. Missing inputs can prevent a valuation even for a large bank. |
+| Other or incomplete | Give the reason, including missing comparable filings, uncertain share basis, or unsupported business economics. A previous verified operating estimate may still be available on its original date. | The company can still have financial statements, price data, sector multiples, and user scenarios. |
 
-## Refreshing the published valuations
+A share with $100 of estimated fair value has an $80 entry ceiling. At $80 the discount is 20% and the upside to fair value is 25%. The company page and the Underpriced screener identify the comparison close. The screener applies additional size, growth and eligibility filters. Its list can be much smaller than the number of valued companies.
 
-Use a qualified, dated packet from the research refresh and the qualification digest it returns. For a new packet run:
+Company pages, comparisons, Portfolio Analyzer, exports, embeds, the public API and MCP use the same published record. For programmatic use read `officialValuation.status`, then its value, date and method or its reason. `operatingValuation` and the deprecated `operatingValuationShadow` are compatibility fields for operating-company details. Amber's API policy requires at least 90 days' notice for an announced retirement. User-edited assumptions, saved theses, alerts against those theses, and reverse DCF each answer a separate question. Resetting the official scenario restores the dated estimate.
+
+## What the historical tests support
+
+On 80 matched large-company observations across eight overlapping dates, the operating candidate's average absolute five-year price error was $64.58 per $100 of starting price, versus $78.92 for fixed 8% annual growth and $73.50 for 10%. The five-largest-company subset also favored the model. The separate test of individual stock picks was mixed. The expanded set of peers and companies has less historical evidence than the original group. [Operating research decision and evidence](VALUATION_RESEARCH_PLAN.md)
+
+The bank method qualified 13 of 35 candidate observations, covering two surviving banks across seven overlapping dates. The equal-date absolute errors per $100 of starting price were $34.14 for Amber, $50.59 for 8% growth, $58.66 for 10%, and $46.51 for constant tangible book. This test compares future prices and excludes dividends. The small, survivor-selected sample and lack of independent corporate-action reconciliation limit what it says about other banks. [Bank inputs and scored observations](../research/valuation/bank-largecap-development-receipt.json)
+
+## Publication and recovery
+
+The [hosted valuation refresh](../.github/workflows/valuation-refresh.yml) captures the listed Amber universe, SEC filing data and exchange closes. It calculates and validates the operating and bank records before publishing a combined snapshot to the `valuation-data` branch. The application reads this snapshot with caching. The application release also bundles verified data for recovery. Valuation publication and lookup can run without Neon. Product pages can consult the database separately for company fundamentals and user accounts.
+
+The data branch keeps `latest.json` and the prior publication in `previous.json`. To roll back, use a clean checkout of that branch, verify the date and contents of the desired snapshot, restore the verified version as `latest.json`, and commit and push normally. Refresh the same product caches used by the scheduled job and verify the public company and screener endpoints against the restored file. The application release commit and the data publication commit identify different changes.
+
+For the original registered research cohorts, follow the [private evidence recovery instructions](VALUATION_RESEARCH_RECOVERY.md). Their frozen forecasts and model definitions support historical review.
+
+### Replay a publication
+
+From a clean application checkout at the generating revision, use Node 24, Git and an empty output directory. Fetch the data branch and set `DATA_REV` to the data commit being checked. The workflow run identifies the corresponding application revision. The two compressed files contain the normalized public inputs used by the calculators.
 
 ```sh
-pnpm valuation:publish-operating-book /path/to/qualified-packet --qualification-sha256 "$QUALIFICATION_SHA256"
+git fetch origin valuation-data
+: "${DATA_REV:?Choose the data publication commit}"
+out=$(mktemp -d)
+git show "$DATA_REV:operating-inputs.json.gz" > "$out/operating-inputs.json.gz"
+git show "$DATA_REV:bank-inputs.json.gz" > "$out/bank-inputs.json.gz"
+node --experimental-strip-types scripts/valuation-universe-price.ts "$out/operating-inputs.json.gz" --output "$out/operating.json"
+node --experimental-strip-types scripts/valuation-bank-publish.ts "$out/bank-inputs.json.gz" "$out/bank.json"
+node --experimental-strip-types scripts/valuation-publish-snapshot.ts "$out/operating.json" "$out/bank.json" "$out/replay.json"
+git show "$DATA_REV:latest.json" > "$out/expected.json"
+cmp "$out/expected.json" "$out/replay.json"
 ```
 
-Review the changed snapshot and digest together and use Amber’s normal release checks. Serving the resulting valuations requires neither the private packet nor a database connection for the model. The company JSON field `operatingValuation` and the company MCP report also expose the estimates.
+During a rollback, restore both compressed inputs from the same known-good commit as the snapshot. This preserves replay for the restored publication.

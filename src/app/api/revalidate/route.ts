@@ -40,6 +40,7 @@ export async function POST(request: Request) {
   revalidateTag("filings");
   revalidateTag("insiders");
   revalidateTag("arena");
+  revalidateTag("valuation-snapshot");
   revalidatePath("/");
   revalidatePath("/feed");
   revalidatePath("/feed.xml");

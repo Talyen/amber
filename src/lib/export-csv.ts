@@ -77,6 +77,7 @@ export function exportComparisonCsv(items: ComparisonEntry[]) {
     "SBC % Revenue",
     "Net Dilution 4Y CAGR (%)",
     "Implied 10Y Rev CAGR (%)",
+    "Amber fair value (USD/share)", "Five-year target (USD/share)", "Valuation date",
   ];
 
   const rows = items.map((i) => [
@@ -92,6 +93,9 @@ export function exportComparisonCsv(items: ComparisonEntry[]) {
     i.sbcPctRevenue,
     i.netDilutionCagr,
     i.impliedCagr,
+    i.officialValuation?.status === "valued" ? i.officialValuation.fairValue : null,
+    i.officialValuation?.status === "valued" ? i.officialValuation.fiveYearTarget : null,
+    i.officialValuation?.status === "valued" ? i.officialValuation.valuationDate : null,
   ]);
 
   downloadCsv(

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "role": "development-earnings-power-model-registration",
+  "minimumMarketCapUsd": 100000000000,
+  "controls": [0.08, 0.1],
+  "model": {
+    "baseGrowth": 0.1,
+    "currentGrowthWeight": 0.5,
+    "marginGrowthWeight": 0.5,
+    "annualPersistence": 0.5,
+    "marginFloor": 0.05,
+    "oneYearLogGrowthBound": 0.6931471805599453
+  },
+  "signal": "Use same-period year-over-year revenue and operating income from the original formation filing. Use the fiscal quarter for a quarterly filing and the full year for an annual filing. Estimate operating income at a floor of 5% of revenue for the growth signal and hold shares constant. Cap signed log growth in revenue and operating margin separately at log(2). Center each by formation capitalization among available large-company signals. Do not center across known outcomes. Use the fixed-growth forecast when either input is absent.",
+  "projection": "Apply the half-weighted revenue and half-margin growth adjustments to ongoing earnings power, with each successive annual adjustment half the size of the previous one. Hold the formation price relative to that earnings power constant and compound the base forecast at 10% nominal growth. Use 8% and 10% as fixed-growth controls.",
+  "comparison": "Evaluate the common original large, profitable operating-company price roster at its available three- or five-year horizon. Weight errors by formation capitalization and weight dates equally. Also show the result without the largest company on each date and the Nvidia and Alphabet errors. The known market windows overlap and are development evidence. Retain every eligible issuer with a neutral fallback as needed."
+}

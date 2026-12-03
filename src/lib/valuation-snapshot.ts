@@ -1,0 +1,127 @@
+import bundledOperating from "../data/generated/operating-valuation-universe.json" with { type: "json" };
+import bundledBanks from "../data/generated/bank-valuations.json" with { type: "json" };
+import { valueBank } from "./bank-valuation/model.ts";
+
+const snapshotUrl = "https://raw.githubusercontent.com/Talyen/amber/valuation-data/latest.json";
+
+export type ValuationSnapshot = {
+  schemaVersion: 1;
+  operating: typeof bundledOperating;
+  bank: typeof bundledBanks;
+};
+
+let lastVerified: ValuationSnapshot | null = null;
+let nextAttempt = 0;
+let pending: Promise<ValuationSnapshot | null> | undefined;
+
+/** Validate the complete snapshot before any product surface can use it. */
+export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
+  const close = (a: number, b: number) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= Math.max(1, Math.abs(b)) * 1e-10;
+  const snapshot = value as ValuationSnapshot;
+  if (snapshot?.schemaVersion !== 1 || snapshot.operating?.schemaVersion !== 1 || snapshot.bank?.schemaVersion !== 1) {
+    throw new Error("Unsupported valuation snapshot.");
+  }
+  const book = snapshot.operating;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(book.formationSession) || book.formationSession < bundledOperating.formationSession ||
+      !book.cutoffUtc.startsWith(book.formationSession) || !Number.isFinite(Date.parse(book.cutoffUtc)) ||
+      Date.parse(book.cutoffUtc) > Date.now() || !Array.isArray(book.valued) || !Array.isArray(book.withheld) ||
+      book.valued.length < Math.floor(bundledOperating.valued.length * 0.75) ||
+      ![book.inputSha256, book.snapshotSha256].every((item) => /^[a-f0-9]{64}$/.test(item)) ||
+      !(book.benchmarkRate > -1 && book.minimumDiscount > 0 && book.minimumDiscount < 1)) {
+    throw new Error("Invalid or incomplete operating valuation snapshot.");
+  }
+  const identities = new Set<string>();
+  const operatingTickers = new Set<string>();
+  for (const row of [...book.valued, ...book.withheld]) {
+    const id = `${row.ticker}/${row.issuerId}`;
+    if (!/^[A-Z0-9.\-]+$/.test(row.ticker) || identities.has(id) || operatingTickers.has(row.ticker)) throw new Error("Invalid valuation identity.");
+    identities.add(id);
+    operatingTickers.add(row.ticker);
+    if ("reason" in row) {
+      if (row.status !== "withheld" || typeof row.reason !== "string" || !row.reason) throw new Error("Missing valuation explanation.");
+      continue;
+    }
+    if (row.status !== "valued" || !/^\d{10}$/.test(row.issuerId) || !(row.formationPriceUsdPerShare > 0) ||
+        !(row.capitalizationUsd > 0) || !Number.isFinite(Date.parse(row.filingAcceptedAt)) ||
+        Date.parse(row.filingAcceptedAt) > Date.parse(book.cutoffUtc) ||
+        !Array.isArray(row.targets) || row.targets.map((target) => target.years).join(",") !== "3,5,7") {
+      throw new Error("Invalid valuation inputs.");
+    }
+    for (const target of row.targets) {
+      const current = target.futureUsdPerShare / (1 + book.benchmarkRate) ** target.years;
+      if (!(target.futureUsdPerShare > 0) || !close(target.currentEquivalentUsdPerShare, current) ||
+          !close(target.entryCeilingUsdPerShare, current * (1 - book.minimumDiscount)) ||
+          !close(target.discountAtSnapshot, 1 - row.formationPriceUsdPerShare / current)) {
+        throw new Error("Inconsistent valuation output.");
+      }
+    }
+  }
+  if (!Array.isArray(snapshot.bank.valuations) || !Array.isArray(snapshot.bank.unavailable)) {
+    throw new Error("Invalid bank valuation snapshot.");
+  }
+  const bankIds = new Set<string>();
+  for (const row of [...snapshot.bank.valuations, ...snapshot.bank.unavailable]) {
+    const id = `${row.ticker}/${row.issuerId}`;
+    if (!/^[A-Z0-9.\-]+$/.test(row.ticker) || !/^\d{10}$/.test(row.issuerId) || bankIds.has(id) ||
+        !operatingTickers.has(row.ticker)) {
+      throw new Error("Invalid bank valuation identity.");
+    }
+    bankIds.add(id);
+    if ("fairValue" in row) {
+      const estimate = valueBank(row.bank);
+      if (row.status !== "valued" || !(row.fairValue > 0) || !(row.fiveYearTarget > 0) ||
+          !(row.comparison?.price > 0) || row.valuationDate !== book.formationSession ||
+          row.comparison.date !== row.valuationDate || !estimate ||
+          !close(row.fairValue, estimate.fairValue) || !close(row.fiveYearTarget, estimate.fiveYearTarget) ||
+          !close(row.entryCeiling, estimate.entryCeiling) || !close(row.hurdleRate, estimate.hurdleRate) ||
+          !close(row.bank.presentValueOfDistributions, estimate.presentValueOfDistributions) ||
+          !close(row.bank.presentValueOfTerminalPrice, estimate.presentValueOfTerminalPrice) ||
+          !close(row.comparison.discount, 1 - row.comparison.price / row.fairValue) ||
+          !close(row.comparison.upside, row.fairValue / row.comparison.price - 1)) {
+        throw new Error("Invalid bank valuation output.");
+      }
+    } else if (row.status !== "unavailable" || typeof row.reason !== "string" || !row.reason) {
+      throw new Error("Missing bank valuation explanation.");
+    }
+  }
+  return snapshot;
+}
+
+/** All surfaces use the same atomic hosted snapshot, with bundled recovery data. */
+export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot | null> {
+  if (process.env.NODE_ENV !== "production") return null;
+  if (Date.now() < nextAttempt) return lastVerified;
+  if (pending) return pending;
+  pending = (async () => {
+    const read = async (url: string) => {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(8000),
+        next: { revalidate: 3600, tags: ["valuation-snapshot"] },
+      });
+      if (!response.ok) throw new Error(`Valuation snapshot request failed (${response.status}).`);
+      const body = await response.text();
+      if (body.length > 1_500_000) throw new Error("Valuation snapshot exceeds its size limit.");
+      return validateValuationSnapshot(JSON.parse(body));
+    };
+    try {
+      lastVerified = await read(snapshotUrl);
+      nextAttempt = 0;
+    } catch (error) {
+      console.error("Unable to refresh the valuation snapshot", error);
+      if (!lastVerified) {
+        try {
+          lastVerified = await read(snapshotUrl.replace("latest.json", "previous.json"));
+        } catch (previousError) {
+          console.error("Unable to read the previous valuation snapshot", previousError);
+        }
+      }
+      nextAttempt = Date.now() + 5 * 60 * 1000;
+    }
+    return lastVerified;
+  })();
+  try {
+    return await pending;
+  } finally {
+    pending = undefined;
+  }
+}

@@ -4,7 +4,6 @@
  * Fetches latest closing share prices in polite batches (zero API key required)
  * and updates Market Cap using reported shares outstanding when available across:
  *   - src/data/generated/companies.json
- *   - src/data/generated/search-index.json
  *   - Neon Postgres (when DATABASE_URL is set)
  *
  * Usage:

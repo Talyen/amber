@@ -86,17 +86,22 @@ test("reverse and base cases derive their assumptions from the same resolved fin
 
 test("smoke checks reject stale quotes, bank DCF, and non-REIT FFO", () => {
   const now = Date.parse("2026-11-25T21:00:00Z");
-  const nvda = { ticker: "NVDA", sector: "Semiconductors", price: 100, marketCap: 100_000, priceAsOf: "2026-11-24" };
-  const jpm = { ...nvda, ticker: "JPM", sector: "Fintech & Data", impliedCagr: null, valuationBusiness: "financial" as const };
+  const nvda = { ticker: "NVDA", sector: "Semiconductors", price: 100, marketCap: 100_000, priceAsOf: "2026-11-24",
+    fairValue: 120, officialValuation: { ticker: "NVDA", status: "valued", fairValue: 120, fiveYearTarget: 180,
+      comparison: { price: 100 }, valuationDate: "2026-11-24", modelVersion: "v1", securityId: "nvda-common" } };
+  const jpm = { ...nvda, ticker: "JPM", sector: "Fintech & Data", impliedCagr: null, valuationBusiness: "financial" as const,
+    fairValue: undefined, officialValuation: { ticker: "JPM", status: "unavailable", reason: "Incomplete filing history" } };
   assert.deepEqual(searchIndexHealthErrors([nvda, jpm], now), []);
   assert.deepEqual(searchIndexHealthErrors({}, now), ["Expected a populated search index."]);
   const errors = searchIndexHealthErrors([
-    { ...nvda, priceToFfo: 19 },
-    { ...jpm, priceAsOf: "2026-11-01", impliedCagr: 52.4 },
+    { ...nvda, priceToFfo: 19, fairValue: 99 },
+    { ...jpm, priceAsOf: "2026-11-01", impliedCagr: 52.4, fairValue: 99 },
   ], now);
   assert.ok(errors.some((error) => error.includes("1/2 companies have recent closes")));
   assert.ok(errors.some((error) => error.includes("Reverse DCF") && error.includes("JPM")));
   assert.ok(errors.some((error) => error.includes("Price / FFO") && error.includes("NVDA")));
+  assert.ok(errors.some((error) => error.includes("official valuation for NVDA")));
+  assert.ok(errors.some((error) => error.includes("valuation status for JPM")));
 });
 
 test("a complete quote outage fails the CLI before rewriting the local index", () => {

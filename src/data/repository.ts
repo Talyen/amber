@@ -20,13 +20,13 @@ import {
 import { reconcileFilingInputs } from "@/data/filing-supplements";
 import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import { withValuationBusinessFacts } from "@/data/valuation-business-facts";
-import { applyOperatingCompanyValuation, buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, type SearchIndexEntryWithBaseScenario } from "@/data/search-index";
+import { applyOfficialCompanyValuation, buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, type SearchIndexEntryWithBaseScenario } from "@/data/search-index";
 import { buildCompareCompanyHistory, COMPARE_HISTORY_YEARS, type CompareCompanyHistory } from "@/lib/compare-history";
 import { normalizeCompanyName } from "@/lib/company-name";
 import { exchangeDate } from "@/lib/market-price";
 import { queryInsiderBuySummaries, queryMaterialEventSummaries } from "@/data/filing-summaries";
 import { periodicFilingType, type CompanySnapshot, type FilingDiffItem } from "@/lib/finance";
-import { getOperatingCompanyShadowLookup } from "@/lib/operating-valuation/company-shadow";
+import { getValuationLookups } from "@/lib/official-valuation-reader";
 
 export type { InsiderBuySummary, MaterialEventSummary } from "@/data/filing-summaries";
 
@@ -461,17 +461,21 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
 }
 
 export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
-  const shadowLookup = getOperatingCompanyShadowLookup();
+  const lookups = await getValuationLookups();
   return (await getSearchIndexWithBaseScenarios(Date.now())).map((row) => {
     const entry = toSearchIndexEntry(row);
-    const operatingValuationShadow = shadowLookup?.(row.ticker, row.sourceCik);
-    return operatingValuationShadow ? applyOperatingCompanyValuation(entry, operatingValuationShadow) : entry;
+    const operatingValuationShadow = lookups.operating(row.ticker, row.sourceCik);
+    const published = lookups.official(row.ticker, row.sourceCik);
+    return applyOfficialCompanyValuation(entry, published, published.status === "valued" && published.bank
+      ? undefined : operatingValuationShadow);
   });
 });
 
 export async function getPortfolioEntries() {
   const valuationAsOf = Date.now();
-  const entries = (await getSearchIndexWithBaseScenarios(valuationAsOf)).map(toPortfolioEntry);
+  const lookups = await getValuationLookups();
+  const entries = (await getSearchIndexWithBaseScenarios(valuationAsOf)).map((row) =>
+    toPortfolioEntry({ ...row, officialValuation: lookups.official(row.ticker, row.sourceCik) }));
   return { entries, valuationAsOf };
 }
 

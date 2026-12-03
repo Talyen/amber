@@ -114,7 +114,7 @@ export function CommunityThesesPanel() {
                   href={`/t/${item.ticker}?tab=dcf&model=scenario&lens=${item.lens}&rev=${item.revGrowth}&m=${item.targetMargin}&exit=${item.exitMultiple}`}
                   className="shrink-0 font-medium text-[var(--amber)] hover:underline"
                 >
-                  {item.fairValueToday !== null ? `FV $${item.fairValueToday.toFixed(0)} →` : "Open model →"}
+                  {item.fairValueToday !== null ? `Thesis value $${item.fairValueToday.toFixed(0)} →` : "Open model →"}
                 </Link>
               </div>
             </div>

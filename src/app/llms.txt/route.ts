@@ -7,7 +7,7 @@ const agentIndex = `# Amber
 
 ## When to use Amber
 
-- To answer a question about one company, call \`amber_get_company\` with its ticker or fetch the company fundamentals endpoint. Use the filing date and quote date when citing the result.
+- To answer a question about one company, call \`amber_get_company\` with its ticker or fetch the company fundamentals endpoint. Read the officialValuation field for Amber’s dated per-share estimate. Cite the method, valuation date and comparison close, or give the unavailable reason.
 - To find companies that meet financial criteria, call \`amber_screen_companies\` or pass filters to the REST screener. To compare two to five known tickers, call \`amber_compare_companies\`.
 - To find recent filing changes or open-market insider buys, call \`amber_get_recent_signals\` or use the signals endpoint. Link to the individual filing diff or the company's filings page in your answer.
 - Express unavailable metrics as unavailable. For banks and insurers, use tangible book value and return on tangible common equity. For REITs, use funds from operations. Use a current market feed for intraday prices.

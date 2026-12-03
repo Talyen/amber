@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getOfficialValuation } from "@/lib/official-valuation-reader";
 import { notFound } from "next/navigation";
 import { getCompanySnapshot } from "@/data/repository";
 import { EmbedChartFrame, type EmbedChartType } from "@/components/EmbedChartFrame";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 function parseChart(raw?: string): EmbedChartType {
-  if (raw === "true-fcf" || raw === "reverse-dcf" || raw === "sankey") {
+  if (raw === "valuation" || raw === "true-fcf" || raw === "reverse-dcf" || raw === "sankey") {
     return raw;
   }
   return "sankey";
@@ -33,5 +34,5 @@ export default async function EmbedTickerPage({
   const chart = parseChart(sp.chart);
   const theme = sp.theme === "dark" || sp.theme === "light" ? sp.theme : undefined;
 
-  return <EmbedChartFrame company={company} chart={chart} theme={theme} />;
+  return <EmbedChartFrame company={company} chart={chart} theme={theme} valuation={chart === "valuation" ? await getOfficialValuation(company.ticker, company.cik) : undefined} />;
 }

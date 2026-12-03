@@ -1,3 +1,4 @@
+import { operatingWithheldReason } from "./operating-valuation/withheld-reason.ts";
 import { describeOperatingCheck } from "./operating-valuation/five-year-operating-check.ts";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
 import type { SearchIndexEntry } from "@/data/search-index";
@@ -11,9 +12,10 @@ import {
 } from "./finance.ts";
 import { formatReverseDcfGrowth } from "./reverse-dcf-display.ts";
 import { formatInsiderName, formatInsiderTitle } from "./insider-format.ts";
-import { DISCOVERY_LENSES, operatingFormationUpside, type LensFilterContext } from "./insights.ts";
+import { DISCOVERY_LENSES, type LensFilterContext } from "./insights.ts";
 import { SITE_NAME, SITE_URL } from "./site.ts";
 import type { OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
+import { officialValuation, type OfficialValuation } from "./official-valuation.ts";
 
 export function sectorSlug(sector: string): string {
   return sector
@@ -92,6 +94,7 @@ export interface PublicCompanyPayload {
     embed_true_fcf: string | null;
   };
   attribution: string;
+  officialValuation: OfficialValuation;
   operatingValuation?: OperatingCompanyShadow;
   operatingValuationShadow?: OperatingCompanyShadow;
 }
@@ -100,6 +103,7 @@ export function buildPublicCompanyPayload(
   company: CompanySnapshot,
   insiderTrades: InsiderTradeItem[] = [],
   operatingValuationShadow?: OperatingCompanyShadow,
+  official?: OfficialValuation,
 ): PublicCompanyPayload {
   const { latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
     computeCompanyValuation(company);
@@ -185,6 +189,7 @@ export function buildPublicCompanyPayload(
       embed_true_fcf: equityLensOnly ? null : `${SITE_URL}/embed/${company.ticker}?chart=true-fcf`,
     },
     attribution: `SEC EDGAR verified data via ${SITE_NAME} (${SITE_URL}/t/${company.ticker})`,
+    officialValuation: official ?? officialValuation(company.ticker, company.cik, operatingValuationShadow),
     ...(operatingValuationShadow ? { operatingValuation: operatingValuationShadow, operatingValuationShadow } : {}),
   };
 }
@@ -221,17 +226,27 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
   ];
 
   const shadow = payload.operatingValuationShadow;
+  if (payload.officialValuation.status === "unavailable") {
+    lines.push("## Amber valuation", `Unavailable: ${payload.officialValuation.reason}`, "");
+  }
+  if (!shadow && payload.officialValuation.status === "valued") {
+    const value = payload.officialValuation;
+    lines.push("## Amber valuation", `Valuation close: ${value.valuationDate}`,
+      `Fair value: $${value.fairValue.toFixed(2)} per share. Five-year target: $${value.fiveYearTarget.toFixed(2)}. Entry ceiling: $${value.entryCeiling.toFixed(2)}.`);
+    if (value.bank) lines.push(`Fair value includes $${value.bank.presentValueOfDistributions.toFixed(2)} of discounted distributions and $${value.bank.presentValueOfTerminalPrice.toFixed(2)} of discounted terminal price.`);
+    lines.push("");
+  }
   if (shadow) {
     lines.push("## Five-year operating valuation", `Valuation close: ${shadow.formationSession}`,
       "The model has been assessed on historical development data. Independent long-term results are pending.", "");
     if (shadow.status === "valued") {
       lines.push(`Formation price: $${shadow.formationPriceUsdPerShare.toFixed(2)} per share. Filing period ended ${shadow.filingPeriodEnd}.`);
       if (shadow.provisional) lines.push("The forecast uses provisional earnings-release data.");
-      const fiveYear = shadow.targets.find(target => target.years === 5);
-      if (fiveYear) {
-        const discount = fiveYear.discountAtSnapshot;
+      const official = payload.officialValuation;
+      if (official.status === "valued") {
+        const discount = official.comparison.discount;
         const comparison = discount >= 0 ? "below" : "above";
-        lines.push(`Five-year estimate of value at the formation close: $${fiveYear.currentEquivalentUsdPerShare.toFixed(2)} per share, discounted from the future target at ${(shadow.benchmarkRate * 100).toFixed(0)}% per year. The formation price is ${(Math.abs(discount) * 100).toFixed(1)}% ${comparison} that estimate.`);
+        lines.push(`Five-year estimate of value at the formation close: $${official.fairValue.toFixed(2)} per share, discounted from the future target at ${(official.hurdleRate * 100).toFixed(0)}% per year. The formation price is ${(Math.abs(discount) * 100).toFixed(1)}% ${comparison} that estimate.`);
       }
       lines.push("", "| Horizon | Future USD per share | Entry ceiling USD per share | Method |",
         "| --- | --- | --- | --- |");
@@ -246,7 +261,7 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
       lines.push(`The entry ceiling uses a ${(shadow.minimumDiscount * 100).toFixed(0)}% discount and a ${(shadow.benchmarkRate * 100).toFixed(0)}% annual benchmark rate.`, "");
       lines.push("### Five-year operating scenario", ...describeOperatingCheck(shadow.fiveYearOperatingCheck), "");
     } else {
-      lines.push(`Forecast withheld: ${shadow.reason}.`, "");
+      lines.push(`Forecast withheld: ${operatingWithheldReason(shadow.reason)}.`, "");
     }
   }
 
@@ -378,13 +393,14 @@ export function screenCompaniesForAgent(
     companies: list.slice(0, limit).map((c) => ({
       ticker: c.ticker,
       name: c.name,
+      ...(c.officialValuation ? { officialValuation: c.officialValuation } : {}),
       ...(c.operatingValuation ? { operatingValuation: c.operatingValuation } : {}),
       ...(c.operatingValuationShadow ? { operatingValuationShadow: c.operatingValuationShadow } : {}),
-      ...(filters.lens === "underpriced" && c.operatingValuation?.status === "valued" ? {
+      ...(filters.lens === "underpriced" && c.officialValuation?.status === "valued" ? {
         underpriced_valuation_basis: {
-          as_of: c.operatingValuation.formationSession,
-          price_usd: c.operatingValuation.formationPriceUsdPerShare,
-          upside_pct: operatingFormationUpside(c),
+          as_of: c.officialValuation.comparison.date,
+          price_usd: c.officialValuation.comparison.price,
+          upside_pct: c.officialValuation.comparison.upside * 100,
         },
       } : {}),
       fair_value_usd: c.fairValue ?? null,

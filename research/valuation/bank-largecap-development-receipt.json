@@ -1,0 +1,437 @@
+{
+  "schemaVersion": 1,
+  "panelSha256": "0d9380d00e4c3b8a12ff02290439f536be67d988ec77a875803f7c94f98337f2",
+  "scope": "Five surviving large US banks, annual June formations 2015-2021. Strict tagged tangible-equity and three-year average return inputs match the current bank method. SEC filings predate formation. Yahoo closes exclude dividends. Companies and periods overlap, and the sample excludes delisted companies. No independent corporate-action reconciliation.",
+  "source": "SEC Company Facts and Yahoo Finance chart",
+  "rows": [
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": "2016-06-30",
+      "outcome": "2021-06-30",
+      "accession": "0000831001-16-000235",
+      "filingDate": "2016-02-26",
+      "formationPrice": 42.38999938964844,
+      "actualPrice": 70.75,
+      "fiveYearTarget": 87.63641993433508,
+      "tangibleBookPerShare": 60.740061702634414,
+      "errors": {
+        "bankModel": 39.835857932233694,
+        "fixed8": 19.969766084313374,
+        "fixed10": 5.851573764313392,
+        "tangibleBook": 23.613914700385667
+      }
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": "2017-06-30",
+      "outcome": "2022-06-30",
+      "accession": "0000831001-17-000038",
+      "filingDate": "2017-02-24",
+      "formationPrice": 66.87999725341797,
+      "actualPrice": 45.9900016784668,
+      "fiveYearTarget": 92.97870606773671,
+      "tangibleBookPerShare": 64.6383211256069,
+      "errors": {
+        "bankModel": 70.2582331324311,
+        "fixed8": 78.16785019322857,
+        "fixed10": 92.28604251322858,
+        "tangibleBook": 27.883253906962523
+      }
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": "2018-06-29",
+      "outcome": "2023-06-30",
+      "accession": "0000831001-18-000040",
+      "filingDate": "2018-02-23",
+      "formationPrice": 66.91999816894531,
+      "actualPrice": 46.040000915527344,
+      "fiveYearTarget": 83.28196277208399,
+      "tangibleBookPerShare": 60.170834197662714,
+      "errors": {
+        "bankModel": 55.651468732165974,
+        "fixed8": 78.13423897816688,
+        "fixed10": 92.25243129816688,
+        "tangibleBook": 21.116009666439115
+      }
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": "2019-06-28",
+      "outcome": "2024-06-28",
+      "accession": "0000831001-19-000027",
+      "filingDate": "2019-02-22",
+      "formationPrice": 70.02999877929688,
+      "actualPrice": 63.459999084472656,
+      "fiveYearTarget": 89.08395773949468,
+      "tangibleBookPerShare": 63.998504214103164,
+      "errors": {
+        "bankModel": 36.58997444192058,
+        "fixed8": 56.31450096765798,
+        "fixed10": 70.43269328765798,
+        "tangibleBook": 0.768963499953262
+      }
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0000831001-20-000031",
+      "filingDate": "2020-02-21",
+      "formationPrice": 51.099998474121094,
+      "actualPrice": 85.12000274658203,
+      "fiveYearTarget": 99.92412211452806,
+      "tangibleBookPerShare": 70.40822686040927,
+      "errors": {
+        "bankModel": 28.97088025441601,
+        "fixed8": 19.642545134716592,
+        "fixed10": 5.524352814716572,
+        "tangibleBook": 28.790168934395055
+      }
+    },
+    {
+      "ticker": "C",
+      "cik": "0000831001",
+      "formation": "2021-06-30",
+      "outcome": "2026-06-30",
+      "accession": "0000831001-21-000042",
+      "filingDate": "2021-02-26",
+      "formationPrice": 70.75,
+      "actualPrice": 139.9600067138672,
+      "fiveYearTarget": 110.46585326468363,
+      "tangibleBookPerShare": 73.32519698465181,
+      "errors": {
+        "bankModel": 41.687849398139306,
+        "fixed8": 50.8905233643352,
+        "fixed10": 36.772331044335196,
+        "tangibleBook": 94.18347664906767
+      }
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": "2015-06-30",
+      "outcome": "2020-06-30",
+      "accession": "0001193125-15-068728",
+      "filingDate": "2015-02-27",
+      "formationPrice": 43.400001525878906,
+      "actualPrice": 36.81999969482422,
+      "fiveYearTarget": 27.174295448304008,
+      "tangibleBookPerShare": 14.54,
+      "errors": {
+        "bankModel": 22.22512421058002,
+        "fixed8": 62.094101688552364,
+        "fixed10": 76.21229400855236,
+        "tangibleBook": 51.336403021872975
+      }
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": "2016-06-30",
+      "outcome": "2021-06-30",
+      "accession": "0001193125-16-478568",
+      "filingDate": "2016-02-25",
+      "formationPrice": 40.33000183105469,
+      "actualPrice": 56.970001220703125,
+      "fiveYearTarget": 29.965250810623182,
+      "tangibleBookPerShare": 16.422941176470587,
+      "errors": {
+        "bankModel": 66.95945743619058,
+        "fixed8": 5.6732028345686,
+        "fixed10": 19.791395154568598,
+        "tangibleBook": 100.53820531446323
+      }
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": "2017-06-30",
+      "outcome": "2022-06-30",
+      "accession": "0001193125-17-053947",
+      "filingDate": "2017-02-23",
+      "formationPrice": 51.91999816894531,
+      "actualPrice": 46.02000045776367,
+      "fiveYearTarget": 30.584742867560486,
+      "tangibleBookPerShare": 17.147058823529413,
+      "errors": {
+        "bankModel": 29.728925528805988,
+        "fixed8": 58.29644003604005,
+        "fixed10": 72.41463235604006,
+        "tangibleBook": 55.610444245939725
+      }
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": "2018-06-29",
+      "outcome": "2023-06-30",
+      "accession": "0001193125-18-053893",
+      "filingDate": "2018-02-22",
+      "formationPrice": 50.02000045776367,
+      "actualPrice": 33.040000915527344,
+      "fiveYearTarget": 32.03864408333316,
+      "tangibleBookPerShare": 18.211176470588235,
+      "errors": {
+        "bankModel": 2.0019128809079434,
+        "fixed8": 80.87922788560171,
+        "fixed10": 94.99742020560171,
+        "tangibleBook": 29.64579030234196
+      }
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": "2019-06-28",
+      "outcome": "2024-06-28",
+      "accession": "0001193125-19-047201",
+      "filingDate": "2019-02-22",
+      "formationPrice": 52.400001525878906,
+      "actualPrice": 39.70000076293945,
+      "fiveYearTarget": 35.62602675336646,
+      "tangibleBookPerShare": 20.1775,
+      "errors": {
+        "bankModel": 7.77475933385416,
+        "fixed8": 71.16944965159861,
+        "fixed10": 85.28764197159862,
+        "tangibleBook": 37.25667976039625
+      }
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0001193125-20-043622",
+      "filingDate": "2020-02-20",
+      "formationPrice": 36.81999969482422,
+      "actualPrice": 45.25,
+      "fiveYearTarget": 38.946912462107676,
+      "tangibleBookPerShare": 21.994,
+      "errors": {
+        "bankModel": 17.11865179286883,
+        "fixed8": 24.037640990575053,
+        "fixed10": 38.155833310575055,
+        "tangibleBook": 63.16132589014957
+      }
+    },
+    {
+      "ticker": "USB",
+      "cik": "0000036104",
+      "formation": "2021-06-30",
+      "outcome": "2026-06-30",
+      "accession": "0001193125-21-052547",
+      "filingDate": "2021-02-23",
+      "formationPrice": 56.970001220703125,
+      "actualPrice": 60.400001525878906,
+      "fiveYearTarget": 39.334528021013675,
+      "tangibleBookPerShare": 22.886666666666667,
+      "errors": {
+        "bankModel": 36.97643154904823,
+        "fixed8": 40.91209461754482,
+        "fixed10": 55.03028693754482,
+        "tangibleBook": 65.84752335511578
+      }
+    }
+  ],
+  "excluded": [
+    [
+      "JPM",
+      "2015-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2016-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2017-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2018-06-29",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2019-06-28",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2020-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "JPM",
+      "2021-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2015-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2016-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2017-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2018-06-29",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2019-06-28",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2020-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "BAC",
+      "2021-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2015-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2016-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2017-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2018-06-29",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2019-06-28",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2020-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WFC",
+      "2021-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "C",
+      "2015-06-30",
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ]
+  ],
+  "summary": {
+    "observations": 13,
+    "companies": 2,
+    "formationDates": 7,
+    "equalDateAbsoluteErrorPctOfEntry": {
+      "bankModel": 34.14318934529589,
+      "fixed8": 50.59112029396086,
+      "fixed10": 58.658658762532305,
+      "tangibleBook": 46.506325876382554
+    },
+    "byDate": [
+      {
+        "date": "2016-06-30",
+        "count": 2,
+        "absoluteErrorPctOfEntry": {
+          "bankModel": 53.397657684212135,
+          "fixed8": 12.821484459440986,
+          "fixed10": 12.821484459440995,
+          "tangibleBook": 62.076060007424445
+        }
+      },
+      {
+        "date": "2017-06-30",
+        "count": 2,
+        "absoluteErrorPctOfEntry": {
+          "bankModel": 49.993579330618545,
+          "fixed8": 68.2321451146343,
+          "fixed10": 82.35033743463433,
+          "tangibleBook": 41.74684907645113
+        }
+      },
+      {
+        "date": "2018-06-29",
+        "count": 2,
+        "absoluteErrorPctOfEntry": {
+          "bankModel": 28.82669080653696,
+          "fixed8": 79.5067334318843,
+          "fixed10": 93.62492575188429,
+          "tangibleBook": 25.38089998439054
+        }
+      },
+      {
+        "date": "2019-06-28",
+        "count": 2,
+        "absoluteErrorPctOfEntry": {
+          "bankModel": 22.18236688788737,
+          "fixed8": 63.741975309628295,
+          "fixed10": 77.86016762962831,
+          "tangibleBook": 19.012821630174756
+        }
+      },
+      {
+        "date": "2020-06-30",
+        "count": 2,
+        "absoluteErrorPctOfEntry": {
+          "bankModel": 23.04476602364242,
+          "fixed8": 21.84009306264582,
+          "fixed10": 21.840093062645813,
+          "tangibleBook": 45.97574741227231
+        }
+      },
+      {
+        "date": "2021-06-30",
+        "count": 2,
+        "absoluteErrorPctOfEntry": {
+          "bankModel": 39.33214047359377,
+          "fixed8": 45.90130899094001,
+          "fixed10": 45.90130899094001,
+          "tangibleBook": 80.01550000209173
+        }
+      },
+      {
+        "date": "2015-06-30",
+        "count": 1,
+        "absoluteErrorPctOfEntry": {
+          "bankModel": 22.22512421058002,
+          "fixed8": 62.094101688552364,
+          "fixed10": 76.21229400855236,
+          "tangibleBook": 51.336403021872975
+        }
+      }
+    ]
+  }
+}

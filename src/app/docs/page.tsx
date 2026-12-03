@@ -71,7 +71,7 @@ export default function DocsPage() {
                   GET /api/v1/t/{"{ticker}"}
                 </div>
                 <p className="mt-1.5">
-                  Returns SEC-verified revenue, reported FCF, Stock-Based Compensation (SBC), True FCF (FCF minus SBC), 4-year net share dilution, Reverse DCF implied 10-year revenue growth, recent 10-K/10-Q prose diffs, and open-market Form 4 insider buys. Pass <code className="font-mono-num text-xs">?format=markdown</code> or <code className="font-mono-num text-xs">Accept: text/markdown</code> for Markdown.
+                  Read <code className="font-mono-num text-xs">officialValuation</code> for the five-year target, fair value per share, valuation date and comparison close, or the reason an estimate is unavailable. The company response also includes SEC-verified revenue, reported FCF, Stock-Based Compensation (SBC), True FCF (FCF minus SBC), 4-year net share dilution, Reverse DCF implied 10-year revenue growth, recent 10-K/10-Q prose diffs, and open-market Form 4 insider buys. Pass <code className="font-mono-num text-xs">?format=markdown</code> or <code className="font-mono-num text-xs">Accept: text/markdown</code> for Markdown.
                 </p>
                 <p>
                   <code className="font-mono-num text-xs">metrics.reverse_dcf</code> contains the Valuation Studio’s baseline assumptions and solver status. A <code className="font-mono-num text-xs">low</code> or <code className="font-mono-num text-xs">high</code> status means the implied-growth value is a bound. With <code className="font-mono-num text-xs">negative-ev</code>, the solver has no usable starting value.

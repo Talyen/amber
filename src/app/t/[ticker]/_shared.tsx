@@ -15,7 +15,7 @@ import {
 } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
-import { getOperatingCompanyShadow } from "@/lib/operating-valuation/company-shadow";
+import { getValuationLookups } from "@/lib/official-valuation-reader";
 
 export type TickerWedgeView = "overview" | "sbc" | "valuation" | "filings";
 
@@ -83,9 +83,10 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   const company = await getCompanySnapshot(ticker);
   if (!company) notFound();
 
-  const [insiderTrades, searchIndex] = await Promise.all([
+  const [insiderTrades, searchIndex, operatingLookup] = await Promise.all([
     getInsiderTrades(company.ticker),
     getSearchIndex(),
+    getValuationLookups(),
   ]);
 
   const sectorBenchmark = getSectorBenchmark(company.sector, searchIndex);
@@ -103,7 +104,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   const impliedGrowth = reverseDcf && reverseDcf.clamped !== "negative-ev"
     ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : null;
   const sectorNative = isFinancialInstitution(company);
-  const operatingPreview = getOperatingCompanyShadow(company.ticker, company.cik);
+  const operatingPreview = operatingLookup.operating(company.ticker, company.cik);
   const latestFilingDiff = company.filingDiffs.find(
     (diff) => diff.accessionNumber === company.lastFiling.accessionNumber
   );
@@ -159,6 +160,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         sectorPeers={sectorPeers}
         initialTab={TAB_BY_WEDGE[view]}
         operatingPreview={operatingPreview}
+        officialValuation={operatingLookup.official(company.ticker, company.cik)}
       />
     </>
   );

@@ -1,0 +1,76 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { valueBank } from "../src/lib/bank-valuation/model.ts";
+import { getPublishedBankValuation } from "../src/lib/bank-valuation/published.ts";
+
+test("bank fair value includes discounted distributions and terminal stock price", () => {
+  const result = valueBank({
+    tangibleBookPerShare: 100,
+    normalizedReturnOnTangibleEquity: 0.15,
+    payoutRatio: 0.45,
+  });
+  assert.ok(result);
+  assert.equal(result.projectedDistributionsPerShare.length, 5);
+  assert.ok(result.presentValueOfDistributions > 0);
+  assert.ok(Math.abs(result.fairValue - result.presentValueOfTerminalPrice - result.presentValueOfDistributions) < 1e-10);
+  assert.ok(Math.abs(result.presentValueOfTerminalPrice - result.fiveYearTarget / 1.1 ** 5) < 1e-10);
+  const higherCapital = valueBank({
+    tangibleBookPerShare: 100,
+    normalizedReturnOnTangibleEquity: 0.15,
+    payoutRatio: 0.45,
+    minimumCapitalGrowth: 0.12,
+  });
+  assert.ok(higherCapital);
+  assert.ok(higherCapital.presentValueOfDistributions < result.presentValueOfDistributions);
+  assert.ok(higherCapital.projectedTangibleBookPerShare > result.projectedTangibleBookPerShare);
+});
+
+test("published bank valuation requires both ticker and matching issuer", () => {
+  const bank = getPublishedBankValuation("zion", "109380");
+  assert.equal(bank?.status, "valued");
+  assert.equal(bank?.securityId, "Nasdaq:ZION");
+  assert.equal(getPublishedBankValuation("ZION", "70858"), undefined);
+  assert.equal(getPublishedBankValuation("ZION", null), undefined);
+  assert.equal(getPublishedBankValuation("JPM", "19617")?.status, "unavailable");
+});
+
+test("bank publication accepts a filing before the actual market close", () => {
+  const directory = mkdtempSync(join(tmpdir(), "amber-bank-publication-"));
+  const input = join(directory, "input.json");
+  const output = join(directory, "output.json");
+  try {
+    writeFileSync(input, JSON.stringify({
+      cutoffUtc: "2026-12-02T21:00:00Z",
+      rows: [{
+        ticker: "TEST", cik: "0000000001", securityId: "NYSE:TEST",
+        accession: "0000000001-26-000001", financialPeriod: "2026-09-30",
+        filingAcceptedAt: "2026-12-02T20:00:00Z",
+        formation: { date: "2026-12-02", close: 50 },
+        tangibleBookPerShare: 40, normalizedReturnOnTangibleEquity: 0.12, payoutRatio: 0.45,
+      }],
+    }));
+    execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types", "scripts/valuation-bank-publish.ts", input, output]);
+    const published = JSON.parse(readFileSync(output, "utf8"));
+    assert.equal(published.valuations[0].ticker, "TEST");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("bank annual earnings selection ignores interim facts repeated in a 10-K", () => {
+  const script = `
+import runpy
+bank = runpy.run_path('scripts/valuation-bank-packet.py')
+facts = [
+  {'form': '10-K', 'start': '2025-01-01', 'end': '2025-03-31', 'filed': '2026-02-01', 'accn': 'quarter'},
+  {'form': '10-K', 'start': '2025-01-01', 'end': '2025-12-31', 'filed': '2026-02-01', 'accn': 'annual'},
+]
+tags = {'NetIncomeLossAvailableToCommonStockholdersBasic': {'units': {'USD': facts}}}
+assert [item['accession'] for item in bank['annual_filings'](tags, '2026-12-02')] == ['annual']
+`;
+  execFileSync("python3", ["-B", "-c", script]);
+});

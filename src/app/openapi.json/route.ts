@@ -57,6 +57,30 @@ const operatingValuation = {
     }),
   },
 };
+const officialValuation = {
+  type: "object",
+  description: "Amber's dated official valuation for this security, or a reason no estimate is available.",
+  required: ["status", "ticker", "issuerId", "securityId"],
+  properties: {
+    status: { type: "string", enum: ["valued", "unavailable"] },
+    ticker: string,
+    issuerId: { type: ["string", "null"] },
+    securityId: { type: ["string", "null"] },
+    reason: string,
+    method: string,
+    modelVersion: string,
+    currency: string,
+    valuationDate: date,
+    fiveYearTarget: number,
+    fairValue: number,
+    entryCeiling: number,
+    hurdleRate: number,
+    comparison: fields({ price: number, date, discount: number, upside: number }),
+    filingPeriodEnd: date,
+    filingAcceptedAt: { type: "string", format: "date-time" },
+    provisional: { type: "boolean" },
+  },
+};
 
 const schemas = {
   ErrorResponse: fields({ code: string, error: string, message: string, resolution: string }),
@@ -91,7 +115,7 @@ const schemas = {
       attribution: string,
     });
     return { ...schema, properties: {
-      ...schema.properties, operatingValuation,
+      ...schema.properties, officialValuation, operatingValuation,
       operatingValuationShadow: { ...operatingValuation, deprecated: true },
     } };
   })(),
@@ -103,7 +127,7 @@ const schemas = {
         fair_value_usd: nullableNumber, fair_value_upside_pct: nullableNumber,
       });
       return { ...schema, properties: {
-        ...schema.properties, operatingValuation,
+        ...schema.properties, officialValuation, operatingValuation,
         operatingValuationShadow: { ...operatingValuation, deprecated: true },
         underpriced_valuation_basis: {
           ...fields({ as_of: date, price_usd: number, upside_pct: number }),

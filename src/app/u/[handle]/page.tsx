@@ -298,7 +298,7 @@ export default async function InvestorProfilePage({
                   </div>
                   <div className="font-mono-num mt-1.5 text-[11px] text-[var(--text-muted)]">
                     {item.lens.toUpperCase()} · {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x exit
-                    {item.fairValueToday !== null ? ` · FV $${item.fairValueToday.toFixed(0)}` : ""}
+                    {item.fairValueToday !== null ? ` · Thesis value $${item.fairValueToday.toFixed(0)}` : ""}
                   </div>
                   {item.thesisNote && (
                     <p className="mt-2 text-xs text-[var(--text-secondary)] line-clamp-2">

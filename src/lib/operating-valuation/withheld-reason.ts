@@ -1,8 +1,13 @@
 export function operatingWithheldReason(reason: string) {
   switch (reason) {
-    case "outside-operating-scope": return "Outside the operating-company scope";
+    case "outside-operating-scope": return "This business is outside the operating-company model's scope";
     case "outside-healthy-growing-operating-universe": return "Health or revenue growth did not qualify";
-    case "periodic-filing-not-current": return "Comparable filing unavailable at the close";
+    case "periodic-filing-not-current": return "A current comparable filing was unavailable at the valuation date";
+    case "multiple-listed-share-classes": return "The listed share class could not be matched confidently to the filing data";
+    case "comparable-filing-incomplete": return "The filing history lacks the comparable information needed for a valuation";
+    case "period-not-profitable": return "The comparable filing period was not profitable";
+    case "filed-share-count-capitalization-conflict": return "The filed share count conflicts with the observed market capitalization";
+    case "filed-share-basis-needs-reconciliation": return "The filed share count requires reconciliation to this share class";
     default: return reason.replaceAll("-", " ");
   }
 }

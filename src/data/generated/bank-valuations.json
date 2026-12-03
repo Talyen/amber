@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "sourceSha256": "d0a2f7e8c8e5feae76ada221624710589de9f596c34646391965308687ca5d9b",
+  "valuations": [
+    {
+      "ticker": "ZION",
+      "issuerId": "0000109380",
+      "securityId": "Nasdaq:ZION",
+      "status": "valued",
+      "method": "bank-tangible-equity",
+      "modelVersion": "bank-equity-v1",
+      "currency": "USD",
+      "valuationDate": "2026-12-02",
+      "fiveYearTarget": 72.52527562318512,
+      "fairValue": 57.409543865464826,
+      "entryCeiling": 45.927635092371865,
+      "hurdleRate": 0.1,
+      "comparison": {
+        "price": 61.599998474121094,
+        "date": "2026-12-02",
+        "discount": -0.07299229930264373,
+        "upside": -0.06802686221521137
+      },
+      "filingPeriodEnd": "2026-09-30",
+      "filingAcceptedAt": "2026-11-05T20:00:25+00:00",
+      "provisional": false,
+      "bank": {
+        "fiveYearTarget": 72.52527562318512,
+        "fairValue": 57.409543865464826,
+        "entryCeiling": 45.927635092371865,
+        "presentValueOfDistributions": 12.377053770286844,
+        "presentValueOfTerminalPrice": 45.032490095177984,
+        "projectedTangibleBookPerShare": 63.45961617028699,
+        "projectedDistributionsPerShare": [
+          3.2202589111555686,
+          3.2789163668145678,
+          3.3035602457511106,
+          3.290669700064705,
+          3.2373055441015928
+        ],
+        "normalizedReturnOnTangibleEquity": 0.16450929151806207,
+        "payoutRatio": 0.45,
+        "hurdleRate": 0.1,
+        "terminalGrowth": 0.03,
+        "minimumCapitalGrowth": 0.03,
+        "terminalReturnOnTangibleEquity": 0.11,
+        "tangibleBookPerShare": 43.4998585650911
+      }
+    },
+    {
+      "ticker": "FHN",
+      "issuerId": "0000036966",
+      "securityId": "NYSE:FHN",
+      "status": "valued",
+      "method": "bank-tangible-equity",
+      "modelVersion": "bank-equity-v1",
+      "currency": "USD",
+      "valuationDate": "2026-12-02",
+      "fiveYearTarget": 22.02613729025845,
+      "fairValue": 16.972809211183534,
+      "entryCeiling": 13.578247368946828,
+      "hurdleRate": 0.1,
+      "comparison": {
+        "price": 21.93000030517578,
+        "date": "2026-12-02",
+        "discount": -0.29206662446461196,
+        "upside": -0.22604610237156642
+      },
+      "filingPeriodEnd": "2026-09-30",
+      "filingAcceptedAt": "2026-11-05T21:17:27+00:00",
+      "provisional": false,
+      "bank": {
+        "fiveYearTarget": 22.02613729025845,
+        "fairValue": 16.972809211183534,
+        "entryCeiling": 13.578247368946828,
+        "presentValueOfDistributions": 3.2963109030336684,
+        "presentValueOfTerminalPrice": 13.676498308149867,
+        "projectedTangibleBookPerShare": 19.272870128976145,
+        "projectedDistributionsPerShare": [
+          0.8157626825327372,
+          0.847068964967113,
+          0.8768562423360584,
+          0.9048173990682912,
+          0.9306395443755957
+        ],
+        "normalizedReturnOnTangibleEquity": 0.13017914982730294,
+        "payoutRatio": 0.45,
+        "hurdleRate": 0.1,
+        "terminalGrowth": 0.03,
+        "minimumCapitalGrowth": 0.03,
+        "terminalReturnOnTangibleEquity": 0.11,
+        "tangibleBookPerShare": 13.92547088830084
+      }
+    }
+  ],
+  "unavailable": [
+    {
+      "ticker": "JPM",
+      "issuerId": "0000019617",
+      "securityId": "NYSE:JPM",
+      "status": "unavailable",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "ticker": "BAC",
+      "issuerId": "0000070858",
+      "securityId": "NYSE:BAC",
+      "status": "unavailable",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "ticker": "WFC",
+      "issuerId": "0000072971",
+      "securityId": "NYSE:WFC",
+      "status": "unavailable",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "ticker": "WTFC",
+      "issuerId": "0001015328",
+      "securityId": "Nasdaq:WTFC",
+      "status": "unavailable",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "ticker": "MFG",
+      "issuerId": "0001335730",
+      "securityId": "NYSE:MFG",
+      "status": "unavailable",
+      "reason": "A timely periodic filing is unavailable."
+    },
+    {
+      "ticker": "MUFG",
+      "issuerId": "0000067088",
+      "securityId": "NYSE:MUFG",
+      "status": "unavailable",
+      "reason": "A timely periodic filing is unavailable."
+    }
+  ]
+}

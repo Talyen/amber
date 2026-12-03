@@ -36,6 +36,18 @@ export function searchIndexHealthErrors(payload: unknown, now = Date.now()): str
     }
     if (tickers.has(row.ticker)) errors.push(`Duplicate ticker: ${row.ticker}.`);
     tickers.add(row.ticker);
+    const valuation = row.officialValuation;
+    if (valuation?.ticker !== row.ticker) {
+      errors.push(`Missing official valuation record for ${row.ticker}.`);
+    } else if (valuation.status === "valued") {
+      if (!(valuation.fairValue > 0 && valuation.fiveYearTarget > 0 && valuation.comparison?.price > 0) ||
+        !valuation.valuationDate || !valuation.modelVersion || !valuation.securityId ||
+        row.fairValue !== valuation.fairValue) {
+        errors.push(`Invalid or inconsistent official valuation for ${row.ticker}.`);
+      }
+    } else if (valuation.status !== "unavailable" || !valuation.reason || row.fairValue != null) {
+      errors.push(`Unexplained or conflicting valuation status for ${row.ticker}.`);
+    }
     if (isFreshPriceDate(row.priceAsOf, now)) fresh++;
     if (isFinancialInstitution(row) && row.impliedCagr !== null) {
       errors.push(`Reverse DCF must be unavailable for ${row.ticker}.`);
@@ -92,8 +104,9 @@ async function run() {
           continue;
         }
         const cov = summarizeSearchIndexCoverage(parsed);
+        const valued = parsed.filter((row: { officialValuation: { status: string } }) => row.officialValuation.status === "valued").length;
         console.log(
-          `[smoke-prod] COV  ${cov.totalCompanies} cos | ${cov.freshQuotes} fresh quotes | ${cov.dividendPayers} div | ${cov.banksWithTbv} banks(P/TBV) | ${cov.reitsWithFfo} REITs(FFO) | ${cov.recentFilings90d} filed ≤90d`
+          `[smoke-prod] COV  ${cov.totalCompanies} cos | ${valued} official estimates | ${cov.freshQuotes} fresh quotes | ${cov.dividendPayers} div | ${cov.banksWithTbv} banks(P/TBV) | ${cov.reitsWithFfo} REITs(FFO) | ${cov.recentFilings90d} filed ≤90d`
         );
       }
       if (check.expectSubstring && !body.includes(check.expectSubstring)) {

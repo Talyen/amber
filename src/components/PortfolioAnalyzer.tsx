@@ -360,6 +360,15 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     return new Map(holdings.map((h, i) => [h.ticker, scaled[i] / sum]));
   }, [holdings, weights, dollars, inputMode]);
   const hasAllocation = [...normalizedWeights.values()].some((weight) => weight > 0);
+  const officialSummary = holdings.reduce((summary, holding) => {
+    const valuation = holding.officialValuation;
+    const weight = normalizedWeights.get(holding.ticker) ?? 0;
+    if (valuation?.status !== "valued" || valuation.comparison.price <= 0) return summary;
+    return {
+      coveredWeight: summary.coveredWeight + weight,
+      weightedUpside: summary.weightedUpside + weight * valuation.comparison.upside,
+    };
+  }, { coveredWeight: 0, weightedUpside: 0 });
 
   async function copyWeightsLink() {
     try {
@@ -1121,6 +1130,13 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             </form>
           )}
 
+          {holdings.length > 0 && (
+            <p className="mb-2 text-xs text-[var(--text-secondary)]">
+              Amber valuations cover {(officialSummary.coveredWeight * 100).toFixed(0)}% of portfolio weight.
+              {officialSummary.coveredWeight > 0 && ` For that covered portion, weighted fair value is ${Math.abs(officialSummary.weightedUpside / officialSummary.coveredWeight * 100).toFixed(1)}% ${officialSummary.weightedUpside >= 0 ? "above" : "below"} the corresponding published closing prices.`}
+              {" "}Each estimate and comparison uses its stated valuation date.
+            </p>
+          )}
           <div
             tabIndex={0}
             role="region"
@@ -1138,6 +1154,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                   <th scope="col">SBC / Rev</th>
                   <th scope="col">Dilution (4Y)</th>
                   <th scope="col">Implied 10Y</th>
+                  <th scope="col">Amber Value</th>
                   <th scope="col">Saved Thesis</th>
                   <th scope="col" className="w-10">
                     <span className="sr-only">Remove</span>
@@ -1147,7 +1164,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               <tbody>
                 {holdings.length === 0 && (
                   <tr>
-                    <td colSpan={8}>Add a ticker or paste holdings to analyze a portfolio.</td>
+                    <td colSpan={9}>Add a ticker or paste holdings to analyze a portfolio.</td>
                   </tr>
                 )}
                 {holdings.map((h) => {
@@ -1237,6 +1254,16 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         className="font-mono-num font-semibold"
                       >
                         {formatPct(h.impliedCagr)}
+                      </td>
+                      <td data-label="Amber Value" className="font-mono-num">
+                        {h.officialValuation?.status === "valued" ? (
+                          <>
+                            ${h.officialValuation.fairValue.toFixed(2)}
+                            <span className="block text-xs text-[var(--text-secondary)]">{h.officialValuation.valuationDate}</span>
+                          </>
+                        ) : (
+                          <span title={h.officialValuation?.reason ?? "Estimate unavailable"}>Unavailable</span>
+                        )}
                       </td>
                       <td data-label="Saved Thesis" className="font-mono-num">
                         {thesis ? (

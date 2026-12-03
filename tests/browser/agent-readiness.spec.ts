@@ -175,7 +175,7 @@ test("Reverse DCF Studio matches the baseline assumptions from REST and MCP", as
     .toHaveValue(String(baseline.year_10_reported_fcf_margin_pct));
   await expect(page.getByRole("slider", { name: "Long-Term SBC Drag (% Revenue)" })).toHaveValue(String(baseline.sbc_drag_pct));
 
-  await page.getByRole("button", { name: "5-Year Scenario", exact: true }).click();
+  await page.getByRole("button", { name: "Custom Scenario", exact: true }).click();
   await expect(page.getByText("Enterprise IRR / yr", { exact: true })).toBeVisible();
 });
 

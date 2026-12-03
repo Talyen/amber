@@ -4,7 +4,7 @@ For the five-year company valuation, start with the [research plan and results](
 
 ## Rapid long-horizon development tests
 
-Dispatch the [development sweep](../../.github/workflows/valuation-development-sweep.yml) to restore the recorded historical development replay from the private archive and measure settings in one batch. The hosted run reports sample sizes and timings. The same command can use a local archive copy.
+Use a retained private replay to measure settings in one batch. The command reports sample sizes and timings and can run without Neon.
 
 ```sh
 pnpm valuation:sweep --archive /path/to/frozen-replay.tar.gz --panel window-core --output sweep.json --benchmark
