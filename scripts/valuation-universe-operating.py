@@ -18,6 +18,7 @@ FINANCE = CURRENT["EARLIER"]
 POWER = CURRENT["POWER"]
 RECONCILE = runpy.run_path(str(Path(__file__).with_name("valuation-reconcile-operating-income.py")))
 CALCULATIONS = runpy.run_path(str(Path(__file__).with_name("valuation-operating-calculations.py")))
+FOREIGN = runpy.run_path(str(Path(__file__).with_name("valuation-foreign-operating.py")))
 MODEL = ROOT / "research/valuation"
 PINS = {
     "fair-value-business-economics-registration.json": "5175507a59c9dc26313fad538bda1e3aa6691d8546b4ea374c0395ac32593426",
@@ -140,6 +141,10 @@ def qualify(packets, previous=None):
                 continue
             if int(cik) != int(catalog["cik"]) or int(cik) != int(facts["cik"]):
                 raise ValueError(f"The SEC issuer identity does not match {ticker}.")
+            tree = facts["facts"].get("us-gaap", {})
+            sic = int(catalog.get("sic") or 0)
+            foreign_data = None
+            cover = operating_source = None
             filing = CURRENT["filing_catalog"](catalog, cutoff_at)
             if not filing or (date.fromisoformat(formation) - date.fromisoformat(filing["periodEnd"])).days > 125:
                 recent = catalog["filings"]["recent"]
@@ -149,20 +154,30 @@ def qualify(packets, previous=None):
                     and (not filing or filed > filing["filed"])
                     for form, accepted, filed in zip(recent["form"], recent["acceptanceDateTime"], recent["filingDate"], strict=True)
                 )
-                reason = "foreign-periodic-basis-unsupported" if foreign else "periodic-filing-not-current"
-                excluded.append(base | {"reason": reason})
-                continue
-            cover = COVERS["verified_cover"](packet, manifest, row, filing) if len(matches) != 1 else None
-            if len(matches) != 1 and cover is None:
-                excluded.append(base | {"reason": "multiple-listed-share-classes"})
-                continue
-            tree = facts["facts"].get("us-gaap", {})
-            calculation, instance, calculation_source = CALCULATIONS["verified_calculation"](packet, manifest, row, filing)
-            periods, shares, net, exposure, operating_source = RECONCILE["filing_inputs_with_reconciled_operating_income"](
-                CURRENT, tree, filing, formation, calculation, instance, cik)
-            if operating_source:
-                operating_source["filingEvidence"] = calculation_source
-            sic = int(catalog.get("sic") or 0)
+                if not foreign:
+                    excluded.append(base | {"reason": "periodic-filing-not-current"})
+                    continue
+                route, = FINANCE["route_companies"]([{"sic": sic}])
+                if route["route"] != "operating":
+                    excluded.append(base | {"reason": "outside-operating-scope"})
+                    continue
+                foreign_data, reason = FOREIGN["foreign_inputs"](packet, manifest, row, catalog, facts, cutoff_at, formation)
+                if not foreign_data:
+                    excluded.append(base | {"reason": reason})
+                    continue
+                filing = foreign_data["filing"]
+                periods, shares, net = (foreign_data[key] for key in ("periods", "shares", "net"))
+                exposure = {}
+            else:
+                cover = COVERS["verified_cover"](packet, manifest, row, filing) if len(matches) != 1 else None
+                if len(matches) != 1 and cover is None:
+                    excluded.append(base | {"reason": "multiple-listed-share-classes"})
+                    continue
+                calculation, instance, calculation_source = CALCULATIONS["verified_calculation"](packet, manifest, row, filing)
+                periods, shares, net, exposure, operating_source = RECONCILE["filing_inputs_with_reconciled_operating_income"](
+                    CURRENT, tree, filing, formation, calculation, instance, cik)
+                if operating_source:
+                    operating_source["filingEvidence"] = calculation_source
             route, = FINANCE["route_companies"]([{"sic": sic, "businessFacts": exposure}])
             reason = None
             if route["route"] != "operating":
@@ -208,9 +223,13 @@ def qualify(packets, previous=None):
                 # The public company index supplies an independent capitalization
                 # check for share units and share-class mismatches in SEC facts.
                 market_cap = row.get("universeMarketCapUsdMillions")
+                if foreign_data and not (isinstance(market_cap, (int, float)) and market_cap > 0):
+                    reason = reason or "filed-share-count-capitalization-conflict"
                 if not reason and isinstance(market_cap, (int, float)) and market_cap > 0:
                     ratio = price * shares["current"] / (market_cap * 1_000_000)
-                    if not 0.5 <= ratio <= 2:
+                    if foreign_data and not 0.8 <= ratio <= 1.25:
+                        reason = "filed-share-count-capitalization-conflict"
+                    elif not 0.5 <= ratio <= 2:
                         evidence = SHARE_BASIS["share_unit_evidence"](tree, filing, periods, shares)
                         if evidence and 0.8 <= ratio * evidence["scale"] <= 1.25:
                             shares = {**shares, "current": shares["current"] * evidence["scale"],
@@ -221,18 +240,24 @@ def qualify(packets, previous=None):
                 excluded.append(base | {"reason": reason})
                 continue
             signals = POWER["signals"](periods, terms)
-            annual = ECONOMICS["annual_history"](tree, formation, business_rules["researchLifeYears"] + 3, verified_debt=True)
-            economics = ECONOMICS["operating_economics"](annual, business_rules)
-            latest_balance = ECONOMICS["verified_balance"](tree, {**filing, "end": filing["periodEnd"]})
-            economics = ({**economics, "netDebt": latest_balance["netDebt"], "latestBalance": latest_balance}
-                         if economics is not None and latest_balance is not None else None)
-            health = CURRENT["balance_sheet_health"](
-                {"annualRecords": annual, "operatingEconomics": economics, "filing": filing}, tree, business_rules)
+            if foreign_data:
+                # Foreign income is normalized to USD. The separate historical health screen needs
+                # verified balance sheets and three annual periods on that same basis.
+                health = {"status": "incomplete-operating-history", "pass": False}
+            else:
+                annual = ECONOMICS["annual_history"](tree, formation, business_rules["researchLifeYears"] + 3, verified_debt=True)
+                economics = ECONOMICS["operating_economics"](annual, business_rules)
+                latest_balance = ECONOMICS["verified_balance"](tree, {**filing, "end": filing["periodEnd"]})
+                economics = ({**economics, "netDebt": latest_balance["netDebt"], "latestBalance": latest_balance}
+                             if economics is not None and latest_balance is not None else None)
+                health = CURRENT["balance_sheet_health"](
+                    {"annualRecords": annual, "operatingEconomics": economics, "filing": filing}, tree, business_rules)
             qualified.append(base | {"filing": filing, "priceUsdPerShare": price,
                 "capitalizationUsd": price * shares["current"], "comparablePeriods": periods,
                 "dilutedShareEvidence": shares, "netIncomeUsd": net, "signals": signals, "health": health,
                 **({"priceSource": price_source} if price_source else {}),
                 **({"shareClassEvidence": cover} if cover else {}),
+                **({"foreignFilingEvidence": foreign_data["evidence"]} if foreign_data else {}),
                 **({"operatingIncomeSource": operating_source} if operating_source else {}),
                 "forecastPeerContext": "periodic", "secSic": sic})
     if formation is None:

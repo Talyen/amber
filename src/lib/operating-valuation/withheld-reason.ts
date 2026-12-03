@@ -2,6 +2,7 @@ export function operatingWithheldReason(reason: string) {
   switch (reason) {
     case "outside-operating-scope": return "This business is outside the operating-company model's scope";
     case "outside-healthy-growing-operating-universe": return "Health or revenue growth did not qualify";
+    case "foreign-listed-share-or-currency-unverified": return "Amber could not verify the listed share unit or reporting currency for the foreign filing";
     case "foreign-periodic-basis-unsupported": return "Amber needs comparable financial periods, currency and share units verified from this issuer’s foreign filings";
     case "periodic-filing-not-current": return "A current comparable filing was unavailable at the valuation date";
     case "multiple-listed-share-classes": return "The listed share class could not be matched confidently to the filing data";

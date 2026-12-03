@@ -43,8 +43,12 @@ test("the portable fallback serves companies recovered from production", async (
   const result = await response.json();
   expect(result.ticker).toBe("ASML");
   expect(result.cik).toBe("0000937966");
-  expect(result.officialValuation.status).toBe("unavailable");
-  expect(result.officialValuation.reason).toContain("foreign filings");
+  expect(result.officialValuation.status).toBe("valued");
+  expect(result.officialValuation.currency).toBe("USD");
+  expect(result.officialValuation.fairValue).toBeGreaterThan(0);
+  const index = await (await request.get("/api/search-index")).json();
+  expect(index.find((company: { ticker: string }) => company.ticker === "ASML").officialValuation)
+    .toEqual(result.officialValuation);
 });
 
 
