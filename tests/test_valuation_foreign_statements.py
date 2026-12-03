@@ -80,6 +80,33 @@ class ForeignTableTest(unittest.TestCase):
         self.assertIsNone(extract(filing, {"test.htm": document.replace(b"208578748", b"208578")}, "2026-12-02"))
         self.assertIsNone(extract(filing, {"test.htm": document}, "2027-05-01"))
 
+    def test_two_tables_match_periods_currency_and_share_scale(self):
+        extract = runpy.run_path(str(ROOT / "scripts/valuation-foreign-exhibit-tables.py"))["foreign_multicurrency_exhibit"]
+        header = """<tr><td></td><td>For the three months ended September 30,</td>
+          <td>For the nine months ended September 30,</td></tr>
+          <tr><td></td><td>2025</td><td>2026</td><td>2025</td><td>2026</td></tr>
+          <tr><td></td><td>RMB</td><td>RMB</td><td>US$</td><td>RMB</td><td>RMB</td><td>US$</td></tr>"""
+        def line(label, vals):
+            return "<tr><td>" + label + "</td>" + "".join("<td>" + str(val) + "</td>" for val in vals) + "</tr>"
+        income = (line("Revenues", [108277, 108341, 16159, 307934, 326928, 48762]) +
+                  line("Operating profit", [25026, 31164, 4647, 66905, 78494, 11708]) +
+                  line("Net income", [29327, 29541, 4405, 74823, 69270, 10332]))
+        common = (line("Net income attributable to ordinary shareholders", [29327, 29541, 4405, 74823, 69270, 10332]) +
+                  line("Earnings per ordinary share:", []) +
+                  line("-Diluted", [4.93, 5.01, .75, 12.60, 11.73, 1.75]) +
+                  line("Weighted-average number of ordinary shares outstanding (in millions):", []) +
+                  line("-Diluted", [5954, 5897, 5897, 5939, 5905, 5905]))
+        doc = ("<html><body><p>Amounts in millions of RMB and US$</p><table>" + header + income +
+               "</table><table>" + header + common + "</table></body></html>").encode()
+        filing = {"periodEnd": "2026-11-19", "accession": "x"}
+        result = extract(filing, {"test.htm": doc}, "2026-12-02")
+        self.assertEqual(result["filing"]["periodEnd"], "2026-09-30")
+        self.assertEqual(result["currency"], "CNY")
+        self.assertEqual(result["shares"]["current"], 5_897_000_000)
+        self.assertEqual(result["periods"]["current"]["operatingIncome"], 31_164_000_000)
+        # Two adjacent tables must report the same net earnings.
+        self.assertIsNone(extract(filing, {"test.htm": doc.replace(b"29541", b"29540", 1)}, "2026-12-02"))
+
 
 if __name__ == "__main__":
     unittest.main()

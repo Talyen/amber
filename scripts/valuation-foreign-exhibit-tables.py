@@ -113,3 +113,100 @@ def foreign_exhibit(filing, documents, formation):
                     "source": {"document": filename, "method": "comparative-quarter-table",
                                "dilutedEps": amounts["eps"]}}
     return None
+
+
+def foreign_multicurrency_exhibit(filing, documents, formation):
+    """Read a quarter when the income and share figures occupy adjacent tables."""
+    for filename, raw in documents.items():
+        try:
+            doc = html.fromstring(raw)
+        except (ValueError, TypeError):
+            continue
+        statement = None
+        for table in doc.xpath("//table"):
+            rows = [[" ".join(cell.text_content().split()) for cell in tr.xpath("./td|./th")]
+                    for tr in table.xpath(".//tr")]
+            flat = [" ".join(cell for cell in row if cell) for row in rows]
+            header = " ".join(flat[:5])
+            match = HEADER.search(header)
+            if not match or match.group(1).lower() not in MONTHS:
+                continue
+            years = next(([cell for cell in row if re.fullmatch(r"20\d{2}", cell)] for row in rows
+                          if len([cell for cell in row if re.fullmatch(r"20\d{2}", cell)]) >= 2), None)
+            currency = next(([cell for cell in row if cell.upper() in ("RMB", "CNY", "US$", "USD")] for row in rows
+                             if len([cell for cell in row if cell.upper() in ("RMB", "CNY", "US$", "USD")]) >= 3), None)
+            if not years or not currency or len(currency) < 3 or currency[:3] != ["RMB", "RMB", "US$"]:
+                continue
+            try:
+                year = int(years[1])
+                if int(years[0]) != year - 1:
+                    continue
+                end = date(year, MONTHS[match.group(1).lower()], int(match.group(2)))
+                start = date(year, end.month - 2, 1)
+                prior_end = end.replace(year=year - 1)
+                prior_start = start.replace(year=year - 1)
+            except ValueError:
+                continue
+            if not 0 <= (date.fromisoformat(formation) - end).days <= 125:
+                continue
+            before = " ".join(" ".join(table.xpath("preceding::text()[position() <= 80]")).split())
+            if not re.search(r"amounts in millions of RMB and US\$", before, re.I):
+                continue
+            amounts = {}
+            section = ""
+            for cells in rows:
+                if not cells:
+                    continue
+                label = cells[0].strip().lower()
+                if label.startswith("earnings per ordinary share"):
+                    section = "eps"
+                elif label.startswith("earnings per ads"):
+                    section = "ads-eps"
+                elif label.startswith("weighted-average number of ordinary shares outstanding (in millions)"):
+                    section = "shares"
+                key = None
+                if label in ("revenue", "total revenue", "revenues", "total revenues"):
+                    key = "revenue"
+                elif label in ("operating income", "income from operations", "operating profit"):
+                    key = "operating"
+                elif label in ("net income attributable to ordinary shareholders", "net income"):
+                    key = "net"
+                elif label in ("diluted", "-diluted") and section in ("shares", "eps"):
+                    key = section
+                if key is None or key in amounts:
+                    continue
+                numeric = [number(cell) for cell in cells[1:] if cell]
+                numeric = [item for item in numeric if item is not None]
+                if len(numeric) == len(currency):
+                    amounts[key] = [numeric[1], numeric[0]]
+            if {"revenue", "operating", "net"} <= amounts.keys():
+                statement = {"end": end, "start": start, "priorEnd": prior_end, "priorStart": prior_start,
+                             "amounts": amounts, "header": (match.group(1).lower(), int(match.group(2)), tuple(years)),
+                             "currency": tuple(currency)}
+                continue
+            if not statement or not {"net", "shares", "eps"} <= amounts.keys():
+                continue
+            if (statement["header"] != (match.group(1).lower(), int(match.group(2)), tuple(years))
+                    or statement["currency"] != tuple(currency)
+                    or statement["amounts"]["net"] != amounts["net"]):
+                continue
+            combined = {**statement["amounts"], **amounts}
+            if min(combined["revenue"] + combined["shares"]) <= 0:
+                continue
+            if any(abs(net - eps * shares) > max(1, 0.012 * abs(net))
+                   for net, eps, shares in zip(combined["net"], combined["eps"], combined["shares"])):
+                continue
+            periods = {"revenueTag": "revenue"}
+            for index, (name, begin, finish) in enumerate((("current", start, end), ("prior", prior_start, prior_end))):
+                periods[name] = {"start": begin.isoformat(), "end": finish.isoformat(),
+                                 "days": (finish - begin).days + 1,
+                                 "revenue": combined["revenue"][index] * 1_000_000,
+                                 "operatingIncome": combined["operating"][index] * 1_000_000}
+            current, prior = [value * 1_000_000 for value in combined["shares"]]
+            shares = {"accession": filing["accession"], "current": current, "prior": prior,
+                      "logShareGrowth": math.log(current / prior)}
+            return {"filing": {**filing, "periodEnd": end.isoformat()}, "periods": periods, "shares": shares,
+                    "net": combined["net"][0] * 1_000_000, "currency": "CNY",
+                    "source": {"document": filename, "method": "comparative-multicurrency-quarter-tables",
+                               "dilutedEps": combined["eps"]}}
+    return None
