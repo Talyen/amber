@@ -8,6 +8,12 @@ At three years the operating model was the leading modern development candidate,
 
 Growth scenarios and incremental margin approaches qualified for independent review in development. Wider parameter sweeps and adaptive style selection did not show durable improvement. Ranking and price-error findings measure different outcomes and are reported separately.
 
+## Published company calls
+
+The December 1, 2026 release valued 57 companies. Forty had formation market capitalizations of at least $100 billion. Eleven of those 40 traded at least 20% below the model’s snapshot-date fair value. Ten also had positive historical revenue CAGR in Amber’s December 2 index: NVDA, AVGO, MU, AMAT, LRCX, NFLX, ANET, APH, APP and STX. REGN met the price threshold with negative revenue CAGR. The NVDA and AMAT estimates used provisional earnings. [Published valuation snapshot](../src/data/generated/operating-valuation.json)
+
+At the December 2 close, 13 of the 40 prices were below their December 1 entry ceilings. ADI and TXN crossed the threshold, and 11 of the 13 had positive revenue CAGR. This next-close comparison holds the prior estimates fixed and assumes comparable per-share units. The registered December 1 calls remain frozen. Accuracy and subsequent outperformance require realized outcomes.
+
 ## Economic rationale
 
 Academic research motivates the hypotheses, while Amber's forecasts still require their own matched company tests.
