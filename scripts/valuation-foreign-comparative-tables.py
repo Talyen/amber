@@ -1,5 +1,7 @@
 """Read consolidated three-month income statements with reporting and USD columns."""
+from collections import Counter
 from datetime import date
+from calendar import monthrange
 import math
 import re
 
@@ -19,16 +21,25 @@ def cells(table):
             for row in table.xpath(".//tr")]
 
 
-def values(row):
-    result = []
-    for cell in row[1:]:
-        cell = cell.strip().replace(" ", "")
-        if cell == ")" and result:
-            continue
-        if AMOUNT.fullmatch(cell) or (cell.startswith("(") and AMOUNT.fullmatch(cell[1:])):
-            result.append(-float(cell.strip("()").replace(",", "")) if cell.startswith("(")
-                          else float(cell.replace(",", "")))
-    return result
+def number(cell):
+    cell = cell.strip().replace(" ", "")
+    if AMOUNT.fullmatch(cell) or (cell.startswith("(") and AMOUNT.fullmatch(cell[1:])):
+        return -float(cell.strip("()").replace(",", "")) if cell.startswith("(") else float(cell.replace(",", ""))
+    return None
+
+
+def column_positions(rows, count):
+    # Derive physical value cells from complete data rows, then preserve their
+    # positions for rows where a value is blank or represented by a dash.
+    candidates = Counter(
+        tuple(index for index, cell in enumerate(row[1:], 1) if number(cell) is not None)
+        for row in rows[4:]
+    )
+    complete = [(positions, frequency) for positions, frequency in candidates.items() if len(positions) == count]
+    complete.sort(key=lambda item: item[1], reverse=True)
+    if not complete or len(complete) > 1 and complete[0][1] == complete[1][1]:
+        return None
+    return complete[0][0]
 
 
 def header(rows, filing, formation):
@@ -38,46 +49,52 @@ def header(rows, filing, formation):
         return None
     currencies = next(([cell.upper() for cell in row if re.fullmatch(r"RMB|CNY|US\$|USD(?:\s*\(.*?\))?", cell, re.I)]
                        for row in head if len([cell for cell in row if re.fullmatch(
-                           r"RMB|CNY|US\$|USD(?:\s*\(.*?\))?", cell, re.I)]) >= 2), [])
+                           r"RMB|CNY|US\$|USD(?:\s*\(.*?\))?", cell, re.I)]) >= 3), [])
     if len(currencies) < 3 or currencies[:2] != ["RMB", "RMB"]:
         return None
     years = next(([int(cell) for cell in row if re.fullmatch(r"20\d{2}", cell)] for row in head
                   if len([cell for cell in row if re.fullmatch(r"20\d{2}", cell)]) >= 2), [])
-    dates = next(([DATE.search(cell) for cell in row if DATE.search(cell)] for row in head
-                  if any(DATE.search(cell) for cell in row)), [])
+    date_cells = next(([cell for cell in row if DATE.search(cell)] for row in head
+                       if any(DATE.search(cell) for cell in row)), [])
+    dates = [DATE.search(cell) for cell in date_cells]
     if not dates:
         return None
+    header_years = years or [int(match) for cell in date_cells for match in re.findall(r"20\d{2}", cell)]
+    available = [year for year in header_years if year <= date.fromisoformat(formation).year]
+    if not available:
+        return None
+    year = max(available)
     first = dates[0]
-    year = date.fromisoformat(formation).year
     try:
         end = date(year, MONTHS[first.group(1).lower()], int(first.group(2)))
     except ValueError:
         return None
-    if not 0 <= (date.fromisoformat(formation) - end).days <= 125 or end.isoformat() > filing["filed"]:
+    if (end.month not in (3, 6, 9, 12) or end.day != monthrange(end.year, end.month)[1] or
+            not 0 <= (date.fromisoformat(formation) - end).days <= 125 or end.isoformat() > filing["filed"]):
         return None
-    # Prior and current year may be displayed in separate cells or within
-    # complete dates. A third current-year quarter can appear in between.
     first_usd = next((i for i, unit in enumerate(currencies) if unit.startswith(("US$", "USD"))), len(currencies))
     if len(dates) >= len(currencies):
         matching = [i for i, match in enumerate(dates[:first_usd])
                     if (match.group(1).lower(), match.group(2)) == (first.group(1).lower(), first.group(2))]
-    else:
+    elif all((match.group(1).lower(), match.group(2)) == (first.group(1).lower(), first.group(2))
+             for match in dates):
         matching = [0, 1]
+    else:
+        return None
     if len(years) >= len(currencies):
         prior = [i for i in matching if years[i] == year - 1 and currencies[i] in ("RMB", "CNY")]
         current = [i for i in matching if years[i] == year and currencies[i] in ("RMB", "CNY")]
     elif len(years) >= 2:
-        prior = [matching[0]] if years[0] == year - 1 else []
+        prior = [matching[0]] if matching and years[0] == year - 1 else []
         current = [matching[1]] if len(matching) > 1 and years[1] == year else []
     else:
-        # The year may be embedded in each date cell.
-        date_cells = next(([cell for cell in row if DATE.search(cell)] for row in head
-                           if len([cell for cell in row if DATE.search(cell)]) >= 2), [])
-        prior = [i for i in matching if str(year - 1) in date_cells[i] and currencies[i] in ("RMB", "CNY")]
-        current = [i for i in matching if str(year) in date_cells[i] and currencies[i] in ("RMB", "CNY")]
+        prior = [i for i in matching if i < len(date_cells) and str(year - 1) in date_cells[i]
+                 and currencies[i] in ("RMB", "CNY")]
+        current = [i for i in matching if i < len(date_cells) and str(year) in date_cells[i]
+                   and currencies[i] in ("RMB", "CNY")]
     if len(prior) != 1 or len(current) != 1:
         return None
-    return end, prior[0], current[0]
+    return end, prior[0], current[0], len(currencies)
 
 
 def foreign_comparative_exhibit(filing, documents, formation):
@@ -96,7 +113,10 @@ def foreign_comparative_exhibit(filing, documents, formation):
             info = header(rows, filing, formation)
             if not info:
                 continue
-            end, prior_col, current_col = info
+            end, prior_col, current_col, count = info
+            positions = column_positions(rows, count)
+            if not positions:
+                continue
             unit = re.search(r"\b(?:in|amounts in|all amounts in|amounts expressed in)\s+(thousands|millions)\b", before, re.I)
             if not unit:
                 unit = re.search(r"\bin\s+(thousands|millions)\b", " ".join(" ".join(row) for row in rows[:6]), re.I)
@@ -130,10 +150,28 @@ def foreign_comparative_exhibit(filing, documents, formation):
                     metric = "net"
                 elif label.lstrip("—–- ") == "diluted" and section in ("shares", "eps"):
                     metric = section
-                nums = values(row)
-                if metric and (metric not in found or metric == "net" and "ordinary shareholders" in label) and len(nums) > max(prior_col, current_col):
-                    found[metric] = [nums[current_col], nums[prior_col]]
-            if not {"revenue", "operating", "net", "shares", "eps", "sharesScale"} <= found.keys():
+                if not metric:
+                    continue
+                if max(positions[prior_col], positions[current_col]) >= len(row):
+                    if metric == "revenue" and label.startswith("total "):
+                        found["conflict"] = True
+                    continue
+                prior_value = number(row[positions[prior_col]])
+                current_value = number(row[positions[current_col]])
+                if prior_value is None or current_value is None:
+                    if metric == "revenue" and label.startswith("total "):
+                        found["conflict"] = True
+                    continue
+                selected = [current_value, prior_value]
+                priority = (2 if label.startswith("total ") else 1 if label.startswith("net ") else 0) if metric == "revenue" else (
+                    2 if "ordinary shareholders" in label else 1 if "shareholders" in label else 0) if metric == "net" else 0
+                previous_priority = found.get(metric + "Priority", -1)
+                if priority > previous_priority:
+                    found[metric] = selected
+                    found[metric + "Priority"] = priority
+                elif priority == previous_priority and metric in found and found[metric] != selected:
+                    found["conflict"] = True
+            if found.get("conflict") or not {"revenue", "operating", "net", "shares", "eps", "sharesScale"} <= found.keys():
                 continue
             if min(found["revenue"] + found["shares"]) <= 0:
                 continue

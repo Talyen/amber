@@ -11,15 +11,18 @@ def table(rows):
 
 
 class ForeignComparativeTables(unittest.TestCase):
-    def read(self, eps=2.0, context="UNAUDITED CONSOLIDATED STATEMENT OF OPERATIONS", end="2026-12-02"):
+    def read(self, eps=2.0, context="UNAUDITED CONSOLIDATED STATEMENT OF OPERATIONS", end="2026-12-02",
+             period="September 30", filed="2026-11-19", revenue="500", extra_revenue=False, malformed=False):
         columns = [
             ["", "For the Three Months Ended", "For the Nine Months Ended"],
             ["", "September 30, 2025", "September 30, 2026", "September 30, 2026",
              "September 30, 2025", "September 30, 2026", "September 30, 2026"],
             ["", "RMB", "RMB", "US$", "RMB", "RMB", "US$"],
         ]
-        income = columns + [
-            ["Total net revenues", "450", "500", "75", "1400", "1600", "240"],
+        income = columns + ([
+            ["Net revenues", "400", "420", "63", "1200", "1300", "200"],
+        ] if extra_revenue else []) + [
+            ["Total net revenues", "450", revenue, "75", "1400", "1600", "240"],
             ["Income from operations", "(12)", "80", "12", "100", "200", "30"],
         ]
         earnings = columns + [
@@ -31,7 +34,11 @@ class ForeignComparativeTables(unittest.TestCase):
         ]
         document = (f"<p>{context} (All amounts in millions, except per share data)</p>" +
                     table(income) + f"<p>{context} (Continued) (All amounts in millions)</p>" + table(earnings))
-        filing = {"accession": "A", "form": "6-K", "filed": "2026-11-19", "periodEnd": "2026-11-19"}
+        document = document.replace("September 30", period)
+        if malformed:
+            document = document.replace("September 30, 2025", "2025").replace(
+                "September 30, 2026", "2026")
+        filing = {"accession": "A", "form": "6-K", "filed": filed, "periodEnd": filed}
         return parser(filing, {"result.htm": document.encode()}, end)
 
     def test_continuation_table_reconciles_ordinary_shares_in_both_periods(self):
@@ -41,6 +48,20 @@ class ForeignComparativeTables(unittest.TestCase):
         self.assertEqual(result["periods"]["prior"]["operatingIncome"], -12e6)
         self.assertEqual(result["shares"]["current"], 20e6)
         self.assertEqual(result["currency"], "CNY")
+
+    def test_period_year_comes_from_the_filing_and_handles_december_quarters(self):
+        result = self.read(period="December 31", filed="2027-01-20", end="2027-01-31")
+        self.assertEqual(result["periods"]["current"]["start"], "2026-10-01")
+        self.assertEqual(result["periods"]["current"]["end"], "2026-12-31")
+
+    def test_total_revenue_wins_over_a_component_and_blank_totals_are_rejected(self):
+        result = self.read(extra_revenue=True)
+        self.assertEqual(result["periods"]["current"]["revenue"], 500e6)
+        self.assertIsNone(self.read(revenue="—", extra_revenue=True))
+        self.assertIsNone(self.read(revenue="", extra_revenue=True))
+
+    def test_header_without_dates_fails_safely(self):
+        self.assertIsNone(self.read(malformed=True))
 
     def test_rejects_inconsistent_eps_adjusted_statements_and_stale_dates(self):
         self.assertIsNone(self.read(eps=5))
