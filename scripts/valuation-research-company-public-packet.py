@@ -79,7 +79,6 @@ def capture_chart(sources, url, ticker, formation):
             chart, = document["chart"]["result"]
             if chart["meta"]["symbol"] != ticker or chart["meta"]["currency"] != "USD":
                 raise ValueError("chart identity mismatch")
-            last_valid = (raw, document, candidate)
             quote = chart["indicators"]["quote"][0]
             timestamps = chart.get("timestamp", [])
             closes = quote["close"]
@@ -89,11 +88,13 @@ def capture_chart(sources, url, ticker, formation):
                 if index < len(closes):
                     day = datetime.fromtimestamp(timestamp, ZoneInfo("America/New_York")).date().isoformat()
                     marks[day] = (closes[index], volumes[index] if index < len(volumes) else None)
+            last_valid = (raw, document, candidate)
             close, volume = marks.get(formation, (None, None))
             if (isinstance(close, (float, int)) and math.isfinite(close) and close > 0 and
                     isinstance(volume, (float, int)) and math.isfinite(volume) and volume > 0):
                 return last_valid
-        except (HTTPError, URLError, TimeoutError, HTTPException, ConnectionError, ValueError, TypeError, KeyError) as error:
+        except (HTTPError, URLError, TimeoutError, HTTPException, ConnectionError, ValueError, TypeError,
+                KeyError, IndexError, OverflowError) as error:
             last_error = error
         sleep(0.5)
     if last_valid:
