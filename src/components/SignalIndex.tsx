@@ -9,7 +9,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ArrowRight,
   Compass,
   FileDiff,
   Flame,
@@ -985,36 +984,38 @@ export function SignalIndex({
           <h1 className="max-w-2xl text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
             Understand any public company in 60 seconds.
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-secondary)]">
-            <span className="font-mono-num font-medium text-[var(--text-primary)]">
+          {/* On narrow screens the count gets its own line so the feature list never wraps mid-separator */}
+          <ul className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-secondary)]">
+            <li className="font-mono-num basis-full font-medium text-[var(--text-primary)] sm:basis-auto">
               {entries.length} SEC-verified companies
-            </span>
-            <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
-            <span>True FCF</span>
-            <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
-            <span>Filing Diffs</span>
-            <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
-            <span>Form 4 Insiders</span>
-          </div>
+            </li>
+            {["True FCF", "Filing Diffs", "Form 4 Insiders"].map((label, idx) => (
+              <li key={label} className="inline-flex items-center gap-2.5 whitespace-nowrap">
+                <span
+                  aria-hidden="true"
+                  className={`text-[var(--border-strong)] ${idx === 0 ? "hidden sm:inline" : ""}`}
+                >
+                  ·
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
 
           <div ref={heroSearchRef} className="mt-4 flex flex-wrap items-center gap-2.5">
             <CommandSearch variant="hero" initialEntries={entries} />
-            <div className="flex items-center gap-1.5">
-              {(["NVDA", "MSFT", "COST"] as const).map((sym, idx) => (
+            <nav aria-label="Example companies" className="flex items-center gap-1.5">
+              <span className="mr-0.5 text-xs text-[var(--text-muted)]">Try</span>
+              {(["NVDA", "MSFT", "COST"] as const).map((sym) => (
                 <Link
                   key={sym}
                   href={`/t/${sym}`}
-                  className={`font-mono-num inline-flex items-center gap-1 rounded-xl border px-3 py-3 text-xs font-semibold transition-colors ${
-                    idx === 0
-                      ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)] hover:opacity-90"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
-                  }`}
+                  className="font-mono-num inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
                 >
                   {sym}
-                  {idx === 0 && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
                 </Link>
               ))}
-            </div>
+            </nav>
           </div>
         </section>
 
@@ -1052,6 +1053,7 @@ export function SignalIndex({
                   setWatchlistOnly((prev) => !prev);
                   setVisibleLimit(30);
                 }}
+                aria-pressed={watchlistOnly}
                 className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   watchlistOnly
                     ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
@@ -1071,7 +1073,7 @@ export function SignalIndex({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <input
                 type="search"
                 value={filter}
@@ -1081,7 +1083,7 @@ export function SignalIndex({
                 }}
                 placeholder="Filter results…"
                 aria-label="Filter companies table"
-                className="h-8 w-44 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)]"
+                className="h-8 min-w-0 basis-full rounded-md border sm:basis-auto sm:w-44 border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)]"
               />
 
               <select
@@ -1092,7 +1094,7 @@ export function SignalIndex({
                   setSortKey(k);
                   setSortDir(d);
                 }}
-                className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0 text-xs leading-normal text-[var(--text-secondary)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)] @min-[642px]/explore:hidden"
+                className="h-8 min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0 text-xs leading-normal sm:flex-none text-[var(--text-secondary)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)] @min-[642px]/explore:hidden"
               >
                 {sortColumns.flatMap(({ key, label }) => key ? (
                   (["desc", "asc"] as const).map((direction) => (
@@ -1108,6 +1110,8 @@ export function SignalIndex({
               <button
                 type="button"
                 onClick={() => setScreenerOpen((prev) => !prev)}
+                aria-expanded={screenerOpen}
+                aria-controls="explore-filters"
                 className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
                   screenerOpen || hasCustomScreen
                     ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
@@ -1126,7 +1130,12 @@ export function SignalIndex({
           </div>
 
           {/* Integrated Discovery Lens Strip */}
-          <div className="mb-3 flex flex-wrap items-center gap-2">
+          {/* One swipeable row on narrow screens; wraps once there is room */}
+          <div
+            role="group"
+            aria-label="Discovery lenses"
+            className="lens-scroller -mx-4 mb-2 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:mb-3 sm:flex-wrap sm:overflow-visible sm:px-0"
+          >
             {DISCOVERY_LENSES.map((lens) => {
               const isSelected = activeLensId === lens.id;
               const matchCount = lensCounts.get(lens.id) ?? 0;
@@ -1140,8 +1149,9 @@ export function SignalIndex({
                   key={lens.id}
                   type="button"
                   onClick={() => selectLens(lens.id)}
+                  aria-pressed={isSelected}
                   title={isSelected ? `Clear ${lens.title} filter` : lens.subtitle}
-                  className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
                       ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--text-primary)]"
                       : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
@@ -1168,6 +1178,7 @@ export function SignalIndex({
           </div>
 
           {/* Consolidated Filters Drawer (Presets, Sector, Fundamentals, Grouping) */}
+          <div id="explore-filters">
           {screenerOpen && (
             <ExploreScreenerDrawer
               sectors={sectors}
@@ -1330,6 +1341,7 @@ export function SignalIndex({
               }}
             />
           )}
+          </div>
 
           <div
             tabIndex={0}
@@ -1448,13 +1460,17 @@ export function SignalIndex({
           </div>
 
           {rows.length > visibleLimit && (
-            <div className="mt-4 flex justify-center">
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <p className="font-mono-num text-[11px] text-[var(--text-muted)]" aria-live="polite">
+                Showing {visibleLimit} of {rows.length}
+              </p>
               <button
                 type="button"
                 onClick={() => setVisibleLimit((prev) => prev + 40)}
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
               >
-                Show more ({rows.length - visibleLimit} remaining)
+                Show {Math.min(40, rows.length - visibleLimit)} more
+                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           )}

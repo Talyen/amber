@@ -21,6 +21,7 @@ import { companies as companiesTable, insiderTrades } from "../src/db/schema.ts"
 import type { CompanySnapshot } from "../src/lib/finance.ts";
 import type { InsiderTradeItem } from "../src/components/InsiderRadar.tsx";
 import { INSIDER_BUY_LOOKBACK_DAYS } from "../src/lib/filing-lookback.ts";
+import { writeRecordJson } from "./write-record-json.ts";
 
 const SEC_USER_AGENT =
   process.env.SEC_USER_AGENT ?? "AmberFinance research@amber.example";
@@ -391,7 +392,7 @@ async function run() {
   }
 
   fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(tradesPath, JSON.stringify(byTickerObj, null, 2) + "\n");
+  writeRecordJson(tradesPath, byTickerObj);
 
   const buyCount = allTrades.filter((t) => t.transactionType === "Buy").length;
   const sellCount = allTrades.filter((t) => t.transactionType === "Sell").length;
@@ -420,6 +421,11 @@ async function run() {
         .values(rows.slice(i, i + 100))
         .onConflictDoUpdate({
           target: insiderTrades.id,
+          setWhere: sql`${insiderTrades.insiderName} is distinct from excluded.insider_name
+            or ${insiderTrades.insiderTitle} is distinct from excluded.insider_title
+            or ${insiderTrades.shares} is distinct from excluded.shares
+            or ${insiderTrades.pricePerShare} is distinct from excluded.price_per_share
+            or ${insiderTrades.totalValue} is distinct from excluded.total_value`,
           set: {
             insiderName: sql`excluded.insider_name`,
             insiderTitle: sql`excluded.insider_title`,

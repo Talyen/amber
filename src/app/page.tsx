@@ -96,7 +96,7 @@ function ResearchGuide() {
       <div>
         <h3 className="font-semibold text-[var(--text-primary)]">Read SEC filings and insider activity</h3>
         <p className="mt-2">
-          Browse <Link href="/filings" className={linkClass}>SEC filings and filing changes</Link> to see what companies added or removed from risk factors and management discussion in recent annual and quarterly reports. The <Link href="/feed" className={linkClass}>signal feed</Link> brings those changes together with open-market Form 4 insider purchases. Follow the source links to read the relevant disclosure and review the filing date separately from the transaction or reporting period.
+          Browse the <Link href="/feed" className={linkClass}>signal feed</Link> to see what companies added or removed from risk factors and management discussion in recent annual and quarterly SEC filings, alongside open-market Form 4 insider purchases. Follow the source links to read the relevant disclosure and review the filing date separately from the transaction or reporting period.
         </p>
       </div>
       <div>

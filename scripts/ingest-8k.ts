@@ -17,6 +17,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { neon } from "@neondatabase/serverless";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
 import { filingDiffs } from "../src/db/schema.ts";
 import { filingCutoffDate, MATERIAL_EVENT_LOOKBACK_DAYS } from "../src/lib/filing-lookback.ts";
@@ -220,20 +221,22 @@ async function main() {
 
       if (rowsToUpsert.length > 0 && db) {
         try {
-          for (const row of rowsToUpsert) {
-            await db
-              .insert(filingDiffs)
-              .values(row)
-              .onConflictDoUpdate({
-                target: filingDiffs.id,
-                set: {
-                  headline: row.headline,
-                  summary: row.summary,
-                  signalNote: row.signalNote,
-                  materiality: row.materiality,
-                },
-              });
-          }
+          await db
+            .insert(filingDiffs)
+            .values([...new Map(rowsToUpsert.map((row) => [row.id, row])).values()])
+            .onConflictDoUpdate({
+              target: filingDiffs.id,
+              setWhere: sql`${filingDiffs.headline} is distinct from excluded.headline
+                or ${filingDiffs.summary} is distinct from excluded.summary
+                or ${filingDiffs.signalNote} is distinct from excluded.signal_note
+                or ${filingDiffs.materiality} is distinct from excluded.materiality`,
+              set: {
+                headline: sql`excluded.headline`,
+                summary: sql`excluded.summary`,
+                signalNote: sql`excluded.signal_note`,
+                materiality: sql`excluded.materiality`,
+              },
+            });
         } catch {
           writeFailures++;
           console.error(`[ingest:8k] Could not save events for ${company.ticker}.`);

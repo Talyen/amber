@@ -42,6 +42,7 @@ export async function POST(request: Request) {
   revalidateTag("arena");
   revalidatePath("/");
   revalidatePath("/feed");
+  revalidatePath("/feed.xml");
   revalidatePath("/arena");
   revalidatePath("/portfolio");
   revalidatePath("/compare");

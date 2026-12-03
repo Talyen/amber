@@ -1,3 +1,4 @@
+import { DISCOVERY_LENSES } from "@/lib/insights";
 import { API_VERSION, REST_LIMIT, REST_WINDOW } from "@/lib/public-api";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -188,7 +189,7 @@ export function GET() {
           operationId: "screenCompanies",
           summary: "Screen companies by sector, lens, cash flow, dilution or valuation",
           parameters: [
-            query("lens", string), query("sector", string),
+            query("lens", { type: "string", enum: DISCOVERY_LENSES.map((l) => l.id) }), query("sector", string),
             query("minTrueFcfMargin", number), query("maxSbcPct", number),
             query("maxImpliedCagr", number), query("maxDilution", number),
             query("minMarketCapB", number), query("limit", limit), version,

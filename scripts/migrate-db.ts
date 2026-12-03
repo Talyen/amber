@@ -74,6 +74,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0038_valuation_research_regular_preparations.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0039_valuation_research_product_reviews.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0040_valuation_delisting_index_sources.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0041_search_index_snapshots.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -696,6 +697,21 @@ async function migrate() {
     throw new Error("Could not verify valuation delisting source custody.");
   }
   console.log("[amber-migrate] Verified valuation delisting source custody.");
+  const [searchIndexSnapshotTable] = await sql`
+    select exists (select 1 from pg_constraint
+      where conrelid = to_regclass('public.search_index_snapshots') and contype = 'p' and convalidated
+        and pg_get_constraintdef(oid) = 'PRIMARY KEY (key)') as primary_key,
+      (select count(*)::int from information_schema.columns
+        where table_schema = 'public' and table_name = 'search_index_snapshots' and is_nullable = 'NO'
+          and ((column_name = 'key' and udt_name = 'text')
+            or (column_name = 'exchange_date' and udt_name = 'text')
+            or (column_name = 'entries' and udt_name = 'jsonb')
+            or (column_name = 'updated_at' and udt_name = 'timestamptz'))) as required_columns
+  `;
+  if (!searchIndexSnapshotTable?.primary_key || searchIndexSnapshotTable.required_columns !== 4) {
+    throw new Error("Could not verify the search_index_snapshots table.");
+  }
+  console.log("[amber-migrate] Verified search_index_snapshots.");
 }
 
 await migrate();

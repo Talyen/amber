@@ -224,6 +224,12 @@ async function run() {
       retainPriorPriceHistory: Boolean(c.edgarFallback),
       priceHistory: c.priceHistory ?? null,
     })), archive);
+    try {
+      const sqlClient = neon(dbUrl);
+      await sqlClient`DELETE FROM search_index_snapshots`;
+    } catch {
+      // Disposable databases may not have the snapshot migration yet.
+    }
   }
 
   writeCompanyData(outDir, snapshots);

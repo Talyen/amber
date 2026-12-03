@@ -28,6 +28,7 @@ import {
   userWatchlists,
 } from "../src/db/schema.ts";
 import type { CompanySnapshot, FilingDiffItem } from "../src/lib/finance.ts";
+import { writeRecordJson } from "./write-record-json.ts";
 
 const SEC_USER_AGENT =
   process.env.SEC_USER_AGENT ?? "AmberFinance research@amber.example";
@@ -731,9 +732,9 @@ export async function extractFilingDiffs({
     }
   }
 
-  fs.writeFileSync(cachePath, JSON.stringify(cache, null, 2) + "\n");
+  writeRecordJson(cachePath, cache);
   if (localCompanies.length > 0) {
-    fs.writeFileSync(companiesPath, JSON.stringify(localCompanies, null, 2) + "\n");
+    writeRecordJson(companiesPath, localCompanies);
   }
   console.log(
     `[amber-diffs] Complete. Processed ${processed} ticker(s), skipped ${skippedCached} already-cached.`

@@ -7,7 +7,7 @@ import {
 import { getCachedMarketNews } from "@/lib/market-news";
 import { SignalFeed, type FeedCompanyEntry } from "@/components/SignalFeed";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 export const metadata: Metadata = {
   title: "Feed | SEC Filings, 8-K Events & Insider Trades",

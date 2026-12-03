@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllTickers, getSearchIndex } from "@/data/repository";
+import { getSearchIndex } from "@/data/repository";
 import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 import { sectorSlug } from "@/lib/agentic-data";
 import { DISCOVERY_LENSES } from "@/lib/insights";
@@ -8,10 +8,8 @@ import { SITE_URL } from "@/lib/site";
 export const revalidate = 86400;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [tickers, entries] = await Promise.all([
-    getAllTickers(),
-    getSearchIndex(),
-  ]);
+  const entries = await getSearchIndex();
+  const tickers = entries.map((entry) => entry.ticker);
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

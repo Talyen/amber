@@ -185,7 +185,7 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioView[]> {
   if (!db) return [];
 
   try {
-    const [portRows, posRows, rebRows, compRows, searchIndex, spyBenchmarks] =
+    const [portRows, posRows, rebRows, searchIndex, spyBenchmarks] =
       await Promise.all([
         db.select().from(arenaPortfolios).orderBy(desc(arenaPortfolios.lockedAt)),
         db.select().from(arenaPositions),
@@ -193,19 +193,33 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioView[]> {
           .select()
           .from(arenaRebalances)
           .orderBy(desc(arenaRebalances.createdAt)),
-        db
-          .select({
-            ticker: companies.ticker,
-            name: companies.name,
-            price: companies.price,
-          })
-          .from(companies),
         getSearchIndex(),
         getSpyBenchmarks(),
       ]);
 
-    const compMap = new Map(compRows.map((c) => [c.ticker, c]));
     const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
+    const compMap = new Map<string, { name: string; price: number }>();
+    for (const e of searchIndex) {
+      if (typeof e.price === "number") {
+        compMap.set(e.ticker, { name: e.name, price: e.price });
+      }
+    }
+    const missingTickers = [...new Set(posRows.map((p) => p.ticker))].filter(
+      (ticker) => !compMap.has(ticker)
+    );
+    if (missingTickers.length > 0) {
+      const fallbackRows = await db
+        .select({
+          ticker: companies.ticker,
+          name: companies.name,
+          price: companies.price,
+        })
+        .from(companies)
+        .where(inArray(companies.ticker, missingTickers));
+      for (const c of fallbackRows) {
+        compMap.set(c.ticker, { name: c.name, price: c.price });
+      }
+    }
     const posByPort = new Map<string, typeof posRows>();
     for (const p of posRows) {
       const list = posByPort.get(p.portfolioId) ?? [];
@@ -247,7 +261,7 @@ export async function getArenaLeaderboard(): Promise<ArenaPortfolioView[]> {
   const cachedFetch = unstable_cache(
     async () => queryArenaLeaderboardFromDb(),
     ["amber-arena-leaderboard-v4"],
-    { revalidate: 3600, tags: ["arena", "companies"] }
+    { revalidate: 86400, tags: ["arena", "companies"] }
   );
   return await cachedFetch();
 }
@@ -280,21 +294,29 @@ async function queryArenaPortfolioByIdFromDb(
       getSpyBenchmarks(),
     ]);
 
-    const posTickers = [...new Set(rawPositions.map((p) => p.ticker))];
-    const compRows =
-      posTickers.length > 0
-        ? await db
-            .select({
-              ticker: companies.ticker,
-              name: companies.name,
-              price: companies.price,
-            })
-            .from(companies)
-            .where(inArray(companies.ticker, posTickers))
-        : [];
-
-    const compMap = new Map(compRows.map((c) => [c.ticker, c]));
     const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
+    const compMap = new Map<string, { name: string; price: number }>();
+    for (const e of searchIndex) {
+      if (typeof e.price === "number") {
+        compMap.set(e.ticker, { name: e.name, price: e.price });
+      }
+    }
+    const missingTickers = [...new Set(rawPositions.map((p) => p.ticker))].filter(
+      (ticker) => !compMap.has(ticker)
+    );
+    if (missingTickers.length > 0) {
+      const compRows = await db
+        .select({
+          ticker: companies.ticker,
+          name: companies.name,
+          price: companies.price,
+        })
+        .from(companies)
+        .where(inArray(companies.ticker, missingTickers));
+      for (const c of compRows) {
+        compMap.set(c.ticker, { name: c.name, price: c.price });
+      }
+    }
     return buildArenaPortfolioView(
       port,
       rawPositions,
@@ -316,7 +338,7 @@ export async function getArenaPortfolioById(
   const cachedFetch = unstable_cache(
     async () => queryArenaPortfolioByIdFromDb(id),
     ["amber-arena-portfolio-v4", id],
-    { revalidate: 600, tags: ["arena", "companies"] }
+    { revalidate: 86400, tags: ["arena", "companies"] }
   );
   return (await cachedFetch()) ?? undefined;
 }

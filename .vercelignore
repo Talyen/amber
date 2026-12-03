@@ -1,0 +1,15 @@
+# Keep non-app research, scripts, tests, and local artifacts out of Vercel uploads
+.git
+node_modules
+.next
+.vercel
+.valuation-backtest
+/research
+/scripts
+/tests
+/docs
+test-results
+playwright-report
+*.tsbuildinfo
+.env*
+!.env.example

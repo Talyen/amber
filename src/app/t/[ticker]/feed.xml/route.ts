@@ -3,7 +3,7 @@ import { formatCurrencyCompact } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 function escapeXml(str: string): string {
   return str
@@ -85,7 +85,7 @@ ${items
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=86400",
     },
   });
 }

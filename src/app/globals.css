@@ -530,6 +530,70 @@ dialog.amber-dialog::backdrop {
   }
 }
 
+/*
+ * Horizontal lens chip row (mobile): fade the edges only when there is more
+ * to scroll in that direction. No fade when content fits (timeline inactive).
+ */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.lens-scroller {
+  --fade-size: 2.5rem;
+  --fade-dir: right;
+  --fade-start-pos: 0;
+  --fade-end-pos: 100%;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--fade-size);
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+  animation: lens-reveal-fade-start linear both, lens-hide-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+
+  &:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Hidden scrollbar requires a fallback cue: keep a static end fade */
+  @supports not (animation-timeline: scroll()) {
+    --fade-end: var(--fade-size);
+  }
+
+  @media (min-width: 40rem) {
+    mask: none;
+    animation: none;
+  }
+}
+
+@keyframes lens-reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes lens-hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
 /* Skip layout/paint for off-screen table rows and feed cards */
 .cv-row {
   content-visibility: auto;

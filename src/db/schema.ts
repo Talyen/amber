@@ -510,6 +510,13 @@ export const distributionCounts = pgTable("distribution_counts", {
   count: integer("count").notNull().default(1),
 }, (table) => [primaryKey({ columns: [table.day, table.routeGroup, table.event, table.sourceGroup] })]);
 
+export const searchIndexSnapshots = pgTable("search_index_snapshots", {
+  key: text("key").primaryKey(),
+  exchangeDate: text("exchange_date").notNull(),
+  entries: jsonb("entries").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const valuationResearchQuoteBatches = pgTable("valuation_research_quote_batches", {
   sessionDate: date("session_date").primaryKey(),
   observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),

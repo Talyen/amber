@@ -15,12 +15,81 @@ import {
 
 export { rankTrendingTickers, type TrendingTickerItem };
 
+async function queryTrendingDbSignals(): Promise<{
+  recentBuyTickers: string[];
+  communityTickers: string[];
+}> {
+  const recentBuyTickers: string[] = [];
+  const communityTickers: string[] = [];
+
+  const db = getDb();
+  if (!db) return { recentBuyTickers, communityTickers };
+
+  try {
+    const cutoffDate = new Date(
+      Date.now() - INSIDER_BUY_LOOKBACK_DAYS * 24 * 60 * 60 * 1000
+    )
+      .toISOString()
+      .slice(0, 10);
+
+    const [recentBuys, topWatched, topArena] = await Promise.all([
+      db
+        .select({ ticker: insiderTrades.ticker })
+        .from(insiderTrades)
+        .where(
+          and(
+            eq(insiderTrades.transactionType, "Buy"),
+            gte(insiderTrades.filingDate, cutoffDate),
+            gte(insiderTrades.totalValue, MIN_INSIDER_BUY_VALUE_M)
+          )
+        )
+        .orderBy(desc(insiderTrades.totalValue), desc(insiderTrades.filingDate))
+        .limit(15),
+      db
+        .select({
+          ticker: userWatchlists.ticker,
+          cnt: sql<number>`count(*)::int`,
+        })
+        .from(userWatchlists)
+        .groupBy(userWatchlists.ticker)
+        .having(sql`count(*) >= ${MIN_WATCHLIST_USERS}`)
+        .orderBy(desc(sql`count(*)`))
+        .limit(6),
+      db
+        .select({
+          ticker: arenaPositions.ticker,
+          cnt: sql<number>`count(*)::int`,
+        })
+        .from(arenaPositions)
+        .groupBy(arenaPositions.ticker)
+        .having(sql`count(*) >= ${MIN_ARENA_POSITIONS}`)
+        .orderBy(desc(sql`count(*)`))
+        .limit(6),
+    ]);
+
+    for (const b of recentBuys) {
+      recentBuyTickers.push(b.ticker);
+    }
+    for (const w of [...topWatched, ...topArena]) {
+      communityTickers.push(w.ticker);
+    }
+  } catch {
+    // Fallback gracefully
+  }
+
+  return { recentBuyTickers, communityTickers };
+}
+
+const getCachedTrendingDbSignals = unstable_cache(
+  queryTrendingDbSignals,
+  ["amber-trending-db-signals-v1"],
+  { revalidate: 21600, tags: ["insiders", "arena", "companies"] }
+);
+
 async function computeTrendingTickers(
   entries: SearchIndexEntry[]
 ): Promise<TrendingTickerItem[]> {
   const yahooSymbols: string[] = [];
-  const recentBuyTickers: string[] = [];
-  const communityTickers: string[] = [];
 
   // 1. Live Yahoo Finance US Market Trending Tickers (headline / news-driven momentum)
   try {
@@ -45,60 +114,11 @@ async function computeTrendingTickers(
   }
 
   // 2. Recent High-Value Open-Market Insider Buys & Community Watchlist/Arena Signals from Neon
-  const db = getDb();
-  if (db) {
-    try {
-      const cutoffDate = new Date(
-        Date.now() - INSIDER_BUY_LOOKBACK_DAYS * 24 * 60 * 60 * 1000
-      )
-        .toISOString()
-        .slice(0, 10);
-
-      const [recentBuys, topWatched, topArena] = await Promise.all([
-        db
-          .select({ ticker: insiderTrades.ticker })
-          .from(insiderTrades)
-          .where(
-            and(
-              eq(insiderTrades.transactionType, "Buy"),
-              gte(insiderTrades.filingDate, cutoffDate),
-              gte(insiderTrades.totalValue, MIN_INSIDER_BUY_VALUE_M)
-            )
-          )
-          .orderBy(desc(insiderTrades.totalValue), desc(insiderTrades.filingDate))
-          .limit(15),
-        db
-          .select({
-            ticker: userWatchlists.ticker,
-            cnt: sql<number>`count(*)::int`,
-          })
-          .from(userWatchlists)
-          .groupBy(userWatchlists.ticker)
-          .having(sql`count(*) >= ${MIN_WATCHLIST_USERS}`)
-          .orderBy(desc(sql`count(*)`))
-          .limit(6),
-        db
-          .select({
-            ticker: arenaPositions.ticker,
-            cnt: sql<number>`count(*)::int`,
-          })
-          .from(arenaPositions)
-          .groupBy(arenaPositions.ticker)
-          .having(sql`count(*) >= ${MIN_ARENA_POSITIONS}`)
-          .orderBy(desc(sql`count(*)`))
-          .limit(6),
-      ]);
-
-      for (const b of recentBuys) {
-        recentBuyTickers.push(b.ticker);
-      }
-      for (const w of [...topWatched, ...topArena]) {
-        communityTickers.push(w.ticker);
-      }
-    } catch {
-      // Fallback gracefully
-    }
-  }
+  // Cached separately for 6h (and busted on daily ingest / arena updates) so 15-min Yahoo refreshes don't hit Neon.
+  const { recentBuyTickers, communityTickers } =
+    process.env.NODE_ENV === "test"
+      ? await queryTrendingDbSignals()
+      : await getCachedTrendingDbSignals();
 
   return rankTrendingTickers(entries, {
     yahooSymbols,

@@ -18,6 +18,7 @@ import {
   annualFinancials,
   companies,
   filingDiffs,
+  searchIndexSnapshots,
 } from "../src/db/schema.ts";
 import type { CompanySnapshot } from "../src/lib/finance.ts";
 import type { EdgarSnapshot } from "./ingest-edgar.ts";
@@ -214,6 +215,25 @@ async function run() {
       from incoming join accepted on incoming.ticker = accepted.ticker
     `).onConflictDoUpdate({
       target: annualFinancials.id,
+      setWhere: sql`${annualFinancials.sortOrder} is distinct from excluded.sort_order
+        or ${annualFinancials.revenue} is distinct from excluded.revenue
+        or ${annualFinancials.operatingCashFlow} is distinct from excluded.operating_cash_flow
+        or ${annualFinancials.capex} is distinct from excluded.capex
+        or ${annualFinancials.sbc} is distinct from excluded.sbc
+        or ${annualFinancials.buybacks} is distinct from excluded.buybacks
+        or ${annualFinancials.dilutedShares} is distinct from excluded.diluted_shares
+        or ${annualFinancials.grossProfit} is distinct from excluded.gross_profit
+        or ${annualFinancials.rdExpense} is distinct from excluded.rd_expense
+        or ${annualFinancials.sgaExpense} is distinct from excluded.sga_expense
+        or ${annualFinancials.operatingIncome} is distinct from excluded.operating_income
+        or ${annualFinancials.netIncome} is distinct from excluded.net_income
+        or ${annualFinancials.stockholdersEquity} is distinct from excluded.stockholders_equity
+        or ${annualFinancials.depreciationAmortization} is distinct from excluded.depreciation_amortization
+        or ${annualFinancials.goodwillIntangibles} is distinct from excluded.goodwill_intangibles
+        or ${annualFinancials.dividendsPaid} is distinct from excluded.dividends_paid
+        or ${annualFinancials.periodEndDate} is distinct from excluded.period_end_date
+        or ${annualFinancials.cashAndEquiv} is distinct from excluded.cash_and_equiv
+        or ${annualFinancials.totalDebt} is distinct from excluded.total_debt`,
       set: {
         sortOrder: sql`excluded.sort_order`,
         revenue: sql`excluded.revenue`,
@@ -307,6 +327,15 @@ async function run() {
       .values(batch)
       .onConflictDoUpdate({
         target: filingDiffs.id,
+        setWhere: sql`${filingDiffs.filingType} is distinct from excluded.filing_type
+          or ${filingDiffs.filingDate} is distinct from excluded.filing_date
+          or ${filingDiffs.accessionNumber} is distinct from excluded.accession_number
+          or ${filingDiffs.headline} is distinct from excluded.headline
+          or ${filingDiffs.summary} is distinct from excluded.summary
+          or ${filingDiffs.priorExcerpt} is distinct from excluded.prior_excerpt
+          or ${filingDiffs.currentExcerpt} is distinct from excluded.current_excerpt
+          or ${filingDiffs.signalNote} is distinct from excluded.signal_note
+          or ${filingDiffs.source} is distinct from excluded.source`,
         set: {
           filingType: sql`excluded.filing_type`,
           filingDate: sql`excluded.filing_date`,
@@ -331,6 +360,13 @@ async function run() {
       .update(companies)
       .set({ isActive: false, updatedAt: new Date() })
       .where(and(eq(companies.isActive, true), notInArray(companies.ticker, universe)));
+  }
+
+  // Invalidate any cached search-index snapshot so the next read rebuilds from fresh filings.
+  try {
+    await db.delete(searchIndexSnapshots);
+  } catch {
+    // Ignore if migration has not yet been applied in disposable environments.
   }
 
   const elapsed = ((Date.now() - t0) / 1000).toFixed(1);

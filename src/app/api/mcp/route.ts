@@ -135,7 +135,7 @@ export function GET(request: Request) {
       openapi: `${SITE_URL}/openapi.json`,
       tools: TOOLS.map((t) => ({ name: t.name, description: t.description })),
     },
-    { headers: { ...HTTP_HEADERS, "Cache-Control": "public, s-maxage=3600" } }
+    { headers: { ...HTTP_HEADERS, "Cache-Control": "public, s-maxage=86400" } }
   );
 }
 

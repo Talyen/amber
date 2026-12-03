@@ -7,6 +7,7 @@ import {
   companies,
   filingDiffs,
   insiderTrades,
+  searchIndexSnapshots,
 } from "@/db/schema";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
 import insiderTradesJson from "@/data/generated/insider-trades.json";
@@ -29,6 +30,10 @@ import { getOperatingCompanyShadowLookup } from "@/lib/operating-valuation/compa
 
 export type { InsiderBuySummary, MaterialEventSummary } from "@/data/filing-summaries";
 
+// Market/SEC data refreshes once daily via GitHub Actions, which calls POST /api/revalidate
+// to bust these tags immediately after ingestion.
+const DAILY_DATA_REVALIDATE_SECONDS = 86400;
+
 async function queryCompanyFromDb(
   ticker: string
 ): Promise<CompanySnapshot | null> {
@@ -37,7 +42,27 @@ async function queryCompanyFromDb(
 
   try {
     const [row] = await db
-      .select()
+      .select({
+        ticker: companies.ticker,
+        cik: companies.cik,
+        name: companies.name,
+        exchange: companies.exchange,
+        sector: companies.sector,
+        businessFacts: companies.businessFacts,
+        tagline: companies.tagline,
+        price: companies.price,
+        priceAsOf: companies.priceAsOf,
+        marketCap: companies.marketCap,
+        cashAndEquiv: companies.cashAndEquiv,
+        totalDebt: companies.totalDebt,
+        lastFilingType: companies.lastFilingType,
+        lastFilingDate: companies.lastFilingDate,
+        lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
+        lastFilingAccession: companies.lastFilingAccession,
+        defaultDcf: companies.defaultDcf,
+        priceHistory: companies.priceHistory,
+        quarterlyFinancials: companies.quarterlyFinancials,
+      })
       .from(companies)
       .where(eq(companies.ticker, ticker))
       .limit(1);
@@ -46,12 +71,45 @@ async function queryCompanyFromDb(
 
     const [annualRows, diffRows] = await Promise.all([
       db
-        .select()
+        .select({
+          fiscalYear: annualFinancials.fiscalYear,
+          revenue: annualFinancials.revenue,
+          operatingCashFlow: annualFinancials.operatingCashFlow,
+          capex: annualFinancials.capex,
+          sbc: annualFinancials.sbc,
+          buybacks: annualFinancials.buybacks,
+          dilutedShares: annualFinancials.dilutedShares,
+          grossProfit: annualFinancials.grossProfit,
+          rdExpense: annualFinancials.rdExpense,
+          sgaExpense: annualFinancials.sgaExpense,
+          operatingIncome: annualFinancials.operatingIncome,
+          netIncome: annualFinancials.netIncome,
+          stockholdersEquity: annualFinancials.stockholdersEquity,
+          depreciationAmortization: annualFinancials.depreciationAmortization,
+          goodwillIntangibles: annualFinancials.goodwillIntangibles,
+          dividendsPaid: annualFinancials.dividendsPaid,
+          periodEndDate: annualFinancials.periodEndDate,
+          cashAndEquiv: annualFinancials.cashAndEquiv,
+          totalDebt: annualFinancials.totalDebt,
+        })
         .from(annualFinancials)
         .where(eq(annualFinancials.ticker, ticker))
         .orderBy(asc(annualFinancials.sortOrder)),
       db
-        .select()
+        .select({
+          id: filingDiffs.id,
+          filingType: filingDiffs.filingType,
+          filingDate: filingDiffs.filingDate,
+          accessionNumber: filingDiffs.accessionNumber,
+          section: filingDiffs.section,
+          category: filingDiffs.category,
+          materiality: filingDiffs.materiality,
+          headline: filingDiffs.headline,
+          summary: filingDiffs.summary,
+          priorExcerpt: filingDiffs.priorExcerpt,
+          currentExcerpt: filingDiffs.currentExcerpt,
+          signalNote: filingDiffs.signalNote,
+        })
         .from(filingDiffs)
         .where(eq(filingDiffs.ticker, ticker))
         .orderBy(desc(filingDiffs.filingDate)),
@@ -143,7 +201,7 @@ export async function getCompanySnapshot(
     },
     ["amber-company-v7", ticker],
     {
-      revalidate: 3600,
+      revalidate: DAILY_DATA_REVALIDATE_SECONDS,
       tags: ["companies", `ticker-${ticker}`],
     }
   );
@@ -202,7 +260,7 @@ export async function getCompareHistory(tickers: readonly string[]): Promise<Com
           })));
         },
         ["amber-compare-history-v4", ticker],
-        { revalidate: 3600, tags: ["companies", `ticker-${ticker}`] }
+        { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies", `ticker-${ticker}`] }
       );
       try {
         return await cachedFetch();
@@ -223,23 +281,53 @@ export async function getAllTickers(): Promise<string[]> {
     return ALL_COMPANIES.map((c) => c.ticker);
   }
 
-  try {
-    const rows = await db
-      .select({ ticker: companies.ticker })
-      .from(companies)
-      .where(eq(companies.isActive, true));
-    if (rows.length > 0) {
+  const cachedFetch = unstable_cache(
+    async () => {
+      const rows = await db
+        .select({ ticker: companies.ticker })
+        .from(companies)
+        .where(eq(companies.isActive, true));
+      if (rows.length === 0) {
+        throw new Error("Tickers unavailable from DB");
+      }
       return rows.map((r) => r.ticker);
-    }
+    },
+    ["amber-all-tickers-v1"],
+    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
+  );
+
+  try {
+    return await cachedFetch();
   } catch {
     // Fallback to static universe
   }
   return ALL_COMPANIES.map((c) => c.ticker);
 }
 
+const SEARCH_INDEX_SNAPSHOT_KEY = "v12";
+
 async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWithBaseScenario[] | null> {
   const db = getDb();
   if (!db) return null;
+
+  const today = exchangeDate(now);
+  try {
+    const [snapshot] = await db
+      .select({ entries: searchIndexSnapshots.entries })
+      .from(searchIndexSnapshots)
+      .where(
+        and(
+          eq(searchIndexSnapshots.key, SEARCH_INDEX_SNAPSHOT_KEY),
+          eq(searchIndexSnapshots.exchangeDate, today)
+        )
+      )
+      .limit(1);
+    if (Array.isArray(snapshot?.entries) && snapshot.entries.length > 0) {
+      return snapshot.entries as SearchIndexEntryWithBaseScenario[];
+    }
+  } catch {
+    // Fall back to full table assembly if the snapshot table is unavailable.
+  }
 
   try {
     const [companyRows, annualRows] = await Promise.all([
@@ -314,7 +402,31 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
       }, now));
     }
 
-    return index.length > 0 ? index : null;
+    if (index.length > 0) {
+      try {
+        await db
+          .insert(searchIndexSnapshots)
+          .values({
+            key: SEARCH_INDEX_SNAPSHOT_KEY,
+            exchangeDate: today,
+            entries: index,
+            updatedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: searchIndexSnapshots.key,
+            set: {
+              exchangeDate: today,
+              entries: index,
+              updatedAt: new Date(),
+            },
+          });
+      } catch {
+        // Best-effort cache write; never fail reads if snapshot persistence fails.
+      }
+      return index;
+    }
+
+    return null;
   } catch (err) {
     console.warn("[amber-repo] Neon search index failed, using static index:", err);
     return null;
@@ -334,9 +446,9 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
       }
       return res;
     },
-    ["amber-search-index-v11", exchangeDate(now)],
+    ["amber-search-index-v12", exchangeDate(now)],
     {
-      revalidate: 3600,
+      revalidate: DAILY_DATA_REVALIDATE_SECONDS,
       tags: ["companies"],
     }
   );
@@ -412,7 +524,7 @@ export async function getInsiderTrades(
       return rows.map(toInsiderTradeItem);
     },
     ["amber-insider-trades-v3", ticker],
-    { revalidate: 3600, tags: ["companies", `ticker-${ticker}`] }
+    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["insiders", `ticker-${ticker}`] }
   );
 
   try {
@@ -503,7 +615,7 @@ export async function getRecentMarketInsiders(): Promise<
       }));
     },
     ["amber-market-insiders-v3"],
-    { revalidate: 3600, tags: ["companies"] }
+    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["insiders"] }
   );
 
   try {
@@ -595,21 +707,27 @@ const filingDiffOrder = [
   asc(filingDiffs.id),
 ];
 
-export async function getRecentFilingDiffs(limit = 160): Promise<MarketFilingDiffItem[]> {
+const RECENT_FILING_DIFFS_CANONICAL_LIMIT = 160;
+
+export async function getRecentFilingDiffs(limit = RECENT_FILING_DIFFS_CANONICAL_LIMIT): Promise<MarketFilingDiffItem[]> {
   if (process.env.DATABASE_URL) {
+    const fetchLimit = limit <= RECENT_FILING_DIFFS_CANONICAL_LIMIT
+      ? RECENT_FILING_DIFFS_CANONICAL_LIMIT
+      : limit;
     const cachedFetch = unstable_cache(
       async () => {
         const db = getDb();
         if (!db) throw new Error("DB unavailable");
-        const rows = await selectMarketFilingDiffs(db).orderBy(...filingDiffOrder).limit(limit);
+        const rows = await selectMarketFilingDiffs(db).orderBy(...filingDiffOrder).limit(fetchLimit);
         if (rows.length === 0) throw new Error("No filing diffs returned from DB");
         return rows.map(toMarketFilingDiff);
       },
-      ["amber-recent-filing-diffs-v2", String(limit)],
-      { revalidate: 3600, tags: ["filings", "companies"] },
+      ["amber-recent-filing-diffs-v3", String(fetchLimit)],
+      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
     );
     try {
-      return await cachedFetch();
+      const items = await cachedFetch();
+      return items.slice(0, limit);
     } catch {
       // Keep the bundled filing feed available during database outages.
     }
@@ -620,14 +738,23 @@ export async function getRecentFilingDiffs(limit = 160): Promise<MarketFilingDif
 // The page and its metadata request the same, already decoded route parameter.
 export const getFilingDiffById = cache(async (id: string): Promise<MarketFilingDiffItem | null> => {
   if (!id) return null;
-  try {
-    const db = getDb();
-    if (db) {
-      const [row] = await selectMarketFilingDiffs(db).where(eq(filingDiffs.id, id)).limit(1);
-      if (row) return toMarketFilingDiff(row);
+  if (process.env.DATABASE_URL) {
+    const cachedFetch = unstable_cache(
+      async () => {
+        const db = getDb();
+        if (!db) throw new Error("DB unavailable");
+        const [row] = await selectMarketFilingDiffs(db).where(eq(filingDiffs.id, id)).limit(1);
+        return row ? toMarketFilingDiff(row) : null;
+      },
+      ["amber-filing-diff-by-id-v1", id],
+      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
+    );
+    try {
+      const row = await cachedFetch();
+      if (row) return row;
+    } catch {
+      // Keep bundled permalinks available during database outages.
     }
-  } catch {
-    // Keep bundled permalinks available during database outages.
   }
 
   if (!staticFilingDiffsById) {
@@ -642,11 +769,19 @@ export const getFilingDiffById = cache(async (id: string): Promise<MarketFilingD
   return staticFilingDiffsById.get(id) ?? null;
 });
 
-export async function getFilingDiffsForTickers(tickers: string[], limit = 30): Promise<MarketFilingDiffItem[]> {
+const TICKER_FILING_DIFFS_CANONICAL_LIMIT = 30;
+
+export async function getFilingDiffsForTickers(
+  tickers: string[],
+  limit = TICKER_FILING_DIFFS_CANONICAL_LIMIT
+): Promise<MarketFilingDiffItem[]> {
   const normalized = [...new Set(tickers.map((ticker) => ticker.trim().toUpperCase()).filter(Boolean))].sort();
   if (normalized.length === 0) return [];
 
   if (process.env.DATABASE_URL) {
+    const fetchLimit = limit <= TICKER_FILING_DIFFS_CANONICAL_LIMIT
+      ? TICKER_FILING_DIFFS_CANONICAL_LIMIT
+      : limit;
     const cachedFetch = unstable_cache(
       async () => {
         const db = getDb();
@@ -654,15 +789,16 @@ export async function getFilingDiffsForTickers(tickers: string[], limit = 30): P
         const rows = await selectMarketFilingDiffs(db)
           .where(inArray(filingDiffs.ticker, normalized))
           .orderBy(...filingDiffOrder)
-          .limit(limit);
+          .limit(fetchLimit);
         if (rows.length === 0) throw new Error("No ticker filing diffs returned from DB");
         return rows.map(toMarketFilingDiff);
       },
-      ["amber-ticker-filing-diffs-v2", normalized.join(","), String(limit)],
-      { revalidate: 3600, tags: ["filings", "companies"] },
+      ["amber-ticker-filing-diffs-v3", normalized.join(","), String(fetchLimit)],
+      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
     );
     try {
-      return await cachedFetch();
+      const items = await cachedFetch();
+      return items.slice(0, limit);
     } catch {
       // Use the bundled filings for these tickers when the live feed is unavailable.
     }
@@ -674,9 +810,11 @@ export async function getFilingDiffsForTickers(tickers: string[], limit = 30): P
   }).sort(compareFilingDiffs).slice(0, limit);
 }
 
+const TICKER_INSIDERS_CANONICAL_LIMIT = 40;
+
 export async function getInsiderTradesForTickers(
   tickers: string[],
-  limit = 40,
+  limit = TICKER_INSIDERS_CANONICAL_LIMIT,
   onlyBuys = false,
 ): Promise<MarketInsiderFeedItem[]> {
   const normalized = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
@@ -693,6 +831,9 @@ export async function getInsiderTradesForTickers(
   if (!process.env.DATABASE_URL) return fallback();
 
   const key = [...normalized].sort().join(",");
+  const fetchLimit = limit <= TICKER_INSIDERS_CANONICAL_LIMIT
+    ? TICKER_INSIDERS_CANONICAL_LIMIT
+    : limit;
   const cachedFetch = unstable_cache(
     async () => {
       const db = getDb();
@@ -706,16 +847,17 @@ export async function getInsiderTradesForTickers(
           onlyBuys ? eq(insiderTrades.transactionType, "Buy") : undefined,
         ))
         .orderBy(desc(insiderTrades.filingDate), desc(insiderTrades.totalValue), asc(insiderTrades.id))
-        .limit(limit);
+        .limit(fetchLimit);
 
       return rows.map((row) => ({ ...toInsiderTradeItem(row), ticker: row.ticker }));
     },
-    ["amber-ticker-insiders-v2", key, String(limit), String(onlyBuys)],
-    { revalidate: 3600, tags: ["insiders"] }
+    ["amber-ticker-insiders-v3", key, String(fetchLimit), String(onlyBuys)],
+    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["insiders"] }
   );
 
   try {
-    return await cachedFetch();
+    const items = await cachedFetch();
+    return items.slice(0, limit);
   } catch {
     return fallback();
   }
@@ -727,7 +869,7 @@ export async function getInsiderBuySummaries() {
   const cachedFetch = unstable_cache(
     () => queryInsiderBuySummaries(db, new Date()),
     ["amber-insider-buy-summaries-v2"],
-    { revalidate: 3600, tags: ["insiders"] }
+    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["insiders"] }
   );
   try {
     return await cachedFetch();
@@ -742,7 +884,7 @@ export async function getMaterialEventSummaries() {
   const cachedFetch = unstable_cache(
     () => queryMaterialEventSummaries(db, new Date()),
     ["amber-material-event-summaries-v2"],
-    { revalidate: 3600, tags: ["filings"] }
+    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] }
   );
   try {
     return await cachedFetch();

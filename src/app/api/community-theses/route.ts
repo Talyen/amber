@@ -25,32 +25,32 @@ export async function GET(request: Request) {
 
   if (!rawTicker) {
     if (!db) return NextResponse.json([], { headers });
-    const [rows, searchIndex] = await Promise.all([
-      db
-        .select({
-          ticker: userValuationPresets.ticker,
-          handle: user.handle,
-          avatarIcon: user.avatarIcon,
-          lens: userValuationPresets.lens,
-          revGrowth: userValuationPresets.revGrowth,
-          targetMargin: userValuationPresets.targetMargin,
-          exitMultiple: userValuationPresets.exitMultiple,
-          thesisNote: userValuationPresets.thesisNote,
-          updatedAt: userValuationPresets.updatedAt,
-        })
-        .from(userValuationPresets)
-        .innerJoin(user, eq(user.id, userValuationPresets.userId))
-        .where(
-          and(
-            eq(userValuationPresets.isPublic, true),
-            isNotNull(user.handle)
-          )
+    const rows = await db
+      .select({
+        ticker: userValuationPresets.ticker,
+        handle: user.handle,
+        avatarIcon: user.avatarIcon,
+        lens: userValuationPresets.lens,
+        revGrowth: userValuationPresets.revGrowth,
+        targetMargin: userValuationPresets.targetMargin,
+        exitMultiple: userValuationPresets.exitMultiple,
+        thesisNote: userValuationPresets.thesisNote,
+        updatedAt: userValuationPresets.updatedAt,
+      })
+      .from(userValuationPresets)
+      .innerJoin(user, eq(user.id, userValuationPresets.userId))
+      .where(
+        and(
+          eq(userValuationPresets.isPublic, true),
+          isNotNull(user.handle)
         )
-        .orderBy(desc(userValuationPresets.updatedAt))
-        .limit(12),
-      getSearchIndex(),
-    ]);
+      )
+      .orderBy(desc(userValuationPresets.updatedAt))
+      .limit(12);
 
+    if (rows.length === 0) return NextResponse.json([], { headers });
+
+    const searchIndex = await getSearchIndex();
     const byTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
 
     const theses: MarketCommunityThesisItem[] = rows.flatMap((row) => {

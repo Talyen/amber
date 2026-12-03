@@ -134,7 +134,14 @@ test("agent instructions, crawl discovery and REST contracts agree with real res
     expect(result.headers()["ratelimit"]).toMatch(/^public-api;r=\d+;t=\d+$/);
     expect(result.headers()["cache-control"]).toContain("no-store");
     const payload = await result.json();
-    expect(Object.keys(payload).sort()).toEqual([...spec.components.schemas[schemaName].required].sort());
+    const schema = spec.components.schemas[schemaName];
+    expect(Object.keys(payload)).toEqual(expect.arrayContaining(schema.required));
+    for (const key of Object.keys(payload)) expect(schema.properties).toHaveProperty(key);
+    if (schemaName === "CompanyFundamentalsResponse") {
+      expect(payload.operatingValuation).toMatchObject({ ticker: "NVDA", status: "valued" });
+      expect(payload.operatingValuation.targets.find((target: { years: number }) => target.years === 5))
+        .toMatchObject({ futureUsdPerShare: expect.any(Number), currentEquivalentUsdPerShare: expect.any(Number) });
+    }
     const legacy = await request.get(path.replace("/api/v1/", "/api/public/"));
     expect(await legacy.json()).toEqual(payload);
   }
