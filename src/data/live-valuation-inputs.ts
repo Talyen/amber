@@ -10,8 +10,8 @@ type LiveValuationInput = Pick<CompanySnapshot, "ticker" | "sector" | "price" | 
 export function resolveLiveValuationInput<T extends LiveValuationInput>(raw: T): T & {
   valuationInputs: ResolvedValuationInputs;
 } {
-  if (raw.valuationInputs) return { ...raw, valuationInputs: raw.valuationInputs };
   const company = reconcileFilingInputs(withValuationBusinessFacts(raw));
+  if (company.valuationInputs) return { ...company, valuationInputs: company.valuationInputs };
   const latest = company.annuals.at(-1);
   const reportedFfo = isReit(company) ? Object.fromEntries(company.annuals.flatMap(({ periodEndDate }) => {
     const filed = getReportedFfo(company.cik, periodEndDate);

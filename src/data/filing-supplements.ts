@@ -1,5 +1,6 @@
+import { normalizeStoredListedShares } from "./listed-share-basis.ts";
 import verifiedSplits from "./verified-share-splits.json" with { type: "json" };
-import type { AnnualFinancials } from "../lib/finance.ts";
+import type { AnnualFinancials, ResolvedValuationInputs } from "../lib/finance.ts";
 
 type FilingSupplement = {
   revenue?: number;
@@ -157,36 +158,55 @@ export function reconcileFilingInputs<T extends {
   cashAndEquiv: number;
   totalDebt: number;
   annuals: AnnualFinancials[];
-}>(company: T): T {
+  quarterlyFinancials?: AnnualFinancials[];
+  lastFiling?: { periodEnd?: string | null };
+  valuationInputs?: ResolvedValuationInputs;
+}>(raw: T): T {
+  const company = normalizeStoredListedShares(raw);
   const cik = company.cik?.padStart(10, "0");
   const supplements = cik && FILING_SUPPLEMENTS[cik];
   if (!supplements && company.ticker !== "MFG") return company;
 
+  function quotedShares(row: AnnualFinancials, shares: number, quarterly = false) {
+    // The undated TTM and quarter rows in older snapshots end no later than their filing.
+    const end = row.periodEndDate ?? (row.fiscalYear === "TTM" || quarterly ? company.lastFiling?.periodEnd : undefined);
+    return splitAdjustedValuationShares(company, listedShareCount(company.ticker, shares), end);
+  }
   const annuals = company.annuals.map((row) => {
     const supplement = supplements && row.periodEndDate ? supplements[row.periodEndDate] : undefined;
     return {
       ...row,
       revenue: supplement?.revenue ?? row.revenue,
       capex: supplement?.capex ?? row.capex,
-      dilutedShares: splitAdjustedValuationShares(
-        company, supplement?.dilutedShares ?? listedShareCount(company.ticker, row.dilutedShares), row.periodEndDate,
-      ),
+      dilutedShares: quotedShares(row, supplement?.dilutedShares ?? row.dilutedShares),
       cashAndEquiv: supplement?.cashAndEquiv ?? row.cashAndEquiv,
       totalDebt: supplement?.totalDebt ?? row.totalDebt,
     };
   });
+  const quarters = Array.isArray(company.quarterlyFinancials) && (company.ticker === "SNDK" || company.ticker === "MFG")
+    ? company.quarterlyFinancials.map(row => ({ ...row, dilutedShares: quotedShares(row, row.dilutedShares, true) })) : undefined;
   const latest = annuals.at(-1);
+  const prior = company.annuals.at(-1);
+  const inputs = company.valuationInputs;
+  const correctedInputs = inputs && prior && latest && prior.dilutedShares !== latest.dilutedShares
+    ? {
+      ...inputs,
+      ...(inputs.valuationShares === prior.dilutedShares ? { valuationShares: latest.dilutedShares } : {}),
+      ...(inputs.earningsShares === prior.dilutedShares ? { earningsShares: latest.dilutedShares } : {}),
+    } : undefined;
   const supplement = supplements && latest?.periodEndDate ? supplements[latest.periodEndDate] : undefined;
   let marketCap = company.marketCap;
   if (marketCap != null && company.price > 0) {
     const storedShares = marketCap / company.price;
     const shares = supplement?.marketCapShares ?? listedShareCount(company.ticker, storedShares);
-    const adjustedShares = splitAdjustedValuationShares(company, shares, latest?.periodEndDate);
+    const adjustedShares = splitAdjustedValuationShares(company, shares, latest?.periodEndDate ?? (latest?.fiscalYear === "TTM" ? company.lastFiling?.periodEnd : undefined));
     if (Math.abs(adjustedShares - storedShares) > 0.001) marketCap = Math.round(adjustedShares * company.price);
   }
   return {
     ...company,
     annuals,
+    ...(quarters ? { quarterlyFinancials: quarters } : {}),
+    ...(correctedInputs ? { valuationInputs: correctedInputs } : {}),
     marketCap,
     // Apply exact-period corrections to previously stored top-level balances too.
     cashAndEquiv: supplement?.cashAndEquiv ?? company.cashAndEquiv,

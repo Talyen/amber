@@ -74,6 +74,8 @@ export interface CompanySnapshot {
   priceAsOf?: string | null;
   price: number; // $
   marketCap: number; // $M
+  marketCapShares?: number; // Millions of outstanding shares in the quoted security’s units
+  marketCapSharesAsOf?: string | null; // Measurement date of the outstanding count
   cashAndEquiv: number; // $M
   totalDebt: number; // $M
   lastFiling: {

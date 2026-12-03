@@ -199,7 +199,7 @@ export async function getCompanySnapshot(
       }
       return res;
     },
-    ["amber-company-v7", ticker],
+    ["amber-company-v8", ticker],
     {
       revalidate: DAILY_DATA_REVALIDATE_SECONDS,
       tags: ["companies", `ticker-${ticker}`],
@@ -259,7 +259,7 @@ export async function getCompareHistory(tickers: readonly string[]): Promise<Com
             annuals: rows.reverse().map(({ annual }) => annual),
           })));
         },
-        ["amber-compare-history-v4", ticker],
+        ["amber-compare-history-v5", ticker],
         { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies", `ticker-${ticker}`] }
       );
       try {
@@ -304,7 +304,7 @@ export async function getAllTickers(): Promise<string[]> {
   return ALL_COMPANIES.map((c) => c.ticker);
 }
 
-const SEARCH_INDEX_SNAPSHOT_KEY = "v12";
+const SEARCH_INDEX_SNAPSHOT_KEY = "v13";
 
 async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWithBaseScenario[] | null> {
   const db = getDb();
@@ -446,7 +446,7 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
       }
       return res;
     },
-    ["amber-search-index-v12", exchangeDate(now)],
+    [`amber-search-index-${SEARCH_INDEX_SNAPSHOT_KEY}`, exchangeDate(now)],
     {
       revalidate: DAILY_DATA_REVALIDATE_SECONDS,
       tags: ["companies"],

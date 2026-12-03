@@ -84,14 +84,15 @@ export function closeAtPeriodEnd(closes: Close[], end: string): number | undefin
 
 export function quoteShareBasis(company: EdgarSnapshot, date: string): { shares: number; verified: boolean } {
   const latest = company.annuals.at(-1);
+  const statementEnd = latest?.periodEndDate ?? (latest?.fiscalYear === "TTM" ? company.lastFiling?.periodEnd : undefined);
   const reported = listedShareCount(company.ticker, company.marketCapShares ?? latest?.dilutedShares ?? 0);
   const verified = verifiedOutstandingListedMillions(
-    company.ticker, company.cik, date, company.marketCapSharesAsOf ?? latest?.periodEndDate,
+    company.ticker, company.cik, date, company.marketCapSharesAsOf ?? statementEnd,
   );
   return {
     shares: verified ?? splitAdjustedValuationShares(
       { ticker: company.ticker, priceAsOf: date }, reported,
-      company.marketCapShares != null ? company.marketCapSharesAsOf ?? latest?.periodEndDate : latest?.periodEndDate,
+      company.marketCapShares != null ? company.marketCapSharesAsOf ?? statementEnd : statementEnd,
     ),
     verified: verified !== undefined,
   };

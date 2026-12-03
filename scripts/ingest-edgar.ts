@@ -18,7 +18,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { FILING_SUPPLEMENTS } from "../src/data/filing-supplements.ts";
-import { ADR_SHARE_RATIO, normalizeStoredListedShares, verifiedOutstandingListedMillions } from "../src/data/listed-share-basis.ts";
+import { normalizeStoredListedShares, ordinaryPerListedShare, verifiedOutstandingListedShares } from "../src/data/listed-share-basis.ts";
 export { ADR_SHARE_RATIO } from "../src/data/listed-share-basis.ts";
 import { writeCompanyData } from "./write-company-data.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
@@ -54,9 +54,6 @@ let nextSecRequestAt = 0;
 
 export type EdgarSnapshot = CompanySnapshot & {
   edgarFallback?: true;
-  marketCapShares?: number; // Listed-share equivalents, in millions
-  marketCapSharesAsOf?: string;
-  sic?: number;
 };
 type PeriodicFiling = CompanySnapshot["lastFiling"];
 
@@ -378,9 +375,10 @@ export function cleanCompanyName(raw: string): string {
 export function normalizeShareCountToMillions(
   rawShares: number,
   ticker: string,
-  decimals = 0
+  decimals = 0,
+  cik?: string,
 ): number {
-  const ratio = ADR_SHARE_RATIO[ticker] ?? 1;
+  const ratio = ordinaryPerListedShare(ticker, cik) ?? 1;
   if (!Number.isFinite(rawShares) || rawShares <= 0) {
     return FALLBACK_SHARES_MILLIONS[ticker] ?? 100;
   }
@@ -886,7 +884,8 @@ function extractQuarterlySeries(
   fallbackShares: number,
   ticker: string,
   currency = "USD",
-  fxScale = 1
+  fxScale = 1,
+  cik?: string,
 ): AnnualFinancials[] {
   const revMap = extractSingleQuarterMap(facts, REVENUE_TAGS, currency, fxScale);
   if (revMap.size < 4) return [];
@@ -910,13 +909,14 @@ function extractQuarterlySeries(
 
   const rawQuarters: AnnualFinancials[] = endDates.map((d) => ({
     fiscalYear: formatQuarterLabel(d),
+    periodEndDate: d,
     revenue: Math.round((revMap.get(d) ?? 0) / 1e6),
     operatingCashFlow: Math.round((ocfMap.get(d) ?? 0) / 1e6),
     capex: Math.round(Math.abs(capexMap.get(d) ?? 0) / 1e6),
     sbc: Math.round(Math.abs(sbcMap.get(d) ?? 0) / 1e6),
     buybacks: Math.round(Math.abs(buybackMap.get(d) ?? 0) / 1e6),
     dilutedShares: shareMap.has(d)
-      ? normalizeShareCountToMillions(shareMap.get(d) ?? 0, ticker)
+      ? normalizeShareCountToMillions(shareMap.get(d) ?? 0, ticker, 0, cik)
       : fallbackShares,
   }));
 
@@ -1115,7 +1115,7 @@ export async function ingestCandidate(
 
     const reportedShares = instantSeries(
       facts,
-      ADR_SHARE_RATIO[candidate.ticker]
+      ordinaryPerListedShare(candidate.ticker, candidate.cik)
         ? ["CommonStockSharesOutstanding", "NumberOfSharesOutstanding"]
         : ["EntityCommonStockSharesOutstanding", "CommonStockSharesOutstanding", "NumberOfSharesOutstanding"],
       "shares"
@@ -1176,7 +1176,7 @@ export async function ingestCandidate(
         capex: Math.round(capex),
         sbc: Math.round(sbc),
         buybacks: Math.round(buybacks),
-        dilutedShares: supplement?.dilutedShares ?? normalizeShareCountToMillions(rawShares, candidate.ticker),
+        dilutedShares: supplement?.dilutedShares ?? normalizeShareCountToMillions(rawShares, candidate.ticker, 0, candidate.cik),
         grossProfit: gpVal !== undefined ? Math.round(gpVal / 1e6) : null,
         rdExpense: rdVal !== undefined ? Math.round(Math.abs(rdVal) / 1e6) : null,
         sgaExpense: sgaVal !== undefined ? Math.round(Math.abs(sgaVal) / 1e6) : null,
@@ -1323,7 +1323,7 @@ export async function ingestCandidate(
           buybacks: ttmBuybacks,
           dilutedShares: ttmSupplement?.dilutedShares ?? (
             latestDilutedShares?.end === revQ.window.end
-              ? normalizeShareCountToMillions(latestDilutedShares.val, candidate.ticker)
+              ? normalizeShareCountToMillions(latestDilutedShares.val, candidate.ticker, 0, candidate.cik)
               : latestAnnual.dilutedShares
           ),
           grossProfit: ttmGp,
@@ -1372,16 +1372,17 @@ export async function ingestCandidate(
     // New companies require a successful price sync before seeding.
     const price = existing?.price ?? 0;
     const reportedMarketCapShares = supplements?.[latestAnnualEnd]?.marketCapShares ?? (latestReportedShares
-      ? normalizeShareCountToMillions(latestReportedShares.val, candidate.ticker, 3)
+      ? normalizeShareCountToMillions(latestReportedShares.val, candidate.ticker, 3, candidate.cik)
       : undefined);
-    const marketCapSharesAsOf = supplements?.[latestAnnualEnd]?.marketCapShares
+    const reportedSharesAsOf = supplements?.[latestAnnualEnd]?.marketCapShares
       ? latestAnnualEnd
       : latestReportedShares?.end;
-    const marketCapShares = reportedMarketCapShares;
-    const verifiedShares = verifiedOutstandingListedMillions(
-      candidate.ticker, candidate.cik, existing?.priceAsOf, marketCapSharesAsOf,
+    const verifiedShares = verifiedOutstandingListedShares(
+      candidate.ticker, candidate.cik, existing?.priceAsOf, reportedSharesAsOf,
     );
-    const marketCap = price > 0 ? Math.round(price * (verifiedShares ?? marketCapShares ?? latestComputed.dilutedShares)) : 0;
+    const marketCapShares = verifiedShares?.millions ?? reportedMarketCapShares;
+    const marketCapSharesAsOf = verifiedShares?.asOf ?? reportedSharesAsOf;
+    const marketCap = price > 0 ? Math.round(price * (marketCapShares ?? latestComputed.dilutedShares)) : 0;
 
     const defaultDcf = computeGroundedDefaultDcf(normalizedAnnuals);
 
@@ -1432,7 +1433,8 @@ export async function ingestCandidate(
         latestComputed.dilutedShares,
         candidate.ticker,
         reportingCurrency,
-        fxScale
+        fxScale,
+        candidate.cik,
       ),
       defaultDcf,
     };
