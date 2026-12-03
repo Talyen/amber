@@ -63,6 +63,15 @@ def reported_instance_facts(instance, issuer):
     return result
 
 
+def unique_reported_value(values):
+    if not values:
+        return None
+    value, rounding = min(values, key=lambda item: item[1])
+    if any(abs(value - other) > rounding + uncertainty for other, uncertainty in values):
+        return None
+    return value, rounding
+
+
 def supported_recipes(calculation, instance=None, issuer=None, spans=()):
     """Identify complete nonoperating terms in a sum verified against original reported facts."""
     if not calculation or not instance or not issuer:
@@ -73,14 +82,6 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=()):
         return {}
     facts = reported_instance_facts(instance, issuer)
     verified = defaultdict(set)
-
-    def unique_value(values):
-        if not values:
-            return None
-        value, rounding = min(values, key=lambda item: item[1])
-        if any(abs(value - other) > rounding + uncertainty for other, uncertainty in values):
-            return None
-        return value, rounding
 
     for link in document.findall("{*}calculationLink"):
         names = {loc.get(XLINK + "label"): loc.get(XLINK + "href", "").split("#")[-1]
@@ -119,7 +120,7 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=()):
         def sums_correctly(label, span, ancestors):
             if label in ancestors:
                 return False
-            selected = unique_value(facts.get((label, span), set()))
+            selected = unique_reported_value(facts.get((label, span), set()))
             if selected is None:
                 return False
             value, rounding = selected
@@ -131,7 +132,7 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=()):
                 return True
             components = []
             for child, weight in edges:
-                selected = unique_value(facts.get((child, span), set()))
+                selected = unique_reported_value(facts.get((child, span), set()))
                 if selected is None or not sums_correctly(child, span, ancestors | {label}):
                     return False
                 number, uncertainty = selected
@@ -182,9 +183,22 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
     candidates = {(method, terms): reconcile_recipe(fact_tree, filing, terms) for method, terms in RECIPES}
     spans = {(fact["start"], fact["end"]) for facts in candidates.values() for fact in facts}
     supported = supported_recipes(calculation, instance, issuer, spans)
+    reported = reported_instance_facts(instance, issuer) if supported else {}
     for method, terms in RECIPES:
         verified_spans = supported.get((method, terms), set())
-        reconciled = [fact for fact in candidates[(method, terms)] if (fact["start"], fact["end"]) in verified_spans]
+        reconciled = []
+        for fact in candidates[(method, terms)]:
+            span = (fact["start"], fact["end"])
+            if span not in verified_spans:
+                continue
+            components = [(unique_reported_value(reported.get(("us-gaap_" + tag, span), set())), weight)
+                          for tag, weight in terms]
+            if any(value is None for value, _ in components):
+                continue
+            expected = sum(value[0] * weight for value, weight in components)
+            uncertainty = sum(value[1] * abs(weight) for value, weight in components)
+            if abs(fact["val"] - expected) <= uncertainty:
+                reconciled.append(fact)
         if not reconciled:
             continue
         amended_tree = dict(fact_tree)
