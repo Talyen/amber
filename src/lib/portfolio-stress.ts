@@ -186,19 +186,20 @@ export function computeSbcDilutionAttribution(
       name: h.name,
       weightPct: Number((w * 100).toFixed(1)),
       sbcPctRevenue: h.sbcPctRevenue,
-      weightedSbcPts: Number(weightedSbcPts.toFixed(2)),
+      weightedSbcPts,
       netDilutionCagr: h.netDilutionCagr,
       weightedDilutionPts: Number((h.netDilutionCagr * w).toFixed(2)),
     });
   }
 
   return raw
+    .sort((a, b) => b.weightedSbcPts - a.weightedSbcPts)
     .map((row) => ({
       ...row,
+      weightedSbcPts: Number(row.weightedSbcPts.toFixed(2)),
       shareOfPortfolioSbcPct:
         totalWeightedSbc > 0
           ? Number(((row.weightedSbcPts / totalWeightedSbc) * 100).toFixed(0))
           : 0,
-    }))
-    .sort((a, b) => b.weightedSbcPts - a.weightedSbcPts);
+    }));
 }

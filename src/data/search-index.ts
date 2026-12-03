@@ -47,6 +47,7 @@ export interface SearchIndexEntry {
   ffoFiscalYear?: string | null;
   priceAsOf?: string | null;
   lastFilingDate: string;
+  lastFilingType?: CompanySnapshot["lastFiling"]["type"];
   officialValuation?: OfficialValuation;
   operatingValuation?: OperatingCompanyShadow;
   operatingValuationShadow?: OperatingCompanyShadow;
@@ -145,7 +146,7 @@ type SearchIndexCompany = Pick<
   | "totalDebt"
   | "annuals"
   | "defaultDcf"
-> & { lastFiling: Pick<CompanySnapshot["lastFiling"], "date"> & Partial<Pick<CompanySnapshot["lastFiling"], "periodEnd">> };
+> & { lastFiling: Pick<CompanySnapshot["lastFiling"], "date"> & Partial<Pick<CompanySnapshot["lastFiling"], "periodEnd" | "type">> };
 
 export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): SearchIndexEntryWithBaseScenario {
   const company = resolveLiveValuationInput(raw);
@@ -197,5 +198,6 @@ export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): Sea
     priceToFfo: sectorMetrics.priceToFfo,
     ffoFiscalYear: sectorMetrics.ffoFiscalYear,
     lastFilingDate: company.lastFiling.date,
+    lastFilingType: company.lastFiling.type,
   };
 }

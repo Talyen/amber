@@ -178,3 +178,12 @@ describe("Portfolio Stress Test & SBC Attribution", () => {
     assert.equal(rows[0].shareOfPortfolioSbcPct + rows[1].shareOfPortfolioSbcPct, 100);
   });
 });
+
+it("computes SBC contribution shares before rounding display points", () => {
+  const holding = {
+    ticker: "ACME", name: "Acme", impliedCagr: null, netDilutionCagr: 0,
+    scenarioBasis: makeEntry().scenarioBasis, sbcPctRevenue: 0.004,
+  };
+  const [row] = computeSbcDilutionAttribution([holding], new Map([["ACME", 1]]));
+  assert.equal(row.shareOfPortfolioSbcPct, 100);
+});

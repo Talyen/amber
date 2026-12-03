@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
+import { buildSearchIndexEntry } from "../src/data/search-index.ts";
 import { parseBrokerageCsv } from "../src/lib/portfolio-csv.ts";
 import { computeUpcomingFilings } from "../src/lib/filing-calendar.ts";
 import { isMeaningfulThesisChange } from "../src/lib/valuation-presets.ts";
@@ -175,4 +177,24 @@ describe("Search index coverage summary", () => {
       recentFilings90d: 2,
     });
   });
+});
+
+it("counts filings by calendar date throughout the inclusive 90-day window", () => {
+  const atNoon = Date.parse("2026-11-26T12:00:00Z");
+  const count = (lastFilingDate: string) => summarizeSearchIndexCoverage(
+    [{ ticker: "EX", sector: "Industrials", lastFilingDate }], atNoon,
+  ).recentFilings90d;
+  assert.deepEqual(["2026-08-27", "2026-08-28", "2026-11-26", "2026-11-27"].map(count), [0, 1, 1, 0]);
+});
+
+it("does not project quarterly domestic filings from foreign annual reports", () => {
+  const now = Date.parse("2026-11-26T12:00:00Z");
+  const company = PILOT_TICKERS[0];
+  const entries = (["20-F", "40-F", "10-Q", "10-K"] as const).map((type) =>
+    buildSearchIndexEntry({
+      ...company, ticker: type, lastFiling: { ...company.lastFiling, type, date: "2026-08-30" },
+    }, now)
+  );
+  const items = computeUpcomingFilings(entries, now);
+  assert.deepEqual(items.map(({ ticker }) => ticker), ["10-Q", "10-K"]);
 });

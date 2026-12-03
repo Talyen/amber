@@ -28,6 +28,7 @@ export default async function FeedPage() {
     sector: e.sector,
     marketCap: e.marketCap,
     lastFilingDate: e.lastFilingDate,
+    lastFilingType: e.lastFilingType,
     trueFcf: e.trueFcf,
     trueFcfMargin: e.trueFcfMargin,
     sbcPctRevenue: e.sbcPctRevenue,

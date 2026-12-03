@@ -304,7 +304,7 @@ export async function getAllTickers(): Promise<string[]> {
   return ALL_COMPANIES.map((c) => c.ticker);
 }
 
-const SEARCH_INDEX_SNAPSHOT_KEY = "v13";
+const SEARCH_INDEX_SNAPSHOT_KEY = "v14";
 
 async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWithBaseScenario[] | null> {
   const db = getDb();
@@ -345,6 +345,7 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
           cashAndEquiv: companies.cashAndEquiv,
           totalDebt: companies.totalDebt,
           defaultDcf: companies.defaultDcf,
+          lastFilingType: companies.lastFilingType,
           lastFilingDate: companies.lastFilingDate,
           lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
         })
@@ -398,7 +399,11 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
           operatingIncome: a.operatingIncome ?? undefined,
           netIncome: a.netIncome ?? undefined,
         })),
-        lastFiling: { date: c.lastFilingDate, periodEnd: c.lastFilingPeriodEnd },
+        lastFiling: {
+          type: periodicFilingType(c.lastFilingType),
+          date: c.lastFilingDate,
+          periodEnd: c.lastFilingPeriodEnd,
+        },
       }, now));
     }
 

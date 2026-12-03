@@ -70,6 +70,11 @@ function normalizeInsiderTitle(raw: string): string {
     .replace(/,\s*10%$/, "");
 }
 
+// OpenInsider puts markup such as <br> inside quoted tooltip attributes.
+function cellText(html: string) {
+  return html.replace(/<(?:[^"'<>]|"[^"]*"|'[^']*')+>/g, "").trim();
+}
+
 export function parseOpenInsiderHtml(
   html: string,
   validTickers: Set<string>,
@@ -88,7 +93,7 @@ export function parseOpenInsiderHtml(
     const ticker = tickerMatch ? tickerMatch[1].trim().toUpperCase() : "";
     if (!validTickers.has(ticker)) continue;
 
-    const filingDateText = rawTds[1].replace(/<[^>]+>/g, "").trim();
+    const filingDateText = cellText(rawTds[1]);
     const filingDate = filingDateText.slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(filingDate)) continue;
 
@@ -99,16 +104,15 @@ export function parseOpenInsiderHtml(
       ? `${acc18.slice(0, 10)}-${acc18.slice(10, 12)}-${acc18.slice(12)}`
       : `${ticker.toLowerCase()}-${filingDate}`;
 
-    const insiderName = rawTds[5]
-      .replace(/<[^>]+>/g, "")
+    const insiderName = cellText(rawTds[5])
       .replace(/&amp;/gi, "&")
       .replace(/\s+/g, " ")
       .trim();
-    const rawTitle = rawTds[6].replace(/<[^>]+>/g, "").trim();
+    const rawTitle = cellText(rawTds[6]);
     const insiderTitle = normalizeInsiderTitle(rawTitle);
 
     const price = parseFloat(rawTds[8].replace(/[^0-9.]/g, ""));
-    const shares = parseInt(rawTds[9].replace(/[^0-9]/g, ""), 10);
+    const shares = Math.abs(Number(cellText(rawTds[9]).replace(/,/g, "")));
     const valUsd = parseFloat(rawTds[12].replace(/[^0-9.]/g, ""));
 
     if (
@@ -164,14 +168,21 @@ async function fetchOpenInsiderBatch(
   return parseOpenInsiderHtml(html, validSet, txType);
 }
 
+function form4OwnerTitle(owner: string): string {
+  const title = owner.match(/<officerTitle>([^<]+)<\/officerTitle>/i)?.[1]?.trim();
+  if (title) return normalizeInsiderTitle(title);
+  if (/<isDirector>\s*(1|true)\s*<\/isDirector>/i.test(owner)) return "Director";
+  if (/<isOfficer>\s*(1|true)\s*<\/isOfficer>/i.test(owner)) return "Executive Officer";
+  if (/<isTenPercentOwner>\s*(1|true)\s*<\/isTenPercentOwner>/i.test(owner)) return "10% Owner";
+  const other = owner.match(/<otherText>([^<]+)<\/otherText>/i)?.[1]?.trim();
+  return other ? normalizeInsiderTitle(other) : "Reporting Owner";
+}
+
 export function parseSecForm4Xml(xml: string, ticker: string, accn: string, filingDate: string): InsiderTrade[] {
-  const ownerMatch = xml.match(/<rptOwnerName>([^<]+)<\/rptOwnerName>/i);
-  const titleMatch = xml.match(/<officerTitle>([^<]+)<\/officerTitle>/i);
-  const isDir = /<isDirector>\s*(1|true)\s*<\/isDirector>/i.test(xml);
+  const owner = xml.match(/<reportingOwner>([\s\S]*?)<\/reportingOwner>/i)?.[1] ?? xml;
+  const ownerMatch = owner.match(/<rptOwnerName>([^<]+)<\/rptOwnerName>/i);
   const insiderName = ownerMatch ? ownerMatch[1].trim() : "Executive Insider";
-  const insiderTitle = normalizeInsiderTitle(
-    titleMatch ? titleMatch[1].trim() : isDir ? "Director" : "Executive Officer"
-  );
+  const insiderTitle = form4OwnerTitle(owner);
 
   const fills: InsiderFill[] = [];
   const txBlocks = [...xml.matchAll(/<nonDerivativeTransaction>([\s\S]*?)<\/nonDerivativeTransaction>/gi)];

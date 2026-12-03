@@ -1,5 +1,5 @@
 const ENTITY_KEYWORD_PATTERN =
-  /\b(llc|l\.l\.c\.|lp|l\.p\.|llp|inc|corp|corporation|co\.|company|ltd|limited|trust|trustee|fund|funds|partners|partnership|holdings|holding|capital|management|advisors|advisers|group|ventures|investments|investment|foundation|association|bank|bancorp|plc|sa|ag|nv|gmbh|international|enterprises|associates|family|estate|revocable|irrevocable)\b/i;
+  /\b(llc|l\.l\.c\.|lp|l\.p\.|llp|inc|corp|corporation|co\.|company|ltd|limited|trust|trustee|fund|funds|partners|partnership|holdings|holding|capital|management|advisors|advisers|group|ventures|investments|investment|foundation|association|bank|bancorp|plc|sa|ag|nv|gmbh|international|enterprises|associates|family|estate|revocable|irrevocable)(?!\w)/i;
 
 const SUFFIX_PATTERN = /^(jr\.?|sr\.?|ii|iii|iv|v|phd|md|esq\.?)$/i;
 
@@ -47,29 +47,18 @@ export function formatInsiderName(raw: string): string {
     return normalized;
   }
 
-  // Handle explicit "Last, First [Middle]" comma syntax
-  if (normalized.includes(",")) {
-    const [lastPart, ...restParts] = normalized.split(",").map((s) => s.trim()).filter(Boolean);
-    if (lastPart && restParts.length > 0) {
-      return `${restParts.join(" ")} ${lastPart}`.replace(/\s+/g, " ").trim();
-    }
-  }
+  // A comma explicitly delimits the surname, which may contain several words.
+  const [surname, ...rest] = normalized.split(",").map((s) => s.trim()).filter(Boolean);
+  const tokens = rest.length ? [surname, ...rest.join(" ").split(" ")] : normalized.split(" ");
+  if (tokens.length < 2 || (!rest.length && tokens.length > 4)) return normalized;
 
-  const tokens = normalized.split(" ").filter(Boolean);
-  // SEC EDGAR individual names are almost always "Last First" or "Last First Middle [Suffix]"
-  if (tokens.length >= 2 && tokens.length <= 4) {
-    let suffix: string | null = null;
-    const working = [...tokens];
-    if (working.length >= 3 && SUFFIX_PATTERN.test(working[working.length - 1])) {
-      suffix = working.pop()!;
-    }
-    const [last, ...given] = working;
-    if (last && given.length > 0) {
-      return [...given, last, ...(suffix ? [suffix] : [])].join(" ");
-    }
+  const [last, ...given] = tokens;
+  let suffix: string | undefined;
+  if (given.length > 1) {
+    if (SUFFIX_PATTERN.test(given.at(-1)!)) suffix = given.pop();
+    else if (SUFFIX_PATTERN.test(given[0])) suffix = given.shift();
   }
-
-  return normalized;
+  return [...given, last, ...(suffix ? [suffix] : [])].join(" ");
 }
 
 export function formatInsiderTitle(raw: string): string {
