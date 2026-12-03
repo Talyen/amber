@@ -20,7 +20,7 @@ test("repairs only known listed-share units and is safe to apply twice", { skip:
       "CREATE TABLE annual_financials(ticker text, fiscal_year text, period_end_date text, diluted_shares double precision)",
       "CREATE TABLE search_index_snapshots(id integer)",
       "INSERT INTO search_index_snapshots VALUES (1)",
-      "INSERT INTO companies VALUES ('GSK','0001131399',50.6,'2026-12-02',218362,'[]','old','2026-03-06',now()), ('EMBJ','0001355444',19.79,'2026-12-02',3622,'[]','annual','2026-03-30',now()), ('SNDK','0002023554',90.07,'2026-12-02',102528,'[{\"fiscalYear\":\"26Q1\",\"dilutedShares\":156,\"revenue\":3025}]','0001628280-26-068601','2026-10-30',now()), ('TS','0000000000',58.37,'2026-12-02',62572,'[]','old','2026-03-01',now()), ('JD','0001549802',25.57,'2026-12-02',76147,'[]','newer','2026-12-03',now())",
+      "INSERT INTO companies VALUES ('GSK','0001131399',50.6,'2026-12-02',218362,'[]','old','2026-03-06',now()), ('EMBJ','0001355444',19.79,'2026-12-02',3622,'[{\"fiscalYear\":\"26Q3\",\"dilutedShares\":181}]','annual','2026-03-30',now()), ('SNDK','0002023554',90.07,'2026-12-02',102528,'[{\"fiscalYear\":\"26Q1\",\"dilutedShares\":156,\"revenue\":3025}]','0001628280-26-068601','2026-10-30',now()), ('TS','0000000000',58.37,'2026-12-02',62572,'[]','old','2026-03-01',now()), ('JD','0001549802',25.57,'2026-12-02',76147,'[]','newer','2026-12-03',now())",
       "INSERT INTO annual_financials VALUES ('GSK','FY25','2025-12-31',4117), ('EMBJ','FY25','2025-12-31',183), ('EMBJ','FY24','2024-12-31',184), ('SNDK','FY26','2026-07-03',155), ('SNDK','TTM',NULL,154), ('TS','FY25','2025-12-31',1056), ('JD','FY25','2025-12-31',2978)",
     ].join(";"));
     const migration = readFileSync(new URL("../drizzle/0042_repair_listed_share_units.sql", import.meta.url), "utf8");
@@ -37,6 +37,9 @@ test("repairs only known listed-share units and is safe to apply twice", { skip:
     assert.deepEqual(once.annuals.map(row => [row.ticker, row.fiscal_year, row.diluted_shares]), [
       ["EMBJ", "FY24", 736], ["EMBJ", "FY25", 732], ["GSK", "FY25", 2058.5], ["JD", "FY25", 1489],
       ["SNDK", "FY26", 1240], ["SNDK", "TTM", 1232], ["TS", "FY25", 1056],
+    ]);
+    assert.deepEqual(once.companies[0].quarterly_financials, [
+      { fiscalYear: "26Q3", dilutedShares: 181 },
     ]);
     assert.deepEqual(once.companies[3].quarterly_financials, [
       { fiscalYear: "26Q1", dilutedShares: 1248, revenue: 3025 },
