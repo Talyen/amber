@@ -11,7 +11,7 @@ MONTHS = {name: month for month, name in enumerate((
     "", "january", "february", "march", "april", "may", "june",
     "july", "august", "september", "october", "november", "december",
 ))}
-AMOUNT = re.compile(r"^\(?-?\d[\d,]*(?:\.\d+)?\)?$")
+AMOUNT = re.compile(r"^-?\d[\d,]*(?:\.\d+)?$")
 DATE = re.compile(r"\b(" + "|".join(MONTHS.keys() - {""}) + r")\s+(\d{1,2})", re.I)
 CONSOLIDATED = re.compile(r"consolidated\s+(?:income\s+statements?|statements?\s+of\s+(?:income|operations))", re.I)
 
@@ -23,9 +23,10 @@ def cells(table):
 
 def number(cell):
     cell = cell.strip().replace(" ", "")
-    if AMOUNT.fullmatch(cell) or (cell.startswith("(") and AMOUNT.fullmatch(cell[1:])):
-        return -float(cell.strip("()").replace(",", "")) if cell.startswith("(") else float(cell.replace(",", ""))
-    return None
+    if cell.startswith("("):
+        inner = cell[1:].removesuffix(")")
+        return -float(inner.replace(",", "")) if AMOUNT.fullmatch(inner) else None
+    return float(cell.replace(",", "")) if AMOUNT.fullmatch(cell) else None
 
 
 def column_positions(rows, count):

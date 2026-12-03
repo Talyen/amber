@@ -59,6 +59,7 @@ class ForeignComparativeTables(unittest.TestCase):
         self.assertEqual(result["periods"]["current"]["revenue"], 500e6)
         self.assertIsNone(self.read(revenue="—", extra_revenue=True))
         self.assertIsNone(self.read(revenue="", extra_revenue=True))
+        self.assertIsNone(self.read(revenue="500)", extra_revenue=True))
 
     def test_header_without_dates_fails_safely(self):
         self.assertIsNone(self.read(malformed=True))
