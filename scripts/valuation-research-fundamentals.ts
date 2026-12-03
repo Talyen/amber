@@ -6,6 +6,9 @@ import type { ValuationBusinessFacts } from "../src/lib/valuation-business.ts";
 import { firstReportedTarget, readActualFacts, readOriginalFilings, type FiledShareObservation, type FiledShareScale, type FiscalPeriod, type Horizon } from "./valuation-research-actuals.ts";
 import { isDate } from "./valuation-research-time.ts";
 import { exchangeDate } from "../src/lib/market-price.ts";
+import { isSplitBasisSignal, readDoltSplitCsv, type ArchiveSplit } from "./valuation-research-split-csv.ts";
+
+export { isSplitBasisSignal, readDoltSplitCsv };
 
 type DecisionRow = {
   securityId: string; issuerId: string | null; ticker: string | null; decisionPrice: number | null; datedSic: number | null;
@@ -43,7 +46,6 @@ type ForecastFreeze = {
   decisionDate: string;
   rows: ForecastRow[];
 };
-type ArchiveSplit = { act_symbol: string; ex_date: string; to_factor: string; for_factor: string };
 type SplitExclusion = { ticker: string; date: string; factor: number; source: string; reason: string };
 type VerifiedSplit = { ticker: string; issuerId: string; date: string; factor: number; source: string };
 type ReportedSplitBasis = { issuerId: string; accession: string; date: string; source: string };
@@ -53,6 +55,7 @@ type Reconciliations = {
   outcomeAvailabilityThrough?: string;
   shareCoverage?: "unreconciled";
   splitArchiveRevision?: string;
+  splitArchiveCsv?: { sha256: string; eligibleTickers: string[] };
   verifiedSplits?: VerifiedSplit[];
   reportedSplitBases?: ReportedSplitBasis[];
   filedShareObservations?: FiledShareObservation[];
@@ -86,7 +89,10 @@ function normalizeRevenue(fiscal: Evidence["annuals"]) {
   return median(recent.slice(1).map((annual, index) => annual.revenue / recent[index].revenue - 1));
 }
 
-export function deriveFundamentalForecasts(decisionDirectory: string, evidencePath: string, policyPath: string) {
+type ProjectionStep = NonNullable<NonNullable<ReturnType<typeof computeScenarioProjection>>["annualForecasts"]>[number];
+
+export function deriveFundamentalForecasts(decisionDirectory: string, evidencePath: string, policyPath: string,
+  recordProjection?: (securityId: string, horizon: Horizon, step: ProjectionStep) => void) {
   const manifestBytes = readFileSync(join(decisionDirectory, "manifest.json"));
   const manifest = parseJson<{ schemaVersion: number; decisionAt: string; artifacts: Record<string, string>; evidenceSha256: string }>(manifestBytes);
   const policyBytes = readFileSync(policyPath);
@@ -140,6 +146,7 @@ export function deriveFundamentalForecasts(decisionDirectory: string, evidencePa
     const normalizedGrowth = normalizeRevenue(source.annuals);
     const paths = policy.horizonsYears.map((horizon) => {
       const year = projection?.annualForecasts?.find((step) => step.year === horizon);
+      if (year && anchor.shares !== null) recordProjection?.(row.securityId, horizon, year);
       return {
         horizon,
         forecastRevenue: year?.revenueBase ?? null,
@@ -176,6 +183,19 @@ function summarize(errors: number[]) {
 
 function loadSplitArchive(directory: string, revision: string, freeze: ForecastFreeze, through: string, reconciliations: Reconciliations) {
   const formation = freeze.decisionDate;
+  if (reconciliations.splitArchiveCsv) {
+    const { sha256: digest, eligibleTickers } = reconciliations.splitArchiveCsv;
+    const file = "split-vintage.csv";
+    const rows = readDoltSplitCsv(checked(join(directory, file), digest));
+    const queried = new Set(eligibleTickers);
+    const studied = new Set(freeze.rows.flatMap(({ ticker, anchor }) => ticker && anchor ? [ticker] : []));
+    const newest = rows.reduce((date, row) => row.ex_date > date ? row.ex_date : date, "");
+    if (!queried.size || queried.size !== eligibleTickers.length || eligibleTickers.some((ticker) => !studied.has(ticker)) ||
+        newest < through || reconciliations.verifiedSplits || reconciliations.excludeSplitRows.length ||
+        rows.some((row) => queried.has(row.act_symbol) && row.ex_date > formation &&
+          row.ex_date <= through && isSplitBasisSignal(row))) throw new Error("Invalid split CSV coverage for the frozen cohort.");
+    return { archiveSha256: { [file]: digest }, queried, splits: new Map<string, ArchiveSplit[]>() };
+  }
   const rowKey = (ticker: string, date: string) => `${ticker}/${date}`;
   const exclusions = new Map(reconciliations.excludeSplitRows.map((row) => [rowKey(row.ticker, row.date), row]));
   if (exclusions.size !== reconciliations.excludeSplitRows.length) throw new Error("Duplicate split reconciliation.");
