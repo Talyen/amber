@@ -2,8 +2,12 @@
 
 from collections import defaultdict
 from io import BytesIO
+from pathlib import Path
 import re
+import runpy
 from xml.etree import ElementTree
+
+CONSOLIDATED_REVENUE = runpy.run_path(str(Path(__file__).with_name("valuation-consolidated-revenue.py")))
 
 PRETAX = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
 NONOPERATING = "NonoperatingIncomeExpense"
@@ -47,6 +51,13 @@ REVENUE = {
 }
 XLINK = "{http://www.w3.org/1999/xlink}"
 NONOPERATING_NAME = re.compile(r"nonoperat|interest|investment(?:income|gain|loss|securit|in|from)|equitymethod|equityin|pension|postretirement|financ|debt|foreignexchange|foreigncurrency|fairvalue|unrealized|securities", re.IGNORECASE)
+OPERATING_TERM_NAME = re.compile(r"noninterest|before(?:interest|investment)|interestexpenseoperating", re.IGNORECASE)
+AMBIGUOUS_TERM_NAME = re.compile(
+    r"^(?:(?:interest(?:income|expense)?|investmentincome)andother(?!financial|financing|borrowing|debt)"
+    r"|other(?:expense(?:and)?income|income(?:and)?expense|deductionsnet|noninterestexpense))", re.IGNORECASE,
+)
+STATEMENT_NAME = re.compile(r"statement.*(?:income|earning|operation)|(?:income|earning|operation).*statement", re.IGNORECASE)
+NOTE_NAME = re.compile(r"detail|schedule|segment|taxescomponent|incometax|reconciliation", re.IGNORECASE)
 MIXED_OPERATING_NAME = re.compile(r"operatingandnonoperating|nonoperatingandoperating", re.IGNORECASE)
 
 
@@ -121,6 +132,21 @@ def unique_reported_value(values):
     return value, rounding
 
 
+def nonoperating_term(name):
+    return bool(NONOPERATING_NAME.search(name) and not OPERATING_TERM_NAME.search(name))
+
+
+def primary_income_statement(link):
+    role = link.get(XLINK + "role", "")
+    return bool(STATEMENT_NAME.search(role) and not NOTE_NAME.search(role))
+
+
+def income_statement_links(document):
+    links = document.findall("{*}calculationLink")
+    statements = [link for link in links if primary_income_statement(link)]
+    return statements or links
+
+
 def supported_recipes(calculation, instance=None, issuer=None, spans=(), recipes=RECIPES):
     """Identify complete nonoperating terms in a sum verified against original reported facts."""
     if not calculation or not instance or not issuer:
@@ -132,7 +158,7 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=(), recipes
     facts = reported_instance_facts(instance, issuer)
     verified = defaultdict(set)
 
-    for link in document.findall("{*}calculationLink"):
+    for link in income_statement_links(document):
         names = {loc.get(XLINK + "label"): loc.get(XLINK + "href", "").split("#")[-1]
                  for loc in link.findall("{*}loc")}
         children = defaultdict(list)
@@ -156,10 +182,10 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=(), recipes
                 invalid[0] = True
                 return
             local = label.split("_", 1)[-1]
-            if label != root and MIXED_OPERATING_NAME.search(local):
+            if label != root and (MIXED_OPERATING_NAME.search(local) or AMBIGUOUS_TERM_NAME.search(local)):
                 invalid[0] = True
                 return
-            if label != root and NONOPERATING_NAME.search(local):
+            if label != root and nonoperating_term(local):
                 terms[label] += multiplier
                 return
             if label.startswith("us-gaap_") and local in REVENUE:
@@ -179,7 +205,7 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=(), recipes
                 return False
             value, rounding = selected
             local = label.split("_", 1)[-1]
-            if label != root and (NONOPERATING_NAME.search(local) or
+            if label != root and (nonoperating_term(local) or
                                   (label.startswith("us-gaap_") and local in REVENUE)):
                 return True
             edges = children.get(label, [])
@@ -212,7 +238,7 @@ def extension_recipes(calculation):
         return ()
     recipes = set()
     root = "us-gaap_" + PRETAX
-    for link in document.findall("{*}calculationLink"):
+    for link in income_statement_links(document):
         names = {loc.get(XLINK + "label"): loc.get(XLINK + "href", "").split("#")[-1]
                  for loc in link.findall("{*}loc")}
         children = defaultdict(list)
@@ -235,10 +261,10 @@ def extension_recipes(calculation):
                 invalid[0] = True
                 return
             local = label.split("_", 1)[-1]
-            if label != root and MIXED_OPERATING_NAME.search(local):
+            if label != root and (MIXED_OPERATING_NAME.search(local) or AMBIGUOUS_TERM_NAME.search(local)):
                 invalid[0] = True
                 return
-            if label != root and NONOPERATING_NAME.search(local):
+            if label != root and nonoperating_term(local):
                 terms[label] += multiplier
                 return
             if label.startswith("us-gaap_") and local in REVENUE:
@@ -247,7 +273,11 @@ def extension_recipes(calculation):
                 visit(child, multiplier * weight, ancestors | {label})
 
         visit(root, 1, set())
-        if invalid[0] or not any(not label.startswith("us-gaap_") for label in terms):
+        if invalid[0] or not terms:
+            continue
+        # Historically, extension-based recipes were accepted without a role.
+        # New standard-tag recipes require the primary income statement.
+        if not primary_income_statement(link) and all(label.startswith("us-gaap_") for label in terms):
             continue
         recipe = ((PRETAX, 1),) + tuple(
             (label.removeprefix("us-gaap_"), -weight) for label, weight in sorted(terms.items()))
@@ -313,9 +343,9 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
         periods, shares, net, exposure = current["filing_inputs"](amended_tree, filing, day)
         if periods is not None:
             return periods, shares, net, exposure, {"method": method, "tags": [tag for tag, _ in terms]}
-    # SEC companyfacts excludes issuer extensions. Read them from the original,
-    # unsegmented filing instance and verify the complete calculation tree before
-    # using their signed contribution.
+    # Discover the filed nonoperating terms from the original statement tree.
+    # Issuer extensions come from its unsegmented instance. Both standard tags
+    # and extensions must reconcile to the original statement for each period.
     dynamic = extension_recipes(calculation)
     if dynamic and instance and issuer:
         reported = reported_instance_facts(instance, issuer)
@@ -356,6 +386,10 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
         amended_tree = dict(fact_tree)
         amended_tree["OperatingIncomeLoss"] = {"units": {"USD": facts}}
         periods, shares, net, exposure = current["filing_inputs"](amended_tree, filing, day)
+        if periods is not None:
+            links = income_statement_links(ElementTree.fromstring(calculation))
+            periods = CONSOLIDATED_REVENUE["consolidated_statement_revenue"](
+                periods, links, reported, REVENUE, PRETAX)
         if periods is not None:
             return periods, shares, net, exposure, {
                 "method": "pretax-less-filed-nonoperating-terms", "tags": sorted(tags)}

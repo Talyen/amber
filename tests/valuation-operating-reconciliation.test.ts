@@ -145,6 +145,41 @@ assert not m["supported_recipes"](extension_calculation, extension_instance.repl
     b'us-gaap:ServiceMember', b'us-gaap:DifferentMember'), "123", span, dynamic)
 assert not m["supported_recipes"](extension_calculation, extension_instance.replace(
     b">60<", b">61<"), "123", span, dynamic)
+# Standard tags can describe a complete nonoperating recipe without any issuer extension.
+statement = separate.replace(b"<calculationLink>",
+    b'<calculationLink xlink:role="https://example.com/role/ConsolidatedStatementOfIncome">')
+assert not m["extension_recipes"](separate)
+standard = m["extension_recipes"](statement)
+assert len(standard) == 1
+assert dict(standard[0][1]) == {
+    m["PRETAX"]: 1, "OtherNonoperatingIncomeExpense": -1,
+    "InterestExpenseNonoperating": 1,
+}
+assert m["supported_recipes"](separate, instance_with_interest, "123", span, standard)
+assert not m["supported_recipes"](separate, instance_with_interest.replace(
+    b">39<", b">40<"), "123", span, standard)
+
+# Segment reconciliation and tax schedules may use different definitions.
+# Prefer the consolidated income statement when its role is present.
+segment = separate.replace(b"<calculationLink>",
+    b'<calculationLink xlink:role="https://example.com/role/SegmentReconciliation">').replace(
+    b"InterestExpenseNonoperating", b"issuer_FinancingCharges")
+segment_link = b"<calculationLink" + segment.split(b"<calculationLink", 1)[1].split(b"</linkbase>", 1)[0]
+both = statement.replace(b"</linkbase>", segment_link + b"</linkbase>")
+assert m["extension_recipes"](both) == standard
+assert m["supported_recipes"](both, instance_with_interest, "123", span, standard)
+# Similar-looking operating expenses and earnings subtotals are not finance costs.
+for tag in ("OtherNoninterestExpense", "InterestExpenseOperating", "EarningsBeforeInterestAndTaxes",
+            "IncomeLossBeforeInvestmentIncomeAndIncomeTaxes"):
+    assert not m["nonoperating_term"](tag), tag
+    amended = statement.replace(b"InterestExpenseNonoperating", tag.encode())
+    terms = m["extension_recipes"](amended)
+    assert all(tag not in dict(recipe) for _, recipe in terms), tag
+for tag in ("InterestIncomeAndOther", "OtherExpenseAndIncome", "OtherExpenseIncomeNet",
+            "OtherNoninterestExpense", "OtherDeductionsNet"):
+    ambiguous = statement.replace(b"us-gaap_InterestExpenseNonoperating", ("issuer_" + tag).encode())
+    assert not m["extension_recipes"](ambiguous), tag
+
 print(json.dumps({"ok": True}))
 `;
   const result = execFileSync("python3", ["-c", source], { encoding: "utf8" });
