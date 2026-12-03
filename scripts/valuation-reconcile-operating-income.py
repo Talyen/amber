@@ -30,9 +30,24 @@ RECIPES = (
         (PRETAX, 1), (OTHER_NONOPERATING, -1), (NET_INTEREST, -1),
     )),
     ("pretax-less-net-interest", ((PRETAX, 1), (NET_INTEREST_REVENUE, -1))),
+    ("pretax-less-net-nonoperating-plus-interest", (
+        (PRETAX, 1), (NONOPERATING, -1), (EXPENSE, 1),
+    )),
 )
+# Revenue tags used by the comparable-period extractor are operating inputs.
+# Their breakdown can contain dimensional components absent from the consolidated
+# instance, so verify the reported aggregate without demanding those children.
+REVENUE = {
+    "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "RevenueFromContractWithCustomerIncludingAssessedTax",
+    "SalesRevenueNet",
+    "Revenues",
+    "RegulatedAndUnregulatedOperatingRevenue",
+    "OperatingRevenue",
+}
 XLINK = "{http://www.w3.org/1999/xlink}"
-NONOPERATING_NAME = re.compile(r"nonoperat|interest|investment|equitymethod|equityin|pension|postretirement|financ|debt|foreignexchange|foreigncurrency|fairvalue|unrealized|securities", re.IGNORECASE)
+NONOPERATING_NAME = re.compile(r"nonoperat|interest|investment(?:income|gain|loss|securit|in|from)|equitymethod|equityin|pension|postretirement|financ|debt|foreignexchange|foreigncurrency|fairvalue|unrealized|securities", re.IGNORECASE)
+MIXED_OPERATING_NAME = re.compile(r"operatingandnonoperating|nonoperatingandoperating", re.IGNORECASE)
 
 
 def reported_instance_facts(instance, issuer):
@@ -43,6 +58,7 @@ def reported_instance_facts(instance, issuer):
     except ElementTree.ParseError:
         return {}
     contexts = {}
+    segments = {}
     for context in document.findall("{*}context"):
         identifier = context.findtext("{*}entity/{*}identifier")
         start = context.findtext("{*}period/{*}startDate")
@@ -50,13 +66,24 @@ def reported_instance_facts(instance, issuer):
         if (identifier and identifier.isdigit() and int(identifier) == int(issuer) and start and end
                 and context.find("{*}entity/{*}segment") is None and context.find("{*}scenario") is None):
             contexts[context.get("id")] = (start, end)
+        elif (identifier and identifier.isdigit() and int(identifier) == int(issuer) and start and end
+              and context.find("{*}scenario") is None):
+            segment = context.find("{*}entity/{*}segment")
+            members = list(segment) if segment is not None else []
+            if (len(members) == 1 and members[0].tag.endswith("}explicitMember")
+                    and members[0].get("dimension", "").split(":")[-1] == "ProductOrServiceAxis"
+                    and (members[0].text or "").split(":")[-1] in ("ProductMember", "ServiceMember")):
+                segments[context.get("id")] = (start, end, members[0].text.split(":")[-1])
     usd_units = {unit.get("id") for unit in document.findall("{*}unit")
                  if (unit.findtext("{*}measure") or "").split(":")[-1] == "USD"}
     prefixes = {uri: prefix for prefix, uri in namespaces.items()}
     result = defaultdict(set)
+    breakdown = defaultdict(set)
     for item in document:
-        span = contexts.get(item.get("contextRef"))
-        if not span or item.get("unitRef") not in usd_units or not item.text or not item.tag.startswith("{"):
+        context = item.get("contextRef")
+        span = contexts.get(context)
+        segment = segments.get(context)
+        if not (span or segment) or item.get("unitRef") not in usd_units or not item.text or not item.tag.startswith("{"):
             continue
         uri, local = item.tag[1:].split("}", 1)
         prefix = prefixes.get(uri)
@@ -68,7 +95,20 @@ def reported_instance_facts(instance, issuer):
             rounding = 0 if decimals == "INF" else 0.5 * 10 ** (-int(decimals or "0"))
         except (ValueError, OverflowError):
             continue
-        result[(prefix + "_" + local, span)].add((value, rounding))
+        if span:
+            result[(prefix + "_" + local, span)].add((value, rounding))
+        else:
+            breakdown[(prefix + "_" + local, segment[:2], segment[2])].add((value, rounding))
+    # This standard cost subtotal may be split into product and service rows.
+    # The calculation tree must still reconcile the inferred sum with its parent.
+    for label, span, member in breakdown:
+        if (label not in {"us-gaap_CostOfGoodsAndServicesSold", "us-gaap_CostOfRevenue"}
+                or member != "ProductMember" or (label, span) in result):
+            continue
+        product = unique_reported_value(breakdown.get((label, span, "ProductMember"), set()))
+        service = unique_reported_value(breakdown.get((label, span, "ServiceMember"), set()))
+        if product and service:
+            result[(label, span)].add((product[0] + service[0], product[1] + service[1]))
     return result
 
 
@@ -81,7 +121,7 @@ def unique_reported_value(values):
     return value, rounding
 
 
-def supported_recipes(calculation, instance=None, issuer=None, spans=()):
+def supported_recipes(calculation, instance=None, issuer=None, spans=(), recipes=RECIPES):
     """Identify complete nonoperating terms in a sum verified against original reported facts."""
     if not calculation or not instance or not issuer:
         return {}
@@ -116,8 +156,13 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=()):
                 invalid[0] = True
                 return
             local = label.split("_", 1)[-1]
+            if label != root and MIXED_OPERATING_NAME.search(local):
+                invalid[0] = True
+                return
             if label != root and NONOPERATING_NAME.search(local):
                 terms[label] += multiplier
+                return
+            if label.startswith("us-gaap_") and local in REVENUE:
                 return
             for child, weight in children.get(label, []):
                 visit(child, multiplier * weight, ancestors | {label})
@@ -134,7 +179,8 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=()):
                 return False
             value, rounding = selected
             local = label.split("_", 1)[-1]
-            if label != root and NONOPERATING_NAME.search(local):
+            if label != root and (NONOPERATING_NAME.search(local) or
+                                  (label.startswith("us-gaap_") and local in REVENUE)):
                 return True
             edges = children.get(label, [])
             if not edges:
@@ -148,13 +194,65 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=()):
                 components.append((weight * number, abs(weight) * uncertainty))
             return abs(value - sum(v for v, _ in components)) <= rounding + sum(u for _, u in components) + 0.01
 
-        for method, recipe in RECIPES:
-            expected = {"us-gaap_" + tag: -weight for tag, weight in recipe if tag != PRETAX}
+        for method, recipe in recipes:
+            expected = {(tag if "_" in tag else "us-gaap_" + tag): -weight
+                        for tag, weight in recipe if tag != PRETAX}
             if dict(terms) == expected:
                 for span in spans:
                     if sums_correctly(root, span, set()):
                         verified[(method, recipe)].add(span)
     return verified
+
+
+def extension_recipes(calculation):
+    """Find nonoperating filing terms, including issuer-specific tags."""
+    try:
+        document = ElementTree.fromstring(calculation)
+    except (ElementTree.ParseError, TypeError):
+        return ()
+    recipes = set()
+    root = "us-gaap_" + PRETAX
+    for link in document.findall("{*}calculationLink"):
+        names = {loc.get(XLINK + "label"): loc.get(XLINK + "href", "").split("#")[-1]
+                 for loc in link.findall("{*}loc")}
+        children = defaultdict(list)
+        for arc in link.findall("{*}calculationArc"):
+            parent = names.get(arc.get(XLINK + "from"), "")
+            child = names.get(arc.get(XLINK + "to"), "")
+            try:
+                edge = (child, float(arc.get("weight", "")))
+            except ValueError:
+                continue
+            if edge not in children[parent]:
+                children[parent].append(edge)
+        if root not in children:
+            continue
+        terms = defaultdict(float)
+        invalid = [False]
+
+        def visit(label, multiplier, ancestors):
+            if label in ancestors:
+                invalid[0] = True
+                return
+            local = label.split("_", 1)[-1]
+            if label != root and MIXED_OPERATING_NAME.search(local):
+                invalid[0] = True
+                return
+            if label != root and NONOPERATING_NAME.search(local):
+                terms[label] += multiplier
+                return
+            if label.startswith("us-gaap_") and local in REVENUE:
+                return
+            for child, weight in children.get(label, []):
+                visit(child, multiplier * weight, ancestors | {label})
+
+        visit(root, 1, set())
+        if invalid[0] or not any(not label.startswith("us-gaap_") for label in terms):
+            continue
+        recipe = ((PRETAX, 1),) + tuple(
+            (label.removeprefix("us-gaap_"), -weight) for label, weight in sorted(terms.items()))
+        recipes.add(("pretax-less-filed-nonoperating-terms", recipe))
+    return tuple(sorted(recipes))
 
 
 def reconcile_recipe(fact_tree, filing, terms):
@@ -215,4 +313,50 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
         periods, shares, net, exposure = current["filing_inputs"](amended_tree, filing, day)
         if periods is not None:
             return periods, shares, net, exposure, {"method": method, "tags": [tag for tag, _ in terms]}
+    # SEC companyfacts excludes issuer extensions. Read them from the original,
+    # unsegmented filing instance and verify the complete calculation tree before
+    # using their signed contribution.
+    dynamic = extension_recipes(calculation)
+    if dynamic and instance and issuer:
+        reported = reported_instance_facts(instance, issuer)
+        expanded = dict(fact_tree)
+        for _, terms in dynamic:
+            for tag, _ in terms:
+                if "_" not in tag or tag in expanded:
+                    continue
+                rows = []
+                for (label, span), values in reported.items():
+                    value = unique_reported_value(values)
+                    if label == tag and value is not None:
+                        rows.append({"start": span[0], "end": span[1], "accn": filing["accession"],
+                                     "filed": filing["filed"], "val": value[0]})
+                expanded[tag] = {"units": {"USD": rows}}
+        candidates = {(method, terms): reconcile_recipe(expanded, filing, terms) for method, terms in dynamic}
+        spans = {(fact["start"], fact["end"]) for facts in candidates.values() for fact in facts}
+        supported = supported_recipes(calculation, instance, issuer, spans, dynamic)
+        accepted = defaultdict(set)
+        tags = set()
+        for (method, terms), rows in candidates.items():
+            for fact in rows:
+                span = (fact["start"], fact["end"])
+                if span not in supported.get((method, terms), set()):
+                    continue
+                components = [(unique_reported_value(reported.get(
+                    (tag if "_" in tag else "us-gaap_" + tag, span), set())), weight)
+                              for tag, weight in terms]
+                if any(value is None for value, _ in components):
+                    continue
+                value = sum(item[0] * weight for item, weight in components)
+                uncertainty = sum(item[1] * abs(weight) for item, weight in components)
+                if abs(fact["val"] - value) <= uncertainty:
+                    accepted[span].add(fact["val"])
+                    tags.update(tag for tag, _ in terms)
+        facts = [{"start": span[0], "end": span[1], "accn": filing["accession"], "filed": filing["filed"],
+                  "val": next(iter(values))} for span, values in accepted.items() if len(values) == 1]
+        amended_tree = dict(fact_tree)
+        amended_tree["OperatingIncomeLoss"] = {"units": {"USD": facts}}
+        periods, shares, net, exposure = current["filing_inputs"](amended_tree, filing, day)
+        if periods is not None:
+            return periods, shares, net, exposure, {
+                "method": "pretax-less-filed-nonoperating-terms", "tags": sorted(tags)}
     return periods, shares, net, exposure, None

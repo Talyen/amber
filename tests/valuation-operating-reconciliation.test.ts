@@ -81,6 +81,70 @@ instance_with_interest = instance.replace(
 support_separate = m["supported_recipes"](separate, instance_with_interest, "123", span)
 assert (m["RECIPES"][4][0], m["RECIPES"][4][1]) in support_separate
 assert (m["RECIPES"][1][0], m["RECIPES"][1][1]) not in support_separate
+# A consolidated revenue subtotal remains valid when dimensional child breakdowns
+# are absent from the consolidated instance. The full pretax sum must still match.
+with_dimension = calculation.replace(
+    b'</calculationLink>',
+    b'<loc xlink:label="segment" xlink:href="#issuer_SegmentedRevenue"/>'
+    b'<calculationArc xlink:from="r" xlink:to="segment" weight="1"/>'
+    b'</calculationLink>',
+)
+assert (m["RECIPES"][1][0], m["RECIPES"][1][1]) in m["supported_recipes"](
+    with_dimension, instance, "123", span)
+assert not m["supported_recipes"](with_dimension, instance.replace(b">41<", b">42<"), "123", span)
+# A separate interest expense is added back along with the aggregate nonoperating result.
+net_nonoperating = separate.replace(b"OtherNonoperatingIncomeExpense", b"NonoperatingIncomeExpense").replace(
+    b"InterestExpenseNonoperating", b"InterestExpense")
+net_instance = instance_with_interest.replace(b"OtherNonoperatingIncomeExpense", b"NonoperatingIncomeExpense").replace(
+    b"InterestExpenseNonoperating", b"InterestExpense")
+assert m["RECIPES"][-1] in m["supported_recipes"](net_nonoperating, net_instance, "123", span)
+assert m["RECIPES"][0] not in m["supported_recipes"](net_nonoperating, net_instance, "123", span)
+# Issuer-specific finance terms can be verified from the original instance.
+# Product/service costs are combined only when both members are present, and
+# an operating insurance cost must not be mistaken for investment income.
+extension_calculation = b'''<linkbase xmlns="http://www.xbrl.org/2003/linkbase" xmlns:xlink="http://www.w3.org/1999/xlink">
+<calculationLink>
+<loc xlink:label="p" xlink:href="#us-gaap_IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"/>
+<loc xlink:label="r" xlink:href="#us-gaap_Revenues"/>
+<loc xlink:label="c" xlink:href="#us-gaap_CostsAndExpenses"/>
+<loc xlink:label="e" xlink:href="#us-gaap_CostOfGoodsAndServicesSold"/>
+<loc xlink:label="n" xlink:href="#us-gaap_NonoperatingIncomeExpense"/>
+<loc xlink:label="i" xlink:href="#issuer_InterestAndOtherFinancialCharges"/>
+<loc xlink:label="o" xlink:href="#issuer_InvestmentContractsInsuranceLossesInsuranceAnnuityBenefitsAndOther"/>
+<calculationArc xlink:from="p" xlink:to="r" weight="1"/>
+<calculationArc xlink:from="p" xlink:to="c" weight="-1"/>
+<calculationArc xlink:from="p" xlink:to="n" weight="1"/>
+<calculationArc xlink:from="c" xlink:to="e" weight="1"/>
+<calculationArc xlink:from="c" xlink:to="i" weight="1"/>
+<calculationArc xlink:from="c" xlink:to="o" weight="1"/>
+</calculationLink></linkbase>'''
+extension_instance = b'''<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:us-gaap="http://example/us-gaap" xmlns:issuer="http://example/issuer">
+<context id="c"><entity><identifier scheme="x">123</identifier></entity><period><startDate>2026-07-01</startDate><endDate>2026-09-30</endDate></period></context>
+<context id="p"><entity><identifier scheme="x">123</identifier><segment><xbrldi:explicitMember dimension="srt:ProductOrServiceAxis">us-gaap:ProductMember</xbrldi:explicitMember></segment></entity><period><startDate>2026-07-01</startDate><endDate>2026-09-30</endDate></period></context>
+<context id="s"><entity><identifier scheme="x">123</identifier><segment><xbrldi:explicitMember dimension="srt:ProductOrServiceAxis">us-gaap:ServiceMember</xbrldi:explicitMember></segment></entity><period><startDate>2026-07-01</startDate><endDate>2026-09-30</endDate></period></context>
+<unit id="usd"><measure>iso4217:USD</measure></unit>
+<us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest contextRef="c" unitRef="usd" decimals="INF">43</us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest>
+<us-gaap:Revenues contextRef="c" unitRef="usd" decimals="INF">100</us-gaap:Revenues>
+<us-gaap:CostsAndExpenses contextRef="c" unitRef="usd" decimals="INF">60</us-gaap:CostsAndExpenses>
+<us-gaap:CostOfGoodsAndServicesSold contextRef="p" unitRef="usd" decimals="INF">30</us-gaap:CostOfGoodsAndServicesSold>
+<us-gaap:CostOfGoodsAndServicesSold contextRef="s" unitRef="usd" decimals="INF">20</us-gaap:CostOfGoodsAndServicesSold>
+<us-gaap:NonoperatingIncomeExpense contextRef="c" unitRef="usd" decimals="INF">3</us-gaap:NonoperatingIncomeExpense>
+<issuer:InterestAndOtherFinancialCharges contextRef="c" unitRef="usd" decimals="INF">5</issuer:InterestAndOtherFinancialCharges>
+<issuer:InvestmentContractsInsuranceLossesInsuranceAnnuityBenefitsAndOther contextRef="c" unitRef="usd" decimals="INF">5</issuer:InvestmentContractsInsuranceLossesInsuranceAnnuityBenefitsAndOther>
+</xbrl>'''
+dynamic = m["extension_recipes"](extension_calculation)
+assert len(dynamic) == 1
+# Mixed operating and nonoperating expense aggregates cannot be added back.
+mixed = extension_calculation.replace(b"InterestAndOtherFinancialCharges",
+    b"CostsAndExpensesOperatingAndNonoperating")
+assert not m["extension_recipes"](mixed)
+assert dict(dynamic[0][1]) == {m["PRETAX"]: 1, "NonoperatingIncomeExpense": -1,
+                               "issuer_InterestAndOtherFinancialCharges": 1}
+assert m["supported_recipes"](extension_calculation, extension_instance, "123", span, dynamic)
+assert not m["supported_recipes"](extension_calculation, extension_instance.replace(
+    b'us-gaap:ServiceMember', b'us-gaap:DifferentMember'), "123", span, dynamic)
+assert not m["supported_recipes"](extension_calculation, extension_instance.replace(
+    b">60<", b">61<"), "123", span, dynamic)
 print(json.dumps({"ok": True}))
 `;
   const result = execFileSync("python3", ["-c", source], { encoding: "utf8" });
