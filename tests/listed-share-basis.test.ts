@@ -12,7 +12,8 @@ const period = (fiscalYear: string, dilutedShares: number, periodEndDate?: strin
 test("reported ADR financials, cached valuation shares and company cap use one share basis", () => {
   const old = {
     ticker: "GSK", cik: "0001131399", price: 50.60, priceAsOf: "2026-12-02",
-    marketCap: 218362, cashAndEquiv: 0, totalDebt: 0,
+    marketCap: 218362, marketCapShares: undefined as number | undefined,
+    marketCapSharesAsOf: undefined as string | undefined, cashAndEquiv: 0, totalDebt: 0,
     annuals: [period("FY24", 4142, "2024-12-31"), period("FY25", 4117, "2025-12-31")],
     quarterlyFinancials: [period("25Q4", 4117, "2025-12-31")],
     valuationInputs: { valuationShares: 4117, earningsShares: 4117 },
@@ -74,7 +75,8 @@ test("legacy company rows use verified listed shares and correct independently r
   ];
   for (const entry of cases) {
     const input = { ticker: entry.ticker, cik: entry.cik, price: entry.price, marketCap: entry.marketCap,
-      priceAsOf: "2026-12-02", annuals: [period("FY25", entry.ordinary, "2025-12-31")] };
+      priceAsOf: "2026-12-02", marketCapShares: undefined as number | undefined,
+      annuals: [period("FY25", entry.ordinary, "2025-12-31")] };
     const normalized = normalizeStoredListedShares(input);
     assert.equal(normalized.annuals[0].dilutedShares, entry.expectedDiluted, entry.ticker);
     assert.ok(Math.abs(normalized.marketCapShares - entry.expectedListed) < 1e-9, entry.ticker);
@@ -85,7 +87,8 @@ test("legacy company rows use verified listed shares and correct independently r
 
 test("Rio Tinto capitalization counts both equal economic share classes", () => {
   const rio = { ticker: "RIO", cik: "0000863064", price: 78.62, priceAsOf: "2026-12-02",
-    marketCap: 98748, annuals: [period("FY25", 1638, "2025-12-31")] };
+    marketCap: 98748, marketCapShares: undefined as number | undefined,
+    annuals: [period("FY25", 1638, "2025-12-31")] };
   const result = normalizeStoredListedShares(rio);
   assert.equal(result.marketCapShares, 1627.226528);
   assert.equal(result.marketCap, 127933);
