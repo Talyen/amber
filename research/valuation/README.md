@@ -1,5 +1,7 @@
 # Prospective valuation capture
 
+For the five-year company valuation, start with the [research plan and results](../../docs/VALUATION_RESEARCH_PLAN.md). The [recovery guide](../../docs/VALUATION_RESEARCH_RECOVERY.md) covers running the research from a private filesystem archive while Neon is unavailable.
+
 ## Rapid long-horizon development tests
 
 Dispatch the [development sweep](../../.github/workflows/valuation-development-sweep.yml) to restore the recorded historical development replay from the private archive and measure settings in one batch. The hosted run reports sample sizes and timings. The same command can use a local archive copy.
