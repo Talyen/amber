@@ -31,6 +31,7 @@ jobs:
           curl -fsSL --retry 3 --max-time 60 https://amberstocks.com/api/search-index -o "$RUNNER_TEMP/universe.json"
           python -c 'import json,sys; rows=json.load(open(sys.argv[1])); assert isinstance(rows,list) and len(rows)>=650' "$RUNNER_TEMP/universe.json"
           python -B scripts/valuation-universe-public.py "$RUNNER_TEMP/packet" --live-index "$RUNNER_TEMP/universe.json"
+          python -B scripts/valuation-universe-covers.py "$RUNNER_TEMP/packet"
       - name: Calculate operating and bank valuations
         run: |
           python -B scripts/valuation-universe-operating.py "$RUNNER_TEMP/packet" --output "$RUNNER_TEMP/operating-input.json"
