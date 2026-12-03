@@ -44,7 +44,7 @@ test("the portable fallback serves companies recovered from production", async (
   expect(result.ticker).toBe("ASML");
   expect(result.cik).toBe("0000937966");
   expect(result.officialValuation.status).toBe("unavailable");
-  expect(result.officialValuation.reason).toContain("share class");
+  expect(result.officialValuation.reason).toContain("foreign filings");
 });
 
 

@@ -34,6 +34,7 @@ jobs:
           python -B scripts/valuation-universe-covers.py "$RUNNER_TEMP/packet"
       - name: Calculate operating and bank valuations
         run: |
+          python -B scripts/valuation-operating-calculations.py "$RUNNER_TEMP/packet"
           python -B scripts/valuation-universe-operating.py "$RUNNER_TEMP/packet" --output "$RUNNER_TEMP/operating-input.json"
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-universe-price.ts "$RUNNER_TEMP/operating-input.json" --output "$RUNNER_TEMP/operating.json"
           python -B scripts/valuation-bank-packet.py "$RUNNER_TEMP/packet" "$RUNNER_TEMP/bank-input.json"

@@ -1,3 +1,4 @@
+import verifiedSplits from "./verified-share-splits.json" with { type: "json" };
 import type { AnnualFinancials } from "../lib/finance.ts";
 
 type FilingSupplement = {
@@ -134,15 +135,15 @@ export function listedShareCount(ticker: string, shares: number): number {
     ? shares * 5 : shares;
 }
 
-// https://www.sec.gov/Archives/edgar/data/2023554/000162828026068243/sndk-20261029.htm
 export function splitAdjustedValuationShares(
   { ticker, priceAsOf }: ListedSecurity,
   shares: number,
   periodEndDate: string | null | undefined,
 ): number {
-  if (ticker === "SNDK" && priceAsOf && priceAsOf >= "2026-11-20" &&
-      periodEndDate && periodEndDate < "2026-11-20" && shares > 0 && shares < 300) {
-    return shares * 8;
+  const split = verifiedSplits.find(event => event.ticker === ticker);
+  if (split && ticker === "SNDK" && priceAsOf && priceAsOf >= split.effective &&
+      periodEndDate && periodEndDate < split.effective && shares > 0 && shares < 300) {
+    return shares * split.newPerOld;
   }
   return shares;
 }

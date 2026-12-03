@@ -8,8 +8,7 @@ import json
 from pathlib import Path
 import re
 import runpy
-from urllib.error import HTTPError, URLError
-from http.client import HTTPException
+from urllib.error import HTTPError
 from xml.etree.ElementTree import ParseError
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -49,9 +48,9 @@ def capture_covers(packet):
         try:
             raw = sources.get_bytes(url, True, accept="application/xml")
         except HTTPError as error:
+            if error.code not in (404, 410):
+                raise
             return name, {"url": url, "unavailable": f"http-{error.code}"}
-        except (URLError, TimeoutError, HTTPException, ConnectionError, ValueError):
-            return name, {"url": url, "unavailable": "download-failed"}
         (public / name).write_bytes(gzip.compress(raw, mtime=0))
         return name, {"url": url, "sha256": hashlib.sha256(raw).hexdigest(), "accession": filing["accession"]}
 

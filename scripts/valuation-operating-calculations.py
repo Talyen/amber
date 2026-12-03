@@ -8,8 +8,7 @@ import json
 from pathlib import Path
 import re
 import runpy
-from urllib.error import HTTPError, URLError
-from http.client import HTTPException
+from urllib.error import HTTPError
 
 SCRIPTS = Path(__file__).resolve().parent
 PUBLIC = runpy.run_path(str(SCRIPTS / "valuation-research-company-public-packet.py"))
@@ -72,10 +71,9 @@ def capture_calculations(packet):
             try:
                 raw = sources.get_bytes(url, True, accept="application/xml")
             except HTTPError as error:
+                if error.code not in (404, 410):
+                    raise
                 entries.append((name, {"url": url, "accession": filing["accession"], "unavailable": f"http-{error.code}"}))
-                continue
-            except (URLError, TimeoutError, HTTPException, ConnectionError, ValueError):
-                entries.append((name, {"url": url, "accession": filing["accession"], "unavailable": "download-failed"}))
                 continue
             (public / kind).mkdir(exist_ok=True)
             (public / name).write_bytes(gzip.compress(raw, mtime=0))
