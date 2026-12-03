@@ -4,8 +4,9 @@ import { test } from "node:test";
 
 test("foreign share and currency evidence preserves listed-share units and cutoff", () => {
   const script = String.raw`
-import json, runpy
+import gzip, hashlib, json, runpy, tempfile
 from datetime import datetime, timezone
+from pathlib import Path
 m = runpy.run_path('scripts/valuation-foreign-basis.py')
 ratio = m['cover_ratio']
 cover = lambda title: ('<html>Trading Symbol(s) Name of exchange '+title+' Securities registered or to be registered pursuant to Section 12(g)</html>').encode()
@@ -25,6 +26,43 @@ doc = {'chart': {'result': [{'meta': {'symbol': 'EURUSD=X', 'currency': 'USD', '
 assert m['fx_rate'](doc, 'EUR', '2026-12-02')[1] == 1.2
 assert m['fx_rate'](doc, 'GBP', '2026-12-02') is None
 assert m['fx_rate'](doc, 'EUR', '2026-12-20') is None
+voting = b'The Company issued share capital as at 30 November 2026 consisted of 4,316,332,130 shares (Ordinary Shares), of which 248,881,064 Ordinary Shares were held in Treasury. Therefore, the total number of voting rights in the Company is 4,067,451,066.'
+assert m['voting_rights'](voting, '2026-12-02')['votingShares'] == 4067451066
+assert m['voting_rights'](voting.replace(b'4,067,451,066', b'4,067,451,067'), '2026-12-02') is None
+assert m['voting_rights'](voting, '2027-06-02') is None
+catalog = {'filings': {'recent': {'form': ['6-K'], 'primaryDocDescription': ['TOTAL VOTING RIGHTS'],
+    'acceptanceDateTime': ['2026-12-01T15:07:57Z'], 'filingDate': ['2026-12-01'],
+    'accessionNumber': ['0001654954-26-010270'], 'primaryDocument': ['a3920f.htm']}}}
+row = {'cik': '0001131399', 'universeMarketCapUsdMillions': 218362}
+with tempfile.TemporaryDirectory() as temp:
+    packet = Path(temp)
+    (packet / 'universe.json').write_text(json.dumps({'formation': '2026-12-02', 'cutoffUtc': '2026-12-02T21:00:00+00:00'}))
+    (packet / 'public/foreign-voting').mkdir(parents=True)
+    (packet / 'public/foreign-voting/0001131399.html.gz').write_bytes(gzip.compress(voting))
+    entry = {'sha256': hashlib.sha256(voting).hexdigest(), 'accession': '0001654954-26-010270', 'url': 'https://example.test/filing'}
+    manifest = {'files': {'foreign-voting/0001131399.html.gz': entry}}
+    reconcile = m['reconcile_adr_capitalization']
+    result = reconcile(packet, manifest, row, catalog, {'underlyingSharesPerListedShare': 2}, 2036500000, 50.6, '2026-12-02')
+    assert abs(result['reconciledCapitalizationUsdMillions'] - 103046.9) < 0.01
+    assert reconcile(packet, manifest, {**row, 'universeMarketCapUsdMillions': 103046.9}, catalog, {'underlyingSharesPerListedShare': 2}, 2036500000, 50.6, '2026-12-02') is None
+    assert reconcile(packet, manifest, row, catalog, {'underlyingSharesPerListedShare': 2}, 3000000000, 50.6, '2026-12-02') is None
+    (packet / 'universe.json').write_text(json.dumps({'formation': '2026-12-02', 'cutoffUtc': '2026-12-01T14:00:00+00:00'}))
+    assert reconcile(packet, manifest, row, catalog, {'underlyingSharesPerListedShare': 2}, 2036500000, 50.6, '2026-12-02') is None
+    (packet / 'universe.json').write_text(json.dumps({'formation': '2026-11-27', 'cutoffUtc': '2026-11-27T18:00:00+00:00'}))
+    annual_catalog = {'filings': {'recent': {'form': ['20-F', '20-F'],
+        'acceptanceDateTime': ['2026-11-27T19:00:00Z', '2026-02-01T13:00:00Z'],
+        'accessionNumber': ['0000000001-26-000002', '0000000001-26-000001'],
+        'primaryDocument': ['late.htm', 'original.htm'], 'reportDate': ['2025-12-31', '2025-12-31']}}}
+    old_cover = cover('Ordinary shares ICLR Nasdaq Global Select Market')
+    (packet / 'public/foreign-covers').mkdir()
+    (packet / 'public/foreign-covers/0000000001.html.gz').write_bytes(gzip.compress(old_cover))
+    manifest['files']['foreign-covers/0000000001.html.gz'] = {'sha256': hashlib.sha256(old_cover).hexdigest(),
+        'accession': '0000000001-26-000001', 'url': 'https://example.test/cover'}
+    statement = {'currency': 'USD', 'net': 50, 'periods': {'current': {'revenue': 100, 'operatingIncome': 20},
+        'prior': {'revenue': 90, 'operatingIncome': 18}}, 'shares': {'current': 10, 'prior': 9}}
+    early = m['normalize_foreign_basis'](packet, manifest, {'cik': '0000000001', 'ticker': 'ICLR', 'exchange': 'Nasdaq'},
+        annual_catalog, statement, '2026-11-27')
+    assert early['source']['shareCover']['accession'] == '0000000001-26-000001'
 `;
   assert.doesNotThrow(() => execFileSync("python3", ["-c", script], { stdio: "pipe" }));
 });

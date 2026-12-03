@@ -12,7 +12,6 @@ from pathlib import Path
 import re
 import runpy
 from urllib.error import HTTPError
-from zoneinfo import ZoneInfo
 
 SCRIPTS = Path(__file__).resolve().parent
 PUBLIC = runpy.run_path(str(SCRIPTS / 'valuation-research-company-public-packet.py'))
@@ -35,6 +34,48 @@ def latest_annual(catalog, cutoff):
         candidates.append({'accession': recent['accessionNumber'][i], 'acceptedAt': accepted.isoformat(),
                            'document': recent['primaryDocument'][i], 'periodEnd': recent['reportDate'][i]})
     return max(candidates, key=lambda item: item['acceptedAt']) if candidates else None
+
+
+def latest_voting_report(catalog, cutoff, formation):
+    recent = catalog['filings']['recent']
+    candidates = []
+    for i, form in enumerate(recent['form']):
+        if form != '6-K' or not re.search(r'\btotal\s+voting\s+rights\b', recent['primaryDocDescription'][i], re.I):
+            continue
+        timestamp = recent['acceptanceDateTime'][i]
+        if not timestamp:
+            continue
+        accepted = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+        filed = recent['filingDate'][i]
+        if accepted >= cutoff or not 0 <= (date.fromisoformat(formation) - date.fromisoformat(filed)).days <= 125:
+            continue
+        candidates.append({'accession': recent['accessionNumber'][i], 'acceptedAt': accepted.isoformat(),
+                           'document': recent['primaryDocument'][i], 'filed': filed})
+    return max(candidates, key=lambda item: item['acceptedAt']) if candidates else None
+
+
+def voting_rights(raw, formation):
+    text = html.unescape(re.sub(r'<[^>]*>', ' ', raw.decode('utf-8', errors='replace')))
+    text = re.sub(r'[\s\u200b\ufeff]+', ' ', text)
+    issued = re.search(r'issued\s+share\s+capital\s+as\s+at\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})\s+'
+                       r'consisted\s+of\s+([\d,]+)\s+shares\b.{0,120}?ordinary\s+shares\b', text, re.I)
+    if not issued:
+        return None
+    following = text[issued.end():issued.end() + 500]
+    treasury = re.search(r'of\s+which\s+([\d,]+)\s+ordinary\s+shares\s+were\s+held\s+in\s+treasury', following, re.I)
+    rights = re.search(r'total\s+number\s+of\s+voting\s+rights\s+in\s+the\s+company\s+is\s+([\d,]+)', following, re.I)
+    if not treasury or not rights:
+        return None
+    try:
+        measured = datetime.strptime(issued.group(1), '%d %B %Y').date()
+        outstanding, treasury_count, voting_count = (int(item.replace(',', '')) for item in
+                                                      (issued.group(2), treasury.group(1), rights.group(1)))
+    except ValueError:
+        return None
+    if not 0 <= (date.fromisoformat(formation) - measured).days <= 125 or outstanding != treasury_count + voting_count:
+        return None
+    return {'date': measured.isoformat(), 'issuedOrdinaryShares': outstanding,
+            'treasuryShares': treasury_count, 'votingShares': voting_count}
 
 
 def cover_ratio(raw, ticker, exchange):
@@ -142,17 +183,23 @@ def capture_foreign_basis(packet):
                         'RevenueFromContractWithCustomerExcludingAssessedTax'):
                 currencies.update(unit for unit in tree.get(tag, {}).get('units', {})
                                   if len(unit) == 3 and unit.isascii() and unit.isupper())
-        candidates.append((row, latest_annual(catalog, cutoff)))
+        candidates.append((row, latest_annual(catalog, cutoff),
+                           latest_voting_report(catalog, cutoff, universe['formation'])))
     (public / 'foreign-covers').mkdir(exist_ok=True)
     (public / 'foreign-fx').mkdir(exist_ok=True)
+    (public / 'foreign-voting').mkdir(exist_ok=True)
 
     def capture(candidate):
-        row, annual = candidate
-        name = f"foreign-covers/{row['cik']}.html.gz"
-        document = annual['document']
-        if not re.fullmatch(r'[A-Za-z0-9_.-]+\.html?', document) or not re.fullmatch(r'\d{10}-\d{2}-\d{6}', annual['accession']):
+        row, filing, kind = candidate
+        name = f"{kind}/{row['cik']}.html.gz"
+        document = filing['document']
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+\.html?', document) or not re.fullmatch(r'\d{10}-\d{2}-\d{6}', filing['accession']):
             return name, {'unavailable': 'unsupported-document'}
-        url = f"https://www.sec.gov/Archives/edgar/data/{int(row['cik'])}/{annual['accession'].replace('-', '')}/{document}"
+        url = f"https://www.sec.gov/Archives/edgar/data/{int(row['cik'])}/{filing['accession'].replace('-', '')}/{document}"
+        existing = manifest['files'].get(name)
+        if existing and existing.get('url') == url and existing.get('sha256') and (public / name).is_file():
+            if sha(gzip.decompress((public / name).read_bytes())) == existing['sha256']:
+                return name, existing
         try:
             raw = sources.get_bytes(url, True, accept='text/html')
         except HTTPError as error:
@@ -160,10 +207,12 @@ def capture_foreign_basis(packet):
                 raise
             return name, {'url': url, 'unavailable': f'http-{error.code}'}
         (public / name).write_bytes(gzip.compress(raw, mtime=0))
-        return name, {'url': url, 'sha256': sha(raw), 'accession': annual['accession']}
+        return name, {'url': url, 'sha256': sha(raw), 'accession': filing['accession']}
 
+    jobs = [(row, annual, 'foreign-covers') for row, annual, _ in candidates]
+    jobs.extend((row, voting, 'foreign-voting') for row, _, voting in candidates if voting)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for name, entry in pool.map(capture, candidates):
+        for name, entry in pool.map(capture, jobs):
             manifest['files'][name] = entry
     for currency in sorted(currencies - {'USD'}):
         name = f'foreign-fx/{currency}.json.gz'
@@ -181,7 +230,7 @@ def capture_foreign_basis(packet):
         manifest['files'][name] = {'url': url, 'sha256': sha(raw)}
     current_manifest = json.loads(manifest_file.read_text())
     current_manifest['files'].update({name: entry for name, entry in manifest['files'].items()
-                                      if name.startswith(('foreign-covers/', 'foreign-fx/'))})
+                                      if name.startswith(('foreign-covers/', 'foreign-fx/', 'foreign-voting/'))})
     manifest_file.write_text(json.dumps(current_manifest, indent=2) + '\n')
     return len(candidates)
 
@@ -189,8 +238,12 @@ def capture_foreign_basis(packet):
 def normalize_foreign_basis(packet, manifest, row, catalog, statement, formation):
     # Pick the latest cover known by the formation cutoff, independent of the
     # statement's publication date.
-    cutoff = datetime.combine(date.fromisoformat(formation), datetime.min.time().replace(hour=16),
-                              ZoneInfo('America/New_York')).astimezone(timezone.utc)
+    universe = json.loads((Path(packet) / 'universe.json').read_text())
+    if universe.get('formation') != formation:
+        raise ValueError('Foreign share evidence has a different formation session.')
+    cutoff = datetime.fromisoformat(universe['cutoffUtc'].replace('Z', '+00:00'))
+    if cutoff.tzinfo is None:
+        raise ValueError('Foreign share evidence requires a timezone-aware cutoff.')
     annual = latest_annual(catalog, cutoff)
     if not annual:
         return None
@@ -226,6 +279,43 @@ def normalize_foreign_basis(packet, manifest, row, catalog, statement, formation
                              'underlyingSharesPerListedShare': ratio},
               **({'exchangeRate': fx_source} if fx_source else {})}
     return {'periods': periods, 'shares': shares, 'net': statement['net'] * rate, 'source': source}
+
+
+def reconcile_adr_capitalization(packet, manifest, row, catalog, share_cover, listed_shares, price, formation):
+    """Explain an indexed cap calculated using ordinary shares and an ADR price."""
+    ratio = share_cover.get('underlyingSharesPerListedShare')
+    indexed_cap = row.get('universeMarketCapUsdMillions')
+    if (not isinstance(ratio, (int, float)) or not math.isfinite(ratio) or ratio <= 0 or ratio == 1
+            or not isinstance(indexed_cap, (int, float)) or not math.isfinite(indexed_cap) or indexed_cap <= 0
+            or not isinstance(listed_shares, (int, float)) or not math.isfinite(listed_shares) or listed_shares <= 0
+            or not isinstance(price, (int, float)) or not math.isfinite(price) or price <= 0):
+        return None
+    universe = json.loads((Path(packet) / 'universe.json').read_text())
+    if universe.get('formation') != formation:
+        raise ValueError('Foreign share evidence has a different formation session.')
+    cutoff = datetime.fromisoformat(universe['cutoffUtc'].replace('Z', '+00:00'))
+    if cutoff.tzinfo is None:
+        raise ValueError('Foreign share evidence requires a timezone-aware cutoff.')
+    filing = latest_voting_report(catalog, cutoff, formation)
+    if not filing:
+        return None
+    raw, entry = checked(packet, manifest, f"foreign-voting/{row['cik']}.html.gz")
+    if not raw or entry.get('accession') != filing['accession']:
+        return None
+    evidence = voting_rights(raw, formation)
+    if not evidence:
+        return None
+    issued = evidence['issuedOrdinaryShares']
+    voting = evidence['votingShares']
+    if not (0.98 <= price * issued / (indexed_cap * 1_000_000) <= 1.02
+            and 0.9 <= listed_shares * ratio / voting <= 1.1
+            and 0.9 <= price * listed_shares / ((indexed_cap / ratio) * 1_000_000) <= 1.1):
+        return None
+    return {'indexedCapitalizationUsdMillions': indexed_cap,
+            'reconciledCapitalizationUsdMillions': price * listed_shares / 1_000_000,
+            'underlyingSharesPerListedShare': ratio, 'quotedPriceUsd': price, 'quoteDate': formation,
+            'votingRightsFiling': {**evidence, 'url': entry['url'], 'sha256': entry['sha256'],
+                                   'accession': filing['accession'], 'acceptedAt': filing['acceptedAt']}}
 
 
 if __name__ == '__main__':
