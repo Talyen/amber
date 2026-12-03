@@ -81,7 +81,7 @@ def capture_chart(sources, url, ticker, formation):
                 raise ValueError("chart identity mismatch")
             quote = chart["indicators"]["quote"][0]
             timestamps = chart.get("timestamp", [])
-            closes = quote["close"]
+            closes = quote["close"] if timestamps else []
             volumes = quote.get("volume", [])
             marks = {}
             for index, timestamp in enumerate(timestamps):

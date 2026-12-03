@@ -19,7 +19,7 @@ def price_mark(document, ticker, exchange, day, report_end, splits=()):
     def session(value):
         return datetime.fromtimestamp(value, ZONE).date().isoformat()
     quote = chart["indicators"]["quote"][0]
-    closes = quote["close"]
+    closes = quote.get("close", [])
     volumes = quote.get("volume", [])
     marks = {}
     for i, timestamp in enumerate(chart.get("timestamp", [])):

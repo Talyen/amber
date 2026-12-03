@@ -97,8 +97,8 @@ def bank_row(roster, public, capture, cutoff, catalog):
         raise Unavailable("The public quote identity or currency is inconsistent.")
     session = capture["formation"]
     observations = [(datetime.fromtimestamp(ts, timezone.utc).date().isoformat(), price, volume)
-                    for ts, price, volume in zip(chart["timestamp"], chart["indicators"]["quote"][0]["close"],
-                                                 chart["indicators"]["quote"][0]["volume"])]
+                    for ts, price, volume in zip(chart.get("timestamp", []), chart["indicators"]["quote"][0].get("close", []),
+                                                 chart["indicators"]["quote"][0].get("volume", []))]
     quotes = [(price, volume) for day, price, volume in observations
               if day == session and isinstance(price, (int, float)) and math.isfinite(price) and price > 0
               and isinstance(volume, (int, float)) and volume > 0]
