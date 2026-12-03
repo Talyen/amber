@@ -12,6 +12,11 @@ def reported_month(value):
     return exact.isoformat()[:7]
 
 
+def direct_common_share(title):
+    return bool(re.match(r"^(?:class\s+[a-z0-9]+\s+)?(?:common\s+(?:stock|shares?)|ordinary\s+shares?)\b",
+                         title.strip(), re.I))
+
+
 def one_common_class_with_debt(doc, issuer, ticker, exchange):
     """Allow other 12(b) securities only when each is explicitly nonconvertible debt."""
     by_context = {node.get("id"): node for node in doc.findall("{*}context")}
@@ -32,7 +37,7 @@ def one_common_class_with_debt(doc, issuer, ticker, exchange):
                 len(values) != 1 for values in security.values()):
             return False
         title, symbol, venue = (next(iter(security[field])) for field in ("Security12bTitle", "TradingSymbol", "SecurityExchangeName"))
-        if re.match(r"^common\s+(?:stock|shares)\b", title, re.I):
+        if direct_common_share(title):
             common.append((symbol, venue))
         elif not re.fullmatch(
                 r"\s*(?:[0-9]+(?:\.[0-9]+)?%\s+)?(?:senior\s+)?(?:notes?|debentures?|bonds?)\s+due\s+"
@@ -79,7 +84,9 @@ def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *
     venue_matches = venues == {exchange} or verified_ancillary_debt
     if infer_us_exchange:
         venue_matches = (len(venues) == 1 and venues <= {"NASDAQ", "NYSE", "NYSEAMER"}) or verified_ancillary_debt
-    symbol_matches = symbols == {ticker} or verified_ancillary_debt
+    titles = values("Security12bTitle")
+    direct_single_class = symbols == {ticker} and len(titles) == 1 and direct_common_share(next(iter(titles)))
+    symbol_matches = direct_single_class or verified_ancillary_debt
     status = "verified-single-class-cover" if (entities == {issuer} and valid_period and symbol_matches
                                                and venue_matches and len(share_records) == 1) else "cover-needs-review"
     return status, exact_period, sorted(symbols), sorted(venues), sorted(share_records)
