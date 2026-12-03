@@ -76,6 +76,7 @@ const officialValuation = {
     entryCeiling: number,
     hurdleRate: number,
     comparison: fields({ price: number, date, discount: number, upside: number }),
+    formationMarketCapUsd: { ...number, description: "Market capitalization at the operating valuation date, in USD." },
     filingPeriodEnd: date,
     filingAcceptedAt: { type: "string", format: "date-time" },
     provisional: { type: "boolean" },

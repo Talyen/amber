@@ -104,15 +104,13 @@ export type CommandSearchEntry = ReturnType<typeof toCommandSearchEntry>;
 export function toExploreEntry({
   ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
   sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
-  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, officialValuation, operatingValuation, operatingValuationShadow,
+  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, officialValuation,
 }: SearchIndexEntry) {
   return {
     ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
     sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
     shareholderYieldPct, priceToTbv, rotcePct, priceToFfo,
     ...(officialValuation ? { officialValuation } : {}),
-    ...(operatingValuation ? { operatingValuation } : {}),
-    ...(operatingValuationShadow ? { operatingValuationShadow } : {}),
   };
 }
 

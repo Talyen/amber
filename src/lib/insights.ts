@@ -333,17 +333,10 @@ export interface LensFilterContext {
 
 type LensEntry = Pick<SearchIndexEntry,
   "ticker" | "sector" | "marketCap" | "revenue" | "revenueCagr" | "trueFcf" | "trueFcfMargin" |
-  "sbcPctRevenue" | "netDilutionCagr" | "fairValueUpsidePct" | "operatingValuation" | "officialValuation"
+  "sbcPctRevenue" | "netDilutionCagr" | "fairValueUpsidePct" | "officialValuation"
 >;
 
-export function operatingFormationUpside(entry: Pick<SearchIndexEntry, "operatingValuation">): number | undefined {
-  const valuation = entry.operatingValuation;
-  if (valuation?.status !== "valued") return undefined;
-  const target = valuation.targets.find((item) => item.years === 5);
-  return target ? (target.currentEquivalentUsdPerShare / valuation.formationPriceUsdPerShare - 1) * 100 : undefined;
-}
-
-export function underpricedUpside(entry: Pick<SearchIndexEntry, "officialValuation" | "operatingValuation" | "fairValueUpsidePct">) {
+export function underpricedUpside(entry: Pick<SearchIndexEntry, "officialValuation">) {
   return entry.officialValuation?.status === "valued"
     ? entry.officialValuation.comparison.upside * 100
     : undefined;
@@ -408,9 +401,9 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
       const official = c.officialValuation;
       if (official?.status !== "valued" || official.comparison.discount < 0.2) return false;
       if (official.bank) return c.marketCap >= 100_000;
-      const operating = c.operatingValuation;
-      return operating?.status === "valued" && operating.withinResearchUniverse !== false &&
-        operating.capitalizationUsd >= 100_000_000_000 && typeof c.revenueCagr === "number" && c.revenueCagr > 0;
+      return official.withinResearchUniverse !== false &&
+        (official.formationMarketCapUsd ?? 0) >= 100_000_000_000 &&
+        typeof c.revenueCagr === "number" && c.revenueCagr > 0;
     },
     sort: (a, b) => (underpricedUpside(b) ?? -999) - (underpricedUpside(a) ?? -999),
   },

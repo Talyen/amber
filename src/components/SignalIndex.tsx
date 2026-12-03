@@ -1,6 +1,5 @@
 "use client";
 
-import { operatingWithheldReason } from "@/lib/operating-valuation/withheld-reason";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -760,16 +759,11 @@ export function SignalIndex({
               );
             })()}
           </div>
-          {c.operatingValuation && !isUnderpricedLens && (
+          {c.officialValuation && !isUnderpricedLens && (
             <div className="mt-1 text-xs font-normal text-[var(--text-secondary)]">
-              {c.operatingValuation.status === "valued"
-                ? (() => {
-                    const target = c.operatingValuation.targets.find((item) => item.years === 5);
-                    return target
-                      ? `Estimated value at ${c.operatingValuation.formationSession} close $${target.currentEquivalentUsdPerShare.toFixed(2)} per share`
-                      : "Estimated value unavailable";
-                  })()
-                : `Estimate unavailable · ${operatingWithheldReason(c.operatingValuation.reason)}`}
+              {c.officialValuation.status === "valued"
+                ? `Estimated value at ${c.officialValuation.valuationDate} close $${c.officialValuation.fairValue.toFixed(2)} per share`
+                : `Estimate unavailable · ${c.officialValuation.reason}`}
             </div>
           )}
         </th>

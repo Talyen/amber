@@ -21,6 +21,7 @@ export type OfficialValuation = Identity & (
       filingAccession?: string;
       provisional: boolean;
       withinResearchUniverse?: boolean;
+      formationMarketCapUsd?: number;
       healthStatus?: string;
       operating?: { referenceRevenueGrowth?: number; annualizedOperatingEarningsPerShare?: number };
       bank?: BankValuationEstimate & { tangibleBookPerShare: number };
@@ -63,6 +64,7 @@ export function officialValuation(
     filingAcceptedAt: operating.filingAcceptedAt,
     ...(operating.filingAccession ? { filingAccession: operating.filingAccession } : {}),
     provisional: operating.provisional,
+    formationMarketCapUsd: operating.capitalizationUsd,
     ...(operating.withinResearchUniverse !== undefined ? { withinResearchUniverse: operating.withinResearchUniverse } : {}),
     ...(operating.healthStatus ? { healthStatus: operating.healthStatus } : {}),
     ...(operating.fiveYearOperatingCheck || operating.scenarioOperatingEarningsPerShare ? {

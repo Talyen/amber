@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyOperatingCompanyValuation, buildSearchIndexEntry } from "../src/data/search-index.ts";
+import { applyOperatingCompanyValuation, buildSearchIndexEntry, toExploreEntry } from "../src/data/search-index.ts";
 import {
   buildPublicCompanyPayload,
   formatCompanyMarkdown,
@@ -140,15 +140,21 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   const underpriced = DISCOVERY_LENSES.find((lens) => lens.id === "underpriced")!;
   assert.ok(laterClose.revenueCagr! > 0);
   assert.equal(underpriced.filter(laterClose), true);
+  const explore = toExploreEntry(laterClose);
+  assert.equal(Object.hasOwn(explore, "operatingValuation"), false);
+  assert.equal(Object.hasOwn(explore, "operatingValuationShadow"), false);
+  assert.equal(underpriced.filter(explore), true);
   assert.equal(underpriced.filter({ ...laterClose, revenueCagr: -1 }), false);
-  assert.equal(underpriced.filter({ ...laterClose, operatingValuation: { ...shadow, capitalizationUsd: 99_000_000_000 } }), false);
   assert.ok(laterClose.officialValuation?.status === "valued");
+  assert.equal(underpriced.filter({ ...laterClose, officialValuation: { ...laterClose.officialValuation, formationMarketCapUsd: 99_000_000_000 } }), false);
   const narrowDiscount = { ...laterClose.officialValuation, comparison: { ...laterClose.officialValuation.comparison, discount: 0.19 } };
   assert.equal(underpriced.filter({ ...laterClose, officialValuation: narrowDiscount }), false);
   const legacy = { ...entry, operatingValuation: undefined, fairValueUpsidePct: 20, trueFcfMargin: 15 };
   assert.equal(underpriced.filter(legacy), false);
   const screened = screenCompaniesForAgent([laterClose], { lens: "underpriced" });
   assert.equal(screened.total_matches, 1);
+  assert.deepEqual(screened.companies[0].operatingValuation, shadow);
+  assert.deepEqual(screened.companies[0].operatingValuationShadow, shadow);
   assert.equal(screened.companies[0].fair_value_upside_pct, null);
   assert.deepEqual(screened.companies[0].underpriced_valuation_basis, {
     as_of: shadow.formationSession, price_usd: 140, upside_pct: (200 / 140 - 1) * 100,

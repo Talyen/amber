@@ -46,3 +46,15 @@ test("the portable fallback serves companies recovered from production", async (
   expect(result.officialValuation.status).toBe("unavailable");
   expect(result.officialValuation.reason).toContain("share class");
 });
+
+
+test("the screener displays a bank's official valuation", async ({ page, request }) => {
+  const response = await request.get("/api/v1/t/ZION");
+  const { officialValuation } = await response.json();
+  expect(officialValuation.status).toBe("valued");
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Filter companies table" }).fill("ZION");
+  const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: /ZION/ }) });
+  await expect(row).toContainText(`$${officialValuation.fairValue.toFixed(2)} per share`);
+  await expect(row).toContainText(officialValuation.valuationDate);
+});
