@@ -1,0 +1,12 @@
+{
+  "scope": "Recover comparable health evidence for profitable, growing ordinary companies worth at least $100 billion that were withheld because of missing verified debt in the six broad formations.",
+  "sources": "Use the original 10-Q or 10-K accession already used for each formation. Reconcile the filing date, cover report date, issuer and consolidated USD instant facts. Use visible unrestricted cash when a consolidated balance-sheet line clearly identifies it. Exclude a current-and-long-term note debt estimate without evidence for current borrowing. For an upper bound, retain all remaining liabilities after documented nondebt components and comparable liquid assets are removed. An inconclusive upper bound leaves eligibility unresolved.",
+  "threshold": "Use the existing ceiling of three times the average operating income of the two most recent original annual reports. Require three profitable years as before. Leave frozen cohorts unchanged.",
+  "evaluation": "Freeze the recovered rosters before scoring this development sensitivity. Use the same model specifications and capital-weighted share-price errors and major winner counts at matched shortlist size. Normalize the previously audited June 2022 split before rebuilding forecasts for that formation in both views. The score compares the original health roster with the recovered health roster and leaves previously frozen held-out scores and their registrations intact.",
+  "minimumCapitalization": 100000000000,
+  "sampleSha256": "3c3d17982d37fb59b5a70e26f206afd89133df6f649dd9c52f025b0048cb6847",
+  "coverageSha256": "3ac0d1c3ba66cc41e71151922c6d04db9045463dc1cce8482628cec72db0a547",
+  "sourceManifestSha256": "83ba457048cd48da60ded6f1c75ddd18be996998e40484ec717922370fb689d7",
+  "cappedRulesSha256": "8733842e1a5c904ee9da70e592c843e7af5ccb6946fb9ae16beef31f76ab4bcc",
+  "healthRulesSha256": "5175507a59c9dc26313fad538bda1e3aa6691d8546b4ea374c0395ac32593426"
+}

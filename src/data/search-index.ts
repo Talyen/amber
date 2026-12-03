@@ -12,6 +12,7 @@ import { resolveLiveValuationInput } from "./live-valuation-inputs.ts";
 import { normalizeCompanyName } from "../lib/company-name.ts";
 import { solvedReverseDcfGrowth } from "../lib/reverse-dcf-display.ts";
 import type { ValuationBusiness } from "../lib/valuation-business.ts";
+import type { OperatingCompanyShadow } from "../lib/operating-valuation/company-shadow.ts";
 
 export interface SearchIndexEntry {
   ticker: string;
@@ -45,13 +46,15 @@ export interface SearchIndexEntry {
   ffoFiscalYear?: string | null;
   priceAsOf?: string | null;
   lastFilingDate: string;
+  operatingValuationShadow?: OperatingCompanyShadow;
 }
 
 export interface SearchIndexEntryWithBaseScenario extends SearchIndexEntry {
   baseScenario?: ScenarioAssumptions;
+  sourceCik?: string;
 }
 
-export function toSearchIndexEntry({ baseScenario: _baseScenario, ...entry }: SearchIndexEntryWithBaseScenario): SearchIndexEntry {
+export function toSearchIndexEntry({ baseScenario: _baseScenario, sourceCik: _sourceCik, ...entry }: SearchIndexEntryWithBaseScenario): SearchIndexEntry {
   return entry;
 }
 
@@ -66,12 +69,13 @@ export type CommandSearchEntry = ReturnType<typeof toCommandSearchEntry>;
 export function toExploreEntry({
   ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
   sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
-  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo,
+  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, operatingValuationShadow,
 }: SearchIndexEntry) {
   return {
     ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
     sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
     shareholderYieldPct, priceToTbv, rotcePct, priceToFfo,
+    ...(operatingValuationShadow ? { operatingValuationShadow } : {}),
   };
 }
 
@@ -119,6 +123,7 @@ export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): Sea
 
   return {
     ticker: company.ticker,
+    sourceCik: company.cik,
     name: normalizeCompanyName(company.name),
     exchange: company.exchange,
     sector: company.sector,

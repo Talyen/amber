@@ -1,0 +1,3394 @@
+{
+  "role": "operating-per-share-forecast-development",
+  "registrationSha256": "c2d04e9ca202eb76310cda39134bbfc895030c19195a39e91b42a10924896429",
+  "settingsTested": 27640,
+  "assumptions": {
+    "auto": {
+      "settings": {
+        "upsideSalesWeight": 0.0,
+        "downsideSalesWeight": 0.25,
+        "marginWeight": -0.25,
+        "persistence": 0.5,
+        "salesThreshold": 0.0,
+        "multipleReversionWeight": 0.15,
+        "salesPremiumJustification": 0.5,
+        "shareChangeWeight": 0.0
+      },
+      "fitScorePp": 40.243343373032786
+    },
+    "twoSidedPerShare": {
+      "settings": {
+        "upsideSalesWeight": 0.0,
+        "downsideSalesWeight": 0.25,
+        "marginWeight": -0.25,
+        "persistence": 0.5,
+        "salesThreshold": 0.0,
+        "multipleReversionWeight": 0.15,
+        "salesPremiumJustification": 0.5,
+        "shareChangeWeight": 0.5
+      },
+      "fitScorePp": 40.54236825018715
+    },
+    "twoSidedWithoutShareChange": {
+      "settings": {
+        "upsideSalesWeight": 0.0,
+        "downsideSalesWeight": 0.25,
+        "marginWeight": -0.25,
+        "persistence": 0.5,
+        "salesThreshold": 0.0,
+        "multipleReversionWeight": 0.15,
+        "salesPremiumJustification": 0.5,
+        "shareChangeWeight": 0.0
+      },
+      "fitScorePp": 40.243343373032786
+    }
+  },
+  "fitFormations": [
+    "2020-06-30",
+    "2020-09-30",
+    "2021-03-31",
+    "2022-06-30"
+  ],
+  "formations": 8,
+  "windows": 11,
+  "blindedMaturityForecasts": {
+    "2020-03-31": "2027-03-31",
+    "2020-06-30": "2027-06-30"
+  },
+  "byHorizon": {
+    "3": {
+      "fixed8": {
+        "maePp": 49.01680828184284,
+        "signedErrorPp": -28.674212050617683,
+        "rmsePp": 67.13723243676662
+      },
+      "fixed10": {
+        "maePp": 47.21094040598596,
+        "signedErrorPp": -21.54541205061765,
+        "rmsePp": 65.39849638509875
+      },
+      "pricedGrowth": {
+        "maePp": 44.570641177445275,
+        "signedErrorPp": -18.57646046214481,
+        "rmsePp": 58.69673044758157
+      },
+      "revenueAndMargins": {
+        "maePp": 41.362128353869146,
+        "signedErrorPp": -15.695770074520556,
+        "rmsePp": 52.40790495015974
+      },
+      "twoSidedWithoutShareChange": {
+        "maePp": 46.429274354383985,
+        "signedErrorPp": -24.593775315503027,
+        "rmsePp": 65.61000771806637
+      },
+      "twoSidedPerShare": {
+        "maePp": 45.905420043895504,
+        "signedErrorPp": -24.327650816747678,
+        "rmsePp": 65.41476003484591
+      },
+      "twoSidedPerShareAt8": {
+        "maePp": 48.10519181608207,
+        "signedErrorPp": -31.30743486095515,
+        "rmsePp": 67.40280571759712
+      },
+      "upsideProtected": {
+        "maePp": 43.54019369562984,
+        "signedErrorPp": -19.87117115317356,
+        "rmsePp": 57.9805548236278
+      }
+    },
+    "5": {
+      "fixed8": {
+        "maePp": 74.4016064372777,
+        "signedErrorPp": -47.46420421118097,
+        "rmsePp": 133.6610194968692
+      },
+      "fixed10": {
+        "maePp": 71.42112973978581,
+        "signedErrorPp": -33.346011891180986,
+        "rmsePp": 129.764228066382
+      },
+      "pricedGrowth": {
+        "maePp": 70.6546739677784,
+        "signedErrorPp": -31.720004994415838,
+        "rmsePp": 129.47019210657362
+      },
+      "revenueAndMargins": {
+        "maePp": 73.02403860213641,
+        "signedErrorPp": -30.878506362011784,
+        "rmsePp": 129.6153719621793
+      },
+      "twoSidedWithoutShareChange": {
+        "maePp": 70.28517573644727,
+        "signedErrorPp": -38.29548135799109,
+        "rmsePp": 131.55154136424136
+      },
+      "twoSidedPerShare": {
+        "maePp": 70.0802129772385,
+        "signedErrorPp": -38.61479913356107,
+        "rmsePp": 131.8179808766585
+      },
+      "twoSidedPerShareAt8": {
+        "maePp": 76.01802114115381,
+        "signedErrorPp": -52.2711144606763,
+        "rmsePp": 136.0982197713147
+      },
+      "upsideProtected": {
+        "maePp": 69.50158579019953,
+        "signedErrorPp": -34.492365402352064,
+        "rmsePp": 130.12263300068415
+      }
+    },
+    "7": {
+      "fixed8": {
+        "maePp": 79.71001823835273,
+        "signedErrorPp": 79.71001823835273,
+        "rmsePp": 83.8587309904212
+      },
+      "fixed10": {
+        "maePp": 103.19930136040077,
+        "signedErrorPp": 103.19930136040077,
+        "rmsePp": 106.43634509433382
+      },
+      "pricedGrowth": {
+        "maePp": 107.86181130240149,
+        "signedErrorPp": 107.86181130240149,
+        "rmsePp": 113.22947962586163
+      },
+      "revenueAndMargins": {
+        "maePp": 108.89067953876408,
+        "signedErrorPp": 108.89067953876408,
+        "rmsePp": 115.22607790966174
+      },
+      "twoSidedWithoutShareChange": {
+        "maePp": 98.26239754015633,
+        "signedErrorPp": 98.26239754015633,
+        "rmsePp": 102.50921502450552
+      },
+      "twoSidedPerShare": {
+        "maePp": 98.26239754015633,
+        "signedErrorPp": 98.26239754015633,
+        "rmsePp": 102.50921502450552
+      },
+      "twoSidedPerShareAt8": {
+        "maePp": 75.36819479986323,
+        "signedErrorPp": 75.36819479986323,
+        "rmsePp": 80.52010506601471
+      },
+      "upsideProtected": {
+        "maePp": 105.06182110503156,
+        "signedErrorPp": 105.06182110503156,
+        "rmsePp": 110.78406630619173
+      }
+    }
+  },
+  "outsideCoefficientFit": {
+    "fixed8": {
+      "maePp": 89.19028133155041,
+      "signedErrorPp": -34.64941985551686,
+      "rmsePp": 147.0074607390531
+    },
+    "fixed10": {
+      "maePp": 91.27920171325655,
+      "signedErrorPp": -20.809476955004843,
+      "rmsePp": 149.55644204275185
+    },
+    "pricedGrowth": {
+      "maePp": 88.42990853819828,
+      "signedErrorPp": -15.238790655373196,
+      "rmsePp": 142.7597023338809
+    },
+    "revenueAndMargins": {
+      "maePp": 87.64297440612663,
+      "signedErrorPp": -9.239542569293523,
+      "rmsePp": 135.48377787218413
+    },
+    "twoSidedWithoutShareChange": {
+      "maePp": 91.62641156869375,
+      "signedErrorPp": -25.395400796136514,
+      "rmsePp": 151.7041210651582
+    },
+    "twoSidedPerShare": {
+      "maePp": 90.84857699552686,
+      "signedErrorPp": -25.121894227306697,
+      "rmsePp": 151.2900565057571
+    },
+    "twoSidedPerShareAt8": {
+      "maePp": 89.47388193790809,
+      "signedErrorPp": -38.582263063105714,
+      "rmsePp": 148.8020684092042
+    },
+    "upsideProtected": {
+      "maePp": 87.61166195479552,
+      "signedErrorPp": -17.28322820872333,
+      "rmsePp": 142.8697150500038
+    }
+  },
+  "average": {
+    "fixed8": {
+      "maePp": 66.40390101749334,
+      "signedErrorPp": -26.69462908573452,
+      "rmsePp": 101.94317448774328
+    },
+    "fixed10": {
+      "maePp": 66.66980365646303,
+      "signedErrorPp": -14.462909555478502,
+      "rmsePp": 101.94848692824388
+    },
+    "pricedGrowth": {
+      "maePp": 65.07701954227713,
+      "signedErrorPp": -11.30676092136998,
+      "rmsePp": 98.43355724056327
+    },
+    "revenueAndMargins": {
+      "maePp": 64.72753643515456,
+      "signedErrorPp": -8.553270092391656,
+      "rmsePp": 94.83504881819631
+    },
+    "twoSidedWithoutShareChange": {
+      "maePp": 65.85703310756433,
+      "signedErrorPp": -18.5791510231629,
+      "rmsePp": 102.88412517838492
+    },
+    "twoSidedPerShare": {
+      "maePp": 65.50249306596137,
+      "signedErrorPp": -18.426844765655087,
+      "rmsePp": 102.8517111467349
+    },
+    "twoSidedPerShareAt8": {
+      "maePp": 66.55360380812036,
+      "signedErrorPp": -30.330947002240013,
+      "rmsePp": 103.1049708997615
+    },
+    "upsideProtected": {
+      "maePp": 63.98212624718063,
+      "signedErrorPp": -13.29044931809075,
+      "rmsePp": 98.25910704830855
+    }
+  },
+  "averageWithoutLargest": {
+    "fixed8": {
+      "maePp": 67.4346154874572,
+      "signedErrorPp": -22.17414934975049,
+      "rmsePp": 108.03157682725062
+    },
+    "fixed10": {
+      "maePp": 69.5531065918674,
+      "signedErrorPp": -9.942429819494473,
+      "rmsePp": 109.1874200219561
+    },
+    "pricedGrowth": {
+      "maePp": 67.38183647649653,
+      "signedErrorPp": -5.88026308738407,
+      "rmsePp": 105.00421359313617
+    },
+    "revenueAndMargins": {
+      "maePp": 66.69743722552967,
+      "signedErrorPp": -2.348515024034804,
+      "rmsePp": 100.57958990296619
+    },
+    "twoSidedWithoutShareChange": {
+      "maePp": 67.81804041993048,
+      "signedErrorPp": -14.399410335179601,
+      "rmsePp": 109.71653798817019
+    },
+    "twoSidedPerShare": {
+      "maePp": 68.16248838402137,
+      "signedErrorPp": -15.02089195403553,
+      "rmsePp": 110.18475791202751
+    },
+    "twoSidedPerShareAt8": {
+      "maePp": 67.73866524593548,
+      "signedErrorPp": -26.832698849358,
+      "rmsePp": 109.43369479761841
+    },
+    "upsideProtected": {
+      "maePp": 66.05341733263758,
+      "signedErrorPp": -8.402194202782596,
+      "rmsePp": 104.73304654193753
+    }
+  },
+  "fitAverage": {
+    "fixed8": {
+      "maePp": 43.61752070343628,
+      "signedErrorPp": -18.739838315952174,
+      "rmsePp": 56.87888823643344
+    },
+    "fixed10": {
+      "maePp": 42.06040559966951,
+      "signedErrorPp": -8.116342155952163,
+      "rmsePp": 54.34053181373592
+    },
+    "pricedGrowth": {
+      "maePp": 41.72413054635598,
+      "signedErrorPp": -7.374731187366766,
+      "rmsePp": 54.107412147245626
+    },
+    "revenueAndMargins": {
+      "maePp": 41.81209846418249,
+      "signedErrorPp": -7.86699761548979,
+      "rmsePp": 54.18631976420849
+    },
+    "twoSidedWithoutShareChange": {
+      "maePp": 40.087654646434906,
+      "signedErrorPp": -11.762901250189293,
+      "rmsePp": 54.06412929161162
+    },
+    "twoSidedPerShare": {
+      "maePp": 40.156409136395894,
+      "signedErrorPp": -11.731795304003477,
+      "rmsePp": 54.4133657877127
+    },
+    "twoSidedPerShareAt8": {
+      "maePp": 43.633325678332625,
+      "signedErrorPp": -22.079630941374315,
+      "rmsePp": 57.407873390318784
+    },
+    "upsideProtected": {
+      "maePp": 40.35259053956574,
+      "signedErrorPp": -9.29767042745817,
+      "rmsePp": 53.648499046613296
+    }
+  },
+  "fitLeaveOneFormationOut": {
+    "fixed8": {
+      "maePp": 43.61752070343628,
+      "signedErrorPp": -18.739838315952174,
+      "rmsePp": 56.87888823643344
+    },
+    "fixed10": {
+      "maePp": 42.06040559966951,
+      "signedErrorPp": -8.116342155952163,
+      "rmsePp": 54.34053181373592
+    },
+    "pricedGrowth": {
+      "maePp": 41.72413054635598,
+      "signedErrorPp": -7.374731187366766,
+      "rmsePp": 54.107412147245626
+    },
+    "revenueAndMargins": {
+      "maePp": 41.81209846418249,
+      "signedErrorPp": -7.86699761548979,
+      "rmsePp": 54.18631976420849
+    },
+    "twoSidedWithoutShareChange": {
+      "maePp": 42.282889601102575,
+      "signedErrorPp": -10.41469695808703,
+      "rmsePp": 55.62529982436487
+    },
+    "twoSidedPerShare": {
+      "maePp": 42.38773943341088,
+      "signedErrorPp": -13.832724248653124,
+      "rmsePp": 56.75605385430164
+    },
+    "twoSidedPerShareAt8": {
+      "maePp": 45.59448479946354,
+      "signedErrorPp": -24.00131291623833,
+      "rmsePp": 59.75504586216982
+    },
+    "upsideProtected": {
+      "maePp": 40.74057814543786,
+      "signedErrorPp": -10.190013076220271,
+      "rmsePp": 54.2867853631859
+    }
+  },
+  "upsideProtectedMinusPricedGrowthWithoutEachFormationPp": {
+    "2003-09-30": -0.8513080233431438,
+    "2020-03-31": -1.2896884499464676,
+    "2020-06-30": -1.2161257414228999,
+    "2020-09-30": -0.7574095348218748,
+    "2021-03-31": -0.9984615793382972,
+    "2021-09-30": -1.0396676586609104,
+    "2022-06-30": -1.249492489549354,
+    "2023-09-29": -1.356992883689017
+  },
+  "directDcfComparison": [
+    {
+      "formation": "2020-09-30",
+      "eligibleWeightShare": 0.9239662398394171,
+      "issuers": 18,
+      "amberDcfMaePp": 108.69855243279534,
+      "marketAnchoredDcfMaePp": 59.32285742239968,
+      "matchedForecasts": {
+        "fixed8": {
+          "maePp": 51.03767675816823,
+          "signedErrorPp": -12.468455228683485,
+          "rmsePp": 66.24314777223964
+        },
+        "fixed10": {
+          "maePp": 55.808757845129016,
+          "signedErrorPp": 1.6497370913165175,
+          "rmsePp": 65.08005749425516
+        },
+        "pricedGrowth": {
+          "maePp": 55.808757845129016,
+          "signedErrorPp": 1.6497370913165175,
+          "rmsePp": 65.08005749425516
+        },
+        "revenueAndMargins": {
+          "maePp": 55.808757845129016,
+          "signedErrorPp": 1.6497370913165175,
+          "rmsePp": 65.08005749425516
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 47.86873991555171,
+          "signedErrorPp": -6.01356833444813,
+          "rmsePp": 62.31890677205647
+        },
+        "twoSidedPerShare": {
+          "maePp": 47.73129274071138,
+          "signedErrorPp": -6.878920478149218,
+          "rmsePp": 63.55110907640822
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 51.19019834711813,
+          "signedErrorPp": -20.249466227825895,
+          "rmsePp": 66.35624625317557
+        },
+        "upsideProtected": {
+          "maePp": 51.355661216007164,
+          "signedErrorPp": -2.8741695712787574,
+          "rmsePp": 63.579266138266526
+        }
+      }
+    },
+    {
+      "formation": "2021-03-31",
+      "eligibleWeightShare": 0.9372813823885731,
+      "issuers": 23,
+      "amberDcfMaePp": 114.74775786246985,
+      "marketAnchoredDcfMaePp": 63.02685485670917,
+      "matchedForecasts": {
+        "fixed8": {
+          "maePp": 49.29068989128377,
+          "signedErrorPp": -21.827457544087668,
+          "rmsePp": 88.85543168801686
+        },
+        "fixed10": {
+          "maePp": 48.734930455061395,
+          "signedErrorPp": -7.7092652240876705,
+          "rmsePp": 86.47706405700998
+        },
+        "pricedGrowth": {
+          "maePp": 48.42667727848578,
+          "signedErrorPp": -7.401012047512055,
+          "rmsePp": 86.36296237755928
+        },
+        "revenueAndMargins": {
+          "maePp": 48.734930455061395,
+          "signedErrorPp": -7.7092652240876705,
+          "rmsePp": 86.47706405700998
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 44.632078176894204,
+          "signedErrorPp": -12.300835040532935,
+          "rmsePp": 87.45624463904177
+        },
+        "twoSidedPerShare": {
+          "maePp": 45.48671091121736,
+          "signedErrorPp": -13.567537130464231,
+          "rmsePp": 88.75283180210104
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 49.36573744014003,
+          "signedErrorPp": -27.172176542148982,
+          "rmsePp": 91.53643103356423
+        },
+        "upsideProtected": {
+          "maePp": 46.87070488674361,
+          "signedErrorPp": -10.753901244518582,
+          "rmsePp": 87.13960569182564
+        }
+      }
+    }
+  ],
+  "shareSources": {
+    "0000001800": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000001800/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "e0a2f0cc19b77cc08fdb7a89cc95c1c068c15f5460187cda0fe3a78001e85a25"
+    },
+    "0000002488": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000002488/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "625f11cd51f7bd3c002a4f03fead60684fcce8fec9d68306be174197c14db121"
+    },
+    "0000006951": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000006951/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "d7b0b8b3425f4092007960d5642c49d55bc439494d2d1c4ed1e7c37051aab1dd"
+    },
+    "0000021344": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000021344/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "d06617470ac9f95aee9c1d4d2c548bb273d6f2e5ae04aef879db5191e654df41"
+    },
+    "0000050863": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000050863/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "6be04ab7f9fe4e06bbc0c04b6e3f471dc3d5fb5c902e07765e7032b134465052"
+    },
+    "0000063908": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000063908/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "8d56dd5738b94edc75ad617b32b4cfdebc5f4a53f55bc8687295d0f2eeb73be7"
+    },
+    "0000064040": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000064040/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "d3f4c2c1cf5b517747d82715d6d3cfcf306e1a55906f620399e88f9ea36c1482"
+    },
+    "0000064803": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000064803/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "b5f422eedbefb62bd078828915f546e3095cf03b9eca6ea8af6aaa7893674c45"
+    },
+    "0000066740": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000066740/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "7b7eb6a069f0cbf523cdd6a1fe2b4d49a4cb57830aca5c87c19e2a7b470ad31f"
+    },
+    "0000077476": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000077476/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "8c572f677d647936e8833a9528db5071201a75f697fc5559a0ff9a8bfd33f54b"
+    },
+    "0000078003": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000078003/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "27e95a555c75a022866159f10e4be1605412998357a41bc6ba94cce13beedd64"
+    },
+    "0000080424": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000080424/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "bd28de6b7efb44ef46e00a29f87a5e4d8fec9186129e39fbadccd362007f8f7f"
+    },
+    "0000097745": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000097745/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "a5b7e9bb084831c3637a74bd723dcd3cdbc6c50f855ace3d880ab5e32e5bc4ab"
+    },
+    "0000100885": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000100885/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "16e496ad814404ffa2bc939e1b1684123da2eac294301e674b856a87b71d5601"
+    },
+    "0000104169": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000104169/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "c680e51793eba7f815727b0a45dc1bca516f4cc29a28b4265f6d885af75b582c"
+    },
+    "0000200406": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000200406/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "d63a1c916de6f0ad712355c314fe7ca96554f9c967c39fce995dd12895fe365f"
+    },
+    "0000310158": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000310158/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "275f88af4456122d22052f03df7554d6e9daf6b14dfb3a14730c356e95395f8f"
+    },
+    "0000313616": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000313616/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "a29e07709889562839a92ec8b9ff67e565865cfa3ab5d5c35339e2995cc81bc2"
+    },
+    "0000315189": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000315189/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "c4287eb4c52c4ba03a669cf3b99629ed0c23f93c636d7a3ef99d818b556c2d7c"
+    },
+    "0000318154": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000318154/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "29b0e8c48884f79b1c64eda8c799780d010a196d97035999e9c19fe4cae0d1ac"
+    },
+    "0000320193": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000320193/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "6f3a098a4947ce72d054dfc5f8c55211f80d41afdebb83e6bad6a7e47db61c4e"
+    },
+    "0000354950": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000354950/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "20092f02b58921ee1272fbd4e236bce9054df5836db4b8418a5dbeb05363d5a7"
+    },
+    "0000732712": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000732712/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "c3e0b4d399e8f693e1d0f66fd5596c6c24959792739f8942b32d2803f6261f18"
+    },
+    "0000732717": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000732717/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "389fa353d68081ac3a20b1c6c07d15d327183f917de1541743ffd85020c79995"
+    },
+    "0000789019": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000789019/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "adeb698488568458fb8c2333a6b65426a9f89a3b3f8ea80fe16033af9a8d22bd"
+    },
+    "0000796343": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000796343/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "454415d1f183de7266f728c6215628b7de2b86e9afe975f20429845fa6373653"
+    },
+    "0000829224": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000829224/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "5f5a51e84ecb68e32c8691bd59b85eb93ba489ddfeb963773dfe751d6aa62927"
+    },
+    "0000858877": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000858877/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "d8792dc6a18fa31d617254ca4206d57ee54e68e0c5bcb9c15326d278af32059b"
+    },
+    "0000896878": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000896878/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "76969ea341c815b3e277e24bcfba8b34e167caf30799671134a1f2f4fbdc1c13"
+    },
+    "0000909832": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000909832/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "e0ffe52cfd517ebbce2f81c596ba1ff9bb3f6065731b5afae9dab54923b0d19b"
+    },
+    "0000936468": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000936468/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "d9f7186cd2021f47d9362f487d75536366d2a197264c9c0d1ce373e83b6ae4f3"
+    },
+    "0001018724": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001018724/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "e8878d3cbd71cae45df46dd2fe4a21dcc78ea8fddb2f10b15d341483f71bfb65"
+    },
+    "0001035267": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001035267/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "046353b6e4e4e6b73b350d8d8942e2bf48589f9e29e3e7eae3b2e187cbfe5903"
+    },
+    "0001045810": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001045810/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "cf3c07445c569d2a5326ccebb3e5494cc9a8a7a4a9db1baaeababfaea40ec067"
+    },
+    "0001065280": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001065280/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "fed2b3da4e68048c8067b17673b825aa9a5bc45029c63862122ec41a399e20a7"
+    },
+    "0001108524": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001108524/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "b2f01176a6866dc53891b102e3b4be4504d66ecec075ee2b737ba60d464ef457"
+    },
+    "0001141391": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001141391/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "28157c51c322cb21beb87829a208f955bd7028a45ca680c19740320c109a8199"
+    },
+    "0001166691": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001166691/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "e687916c906b3f08e262650042ef486c3cf91d41a91def3f7ef2c9f14bd94851"
+    },
+    "0001283699": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001283699/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "0c1ed2a2ae47036061062fe706372bf2ef704372e041ad9537d6675357fcf48c"
+    },
+    "0001318605": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001318605/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "75d043b76381f302374040b3928089e3f821f0942d5df2945a1b9f9c9e6ba042"
+    },
+    "0001326801": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001326801/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "cb987c47727f31df9965da3c46a54c0d9cae39463f7adef93489f69895b870c2"
+    },
+    "0001403161": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001403161/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "not-reported"
+    },
+    "0001551152": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001551152/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "1a2d510bb49796a8b9a323484b87821d7bd6fb225d5382df6e003018f12c12ce"
+    },
+    "0001633917": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001633917/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "5ef3c5a15f96a30038b45e6f3ff89f1fb9c603f586436e5837dbf0e0115db967"
+    },
+    "0001652044": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001652044/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "1b07d408af2defadb0802650ae006f4214997ea49e0b878efe983343b285eff1"
+    },
+    "0001730168": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001730168/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "39e4918969c600f0b54f2d246a7bfeaed96012ef8b19ae9d02667dfea70af710"
+    },
+    "0001744489": {
+      "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "status": "found",
+      "sha256": "c243d696daf423e464de8eb5491c0d810d9d6e186c3a6e4911781c7a73307aae"
+    }
+  },
+  "report": [
+    {
+      "formation": "2003-09-30",
+      "horizon": 7,
+      "matched": 12,
+      "eligible": 16,
+      "eligibleWeightShare": 0.8448118385975897,
+      "shareCountEligibleWeightShare": 0.0,
+      "largestMatchedIssuer": "MSFT",
+      "metrics": {
+        "fixed8": {
+          "maePp": 79.71001823835273,
+          "signedErrorPp": 79.71001823835273,
+          "rmsePp": 83.8587309904212
+        },
+        "fixed10": {
+          "maePp": 103.19930136040077,
+          "signedErrorPp": 103.19930136040077,
+          "rmsePp": 106.43634509433382
+        },
+        "pricedGrowth": {
+          "maePp": 107.86181130240149,
+          "signedErrorPp": 107.86181130240149,
+          "rmsePp": 113.22947962586163
+        },
+        "revenueAndMargins": {
+          "maePp": 108.89067953876408,
+          "signedErrorPp": 108.89067953876408,
+          "rmsePp": 115.22607790966174
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 98.26239754015633,
+          "signedErrorPp": 98.26239754015633,
+          "rmsePp": 102.50921502450552
+        },
+        "twoSidedPerShare": {
+          "maePp": 98.26239754015633,
+          "signedErrorPp": 98.26239754015633,
+          "rmsePp": 102.50921502450552
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 75.36819479986323,
+          "signedErrorPp": 75.36819479986323,
+          "rmsePp": 80.52010506601471
+        },
+        "upsideProtected": {
+          "maePp": 105.06182110503156,
+          "signedErrorPp": 105.06182110503156,
+          "rmsePp": 110.78406630619173
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 79.00193924513758,
+          "signedErrorPp": 79.00193924513758,
+          "rmsePp": 83.978290657926
+        },
+        "fixed10": {
+          "maePp": 102.4912223671856,
+          "signedErrorPp": 102.4912223671856,
+          "rmsePp": 106.3743275403167
+        },
+        "pricedGrowth": {
+          "maePp": 108.0844496300014,
+          "signedErrorPp": 108.0844496300014,
+          "rmsePp": 114.47964789599676
+        },
+        "revenueAndMargins": {
+          "maePp": 109.31869769403858,
+          "signedErrorPp": 109.31869769403858,
+          "rmsePp": 116.84509385096912
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 96.73905506415336,
+          "signedErrorPp": 96.73905506415336,
+          "rmsePp": 101.82014142993845
+        },
+        "twoSidedPerShare": {
+          "maePp": 96.73905506415336,
+          "signedErrorPp": 96.73905506415336,
+          "rmsePp": 101.82014142993845
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 73.94312187138092,
+          "signedErrorPp": 73.94312187138092,
+          "rmsePp": 80.11754135108285
+        },
+        "upsideProtected": {
+          "maePp": 104.81074025663358,
+          "signedErrorPp": 104.81074025663358,
+          "rmsePp": 111.65387303437639
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 10,
+          "lowered": 4
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 10,
+          "lowered": 4
+        },
+        "upsideProtected": {
+          "raised": 10,
+          "lowered": 4
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          -10.209975442666458,
+          -6.009421337216225
+        ],
+        "twoSidedWithoutShareChange": [
+          -10.209975442666458,
+          -6.009421337216225
+        ],
+        "upsideProtected": [
+          -3.3969718474864035,
+          -1.3339578859042454
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "MSFT",
+          "weight": 1177198823,
+          "actual": 24.49,
+          "formationClose": 27.79,
+          "forecasts": {
+            "fixed8": 47.627176429382885,
+            "fixed10": 54.15484820900003,
+            "pricedGrowth": 54.15484820900003,
+            "revenueAndMargins": 54.15484820900003,
+            "twoSidedPerShare": 53.91786342803637,
+            "twoSidedWithoutShareChange": 53.91786342803637,
+            "twoSidedPerShareAt8": 47.41875712165118,
+            "upsideProtected": 54.03622590169398
+          }
+        },
+        {
+          "ticker": "INTC",
+          "weight": 701395125,
+          "actual": 19.23,
+          "formationClose": 27.51,
+          "forecasts": {
+            "fixed8": 47.14730563412462,
+            "fixed10": 53.609207421000036,
+            "pricedGrowth": 53.609207421000036,
+            "revenueAndMargins": 53.609207421000036,
+            "twoSidedPerShare": 42.63364529170321,
+            "twoSidedWithoutShareChange": 42.63364529170321,
+            "twoSidedPerShareAt8": 37.49470662902207,
+            "upsideProtected": 47.80748825818251
+          }
+        },
+        {
+          "ticker": "CSCO",
+          "weight": 538493305,
+          "actual": 21.9,
+          "formationClose": 19.54,
+          "forecasts": {
+            "fixed8": 33.48812621195184,
+            "fixed10": 38.07793213400002,
+            "pricedGrowth": 38.07793213400002,
+            "revenueAndMargins": 38.07793213400002,
+            "twoSidedPerShare": 30.54364592569424,
+            "twoSidedWithoutShareChange": 30.54364592569424,
+            "twoSidedPerShareAt8": 26.862001490346387,
+            "upsideProtected": 34.103355797978466
+          }
+        },
+        {
+          "ticker": "AMGN",
+          "weight": 326577820,
+          "actual": 55.11,
+          "formationClose": 64.57,
+          "forecasts": {
+            "fixed8": 110.66163303509366,
+            "fixed10": 125.82866314700006,
+            "pricedGrowth": 191.04529420342277,
+            "revenueAndMargins": 205.43653862138922,
+            "twoSidedPerShare": 129.31204716858906,
+            "twoSidedWithoutShareChange": 129.31204716858906,
+            "twoSidedPerShareAt8": 113.72513982819257,
+            "upsideProtected": 191.04529420342277
+          }
+        },
+        {
+          "ticker": "HD",
+          "weight": 287311620,
+          "actual": 31.68,
+          "formationClose": 31.85,
+          "forecasts": {
+            "fixed8": 54.58530296062774,
+            "fixed10": 62.066639635000044,
+            "pricedGrowth": 62.066639635000044,
+            "revenueAndMargins": 62.066639635000044,
+            "twoSidedPerShare": 68.5996129929806,
+            "twoSidedWithoutShareChange": 68.5996129929806,
+            "twoSidedPerShareAt8": 60.33081024241693,
+            "upsideProtected": 65.25141729292777
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2020-03-31",
+      "horizon": 3,
+      "matched": 21,
+      "eligible": 24,
+      "eligibleWeightShare": 0.9264086435958071,
+      "shareCountEligibleWeightShare": 0.7886540387029772,
+      "largestMatchedIssuer": "MSFT",
+      "metrics": {
+        "fixed8": {
+          "maePp": 51.25645012888023,
+          "signedErrorPp": -35.36397158938406,
+          "rmsePp": 74.94799277274821
+        },
+        "fixed10": {
+          "maePp": 49.27874737560128,
+          "signedErrorPp": -28.23517158938401,
+          "rmsePp": 71.85969697104987
+        },
+        "pricedGrowth": {
+          "maePp": 50.08831768790611,
+          "signedErrorPp": -27.425601277079185,
+          "rmsePp": 72.20767185774805
+        },
+        "revenueAndMargins": {
+          "maePp": 49.27874737560128,
+          "signedErrorPp": -28.23517158938401,
+          "rmsePp": 71.85969697104987
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 50.38065128575345,
+          "signedErrorPp": -30.400467865407098,
+          "rmsePp": 72.95048964594727
+        },
+        "twoSidedPerShare": {
+          "maePp": 48.55148285654577,
+          "signedErrorPp": -29.780904339764636,
+          "rmsePp": 71.0152133942885
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 50.48580089871062,
+          "signedErrorPp": -36.82691531173375,
+          "rmsePp": 74.29895997560351
+        },
+        "upsideProtected": {
+          "maePp": 49.55383711203362,
+          "signedErrorPp": -28.42674578980504,
+          "rmsePp": 71.71874298425436
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 50.17770799392438,
+          "signedErrorPp": -31.210771448794922,
+          "rmsePp": 77.96809265199055
+        },
+        "fixed10": {
+          "maePp": 49.1965038125088,
+          "signedErrorPp": -24.081971448794885,
+          "rmsePp": 75.39796128690114
+        },
+        "pricedGrowth": {
+          "maePp": 50.162688457914854,
+          "signedErrorPp": -23.11578680338884,
+          "rmsePp": 75.79368428458561
+        },
+        "revenueAndMargins": {
+          "maePp": 49.1965038125088,
+          "signedErrorPp": -24.081971448794885,
+          "rmsePp": 75.39796128690114
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 49.2992989958615,
+          "signedErrorPp": -25.45387613422578,
+          "rmsePp": 75.79750403900633
+        },
+        "twoSidedPerShare": {
+          "maePp": 47.11627125472502,
+          "signedErrorPp": -24.714455782181076,
+          "rmsePp": 73.57139003448502
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 48.11062697222575,
+          "signedErrorPp": -31.809380092355088,
+          "rmsePp": 76.32954760187464
+        },
+        "upsideProtected": {
+          "maePp": 48.91136516292708,
+          "signedErrorPp": -23.69716087779935,
+          "rmsePp": 74.81826658447609
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 6,
+          "lowered": 14
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 7,
+          "lowered": 13
+        },
+        "upsideProtected": {
+          "raised": 7,
+          "lowered": 13
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          -1.555915714354051,
+          -1.2915584287486055
+        ],
+        "twoSidedWithoutShareChange": [
+          0.13487608167943702,
+          0.4067646620390338
+        ],
+        "upsideProtected": [
+          -0.5618656762003664,
+          -0.42842917444431794
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "MSFT",
+          "weight": 13303515549.03,
+          "actual": 288.3,
+          "formationClose": 157.71,
+          "forecasts": {
+            "fixed8": 198.66917952000003,
+            "fixed10": 209.91201000000007,
+            "pricedGrowth": 209.91201000000007,
+            "revenueAndMargins": 209.91201000000007,
+            "twoSidedPerShare": 200.0291230042164,
+            "twoSidedWithoutShareChange": 200.0291230042164,
+            "twoSidedPerShareAt8": 189.31561727865315,
+            "upsideProtected": 204.9109935273174
+          }
+        },
+        {
+          "ticker": "AAPL",
+          "weight": 11743830823.54,
+          "actual": 659.6,
+          "formationClose": 254.29,
+          "forecasts": {
+            "fixed8": 320.33216448,
+            "fixed10": 338.4599900000001,
+            "pricedGrowth": 338.4599900000001,
+            "revenueAndMargins": 338.4599900000001,
+            "twoSidedPerShare": 366.70113840510396,
+            "twoSidedWithoutShareChange": 348.211620379451,
+            "twoSidedPerShareAt8": 347.06072461500395,
+            "upsideProtected": 352.2976917857682
+          }
+        },
+        {
+          "ticker": "AMZN",
+          "weight": 8979991130.2,
+          "actual": 2065.8,
+          "formationClose": 1949.72,
+          "forecasts": {
+            "fixed8": 2456.08568064,
+            "fixed10": 2595.077320000001,
+            "pricedGrowth": 2595.077320000001,
+            "revenueAndMargins": 2595.077320000001,
+            "twoSidedPerShare": 2381.237548669116,
+            "twoSidedWithoutShareChange": 2418.8909662472383,
+            "twoSidedPerShareAt8": 2253.6991096236434,
+            "upsideProtected": 2485.8591183097287
+          }
+        },
+        {
+          "ticker": "GOOGL",
+          "weight": 7692286683.77,
+          "actual": 2074.6,
+          "formationClose": 1161.95,
+          "forecasts": {
+            "fixed8": 1463.7223584000003,
+            "fixed10": 1546.5554500000005,
+            "pricedGrowth": 1546.5554500000005,
+            "revenueAndMargins": 1546.5554500000005,
+            "twoSidedPerShare": 1524.831745516221,
+            "twoSidedWithoutShareChange": 1524.831745516221,
+            "twoSidedPerShareAt8": 1443.1621696526893,
+            "upsideProtected": 1535.6551847212072
+          }
+        },
+        {
+          "ticker": "DIS",
+          "weight": 1925647487.4,
+          "actual": 100.13,
+          "formationClose": 96.6,
+          "forecasts": {
+            "fixed8": 121.68817920000001,
+            "fixed10": 128.57460000000003,
+            "pricedGrowth": 151.4472943380268,
+            "revenueAndMargins": 128.57460000000003,
+            "twoSidedPerShare": 118.4743730639057,
+            "twoSidedWithoutShareChange": 141.50531379535923,
+            "twoSidedPerShareAt8": 112.1289176867609,
+            "upsideProtected": 151.4472943380268
+          }
+        },
+        {
+          "ticker": "NFLX",
+          "weight": 1819902055.0,
+          "actual": 345.48,
+          "formationClose": 375.5,
+          "forecasts": {
+            "fixed8": 473.02185600000007,
+            "fixed10": 499.7905000000002,
+            "pricedGrowth": 499.7905000000002,
+            "revenueAndMargins": 499.7905000000002,
+            "twoSidedPerShare": 432.0244025346546,
+            "twoSidedWithoutShareChange": 436.24692783011244,
+            "twoSidedPerShareAt8": 408.8852923859764,
+            "upsideProtected": 464.67374808030246
+          }
+        },
+        {
+          "ticker": "NVDA",
+          "weight": 1783744559.6,
+          "actual": 1111.08,
+          "formationClose": 263.6,
+          "forecasts": {
+            "fixed8": 332.06008320000007,
+            "fixed10": 350.85160000000013,
+            "pricedGrowth": 350.85160000000013,
+            "revenueAndMargins": 350.85160000000013,
+            "twoSidedPerShare": 311.39149908268735,
+            "twoSidedWithoutShareChange": 311.03714553158187,
+            "twoSidedPerShareAt8": 294.7134546149137,
+            "upsideProtected": 330.5332141851397
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2020-03-31",
+      "horizon": 5,
+      "matched": 21,
+      "eligible": 24,
+      "eligibleWeightShare": 0.9264086435958071,
+      "shareCountEligibleWeightShare": 0.7886540387029772,
+      "largestMatchedIssuer": "MSFT",
+      "metrics": {
+        "fixed8": {
+          "maePp": 123.81397168374326,
+          "signedErrorPp": -105.64537224615637,
+          "rmsePp": 247.1936000121177
+        },
+        "fixed10": {
+          "maePp": 115.8658228984961,
+          "signedErrorPp": -91.52717992615642,
+          "rmsePp": 241.49732063763543
+        },
+        "pricedGrowth": {
+          "maePp": 116.2758698984558,
+          "signedErrorPp": -90.43526232214174,
+          "rmsePp": 241.4741727841939
+        },
+        "revenueAndMargins": {
+          "maePp": 115.8658228984961,
+          "signedErrorPp": -91.52717992615642,
+          "rmsePp": 241.49732063763543
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 118.91988998090196,
+          "signedErrorPp": -94.52996598266587,
+          "rmsePp": 244.6883751862123
+        },
+        "twoSidedPerShare": {
+          "maePp": 116.92690946598108,
+          "signedErrorPp": -93.67350037545974,
+          "rmsePp": 243.51897384042027
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 125.30149826373244,
+          "signedErrorPp": -107.60354009234881,
+          "rmsePp": 249.0821802712855
+        },
+        "upsideProtected": {
+          "maePp": 117.34769605203503,
+          "signedErrorPp": -91.8799555529022,
+          "rmsePp": 242.83554358708858
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 130.14402462878172,
+          "signedErrorPp": -108.46064328645838,
+          "rmsePp": 267.0586901947787
+        },
+        "fixed10": {
+          "maePp": 123.38949329555014,
+          "signedErrorPp": -94.34245096645836,
+          "rmsePp": 261.64313658263046
+        },
+        "pricedGrowth": {
+          "maePp": 123.87886538495889,
+          "signedErrorPp": -93.03929791475615,
+          "rmsePp": 261.61763779099954
+        },
+        "revenueAndMargins": {
+          "maePp": 123.38949329555014,
+          "signedErrorPp": -94.34245096645836,
+          "rmsePp": 261.64313658263046
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 125.28282456848639,
+          "signedErrorPp": -96.17458071178336,
+          "rmsePp": 264.6189705648333
+        },
+        "twoSidedPerShare": {
+          "maePp": 122.90429469548754,
+          "signedErrorPp": -95.15242870543685,
+          "rmsePp": 263.3283968044086
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 130.32130885960333,
+          "signedErrorPp": -109.19961605500002,
+          "rmsePp": 268.5788192121441
+        },
+        "upsideProtected": {
+          "maePp": 124.26959458940922,
+          "signedErrorPp": -93.87502669401098,
+          "rmsePp": 262.84939952470415
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 6,
+          "lowered": 14
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 7,
+          "lowered": 13
+        },
+        "upsideProtected": {
+          "raised": 7,
+          "lowered": 13
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          0.4913625805855985,
+          0.7148947847710073
+        ],
+        "twoSidedWithoutShareChange": [
+          2.196325128413109,
+          2.702560988024936
+        ],
+        "upsideProtected": [
+          0.9366964644087521,
+          1.049201561806954
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "MSFT",
+          "weight": 13303515549.03,
+          "actual": 375.39,
+          "formationClose": 157.71,
+          "forecasts": {
+            "fixed8": 231.7277309921281,
+            "fixed10": 253.9935321000001,
+            "pricedGrowth": 253.9935321000001,
+            "revenueAndMargins": 253.9935321000001,
+            "twoSidedPerShare": 239.71424958538674,
+            "twoSidedWithoutShareChange": 239.71424958538674,
+            "twoSidedPerShareAt8": 218.70021131495707,
+            "upsideProtected": 246.7506209655679
+          }
+        },
+        {
+          "ticker": "AAPL",
+          "weight": 11743830823.54,
+          "actual": 888.52,
+          "formationClose": 254.29,
+          "forecasts": {
+            "fixed8": 373.6354366494721,
+            "fixed10": 409.53658790000014,
+            "pricedGrowth": 409.53658790000014,
+            "revenueAndMargins": 409.53658790000014,
+            "twoSidedPerShare": 451.97755324227103,
+            "twoSidedWithoutShareChange": 426.81578836296603,
+            "twoSidedPerShareAt8": 412.35590531088644,
+            "upsideProtected": 430.2340583475817
+          }
+        },
+        {
+          "ticker": "AMZN",
+          "weight": 8979991130.2,
+          "actual": 3805.2,
+          "formationClose": 1949.72,
+          "forecasts": {
+            "fixed8": 2864.7783378984973,
+            "fixed10": 3140.043557200001,
+            "pricedGrowth": 3140.043557200001,
+            "revenueAndMargins": 3140.043557200001,
+            "twoSidedPerShare": 2791.360868249909,
+            "twoSidedWithoutShareChange": 2840.269706296691,
+            "twoSidedPerShareAt8": 2546.6621729765207,
+            "upsideProtected": 2960.5733752380343
+          }
+        },
+        {
+          "ticker": "GOOGL",
+          "weight": 7692286683.77,
+          "actual": 3092.7999999999997,
+          "formationClose": 1161.95,
+          "forecasts": {
+            "fixed8": 1707.2857588377608,
+            "fixed10": 1871.3320945000007,
+            "pricedGrowth": 1871.3320945000007,
+            "revenueAndMargins": 1871.3320945000007,
+            "twoSidedPerShare": 1837.3683744632503,
+            "twoSidedWithoutShareChange": 1837.3683744632503,
+            "twoSidedPerShareAt8": 1676.2993958579766,
+            "upsideProtected": 1854.2724741936865
+          }
+        },
+        {
+          "ticker": "DIS",
+          "weight": 1925647487.4,
+          "actual": 98.7,
+          "formationClose": 96.6,
+          "forecasts": {
+            "fixed8": 141.93709221888005,
+            "fixed10": 155.57526600000006,
+            "pricedGrowth": 186.49424105512182,
+            "revenueAndMargins": 155.57526600000006,
+            "twoSidedPerShare": 143.70036054275047,
+            "twoSidedWithoutShareChange": 174.93313521021773,
+            "twoSidedPerShareAt8": 131.10317501396835,
+            "upsideProtected": 186.49424105512182
+          }
+        },
+        {
+          "ticker": "NFLX",
+          "weight": 1819902055.0,
+          "actual": 932.53,
+          "formationClose": 375.5,
+          "forecasts": {
+            "fixed8": 551.7326928384002,
+            "fixed10": 604.7465050000002,
+            "pricedGrowth": 604.7465050000002,
+            "revenueAndMargins": 604.7465050000002,
+            "twoSidedPerShare": 502.2597332151085,
+            "twoSidedWithoutShareChange": 507.69752636792697,
+            "twoSidedPerShareAt8": 458.23020525115425,
+            "upsideProtected": 551.1259549903899
+          }
+        },
+        {
+          "ticker": "NVDA",
+          "weight": 1783744559.6,
+          "actual": 4335.2,
+          "formationClose": 263.6,
+          "forecasts": {
+            "fixed8": 387.31488104448016,
+            "fixed10": 424.5304360000002,
+            "pricedGrowth": 424.5304360000002,
+            "revenueAndMargins": 424.5304360000002,
+            "twoSidedPerShare": 362.7125284936168,
+            "twoSidedWithoutShareChange": 362.25557734750674,
+            "twoSidedPerShareAt8": 330.9161085139435,
+            "upsideProtected": 392.40604972917737
+          }
+        },
+        {
+          "ticker": "CMCSA",
+          "weight": 1726150008.6,
+          "actual": 36.9,
+          "formationClose": 34.38,
+          "forecasts": {
+            "fixed8": 50.51549928038402,
+            "fixed10": 55.36933380000002,
+            "pricedGrowth": 55.36933380000002,
+            "revenueAndMargins": 55.36933380000002,
+            "twoSidedPerShare": 61.1932255014935,
+            "twoSidedWithoutShareChange": 61.399598139077845,
+            "twoSidedPerShareAt8": 55.828851940874735,
+            "upsideProtected": 58.20848846251607
+          }
+        },
+        {
+          "ticker": "ADBE",
+          "weight": 1704028491.36,
+          "actual": 383.53,
+          "formationClose": 318.24,
+          "forecasts": {
+            "fixed8": 467.59896716083216,
+            "fixed10": 512.5287024000002,
+            "pricedGrowth": 512.5287024000002,
+            "revenueAndMargins": 512.5287024000002,
+            "twoSidedPerShare": 461.74531811222374,
+            "twoSidedWithoutShareChange": 460.37280944912874,
+            "twoSidedPerShareAt8": 421.26739991259785,
+            "upsideProtected": 486.4747976322446
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2020-06-30",
+      "horizon": 5,
+      "matched": 18,
+      "eligible": 20,
+      "eligibleWeightShare": 0.9572512828465755,
+      "shareCountEligibleWeightShare": 1.0,
+      "largestMatchedIssuer": "AAPL",
+      "metrics": {
+        "fixed8": {
+          "maePp": 56.24051809735334,
+          "signedErrorPp": -33.49903174423867,
+          "rmsePp": 70.27436780234132
+        },
+        "fixed10": {
+          "maePp": 51.27141089365681,
+          "signedErrorPp": -19.38083942423866,
+          "rmsePp": 64.7450274461704
+        },
+        "pricedGrowth": {
+          "maePp": 51.47073786978603,
+          "signedErrorPp": -19.181512448109423,
+          "rmsePp": 65.13319065217485
+        },
+        "revenueAndMargins": {
+          "maePp": 51.27141089365681,
+          "signedErrorPp": -19.38083942423866,
+          "rmsePp": 64.7450274461704
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 53.064139216742966,
+          "signedErrorPp": -22.980946857042767,
+          "rmsePp": 67.0306056904942
+        },
+        "twoSidedPerShare": {
+          "maePp": 52.40902958767015,
+          "signedErrorPp": -21.083832398093573,
+          "rmsePp": 65.9112176197689
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 58.695598754359224,
+          "signedErrorPp": -35.052735472298814,
+          "rmsePp": 71.5319044183865
+        },
+        "upsideProtected": {
+          "maePp": 51.22447169897432,
+          "signedErrorPp": -20.335900152667982,
+          "rmsePp": 65.08104858466614
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 50.170692281997944,
+          "signedErrorPp": -21.09543252186141,
+          "rmsePp": 67.95555370078893
+        },
+        "fixed10": {
+          "maePp": 47.749713688210264,
+          "signedErrorPp": -6.977240201861417,
+          "rmsePp": 64.97400931396238
+        },
+        "pricedGrowth": {
+          "maePp": 48.00455558896255,
+          "signedErrorPp": -6.722398301109126,
+          "rmsePp": 65.46813509661405
+        },
+        "revenueAndMargins": {
+          "maePp": 47.749713688210264,
+          "signedErrorPp": -6.977240201861417,
+          "rmsePp": 64.97400931396238
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 48.024198812177076,
+          "signedErrorPp": -9.56248093274556,
+          "rmsePp": 65.83439093093612
+        },
+        "twoSidedPerShare": {
+          "maePp": 49.57823165013648,
+          "signedErrorPp": -9.528595879530947,
+          "rmsePp": 66.81125036780574
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 53.650809891213065,
+          "signedErrorPp": -23.42312904724961,
+          "rmsePp": 69.9913777618824
+        },
+        "upsideProtected": {
+          "maePp": 47.87634255343167,
+          "signedErrorPp": -8.384937841205513,
+          "rmsePp": 65.58299900056073
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 8,
+          "lowered": 12
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 6,
+          "lowered": 14
+        },
+        "upsideProtected": {
+          "raised": 8,
+          "lowered": 12
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          -0.07643567349162182,
+          1.8727975747494032
+        ],
+        "twoSidedWithoutShareChange": [
+          0.5722717300825826,
+          2.4782992368453978
+        ],
+        "upsideProtected": [
+          -0.7430515107274529,
+          0.2715742948650099
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "AAPL",
+          "weight": 1577390457600,
+          "actual": 820.68,
+          "formationClose": 364.8,
+          "forecasts": {
+            "fixed8": 536.0108824166402,
+            "fixed10": 587.5140480000002,
+            "pricedGrowth": 587.5140480000002,
+            "revenueAndMargins": 587.5140480000002,
+            "twoSidedPerShare": 592.4135421279859,
+            "twoSidedWithoutShareChange": 561.0879432503036,
+            "twoSidedPerShareAt8": 540.4808728447443,
+            "upsideProtected": 589.9587089158288
+          }
+        },
+        {
+          "ticker": "MSFT",
+          "weight": 1544640900000,
+          "actual": 497.41,
+          "formationClose": 203.51,
+          "forecasts": {
+            "fixed8": 299.0229569095681,
+            "fixed10": 327.7548901000001,
+            "pricedGrowth": 327.7548901000001,
+            "revenueAndMargins": 327.7548901000001,
+            "twoSidedPerShare": 318.6677620191784,
+            "twoSidedWithoutShareChange": 318.6677620191784,
+            "twoSidedPerShareAt8": 290.7324325249763,
+            "upsideProtected": 323.1793887595693
+          }
+        },
+        {
+          "ticker": "AMZN",
+          "weight": 1376651180000,
+          "actual": 4387.799999999999,
+          "formationClose": 2758.82,
+          "forecasts": {
+            "fixed8": 4053.6116848373777,
+            "fixed10": 4443.107198200002,
+            "pricedGrowth": 4443.107198200002,
+            "revenueAndMargins": 4443.107198200002,
+            "twoSidedPerShare": 4255.0132758894915,
+            "twoSidedWithoutShareChange": 4325.193078195457,
+            "twoSidedPerShareAt8": 3882.0066149363706,
+            "upsideProtected": 4348.043251227059
+          }
+        },
+        {
+          "ticker": "ABT",
+          "weight": 161725528156.18002,
+          "actual": 136.01,
+          "formationClose": 91.43,
+          "forecasts": {
+            "fixed8": 134.34066606182407,
+            "fixed10": 147.24892930000007,
+            "pricedGrowth": 147.24892930000007,
+            "revenueAndMargins": 147.24892930000007,
+            "twoSidedPerShare": 130.65050165690286,
+            "twoSidedWithoutShareChange": 132.07601566410435,
+            "twoSidedPerShareAt8": 119.19730416606683,
+            "upsideProtected": 138.70164556156797
+          }
+        },
+        {
+          "ticker": "LMT",
+          "weight": 102336454784.88,
+          "actual": 463.14,
+          "formationClose": 364.92,
+          "forecasts": {
+            "fixed8": 536.1872017858562,
+            "fixed10": 587.7073092000003,
+            "pricedGrowth": 587.7073092000003,
+            "revenueAndMargins": 587.7073092000003,
+            "twoSidedPerShare": 664.0266150078669,
+            "twoSidedWithoutShareChange": 665.9286107525948,
+            "twoSidedPerShareAt8": 605.8161384738519,
+            "upsideProtected": 624.7025653408652
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2020-09-30",
+      "horizon": 3,
+      "matched": 19,
+      "eligible": 21,
+      "eligibleWeightShare": 0.9465239998904581,
+      "shareCountEligibleWeightShare": 1.0,
+      "largestMatchedIssuer": "MSFT",
+      "metrics": {
+        "fixed8": {
+          "maePp": 30.93167681853121,
+          "signedErrorPp": 14.625284078573578,
+          "rmsePp": 36.12561098435073
+        },
+        "fixed10": {
+          "maePp": 33.45325395458128,
+          "signedErrorPp": 21.754084078573598,
+          "rmsePp": 39.55250951218283
+        },
+        "pricedGrowth": {
+          "maePp": 33.45325395458128,
+          "signedErrorPp": 21.754084078573598,
+          "rmsePp": 39.55250951218283
+        },
+        "revenueAndMargins": {
+          "maePp": 33.45325395458128,
+          "signedErrorPp": 21.754084078573598,
+          "rmsePp": 39.55250951218283
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 28.165262308907813,
+          "signedErrorPp": 16.422828698428034,
+          "rmsePp": 34.819064454419276
+        },
+        "twoSidedPerShare": {
+          "maePp": 28.036522587115247,
+          "signedErrorPp": 15.779692742696325,
+          "rmsePp": 34.92846694221687
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 26.754091665717812,
+          "signedErrorPp": 8.970879526732377,
+          "rmsePp": 32.437257017947786
+        },
+        "upsideProtected": {
+          "maePp": 30.415167594651063,
+          "signedErrorPp": 18.619226113556213,
+          "rmsePp": 36.68430767204717
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 33.17430638385243,
+          "signedErrorPp": 27.44794934371365,
+          "rmsePp": 39.290769052117035
+        },
+        "fixed10": {
+          "maePp": 38.88718017176007,
+          "signedErrorPp": 34.57674934371367,
+          "rmsePp": 44.56373194324877
+        },
+        "pricedGrowth": {
+          "maePp": 38.88718017176007,
+          "signedErrorPp": 34.57674934371367,
+          "rmsePp": 44.56373194324877
+        },
+        "revenueAndMargins": {
+          "maePp": 38.88718017176007,
+          "signedErrorPp": 34.57674934371367,
+          "rmsePp": 44.56373194324877
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 31.470016423348063,
+          "signedErrorPp": 27.862972481591928,
+          "rmsePp": 38.78256966317535
+        },
+        "twoSidedPerShare": {
+          "maePp": 31.2987035837047,
+          "signedErrorPp": 27.007157001186645,
+          "rmsePp": 38.913257656963495
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 27.25512933819364,
+          "signedErrorPp": 20.283782319679528,
+          "rmsePp": 34.48867638996234
+        },
+        "upsideProtected": {
+          "maePp": 34.65377250417362,
+          "signedErrorPp": 30.59587313261446,
+          "rmsePp": 41.08958018946809
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 8,
+          "lowered": 12
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 8,
+          "lowered": 13
+        },
+        "upsideProtected": {
+          "raised": 9,
+          "lowered": 11
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          -7.039492665002632,
+          -3.2146398155294857
+        ],
+        "twoSidedWithoutShareChange": [
+          -5.996460959629568,
+          -4.01396104807078
+        ],
+        "upsideProtected": [
+          -3.1101681973137807,
+          -2.6410751095137983
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "MSFT",
+          "weight": 1592408430000,
+          "actual": 315.75,
+          "formationClose": 210.33,
+          "forecasts": {
+            "fixed8": 264.95522496000007,
+            "fixed10": 279.9492300000001,
+            "pricedGrowth": 279.9492300000001,
+            "revenueAndMargins": 279.9492300000001,
+            "twoSidedPerShare": 277.52926672878135,
+            "twoSidedWithoutShareChange": 277.52926672878135,
+            "twoSidedPerShareAt8": 262.66487426705226,
+            "upsideProtected": 278.7366221420985
+          }
+        },
+        {
+          "ticker": "KO",
+          "weight": 212065819431.03,
+          "actual": 55.98,
+          "formationClose": 49.37,
+          "forecasts": {
+            "fixed8": 62.191981440000006,
+            "fixed10": 65.71147000000002,
+            "pricedGrowth": 65.71147000000002,
+            "revenueAndMargins": 65.71147000000002,
+            "twoSidedPerShare": 54.13509246853581,
+            "twoSidedWithoutShareChange": 54.6883990569109,
+            "twoSidedPerShareAt8": 51.23563155801966,
+            "upsideProtected": 59.64307591576257
+          }
+        },
+        {
+          "ticker": "SBUX",
+          "weight": 100440480000,
+          "actual": 91.27,
+          "formationClose": 85.92,
+          "forecasts": {
+            "fixed8": 108.23445504000001,
+            "fixed10": 114.35952000000003,
+            "pricedGrowth": 114.35952000000003,
+            "revenueAndMargins": 114.35952000000003,
+            "twoSidedPerShare": 94.14894922984298,
+            "twoSidedWithoutShareChange": 91.18828260631642,
+            "twoSidedPerShareAt8": 89.10635697387222,
+            "upsideProtected": 103.7633299505621
+          }
+        },
+        {
+          "ticker": "INTC",
+          "weight": 220220340000,
+          "actual": 35.55,
+          "formationClose": 51.78,
+          "forecasts": {
+            "fixed8": 65.22788736000001,
+            "fixed10": 68.91918000000003,
+            "pricedGrowth": 68.91918000000003,
+            "revenueAndMargins": 68.91918000000003,
+            "twoSidedPerShare": 78.52583666489095,
+            "twoSidedWithoutShareChange": 75.47952690316994,
+            "twoSidedPerShareAt8": 74.32001409226378,
+            "upsideProtected": 73.5658634949541
+          }
+        },
+        {
+          "ticker": "AMZN",
+          "weight": 1577513730000,
+          "actual": 2542.4,
+          "formationClose": 3148.73,
+          "forecasts": {
+            "fixed8": 3966.4929657600005,
+            "fixed10": 4190.959630000001,
+            "pricedGrowth": 4190.959630000001,
+            "revenueAndMargins": 4190.959630000001,
+            "twoSidedPerShare": 3729.5382813053725,
+            "twoSidedWithoutShareChange": 3798.461455625573,
+            "twoSidedPerShareAt8": 3529.785219699288,
+            "upsideProtected": 3953.5230333830614
+          }
+        },
+        {
+          "ticker": "PG",
+          "weight": 345541189321.08,
+          "actual": 145.86,
+          "formationClose": 138.99,
+          "forecasts": {
+            "fixed8": 175.08737088000004,
+            "fixed10": 184.99569000000008,
+            "pricedGrowth": 184.99569000000008,
+            "revenueAndMargins": 184.99569000000008,
+            "twoSidedPerShare": 152.20242094587707,
+            "twoSidedWithoutShareChange": 157.9673711601633,
+            "twoSidedPerShareAt8": 144.05050044671123,
+            "upsideProtected": 167.79985662256388
+          }
+        },
+        {
+          "ticker": "MCD",
+          "weight": 163323060797.86002,
+          "actual": 263.44,
+          "formationClose": 219.49,
+          "forecasts": {
+            "fixed8": 276.49418688000003,
+            "fixed10": 292.1411900000001,
+            "pricedGrowth": 292.1411900000001,
+            "revenueAndMargins": 292.1411900000001,
+            "twoSidedPerShare": 258.257759753982,
+            "twoSidedWithoutShareChange": 254.3497325861852,
+            "twoSidedPerShareAt8": 244.4255439933945,
+            "upsideProtected": 274.6775004642034
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2020-09-30",
+      "horizon": 5,
+      "matched": 20,
+      "eligible": 21,
+      "eligibleWeightShare": 0.9774422399489591,
+      "shareCountEligibleWeightShare": 1.0,
+      "largestMatchedIssuer": "MSFT",
+      "metrics": {
+        "fixed8": {
+          "maePp": 52.673400930349544,
+          "signedErrorPp": -16.214306844143056,
+          "rmsePp": 67.22006922029811
+        },
+        "fixed10": {
+          "maePp": 56.41104725718317,
+          "signedErrorPp": -2.0961145241430565,
+          "rmsePp": 65.26888734798509
+        },
+        "pricedGrowth": {
+          "maePp": 55.86745522664439,
+          "signedErrorPp": -0.5752501726504785,
+          "rmsePp": 64.97204790605751
+        },
+        "revenueAndMargins": {
+          "maePp": 56.41104725718317,
+          "signedErrorPp": -2.0961145241430565,
+          "rmsePp": 65.26888734798509
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 48.84919564958441,
+          "signedErrorPp": -9.28392629346844,
+          "rmsePp": 63.14525188335519
+        },
+        "twoSidedPerShare": {
+          "maePp": 49.97923776783259,
+          "signedErrorPp": -11.361904440872292,
+          "rmsePp": 65.24341349723665
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 53.91579144248718,
+          "signedErrorPp": -24.667831055964527,
+          "rmsePp": 68.76145612783708
+        },
+        "upsideProtected": {
+          "maePp": 51.990982352536854,
+          "signedErrorPp": -5.1846474988189915,
+          "rmsePp": 63.98900858584799
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 37.88937347858789,
+          "signedErrorPp": 10.124190125871772,
+          "rmsePp": 53.14259219308586
+        },
+        "fixed10": {
+          "maePp": 47.28582040205351,
+          "signedErrorPp": 24.242382445871776,
+          "rmsePp": 57.52676756039524
+        },
+        "pricedGrowth": {
+          "maePp": 46.56995537064491,
+          "signedErrorPp": 26.245233013181142,
+          "rmsePp": 57.082538159589184
+        },
+        "revenueAndMargins": {
+          "maePp": 47.28582040205351,
+          "signedErrorPp": 24.242382445871776,
+          "rmsePp": 57.52676756039524
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 36.83543439092543,
+          "signedErrorPp": 15.268701061967047,
+          "rmsePp": 53.53114362769863
+        },
+        "twoSidedPerShare": {
+          "maePp": 38.323604914085884,
+          "signedErrorPp": 12.53217843435743,
+          "rmsePp": 56.747990164497914
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 39.07657023835839,
+          "signedErrorPp": -0.5594638341620125,
+          "rmsePp": 54.86663195779752
+        },
+        "upsideProtected": {
+          "maePp": 41.218339040899664,
+          "signedErrorPp": 20.421671275233,
+          "rmsePp": 55.219979286907964
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 9,
+          "lowered": 12
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 10,
+          "lowered": 11
+        },
+        "upsideProtected": {
+          "raised": 10,
+          "lowered": 11
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          -5.802164564310536,
+          -5.708620360184599
+        ],
+        "twoSidedWithoutShareChange": [
+          -6.891256332731923,
+          -6.8286303903575565
+        ],
+        "upsideProtected": [
+          -3.812339590438794,
+          -3.7657170678993013
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "MSFT",
+          "weight": 1592408430000,
+          "actual": 517.95,
+          "formationClose": 210.33,
+          "forecasts": {
+            "fixed8": 309.0437743933441,
+            "fixed10": 338.7385683000001,
+            "pricedGrowth": 338.7385683000001,
+            "revenueAndMargins": 338.7385683000001,
+            "twoSidedPerShare": 335.47285833163767,
+            "twoSidedWithoutShareChange": 335.47285833163767,
+            "twoSidedPerShareAt8": 306.06434592211417,
+            "upsideProtected": 337.1017587239315
+          }
+        },
+        {
+          "ticker": "TMUS",
+          "weight": 141502087353.84,
+          "actual": 239.38,
+          "formationClose": 114.36,
+          "forecasts": {
+            "fixed8": 168.03235886284807,
+            "fixed10": 184.17792360000007,
+            "pricedGrowth": 265.5115578253165,
+            "revenueAndMargins": 184.17792360000007,
+            "twoSidedPerShare": 154.31507629438985,
+            "twoSidedWithoutShareChange": 218.51295454880176,
+            "twoSidedPerShareAt8": 140.78737435525463,
+            "upsideProtected": 265.5115578253165
+          }
+        },
+        {
+          "ticker": "UNP",
+          "weight": 133617783186.93001,
+          "actual": 236.37,
+          "formationClose": 196.87,
+          "forecasts": {
+            "fixed8": 289.2666184796161,
+            "fixed10": 317.0611037000001,
+            "pricedGrowth": 317.0611037000001,
+            "revenueAndMargins": 317.0611037000001,
+            "twoSidedPerShare": 280.067302128639,
+            "twoSidedWithoutShareChange": 271.3977843883068,
+            "twoSidedPerShareAt8": 255.51579959841152,
+            "upsideProtected": 297.9906842892705
+          }
+        },
+        {
+          "ticker": "LMT",
+          "weight": 107142876924,
+          "actual": 499.21,
+          "formationClose": 383.28,
+          "forecasts": {
+            "fixed8": 563.1640652759041,
+            "fixed10": 617.2762728000001,
+            "pricedGrowth": 617.2762728000001,
+            "revenueAndMargins": 617.2762728000001,
+            "twoSidedPerShare": 691.1711707501482,
+            "twoSidedWithoutShareChange": 689.8937231766357,
+            "twoSidedPerShareAt8": 630.581124648664,
+            "upsideProtected": 653.1795803203465
+          }
+        },
+        {
+          "ticker": "KO",
+          "weight": 212065819431.03,
+          "actual": 66.32,
+          "formationClose": 49.37,
+          "forecasts": {
+            "fixed8": 72.54072715161603,
+            "fixed10": 79.51087870000002,
+            "pricedGrowth": 79.51087870000002,
+            "revenueAndMargins": 79.51087870000002,
+            "twoSidedPerShare": 64.01523101330586,
+            "twoSidedWithoutShareChange": 64.74001893862462,
+            "twoSidedPerShareAt8": 58.403472360114755,
+            "upsideProtected": 71.34358603302361
+          }
+        },
+        {
+          "ticker": "NFLX",
+          "weight": 220520951963.28998,
+          "actual": 1198.92,
+          "formationClose": 500.03,
+          "forecasts": {
+            "fixed8": 734.7081182423042,
+            "fixed10": 805.3033153000002,
+            "pricedGrowth": 805.3033153000002,
+            "revenueAndMargins": 805.3033153000002,
+            "twoSidedPerShare": 708.4765403620395,
+            "twoSidedWithoutShareChange": 717.408292466754,
+            "twoSidedPerShareAt8": 646.3694559537495,
+            "upsideProtected": 755.3399941521863
+          }
+        },
+        {
+          "ticker": "SBUX",
+          "weight": 100440480000,
+          "actual": 84.6,
+          "formationClose": 85.92,
+          "forecasts": {
+            "fixed8": 126.24466835865606,
+            "fixed10": 138.37501920000005,
+            "pricedGrowth": 138.37501920000005,
+            "revenueAndMargins": 138.37501920000005,
+            "twoSidedPerShare": 107.92831564343423,
+            "twoSidedWithoutShareChange": 104.17708400807635,
+            "twoSidedPerShareAt8": 98.4670101127162,
+            "upsideProtected": 122.20713051775613
+          }
+        },
+        {
+          "ticker": "INTC",
+          "weight": 220220340000,
+          "actual": 33.55,
+          "formationClose": 51.78,
+          "forecasts": {
+            "fixed8": 76.08180781670403,
+            "fixed10": 83.39220780000004,
+            "pricedGrowth": 83.39220780000004,
+            "revenueAndMargins": 83.39220780000004,
+            "twoSidedPerShare": 98.59986680396392,
+            "twoSidedWithoutShareChange": 94.37388778533447,
+            "twoSidedPerShareAt8": 89.9563198389358,
+            "upsideProtected": 90.677784388286
+          }
+        },
+        {
+          "ticker": "HD",
+          "weight": 298815960000,
+          "actual": 405.19,
+          "formationClose": 277.71,
+          "forecasts": {
+            "fixed8": 408.04710020812814,
+            "fixed10": 447.2547321000001,
+            "pricedGrowth": 447.2547321000001,
+            "revenueAndMargins": 447.2547321000001,
+            "twoSidedPerShare": 503.4530773061501,
+            "twoSidedWithoutShareChange": 498.0435343140843,
+            "twoSidedPerShareAt8": 459.31893737840016,
+            "upsideProtected": 474.5226772404906
+          }
+        },
+        {
+          "ticker": "AMZN",
+          "weight": 1577513730000,
+          "actual": 4391.4,
+          "formationClose": 3148.73,
+          "forecasts": {
+            "fixed8": 4626.5173952624655,
+            "fixed10": 5071.061152300002,
+            "pricedGrowth": 5071.061152300002,
+            "revenueAndMargins": 5071.061152300002,
+            "twoSidedPerShare": 4395.295250573143,
+            "twoSidedWithoutShareChange": 4485.313242982865,
+            "twoSidedPerShareAt8": 4009.991069594607,
+            "upsideProtected": 4721.102731149807
+          }
+        },
+        {
+          "ticker": "PG",
+          "weight": 345541189321.08,
+          "actual": 153.65,
+          "formationClose": 138.99,
+          "forecasts": {
+            "fixed8": 204.2219093944321,
+            "fixed10": 223.8447849000001,
+            "pricedGrowth": 223.8447849000001,
+            "revenueAndMargins": 223.8447849000001,
+            "twoSidedPerShare": 181.31535265656797,
+            "twoSidedWithoutShareChange": 188.93408723338584,
+            "twoSidedPerShareAt8": 165.42072909400673,
+            "upsideProtected": 201.4609046799828
+          }
+        },
+        {
+          "ticker": "MCD",
+          "weight": 163323060797.86002,
+          "actual": 303.89,
+          "formationClose": 219.49,
+          "forecasts": {
+            "fixed8": 322.5028195768321,
+            "fixed10": 353.49083990000014,
+            "pricedGrowth": 353.49083990000014,
+            "revenueAndMargins": 353.49083990000014,
+            "twoSidedPerShare": 304.81948004538884,
+            "twoSidedWithoutShareChange": 299.71681841751973,
+            "twoSidedPerShareAt8": 278.09813064573785,
+            "upsideProtected": 328.2543130244077
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2021-03-31",
+      "horizon": 3,
+      "matched": 22,
+      "eligible": 27,
+      "eligibleWeightShare": 0.8687400420637914,
+      "shareCountEligibleWeightShare": 1.0,
+      "largestMatchedIssuer": "AAPL",
+      "metrics": {
+        "fixed8": {
+          "maePp": 23.880026383794018,
+          "signedErrorPp": -10.089701597210757,
+          "rmsePp": 31.745072362362507
+        },
+        "fixed10": {
+          "maePp": 23.476183412444065,
+          "signedErrorPp": -2.960901597210739,
+          "rmsePp": 30.244247043681543
+        },
+        "pricedGrowth": {
+          "maePp": 23.229070517664045,
+          "signedErrorPp": -2.7137887024307155,
+          "rmsePp": 30.004093355685512
+        },
+        "revenueAndMargins": {
+          "maePp": 23.476183412444065,
+          "signedErrorPp": -2.960901597210739,
+          "rmsePp": 30.244247043681543
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 19.54676674123356,
+          "signedErrorPp": -4.6488465894346085,
+          "rmsePp": 28.837088179449825
+        },
+        "twoSidedPerShare": {
+          "maePp": 19.523495493645072,
+          "signedErrorPp": -4.421597719821699,
+          "rmsePp": 29.580188039410796
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 21.145355983272747,
+          "signedErrorPp": -11.472163230574019,
+          "rmsePp": 31.40288097211331
+        },
+        "upsideProtected": {
+          "maePp": 20.922295153264923,
+          "signedErrorPp": -3.565277425367693,
+          "rmsePp": 29.396899843162647
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 26.63584058400124,
+          "signedErrorPp": -8.830963503103407,
+          "rmsePp": 35.22272197435628
+        },
+        "fixed10": {
+          "maePp": 28.189724648551138,
+          "signedErrorPp": -1.7021635031033884,
+          "rmsePp": 34.140175563124366
+        },
+        "pricedGrowth": {
+          "maePp": 27.870673807852757,
+          "signedErrorPp": -1.383112662405004,
+          "rmsePp": 33.86547862977437
+        },
+        "revenueAndMargins": {
+          "maePp": 28.189724648551138,
+          "signedErrorPp": -1.7021635031033884,
+          "rmsePp": 34.140175563124366
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 24.53777820596932,
+          "signedErrorPp": -5.302869589322323,
+          "rmsePp": 32.74112658126098
+        },
+        "twoSidedPerShare": {
+          "maePp": 24.817973904337588,
+          "signedErrorPp": -6.097863681388196,
+          "rmsePp": 33.60339802834922
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 25.48042272929396,
+          "signedErrorPp": -12.99123116875894,
+          "rmsePp": 35.52229908928395
+        },
+        "upsideProtected": {
+          "maePp": 26.127564181144972,
+          "signedErrorPp": -3.7176810261925803,
+          "rmsePp": 33.362527087457266
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 8,
+          "lowered": 19
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 10,
+          "lowered": 17
+        },
+        "upsideProtected": {
+          "raised": 9,
+          "lowered": 18
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          -7.388793550239604,
+          0.9504307457660479
+        ],
+        "twoSidedWithoutShareChange": [
+          -5.647974273357473,
+          -0.7499552018982795
+        ],
+        "upsideProtected": [
+          -3.7684330837684428,
+          -0.23954317043118012
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "INTU",
+          "weight": 104897104049.74,
+          "actual": 650,
+          "formationClose": 383.06,
+          "forecasts": {
+            "fixed8": 482.54527872000006,
+            "fixed10": 509.85286000000013,
+            "pricedGrowth": 509.85286000000013,
+            "revenueAndMargins": 509.85286000000013,
+            "twoSidedPerShare": 450.9785350778883,
+            "twoSidedWithoutShareChange": 468.4018947429983,
+            "twoSidedPerShareAt8": 426.824246716782,
+            "upsideProtected": 479.5129778307066
+          }
+        },
+        {
+          "ticker": "MSFT",
+          "weight": 1779120420000,
+          "actual": 420.72,
+          "formationClose": 235.77,
+          "forecasts": {
+            "fixed8": 297.0022982400001,
+            "fixed10": 313.8098700000001,
+            "pricedGrowth": 313.8098700000001,
+            "revenueAndMargins": 313.8098700000001,
+            "twoSidedPerShare": 309.93999563734855,
+            "twoSidedWithoutShareChange": 309.93999563734855,
+            "twoSidedPerShareAt8": 293.33969330151433,
+            "upsideProtected": 311.8689303838344
+          }
+        },
+        {
+          "ticker": "KO",
+          "weight": 227143818441.96,
+          "actual": 61.18,
+          "formationClose": 52.71,
+          "forecasts": {
+            "fixed8": 66.39941952000001,
+            "fixed10": 70.15701000000003,
+            "pricedGrowth": 70.15701000000003,
+            "revenueAndMargins": 70.15701000000003,
+            "twoSidedPerShare": 61.267772825409985,
+            "twoSidedWithoutShareChange": 61.90816661805471,
+            "twoSidedPerShareAt8": 57.986287484179456,
+            "upsideProtected": 65.56190777265422
+          }
+        },
+        {
+          "ticker": "AAPL",
+          "weight": 2054961575450,
+          "actual": 171.48,
+          "formationClose": 122.15,
+          "forecasts": {
+            "fixed8": 153.87382080000003,
+            "fixed10": 162.58165000000005,
+            "pricedGrowth": 162.58165000000005,
+            "revenueAndMargins": 162.58165000000005,
+            "twoSidedPerShare": 173.11255532664373,
+            "twoSidedWithoutShareChange": 168.54568512303595,
+            "twoSidedPerShareAt8": 163.84069368567768,
+            "upsideProtected": 167.7644923120564
+          }
+        },
+        {
+          "ticker": "AMZN",
+          "weight": 1556322240000,
+          "actual": 3607.6,
+          "formationClose": 3094.08,
+          "forecasts": {
+            "fixed8": 3897.6497049600002,
+            "fixed10": 4118.220480000001,
+            "pricedGrowth": 4118.220480000001,
+            "revenueAndMargins": 4118.220480000001,
+            "twoSidedPerShare": 3724.893800220771,
+            "twoSidedWithoutShareChange": 3796.076634889697,
+            "twoSidedPerShareAt8": 3525.3894957653697,
+            "upsideProtected": 3916.622771456834
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2021-03-31",
+      "horizon": 5,
+      "matched": 25,
+      "eligible": 27,
+      "eligibleWeightShare": 0.9741346482317877,
+      "shareCountEligibleWeightShare": 1.0,
+      "largestMatchedIssuer": "AAPL",
+      "metrics": {
+        "fixed8": {
+          "maePp": 48.58624144271908,
+          "signedErrorPp": -22.161992571208124,
+          "rmsePp": 87.37684416143071
+        },
+        "fixed10": {
+          "maePp": 47.51739077680494,
+          "signedErrorPp": -8.043800251208127,
+          "rmsePp": 84.90148233903811
+        },
+        "pricedGrowth": {
+          "maePp": 47.83049409535396,
+          "signedErrorPp": -6.937038823155213,
+          "rmsePp": 84.98077352839489
+        },
+        "revenueAndMargins": {
+          "maePp": 47.51739077680494,
+          "signedErrorPp": -8.043800251208127,
+          "rmsePp": 84.90148233903811
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 44.09500030121471,
+          "signedErrorPp": -12.66097725147411,
+          "rmsePp": 86.04764866854568
+        },
+        "twoSidedPerShare": {
+          "maePp": 45.323588065150894,
+          "signedErrorPp": -14.611974039071402,
+          "rmsePp": 87.43220510272361
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 49.508319988238625,
+          "signedErrorPp": -28.15438141685907,
+          "rmsePp": 90.38819626017644
+        },
+        "upsideProtected": {
+          "maePp": 46.59743884894527,
+          "signedErrorPp": -10.427134102403402,
+          "rmsePp": 85.82979541016535
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 45.50301868440979,
+          "signedErrorPp": -12.428054249749803,
+          "rmsePp": 92.86965991860464
+        },
+        "fixed10": {
+          "maePp": 47.71855502414662,
+          "signedErrorPp": 1.6901380702501936,
+          "rmsePp": 92.04984393066111
+        },
+        "pricedGrowth": {
+          "maePp": 48.11046327386599,
+          "signedErrorPp": 3.0754601298668134,
+          "rmsePp": 92.14138178926216
+        },
+        "revenueAndMargins": {
+          "maePp": 47.71855502414662,
+          "signedErrorPp": 1.6901380702501936,
+          "rmsePp": 92.04984393066111
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 45.51017149768521,
+          "signedErrorPp": -6.164523511097677,
+          "rmsePp": 94.31451794005217
+        },
+        "twoSidedPerShare": {
+          "maePp": 48.32808305078921,
+          "signedErrorPp": -9.886667115642487,
+          "rmsePp": 96.3735506542027
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 49.71851194024723,
+          "signedErrorPp": -22.99000350760971,
+          "rmsePp": 98.13289611156553
+        },
+        "upsideProtected": {
+          "maePp": 48.21145063934305,
+          "signedErrorPp": -2.937446867281289,
+          "rmsePp": 93.88534987494701
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 8,
+          "lowered": 19
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 10,
+          "lowered": 17
+        },
+        "upsideProtected": {
+          "raised": 9,
+          "lowered": 18
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          -2.6275950483074024,
+          -2.2565329994566263
+        ],
+        "twoSidedWithoutShareChange": [
+          -3.8160162650008034,
+          -3.46173160125093
+        ],
+        "upsideProtected": [
+          -1.2951245390829433,
+          -1.1071991383384348
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "INTU",
+          "weight": 104897104049.74,
+          "actual": 432.38,
+          "formationClose": 383.06,
+          "forecasts": {
+            "fixed8": 562.8408130990082,
+            "fixed10": 616.9219606000003,
+            "pricedGrowth": 616.9219606000003,
+            "revenueAndMargins": 616.9219606000003,
+            "twoSidedPerShare": 517.6416095120475,
+            "twoSidedWithoutShareChange": 539.828512069558,
+            "twoSidedPerShareAt8": 472.2636621790572,
+            "upsideProtected": 565.1057216382719
+          }
+        },
+        {
+          "ticker": "MSFT",
+          "weight": 1779120420000,
+          "actual": 370.17,
+          "formationClose": 235.77,
+          "forecasts": {
+            "fixed8": 346.4234806671361,
+            "fixed10": 379.70994270000017,
+            "pricedGrowth": 379.70994270000017,
+            "revenueAndMargins": 379.70994270000017,
+            "twoSidedPerShare": 374.4771082952734,
+            "twoSidedWithoutShareChange": 374.4771082952734,
+            "twoSidedPerShareAt8": 341.649371526485,
+            "upsideProtected": 377.0844485433734
+          }
+        },
+        {
+          "ticker": "ADBE",
+          "weight": 227702230000,
+          "actual": 243.08,
+          "formationClose": 475.37,
+          "forecasts": {
+            "fixed8": 698.4744878684163,
+            "fixed10": 765.5881387000003,
+            "pricedGrowth": 765.5881387000003,
+            "revenueAndMargins": 765.5881387000003,
+            "twoSidedPerShare": 692.937530558393,
+            "twoSidedWithoutShareChange": 691.1364237116757,
+            "twoSidedPerShareAt8": 632.1926402927674,
+            "upsideProtected": 728.3575730749112
+          }
+        },
+        {
+          "ticker": "KO",
+          "weight": 227143818441.96,
+          "actual": 76.05,
+          "formationClose": 52.71,
+          "forecasts": {
+            "fixed8": 77.44828292812802,
+            "fixed10": 84.88998210000003,
+            "pricedGrowth": 84.88998210000003,
+            "revenueAndMargins": 84.88998210000003,
+            "twoSidedPerShare": 72.839469526881,
+            "twoSidedWithoutShareChange": 73.68285830717858,
+            "twoSidedPerShareAt8": 66.45415283050976,
+            "upsideProtected": 78.63422451013571
+          }
+        },
+        {
+          "ticker": "NFLX",
+          "weight": 231040741853.25998,
+          "actual": 961.5,
+          "formationClose": 521.66,
+          "forecasts": {
+            "fixed8": 766.4896845434882,
+            "fixed10": 840.1386466000002,
+            "pricedGrowth": 840.1386466000002,
+            "revenueAndMargins": 840.1386466000002,
+            "twoSidedPerShare": 722.6996468665002,
+            "twoSidedWithoutShareChange": 733.4148960981422,
+            "twoSidedPerShareAt8": 659.3457241708488,
+            "upsideProtected": 779.2097940970195
+          }
+        },
+        {
+          "ticker": "AVGO",
+          "weight": 189173280000,
+          "actual": 3095.1,
+          "formationClose": 463.66,
+          "forecasts": {
+            "fixed8": 681.2686560890883,
+            "fixed10": 746.7290666000004,
+            "pricedGrowth": 746.7290666000004,
+            "revenueAndMargins": 746.7290666000004,
+            "twoSidedPerShare": 609.8401052743824,
+            "twoSidedWithoutShareChange": 627.0140358880037,
+            "twoSidedPerShareAt8": 556.3797735116937,
+            "upsideProtected": 674.8224452304365
+          }
+        },
+        {
+          "ticker": "TSLA",
+          "weight": 641212800000,
+          "actual": 1115.25,
+          "formationClose": 667.93,
+          "forecasts": {
+            "fixed8": 981.4083023370243,
+            "fixed10": 1075.7079443000002,
+            "pricedGrowth": 1075.7079443000002,
+            "revenueAndMargins": 1075.7079443000002,
+            "twoSidedPerShare": 690.1020419797446,
+            "twoSidedWithoutShareChange": 845.3401624349593,
+            "twoSidedPerShareAt8": 629.60571877098,
+            "upsideProtected": 861.596337582318
+          }
+        },
+        {
+          "ticker": "INTC",
+          "weight": 259968000000,
+          "actual": 44.13,
+          "formationClose": 64,
+          "forecasts": {
+            "fixed8": 94.03699691520004,
+            "fixed10": 103.07264000000004,
+            "pricedGrowth": 103.07264000000004,
+            "revenueAndMargins": 103.07264000000004,
+            "twoSidedPerShare": 113.78215958132944,
+            "twoSidedWithoutShareChange": 108.86680482734343,
+            "twoSidedPerShareAt8": 103.80768931070622,
+            "upsideProtected": 108.29509487021527
+          }
+        },
+        {
+          "ticker": "ABT",
+          "weight": 212300078262.72,
+          "actual": 102.67,
+          "formationClose": 119.84,
+          "forecasts": {
+            "fixed8": 176.08427672371207,
+            "fixed10": 193.00351840000008,
+            "pricedGrowth": 193.00351840000008,
+            "revenueAndMargins": 193.00351840000008,
+            "twoSidedPerShare": 172.88168987125874,
+            "twoSidedWithoutShareChange": 175.00536631671042,
+            "twoSidedPerShareAt8": 157.7263853639348,
+            "upsideProtected": 182.66574504293516
+          }
+        },
+        {
+          "ticker": "AAPL",
+          "weight": 2054961575450,
+          "actual": 253.79,
+          "formationClose": 122.15,
+          "forecasts": {
+            "fixed8": 179.47842458112007,
+            "fixed10": 196.72379650000008,
+            "pricedGrowth": 196.72379650000008,
+            "revenueAndMargins": 196.72379650000008,
+            "twoSidedPerShare": 213.00863743665803,
+            "twoSidedWithoutShareChange": 206.79605900885613,
+            "twoSidedPerShareAt8": 194.33568968003507,
+            "upsideProtected": 204.70434251337076
+          }
+        },
+        {
+          "ticker": "TMUS",
+          "weight": 155585836904.74002,
+          "actual": 210.03,
+          "formationClose": 125.29,
+          "forecasts": {
+            "fixed8": 184.0921147422721,
+            "fixed10": 201.78079790000007,
+            "pricedGrowth": 268.45490928797517,
+            "revenueAndMargins": 201.78079790000007,
+            "twoSidedPerShare": 167.00423891193313,
+            "twoSidedWithoutShareChange": 223.44139843918018,
+            "twoSidedPerShareAt8": 152.3641686036836,
+            "upsideProtected": 268.45490928797517
+          }
+        },
+        {
+          "ticker": "AMZN",
+          "weight": 1556322240000,
+          "actual": 4165.400000000001,
+          "formationClose": 3094.08,
+          "forecasts": {
+            "fixed8": 4546.218615865346,
+            "fixed10": 4983.046780800001,
+            "pricedGrowth": 4983.046780800001,
+            "revenueAndMargins": 4983.046780800001,
+            "twoSidedPerShare": 4377.8252716897005,
+            "twoSidedWithoutShareChange": 4470.543547874724,
+            "twoSidedPerShareAt8": 3994.0525591385745,
+            "upsideProtected": 4670.643224117879
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2021-09-30",
+      "horizon": 5,
+      "matched": 23,
+      "eligible": 24,
+      "eligibleWeightShare": 0.981826230467484,
+      "shareCountEligibleWeightShare": 0.8156818350632986,
+      "largestMatchedIssuer": "AAPL",
+      "metrics": {
+        "fixed8": {
+          "maePp": 90.69390003222327,
+          "signedErrorPp": -59.80031765015863,
+          "rmsePp": 196.24021628815805
+        },
+        "fixed10": {
+          "maePp": 86.03997687278809,
+          "signedErrorPp": -45.68212533015865,
+          "rmsePp": 192.40842256108095
+        },
+        "pricedGrowth": {
+          "maePp": 81.82881274865176,
+          "signedErrorPp": -41.47096120602232,
+          "rmsePp": 190.7907756620469
+        },
+        "revenueAndMargins": {
+          "maePp": 94.05452118454104,
+          "signedErrorPp": -33.34459768431266,
+          "rmsePp": 191.66414204006747
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 86.49765353379232,
+          "signedErrorPp": -52.02159040530427,
+          "rmsePp": 196.84582539259935
+        },
+        "twoSidedPerShare": {
+          "maePp": 85.7622999995578,
+          "signedErrorPp": -52.34278441430835,
+          "rmsePp": 196.98409432314304
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 92.66889725695152,
+          "signedErrorPp": -65.87708426591027,
+          "rmsePp": 200.72736177888794
+        },
+        "upsideProtected": {
+          "maePp": 80.34733999850617,
+          "signedErrorPp": -44.634189704967746,
+          "rmsePp": 192.87776883565266
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 91.12939124892777,
+          "signedErrorPp": -54.326908162433476,
+          "rmsePp": 210.66725501717372
+        },
+        "fixed10": {
+          "maePp": 88.28566368345648,
+          "signedErrorPp": -40.20871584243347,
+          "rmsePp": 207.47534845296437
+        },
+        "pricedGrowth": {
+          "maePp": 83.26904584560569,
+          "signedErrorPp": -35.192098004582654,
+          "rmsePp": 205.68805722871616
+        },
+        "revenueAndMargins": {
+          "maePp": 97.83312010438887,
+          "signedErrorPp": -25.51143512891533,
+          "rmsePp": 206.653060808894
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 88.83201119377598,
+          "signedErrorPp": -47.76183958066779,
+          "rmsePp": 212.37663821310153
+        },
+        "twoSidedPerShare": {
+          "maePp": 88.82081356318551,
+          "signedErrorPp": -49.00927141587498,
+          "rmsePp": 212.82221135739223
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 94.27216531297312,
+          "signedErrorPp": -62.35598180711519,
+          "rmsePp": 215.96082348927922
+        },
+        "upsideProtected": {
+          "maePp": 81.93418497718112,
+          "signedErrorPp": -39.39031313386853,
+          "rmsePp": 208.1450591659694
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 9,
+          "lowered": 13
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 8,
+          "lowered": 13
+        },
+        "upsideProtected": {
+          "raised": 10,
+          "lowered": 12
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          3.6669450132136854,
+          4.057056907084283
+        ],
+        "twoSidedWithoutShareChange": [
+          4.318828486953806,
+          4.8491522105010025
+        ],
+        "upsideProtected": [
+          -1.5505038921378613,
+          -1.358593719493611
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "AAPL",
+          "weight": 23495725353.5,
+          "actual": 333.02,
+          "formationClose": 141.5,
+          "forecasts": {
+            "fixed8": 207.90992286720007,
+            "fixed10": 227.88716500000007,
+            "pricedGrowth": 227.88716500000007,
+            "revenueAndMargins": 227.88716500000007,
+            "twoSidedPerShare": 234.29342121935812,
+            "twoSidedWithoutShareChange": 227.89554504515107,
+            "twoSidedPerShareAt8": 213.75458830254505,
+            "upsideProtected": 231.06809286405246
+          }
+        },
+        {
+          "ticker": "MSFT",
+          "weight": 22401648784.96,
+          "actual": 512.9,
+          "formationClose": 281.92,
+          "forecasts": {
+            "fixed8": 414.23297141145616,
+            "fixed10": 454.0349792000002,
+            "pricedGrowth": 454.0349792000002,
+            "revenueAndMargins": 454.0349792000002,
+            "twoSidedPerShare": 430.9028254122219,
+            "twoSidedWithoutShareChange": 430.43952684294044,
+            "twoSidedPerShareAt8": 393.1286485340831,
+            "upsideProtected": 442.31770863629174
+          }
+        },
+        {
+          "ticker": "AMZN",
+          "weight": 15128322053.68,
+          "actual": 4983.0,
+          "formationClose": 3285.04,
+          "forecasts": {
+            "fixed8": 4826.801505411074,
+            "fixed10": 5290.589770400002,
+            "pricedGrowth": 5290.589770400002,
+            "revenueAndMargins": 5290.589770400002,
+            "twoSidedPerShare": 5013.360722668458,
+            "twoSidedWithoutShareChange": 5103.89371168127,
+            "twoSidedPerShareAt8": 4573.875150693323,
+            "upsideProtected": 5150.110188595474
+          }
+        },
+        {
+          "ticker": "GOOGL",
+          "weight": 16452000042.25,
+          "actual": 6881.599999999999,
+          "formationClose": 2673.52,
+          "forecasts": {
+            "fixed8": 3928.2779998863375,
+            "fixed10": 4305.730695200002,
+            "pricedGrowth": 5087.190788691051,
+            "revenueAndMargins": 4439.4981707705665,
+            "twoSidedPerShare": 4065.5386421095072,
+            "twoSidedWithoutShareChange": 4065.5386421095072,
+            "twoSidedPerShareAt8": 3709.1418706911763,
+            "upsideProtected": 5087.190788691051
+          }
+        },
+        {
+          "ticker": "TSLA",
+          "weight": 6653591258.2,
+          "actual": 1064.43,
+          "formationClose": 775.48,
+          "forecasts": {
+            "fixed8": 1139.4345369968644,
+            "fixed10": 1248.9182948000005,
+            "pricedGrowth": 1248.9182948000005,
+            "revenueAndMargins": 2984.5293363865917,
+            "twoSidedPerShare": 901.7379521925236,
+            "twoSidedWithoutShareChange": 979.861579803124,
+            "twoSidedPerShareAt8": 822.6890184305662,
+            "upsideProtected": 1061.2243050405182
+          }
+        },
+        {
+          "ticker": "NVDA",
+          "weight": 5458664135.56,
+          "actual": 2283.8,
+          "formationClose": 207.16,
+          "forecasts": {
+            "fixed8": 304.3860043898881,
+            "fixed10": 333.6332516000001,
+            "pricedGrowth": 333.6332516000001,
+            "revenueAndMargins": 422.4354290944209,
+            "twoSidedPerShare": 276.63540101712954,
+            "twoSidedWithoutShareChange": 281.99811953838235,
+            "twoSidedPerShareAt8": 252.3847487760372,
+            "upsideProtected": 303.8005404027697
+          }
+        },
+        {
+          "ticker": "PYPL",
+          "weight": 3232996058.65,
+          "actual": 52.53,
+          "formationClose": 260.21,
+          "forecasts": {
+            "fixed8": 382.3338588641281,
+            "fixed10": 419.07080710000014,
+            "pricedGrowth": 419.07080710000014,
+            "revenueAndMargins": 419.07080710000014,
+            "twoSidedPerShare": 374.33716241276903,
+            "twoSidedWithoutShareChange": 378.1229367968578,
+            "twoSidedPerShareAt8": 341.5216937012022,
+            "upsideProtected": 396.07294376142755
+          }
+        },
+        {
+          "ticker": "CRM",
+          "weight": 2786204817.98,
+          "actual": 229.57,
+          "formationClose": 271.22,
+          "forecasts": {
+            "fixed8": 398.5111609896962,
+            "fixed10": 436.80252220000017,
+            "pricedGrowth": 436.80252220000017,
+            "revenueAndMargins": 436.80252220000017,
+            "twoSidedPerShare": 346.3043448158518,
+            "twoSidedWithoutShareChange": 359.50472336331336,
+            "twoSidedPerShareAt8": 315.9463132521745,
+            "upsideProtected": 388.9300853166062
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2022-06-30",
+      "horizon": 3,
+      "matched": 16,
+      "eligible": 16,
+      "eligibleWeightShare": 1.0,
+      "shareCountEligibleWeightShare": 1.0,
+      "largestMatchedIssuer": "AAPL",
+      "metrics": {
+        "fixed8": {
+          "maePp": 40.193891928694846,
+          "signedErrorPp": -24.539963052575846,
+          "rmsePp": 46.007386779171426
+        },
+        "fixed10": {
+          "maePp": 36.541273804514496,
+          "signedErrorPp": -17.411163052575827,
+          "rmsePp": 42.63353668732951
+        },
+        "pricedGrowth": {
+          "maePp": 35.235647418516045,
+          "signedErrorPp": -16.081415491526236,
+          "rmsePp": 41.54174578564729
+        },
+        "revenueAndMargins": {
+          "maePp": 35.54804526256642,
+          "signedErrorPp": -16.41378489072634,
+          "rmsePp": 42.01668848921979
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 36.95836686852642,
+          "signedErrorPp": -18.98519742573984,
+          "rmsePp": 42.80138488306731
+        },
+        "twoSidedPerShare": {
+          "maePp": 36.78518500104153,
+          "signedErrorPp": -18.535457089385794,
+          "rmsePp": 43.15010874028792
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 40.1759244191131,
+          "signedErrorPp": -25.604040204865825,
+          "rmsePp": 46.60469395385131
+        },
+        "upsideProtected": {
+          "maePp": 35.22294848458957,
+          "signedErrorPp": -16.57586510064776,
+          "rmsePp": 41.56294184617547
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 48.442222412939664,
+          "signedErrorPp": -24.76812695809131,
+          "rmsePp": 53.88601803674077
+        },
+        "fixed10": {
+          "maePp": 46.570598563274345,
+          "signedErrorPp": -17.639326958091285,
+          "rmsePp": 51.003810469201895
+        },
+        "pricedGrowth": {
+          "maePp": 44.596044830782915,
+          "signedErrorPp": -15.628293757399712,
+          "rmsePp": 49.622592747812206
+        },
+        "revenueAndMargins": {
+          "maePp": 45.06849723800064,
+          "signedErrorPp": -16.13094998799865,
+          "rmsePp": 50.22369675277373
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 46.26349404655584,
+          "signedErrorPp": -19.081913474549008,
+          "rmsePp": 50.88747082974037
+        },
+        "twoSidedPerShare": {
+          "maePp": 47.382404444813474,
+          "signedErrorPp": -19.782572861021126,
+          "rmsePp": 51.79818663261988
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 48.8342549636259,
+          "signedErrorPp": -26.796581190151084,
+          "rmsePp": 54.838131557472956
+        },
+        "upsideProtected": {
+          "maePp": 44.797945602105834,
+          "signedErrorPp": -16.59717661436518,
+          "rmsePp": 49.72396563690193
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 8,
+          "lowered": 8
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 7,
+          "lowered": 8
+        },
+        "upsideProtected": {
+          "raised": 9,
+          "lowered": 7
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          1.5495375825254882,
+          1.5495375825254882
+        ],
+        "twoSidedWithoutShareChange": [
+          1.7227194500103737,
+          1.7227194500103737
+        ],
+        "upsideProtected": [
+          -0.012698933926472478,
+          -0.012698933926472478
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "AAPL",
+          "weight": 2212837946320,
+          "actual": 205.17,
+          "formationClose": 136.72,
+          "forecasts": {
+            "fixed8": 172.22782464000002,
+            "fixed10": 181.97432000000006,
+            "pricedGrowth": 181.97432000000006,
+            "revenueAndMargins": 181.97432000000006,
+            "twoSidedPerShare": 183.15628836376172,
+            "twoSidedWithoutShareChange": 179.47152771431584,
+            "twoSidedPerShareAt8": 173.34648709788954,
+            "upsideProtected": 182.5643476386325
+          }
+        },
+        {
+          "ticker": "MSFT",
+          "weight": 1920840080062.0498,
+          "actual": 497.41,
+          "formationClose": 256.83,
+          "forecasts": {
+            "fixed8": 323.53183296000003,
+            "fixed10": 341.84073000000006,
+            "pricedGrowth": 341.84073000000006,
+            "revenueAndMargins": 341.84073000000006,
+            "twoSidedPerShare": 337.8935074912986,
+            "twoSidedWithoutShareChange": 337.8935074912986,
+            "twoSidedPerShareAt8": 319.79602262124615,
+            "upsideProtected": 339.86138830865445
+          }
+        },
+        {
+          "ticker": "PEP",
+          "weight": 230438041942.94,
+          "actual": 132.04,
+          "formationClose": 166.66,
+          "forecasts": {
+            "fixed8": 209.94360192000002,
+            "fixed10": 221.82446000000007,
+            "pricedGrowth": 221.82446000000007,
+            "revenueAndMargins": 221.82446000000007,
+            "twoSidedPerShare": 195.33738505279732,
+            "twoSidedWithoutShareChange": 197.26232684561896,
+            "twoSidedPerShareAt8": 184.87516754292213,
+            "upsideProtected": 208.16005850582587
+          }
+        },
+        {
+          "ticker": "INTC",
+          "weight": 152969490000,
+          "actual": 22.4,
+          "formationClose": 37.41,
+          "forecasts": {
+            "fixed8": 47.125825920000004,
+            "fixed10": 49.792710000000014,
+            "pricedGrowth": 49.792710000000014,
+            "revenueAndMargins": 49.792710000000014,
+            "twoSidedPerShare": 43.653935050194406,
+            "twoSidedWithoutShareChange": 44.076490274881166,
+            "twoSidedPerShareAt8": 41.3158420961311,
+            "upsideProtected": 46.62239513702794
+          }
+        },
+        {
+          "ticker": "AMD",
+          "weight": 123920239418.88,
+          "actual": 141.9,
+          "formationClose": 76.47,
+          "forecasts": {
+            "fixed8": 96.33017664,
+            "fixed10": 101.78157000000003,
+            "pricedGrowth": 142.38613504162365,
+            "revenueAndMargins": 141.98363090269098,
+            "twoSidedPerShare": 91.29617278268238,
+            "twoSidedWithoutShareChange": 103.56379249721104,
+            "twoSidedPerShareAt8": 86.40637446162161,
+            "upsideProtected": 142.38613504162365
+          }
+        },
+        {
+          "ticker": "SPGI",
+          "weight": 114566694000,
+          "actual": 527.29,
+          "formationClose": 337.06,
+          "forecasts": {
+            "fixed8": 424.59852672000005,
+            "fixed10": 448.62686000000014,
+            "pricedGrowth": 448.62686000000014,
+            "revenueAndMargins": 448.62686000000014,
+            "twoSidedPerShare": 372.06347252524006,
+            "twoSidedWithoutShareChange": 421.4828833692189,
+            "twoSidedPerShareAt8": 352.13585357003393,
+            "upsideProtected": 408.5555866705224
+          }
+        },
+        {
+          "ticker": "INTU",
+          "weight": 108723768516,
+          "actual": 787.63,
+          "formationClose": 385.44,
+          "forecasts": {
+            "fixed8": 485.5433932800001,
+            "fixed10": 513.0206400000002,
+            "pricedGrowth": 587.6732285212973,
+            "revenueAndMargins": 513.0206400000002,
+            "twoSidedPerShare": 527.4208658057566,
+            "twoSidedWithoutShareChange": 548.0833212552106,
+            "twoSidedPerShareAt8": 499.1723468864772,
+            "upsideProtected": 587.6732285212973
+          }
+        }
+      ]
+    },
+    {
+      "formation": "2023-09-29",
+      "horizon": 3,
+      "matched": 17,
+      "eligible": 18,
+      "eligibleWeightShare": 0.9892144281702413,
+      "shareCountEligibleWeightShare": 0.8464113578726895,
+      "largestMatchedIssuer": "AAPL",
+      "metrics": {
+        "fixed8": {
+          "maePp": 98.82199614931389,
+          "signedErrorPp": -88.00270809249133,
+          "rmsePp": 146.86009928520025
+        },
+        "fixed10": {
+          "maePp": 93.30524348278868,
+          "signedErrorPp": -80.87390809249128,
+          "rmsePp": 142.70249171124996
+        },
+        "pricedGrowth": {
+          "maePp": 80.8469163085589,
+          "signedErrorPp": -68.4155809182615,
+          "rmsePp": 110.17763172664417
+        },
+        "revenueAndMargins": {
+          "maePp": 65.05441176415269,
+          "signedErrorPp": -52.62307637385529,
+          "rmsePp": 78.36638273466468
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 97.09532456749866,
+          "signedErrorPp": -85.35719339536162,
+          "rmsePp": 148.64201142744815
+        },
+        "twoSidedPerShare": {
+          "maePp": 96.63041428112989,
+          "signedErrorPp": -84.67998767746258,
+          "rmsePp": 148.39982305802548
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 101.96478611359605,
+          "signedErrorPp": -91.60493508433454,
+          "rmsePp": 152.27023666846966
+        },
+        "upsideProtected": {
+          "maePp": 81.58672013361004,
+          "signedErrorPp": -69.40719356360351,
+          "rmsePp": 110.53988177249936
+        }
+      },
+      "withoutLargest": {
+        "fixed8": {
+          "maePp": 108.97054283387581,
+          "signedErrorPp": -94.52551989149474,
+          "rmsePp": 164.98923421290894
+        },
+        "fixed10": {
+          "maePp": 103.99401575552741,
+          "signedErrorPp": -87.39671989149471,
+          "rmsePp": 161.01105596572287
+        },
+        "pricedGrowth": {
+          "maePp": 87.36068268312097,
+          "signedErrorPp": -70.76338681908828,
+          "rmsePp": 122.24304947722038
+        },
+        "revenueAndMargins": {
+          "maePp": 66.27583040231382,
+          "signedErrorPp": -49.67853453828111,
+          "rmsePp": 83.28005006364971
+        },
+        "twoSidedWithoutShareChange": {
+          "maePp": 106.21780220164361,
+          "signedErrorPp": -90.54601555619273,
+          "rmsePp": 166.92074629363168
+        },
+        "twoSidedPerShare": {
+          "maePp": 106.38493664831722,
+          "signedErrorPp": -90.42971061545829,
+          "rmsePp": 166.95728183701024
+        },
+        "twoSidedPerShareAt8": {
+          "maePp": 111.22768488932971,
+          "signedErrorPp": -97.39606445262592,
+          "rmsePp": 170.60224903991588
+        },
+        "upsideProtected": {
+          "maePp": 87.31208221279961,
+          "signedErrorPp": -71.05098076073675,
+          "rmsePp": 122.14592422371143
+        }
+      },
+      "forecastDirectionVsFixed10": {
+        "twoSidedPerShare": {
+          "raised": 8,
+          "lowered": 10
+        },
+        "twoSidedWithoutShareChange": {
+          "raised": 6,
+          "lowered": 12
+        },
+        "upsideProtected": {
+          "raised": 9,
+          "lowered": 9
+        }
+      },
+      "boundsVsPricedGrowthPp": {
+        "twoSidedPerShare": [
+          15.444016952817798,
+          15.782510890108142
+        ],
+        "twoSidedWithoutShareChange": [
+          15.972783411823473,
+          16.17353635726397
+        ],
+        "upsideProtected": [
+          0.6495583134405676,
+          0.8140909220716749
+        ]
+      },
+      "selectedCases": [
+        {
+          "ticker": "MSFT",
+          "weight": 2345947895221.5,
+          "actual": 512.9,
+          "formationClose": 315.75,
+          "forecasts": {
+            "fixed8": 397.754064,
+            "fixed10": 420.26325000000014,
+            "pricedGrowth": 420.26325000000014,
+            "revenueAndMargins": 420.26325000000014,
+            "twoSidedPerShare": 413.17867090628835,
+            "twoSidedWithoutShareChange": 413.17867090628835,
+            "twoSidedPerShareAt8": 391.04893304635783,
+            "upsideProtected": 416.705904764688
+          }
+        },
+        {
+          "ticker": "AAPL",
+          "weight": 2676736860720,
+          "actual": 333.02,
+          "formationClose": 171.21,
+          "forecasts": {
+            "fixed8": 215.67529152000003,
+            "fixed10": 227.88051000000007,
+            "pricedGrowth": 227.88051000000007,
+            "revenueAndMargins": 227.88051000000007,
+            "twoSidedPerShare": 217.41444777444497,
+            "twoSidedWithoutShareChange": 213.3893890908177,
+            "twoSidedPerShareAt8": 205.76978875645497,
+            "upsideProtected": 222.585972694168
+          }
+        },
+        {
+          "ticker": "NVDA",
+          "weight": 1074425300000,
+          "actual": 2283.8,
+          "formationClose": 434.99,
+          "forecasts": {
+            "fixed8": 547.96212288,
+            "fixed10": 578.9716900000002,
+            "pricedGrowth": 1116.8581955923223,
+            "revenueAndMargins": 1798.6973354017712,
+            "twoSidedPerShare": 498.71804037500584,
+            "twoSidedWithoutShareChange": 499.7138859547629,
+            "twoSidedPerShareAt8": 472.00683702244874,
+            "upsideProtected": 1116.8581955923223
+          }
+        },
+        {
+          "ticker": "GOOGL",
+          "weight": 1655756730000.0002,
+          "actual": 344.08,
+          "formationClose": 130.86,
+          "forecasts": {
+            "fixed8": 164.84591232000002,
+            "fixed10": 174.17466000000007,
+            "pricedGrowth": 174.17466000000007,
+            "revenueAndMargins": 174.17466000000007,
+            "twoSidedPerShare": 173.59429975893056,
+            "twoSidedWithoutShareChange": 173.59429975893056,
+            "twoSidedPerShareAt8": 164.29663601647025,
+            "upsideProtected": 173.88423775158526
+          }
+        }
+      ]
+    }
+  ],
+  "limit": "All scored issuer panels are development evidence. Earlier seven-year outcomes and other comparisons outside the fit dates were known when designing the exercise. The March and June 2020 seven-year prices had not matured when this family was tested."
+}

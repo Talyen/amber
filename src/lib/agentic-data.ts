@@ -1,3 +1,4 @@
+import { describeOperatingCheck } from "./operating-valuation/five-year-operating-check.ts";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
 import type { SearchIndexEntry } from "@/data/search-index";
 import {
@@ -12,6 +13,7 @@ import { formatReverseDcfGrowth } from "./reverse-dcf-display.ts";
 import { formatInsiderName, formatInsiderTitle } from "./insider-format.ts";
 import { DISCOVERY_LENSES, type LensFilterContext } from "./insights.ts";
 import { SITE_NAME, SITE_URL } from "./site.ts";
+import type { OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
 
 export function sectorSlug(sector: string): string {
   return sector
@@ -90,11 +92,13 @@ export interface PublicCompanyPayload {
     embed_true_fcf: string | null;
   };
   attribution: string;
+  operatingValuationShadow?: OperatingCompanyShadow;
 }
 
 export function buildPublicCompanyPayload(
   company: CompanySnapshot,
-  insiderTrades: InsiderTradeItem[] = []
+  insiderTrades: InsiderTradeItem[] = [],
+  operatingValuationShadow?: OperatingCompanyShadow,
 ): PublicCompanyPayload {
   const { latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
     computeCompanyValuation(company);
@@ -180,6 +184,7 @@ export function buildPublicCompanyPayload(
       embed_true_fcf: equityLensOnly ? null : `${SITE_URL}/embed/${company.ticker}?chart=true-fcf`,
     },
     attribution: `SEC EDGAR verified data via ${SITE_NAME} (${SITE_URL}/t/${company.ticker})`,
+    ...(operatingValuationShadow ? { operatingValuationShadow } : {}),
   };
 }
 
@@ -213,6 +218,35 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
     `| Reverse DCF Priced-In 10Y Growth | ${growth === "N/A" ? growth : `${growth}/yr`} |`,
     "",
   ];
+
+  const shadow = payload.operatingValuationShadow;
+  if (shadow) {
+    lines.push("## Operating valuation research", `Formation close: ${shadow.formationSession}`, "");
+    if (shadow.status === "valued") {
+      lines.push(`Formation price: $${shadow.formationPriceUsdPerShare.toFixed(2)} per share. Filing period ended ${shadow.filingPeriodEnd}.`);
+      if (shadow.provisional) lines.push("The forecast uses provisional earnings-release data.");
+      const fiveYear = shadow.targets.find(target => target.years === 5);
+      if (fiveYear) {
+        const discount = fiveYear.discountAtSnapshot;
+        const comparison = discount >= 0 ? "below" : "above";
+        lines.push(`Five-year estimate of value at the formation close: $${fiveYear.currentEquivalentUsdPerShare.toFixed(2)} per share, discounted from the future target at ${(shadow.benchmarkRate * 100).toFixed(0)}% per year. The formation price is ${(Math.abs(discount) * 100).toFixed(1)}% ${comparison} that estimate.`);
+      }
+      lines.push("", "| Horizon | Future USD per share | Entry ceiling USD per share | Method |",
+        "| --- | --- | --- | --- |");
+      for (const target of shadow.targets) {
+        lines.push(`| ${target.years} years${target.evidenceStatus === "exploratory" ? " (exploratory)" : ""} | $${target.futureUsdPerShare.toFixed(2)} | $${target.entryCeilingUsdPerShare.toFixed(2)} | ${target.method} |`);
+      }
+      const exploratory = shadow.targets.find(target => target.evidenceStatus === "exploratory");
+      if (exploratory) {
+        const benchmarks = exploratory.fixedGrowthBenchmarksUsdPerShare;
+        lines.push(`The ${exploratory.years}-year forecast is exploratory. Starting-price benchmarks at 8% and 10% annual growth are $${benchmarks.fixed8.toFixed(2)} and $${benchmarks.fixed10.toFixed(2)} per share.`, "");
+      }
+      lines.push(`The entry ceiling uses a ${(shadow.minimumDiscount * 100).toFixed(0)}% discount and a ${(shadow.benchmarkRate * 100).toFixed(0)}% annual benchmark rate.`, "");
+      lines.push("### Five-year operating scenario", ...describeOperatingCheck(shadow.fiveYearOperatingCheck), "");
+    } else {
+      lines.push(`Forecast withheld: ${shadow.reason}.`, "");
+    }
+  }
 
   if (reverse) {
     lines.push(`Reverse DCF assumptions use ${formatPct(reverse.wacc_pct)} WACC, a ${reverse.terminal_ev_to_true_fcf}x terminal EV/True FCF multiple, and a ${formatPct(reverse.year_10_true_fcf_margin_pct)} year-10 True FCF margin (${formatPct(reverse.year_10_reported_fcf_margin_pct)} reported FCF margin and ${formatPct(reverse.sbc_drag_pct)} SBC drag).`, "");
@@ -342,6 +376,7 @@ export function screenCompaniesForAgent(
     companies: list.slice(0, limit).map((c) => ({
       ticker: c.ticker,
       name: c.name,
+      ...(c.operatingValuationShadow ? { operatingValuationShadow: c.operatingValuationShadow } : {}),
       sector: c.sector,
       market_cap_m: Math.round(c.marketCap),
       true_fcf_m: c.scenarioBasis.equityLensOnly ? null : Math.round(c.trueFcf),

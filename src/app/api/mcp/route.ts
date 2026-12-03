@@ -11,6 +11,7 @@ import {
 } from "@/lib/agentic-data";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { getOperatingCompanyShadow, isOperatingShadowEnabled } from "@/lib/operating-valuation/company-shadow";
 
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 
@@ -153,7 +154,9 @@ export async function POST(request: Request) {
   const messages = Array.isArray(body) ? body : [body];
   const replies = (await Promise.all(messages.map(handleMessage))).filter((reply) => reply !== undefined);
   return replies.length
-    ? NextResponse.json(Array.isArray(body) ? replies : replies[0], { headers: HTTP_HEADERS })
+    ? NextResponse.json(Array.isArray(body) ? replies : replies[0], { headers: {
+        ...HTTP_HEADERS, ...(isOperatingShadowEnabled() ? { "Cache-Control": "no-store" } : {}),
+      } })
     : new Response(null, { status: 202, headers: HTTP_HEADERS });
 }
 
@@ -214,7 +217,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
         });
       }
       const insiders = await getInsiderTradesForTickers([company.ticker], 5, true);
-      const payload = buildPublicCompanyPayload(company, insiders);
+      const payload = buildPublicCompanyPayload(company, insiders, getOperatingCompanyShadow(company.ticker, company.cik));
       return rpcOk(id, {
         content: [{ type: "text", text: formatCompanyMarkdown(payload) }],
       });

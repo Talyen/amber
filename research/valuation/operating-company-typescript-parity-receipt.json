@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "scope": "Implementation parity for the working forecasts and two registered challengers at 3, 5 and 7 years on adjacent dated formations",
+  "fixtureArchive": {
+    "name": "operating-price-parity-fixtures.tar.gz",
+    "sha256": "7449ec2288d204c4ffb39e4fa01b7e7bb0363bcef631b00bf9835d95cd66cda2"
+  },
+  "formations": [
+    {
+      "date": "2026-11-30",
+      "screenedIssuers": 150,
+      "pricedIssuers": 85,
+      "fiveYearShortlist": 9,
+      "formationInputsSha256": "a63ffc663b7ef7bfacff17b6f14bfbbc6a890319fe52ebd671ce4715128d3ec6",
+      "forecastSnapshotSha256": "5a51172a528aaa41ca0cd2452ac65132c2ee725ea743c9bdce5e0f9a2fc75d6d",
+      "challengerSensitivitySha256": "a564d12239b0815e278df5c48c6c6a3dca0d35fd97cef3673eb0f9f78301a459",
+      "challengerEligibleIssuers": 36,
+      "fiveYearCallsAt100B": {
+        "capped": 9,
+        "growthScenarios": 9,
+        "incrementalMargin": 10
+      }
+    },
+    {
+      "date": "2026-12-01",
+      "screenedIssuers": 165,
+      "pricedIssuers": 116,
+      "fiveYearShortlist": 14,
+      "formationInputsSha256": "4d7acfc9e15d514375dc26281128e41b15bb44ecc444936786a665967536d6e0",
+      "forecastSnapshotSha256": "90ed8753a52b6eb677736d353e3aeba50edffc6edd1333a922b510540aa42608",
+      "challengerSensitivitySha256": "e3e122519184ebc8b159e9c10cd5411c7e28551f35bd4056c14397ba4401f4cc",
+      "challengerEligibleIssuers": 57,
+      "fiveYearCallsAt100B": {
+        "capped": 11,
+        "growthScenarios": 11,
+        "incrementalMargin": 13
+      }
+    }
+  ],
+  "comparisons": {
+    "numericComponentForecasts": 1194,
+    "matchedUnavailableComponents": 12,
+    "workingTargets": 603,
+    "workingEntryCeilings": 603,
+    "maxAbsoluteDifferenceUsd": 9.094947017729282e-13,
+    "fiveYearMembershipMatched": true
+  },
+  "challengerComparisons": {
+    "eligibleCompanyDates": 93,
+    "numericTargetsIncludingCappedControl": 837,
+    "entryCeilingsIncludingCappedControl": 837,
+    "maxAbsoluteTargetDifferenceUsd": 4.547473508864641e-13,
+    "filingAccessionsAndPeerCountsMatched": true,
+    "shortlistsAt50BAnd100BMatched": true
+  },
+  "novemberReplay": "The current Python source replay reproduces all valued-company rows in the archived November book. Its regenerated provenance and withholding records reflect the current replay policy."
+}

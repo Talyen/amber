@@ -97,6 +97,49 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
     year_10_true_fcf_margin_pct: reverseDcfTargetMargin(defaultDcf.targetFcfMargin, defaultDcf.sbcDragPct),
   });
 
+  assert.equal(Object.hasOwn(payload, "operatingValuationShadow"), false);
+  assert.doesNotMatch(formatCompanyMarkdown(payload), /Operating valuation research/);
+  const shadow = {
+    ticker: company.ticker,
+    issuerId: company.cik,
+    securityId: "ISIN:US67066G1040",
+    name: company.name,
+    status: "valued" as const,
+    formationSession: "2026-12-01",
+    cutoffUtc: "2026-12-01T21:00:00Z",
+    benchmarkRate: 0.1,
+    minimumDiscount: 0.2,
+    formationPriceUsdPerShare: 140,
+    capitalizationUsd: 3_400_000_000_000,
+    filingAcceptedAt: "2026-11-27T21:00:00Z",
+    filingPeriodEnd: "2026-10-25",
+    provisional: true,
+    onFiveYearShortlist: false,
+    fiveYearOperatingCheck: null,
+    targets: [
+      { years: 3 as const, method: "operatingLead" as const, evidenceStatus: "developmentCandidate" as const, futureUsdPerShare: 200, currentEquivalentUsdPerShare: 150, discountAtSnapshot: 1 / 15, entryCeilingUsdPerShare: 120, fixedGrowthBenchmarksUsdPerShare: { fixed8: 176.36, fixed10: 186.34 } },
+      { years: 5 as const, method: "cappedBlend" as const, evidenceStatus: "developmentCandidate" as const, futureUsdPerShare: 322.102, currentEquivalentUsdPerShare: 200, discountAtSnapshot: 0.3, entryCeilingUsdPerShare: 160, fixedGrowthBenchmarksUsdPerShare: { fixed8: 205.71, fixed10: 225.47 } },
+      { years: 7 as const, method: "cappedBlend" as const, evidenceStatus: "exploratory" as const, futureUsdPerShare: 380, currentEquivalentUsdPerShare: 195, discountAtSnapshot: 11 / 39, entryCeilingUsdPerShare: 156, fixedGrowthBenchmarksUsdPerShare: { fixed8: 239.94, fixed10: 272.82 } },
+    ],
+  };
+  const withShadow = buildPublicCompanyPayload(company, [], shadow);
+  assert.deepEqual(withShadow.operatingValuationShadow, shadow);
+  assert.match(formatCompanyMarkdown(withShadow), /3 years \| \$200.00 \| \$120.00/);
+  assert.match(formatCompanyMarkdown(withShadow), /provisional earnings-release data/);
+  assert.match(formatCompanyMarkdown(withShadow), /Five-year estimate of value at the formation close: \$200.00 per share/);
+  assert.match(formatCompanyMarkdown(withShadow), /formation price is 30.0% below that estimate/);
+  assert.match(formatCompanyMarkdown(withShadow), /5 years \| \$322.10 \| \$160.00/);
+  const premium = { ...shadow, targets: shadow.targets.map(target => target.years === 5 ? { ...target, discountAtSnapshot: -0.15 } : target) };
+  assert.match(formatCompanyMarkdown(buildPublicCompanyPayload(company, [], premium)), /formation price is 15.0% above that estimate/);
+  assert.match(formatCompanyMarkdown(withShadow), /7 years \(exploratory\) \| \$380.00/);
+  assert.match(formatCompanyMarkdown(withShadow), /8% and 10% annual growth are \$239.94 and \$272.82/);
+  assert.match(formatCompanyMarkdown(withShadow), /filing history does not support/);
+  const scenario = { filedSalesGrowth: 0.15, requiredSalesGrowth: 0.2, requiredTerminalRevenueUsd: 2e10,
+    exitOperatingEarningsMultiple: 15, entryCeilingUsdPerShare: 115, clearsOperatingHurdle: false };
+  const scenarioText = formatCompanyMarkdown(buildPublicCompanyPayload(company, [], { ...shadow, fiveYearOperatingCheck: scenario }));
+  assert.match(scenarioText, /year-five revenue of \$20B, equivalent to 20% annual growth/);
+  assert.match(scenarioText, /recorded close was above that ceiling/);
+
   const md = formatCompanyMarkdown(payload);
   assert.ok(md.includes("# NVIDIA Corporation (NVDA)"));
   assert.ok(md.includes("True FCF (FCF − SBC)"));

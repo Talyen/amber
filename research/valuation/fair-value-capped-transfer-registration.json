@@ -1,0 +1,20 @@
+{
+  "role": "transfer-test-for-bounded-growth-valuation-adjustments",
+  "schemaVersion": 1,
+  "horizon": 5,
+  "extraFormations": ["2020-03-31", "2020-12-31", "2021-09-30"],
+  "capitalizationCutsUsd": [50000000000, 100000000000],
+  "candidates": {
+    "quarterBlendCappedAt20Pct": {"growthWeight": 0.25, "adjustmentCapAsShareOfFormationPrice": 0.20},
+    "equalBlendCappedAt40Pct": {"growthWeight": 0.50, "adjustmentCapAsShareOfFormationPrice": 0.40}
+  },
+  "inputs": {
+    "independent-formation-prices.json": "ff68f7df5981bc75d7ccc3f4bd55a1bd4e5d645550dc35b439c7315159726df9",
+    "independent-formation-earnings.json": "1538e2f7b6dec19e7bf4376994f8e43ffc3d371ceb6ed5508d55e0249ea3f6a6",
+    "independent-formation-forecasts.json": "58b2c4c396c733ef1783172a10d7dbb17f508106f651d2560f9274e450ece365",
+    "sp500.csv": "ffecacfb7de6cf30b04794a978d44234f2c7c4a1613e843b114a0c4c3b38f33c"
+  },
+  "method": "Limit the price adjustment from the lead symmetrically around that estimate. Compare two fixed rules against their uncapped equivalents, the lead, growth at a reasonable price, and the fixed 8% and 10% controls. The first bound matches the research decision's 20% discount magnitude. The second is a rounded rule motivated by the preceding development grid. Apply both unchanged to other already-matured formation dates. Estimate their original capitalization from the pinned diluted share basis and formation close. Use matching company earnings and price evidence, with a sensitivity excluding each formation's largest matched issuer and a separate sensitivity excluding Nvidia.",
+  "decision": "Require an improvement in mean absolute and root mean squared error over the lead and the better fixed control on the additional formations, checking the 100 billion dollar group and major-outperformance calls separately. Frozen prospective tests can provide fresh evidence. Different dates overlap in companies and return years, and the historical results were available before this research.",
+  "scope": "Large profitable healthy operating companies with comparable revenue growth. Use only the audited original-share price outcome and the FRED S&P 500 price index. No portfolio construction results are used."
+}

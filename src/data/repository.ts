@@ -25,6 +25,7 @@ import { normalizeCompanyName } from "@/lib/company-name";
 import { exchangeDate } from "@/lib/market-price";
 import { queryInsiderBuySummaries, queryMaterialEventSummaries } from "@/data/filing-summaries";
 import { periodicFilingType, type CompanySnapshot, type FilingDiffItem } from "@/lib/finance";
+import { getOperatingCompanyShadowLookup } from "@/lib/operating-valuation/company-shadow";
 
 export type { InsiderBuySummary, MaterialEventSummary } from "@/data/filing-summaries";
 
@@ -348,7 +349,12 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
 }
 
 export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
-  return (await getSearchIndexWithBaseScenarios(Date.now())).map(toSearchIndexEntry);
+  const shadowLookup = getOperatingCompanyShadowLookup();
+  return (await getSearchIndexWithBaseScenarios(Date.now())).map((row) => {
+    const entry = toSearchIndexEntry(row);
+    const operatingValuationShadow = shadowLookup?.(row.ticker, row.sourceCik);
+    return operatingValuationShadow ? { ...entry, operatingValuationShadow } : entry;
+  });
 });
 
 export async function getPortfolioEntries() {

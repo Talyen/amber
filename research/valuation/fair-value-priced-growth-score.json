@@ -1,0 +1,1840 @@
+{
+  "role": "priced-growth-development-comparison",
+  "registrationSha256": "fe8b9433471030141dcc0ffc1bf714ea99f552b86f63eaa10991340e7d40fad3",
+  "settingsTested": 1250,
+  "models": {
+    "fixed8": {
+      "assumedAnnualGrowth": 0.08,
+      "approach": "growthHurdle",
+      "revenueWeight": 0,
+      "marginWeight": 0,
+      "annualPersistence": 0,
+      "annualLogThreshold": 0,
+      "valuationWeight": 0
+    },
+    "fixed10": {
+      "assumedAnnualGrowth": 0.1,
+      "approach": "growthHurdle",
+      "revenueWeight": 0,
+      "marginWeight": 0,
+      "annualPersistence": 0,
+      "annualLogThreshold": 0,
+      "valuationWeight": 0
+    },
+    "revenueExpansion": {
+      "assumedAnnualGrowth": 0.1,
+      "approach": "growthHurdle",
+      "revenueWeight": 1.0,
+      "marginWeight": 0.0,
+      "annualPersistence": 0.5,
+      "annualLogThreshold": 0.225,
+      "valuationWeight": 0
+    },
+    "earningsExpansion": {
+      "assumedAnnualGrowth": 0.1,
+      "approach": "growthHurdle",
+      "revenueWeight": 1.0,
+      "marginWeight": 0.1875,
+      "annualPersistence": 0.875,
+      "annualLogThreshold": 0.25,
+      "valuationWeight": 0
+    },
+    "fixedGrowthHurdle": {
+      "assumedAnnualGrowth": 0.1,
+      "approach": "growthHurdle",
+      "revenueWeight": 1.0,
+      "marginWeight": 0.0,
+      "annualPersistence": 0.5,
+      "annualLogThreshold": 0.225,
+      "valuationWeight": 0.25
+    },
+    "growthHurdle": {
+      "assumedAnnualGrowth": 0.1,
+      "approach": "growthHurdle",
+      "revenueWeight": 1,
+      "marginWeight": 0,
+      "annualPersistence": 0.5,
+      "annualLogThreshold": 0.1,
+      "valuationWeight": 0.375
+    },
+    "partialRerating": {
+      "assumedAnnualGrowth": 0.1,
+      "approach": "partialRerating",
+      "revenueWeight": 1,
+      "marginWeight": 0,
+      "annualPersistence": 0.75,
+      "annualLogThreshold": 0.25,
+      "valuationWeight": 0.05
+    },
+    "sameGrowthWithoutValuation": {
+      "assumedAnnualGrowth": 0.1,
+      "approach": "growthHurdle",
+      "revenueWeight": 1,
+      "marginWeight": 0,
+      "annualPersistence": 0.5,
+      "annualLogThreshold": 0.1,
+      "valuationWeight": 0
+    }
+  },
+  "equalDate": {
+    "all": {
+      "fixed8": {
+        "maePp": 56.7936682349851,
+        "rmsePp": 87.87545891693071,
+        "signedErrorPp": -33.55107300968361
+      },
+      "fixed10": {
+        "maePp": 54.01455707012891,
+        "rmsePp": 85.38103916028255,
+        "signedErrorPp": -24.092475569683597
+      },
+      "revenueExpansion": {
+        "maePp": 52.43559125857456,
+        "rmsePp": 80.68394465022139,
+        "signedErrorPp": -21.59461884926367
+      },
+      "earningsExpansion": {
+        "maePp": 50.476304411990384,
+        "rmsePp": 74.43149954433112,
+        "signedErrorPp": -17.161519315295017
+      },
+      "fixedGrowthHurdle": {
+        "maePp": 52.52222889556136,
+        "rmsePp": 81.55979814708822,
+        "signedErrorPp": -22.600147395116053
+      },
+      "growthHurdle": {
+        "maePp": 51.01073980295968,
+        "rmsePp": 79.5333244490636,
+        "signedErrorPp": -21.018195781296097
+      },
+      "partialRerating": {
+        "maePp": 51.88696207390353,
+        "rmsePp": 79.48846481882624,
+        "signedErrorPp": -21.380178532318244
+      },
+      "sameGrowthWithoutValuation": {
+        "maePp": 53.14062293395532,
+        "rmsePp": 79.00290665644737,
+        "signedErrorPp": -16.73111224966482
+      }
+    },
+    "withoutLargest": {
+      "fixed8": {
+        "maePp": 59.753832624265804,
+        "rmsePp": 95.33525866568095,
+        "signedErrorPp": -29.34983361554512
+      },
+      "fixed10": {
+        "maePp": 58.946149418463285,
+        "rmsePp": 93.86135528470412,
+        "signedErrorPp": -19.891236175545103
+      },
+      "revenueExpansion": {
+        "maePp": 56.743316814492054,
+        "rmsePp": 88.25229911370384,
+        "signedErrorPp": -16.593759813085956
+      },
+      "earningsExpansion": {
+        "maePp": 54.000677708870796,
+        "rmsePp": 80.63912074094216,
+        "signedErrorPp": -10.903929002741037
+      },
+      "fixedGrowthHurdle": {
+        "maePp": 56.938288328031184,
+        "rmsePp": 89.31287606890953,
+        "signedErrorPp": -17.88337508511301
+      },
+      "growthHurdle": {
+        "maePp": 54.99803048801416,
+        "rmsePp": 86.90850752056433,
+        "signedErrorPp": -15.85209003347852
+      },
+      "partialRerating": {
+        "maePp": 56.21247112556773,
+        "rmsePp": 86.83863183667411,
+        "signedErrorPp": -16.452415360179586
+      },
+      "sameGrowthWithoutValuation": {
+        "maePp": 57.73730295320642,
+        "rmsePp": 86.30281032013134,
+        "signedErrorPp": -10.313006183245248
+      }
+    },
+    "withoutNvidiaAlphabetTesla": {
+      "fixed8": {
+        "maePp": 42.950189375262994,
+        "rmsePp": 51.37160026390573,
+        "signedErrorPp": -17.750834832066406
+      },
+      "fixed10": {
+        "maePp": 40.420403364978306,
+        "rmsePp": 49.21978446592174,
+        "signedErrorPp": -8.292237392066388
+      },
+      "revenueExpansion": {
+        "maePp": 40.25580913181451,
+        "rmsePp": 49.11698224245961,
+        "signedErrorPp": -8.127643158902591
+      },
+      "earningsExpansion": {
+        "maePp": 40.25486527465363,
+        "rmsePp": 49.11697643290345,
+        "signedErrorPp": -8.126007698424809
+      },
+      "fixedGrowthHurdle": {
+        "maePp": 40.33335362901084,
+        "rmsePp": 49.14032680644974,
+        "signedErrorPp": -8.205187656098916
+      },
+      "growthHurdle": {
+        "maePp": 40.00326726642449,
+        "rmsePp": 48.91865129396232,
+        "signedErrorPp": -7.804638772294298
+      },
+      "partialRerating": {
+        "maePp": 40.00043163874125,
+        "rmsePp": 48.77039626184808,
+        "signedErrorPp": -8.322984512573514
+      },
+      "sameGrowthWithoutValuation": {
+        "maePp": 41.88890951504788,
+        "rmsePp": 50.90462089070769,
+        "signedErrorPp": -5.917899997174888
+      }
+    }
+  },
+  "fittedDates": {
+    "fixed8": {
+      "maePp": 37.811528307093354,
+      "rmsePp": 46.0381094820565,
+      "signedErrorPp": -13.375853078862928
+    },
+    "fixed10": {
+      "maePp": 36.18553051629916,
+      "rmsePp": 44.293830172341075,
+      "signedErrorPp": -4.499704998862906
+    },
+    "revenueExpansion": {
+      "maePp": 35.938639166553465,
+      "rmsePp": 44.13962683714789,
+      "signedErrorPp": -4.2528136491172095
+    },
+    "earningsExpansion": {
+      "maePp": 35.93722338081214,
+      "rmsePp": 44.139618122813644,
+      "signedErrorPp": -4.250360458400534
+    },
+    "fixedGrowthHurdle": {
+      "maePp": 36.05495591234795,
+      "rmsePp": 44.174643683133084,
+      "signedErrorPp": -4.369130394911696
+    },
+    "growthHurdle": {
+      "maePp": 35.84717744013685,
+      "rmsePp": 44.05788482642262,
+      "signedErrorPp": -4.055658140873194
+    },
+    "partialRerating": {
+      "maePp": 35.80577500529458,
+      "rmsePp": 43.9581808036023,
+      "signedErrorPp": -4.540655930427592
+    },
+    "sameGrowthWithoutValuation": {
+      "maePp": 38.675640813071944,
+      "rmsePp": 47.036839221540674,
+      "signedErrorPp": -1.225549978194078
+    }
+  },
+  "additionalDates": {
+    "fixed8": {
+      "maePp": 94.75794809076858,
+      "rmsePp": 171.55015778667916,
+      "signedErrorPp": -73.90151287132497
+    },
+    "fixed10": {
+      "maePp": 89.67261017778839,
+      "rmsePp": 167.5554571361655,
+      "signedErrorPp": -63.278016711324966
+    },
+    "revenueExpansion": {
+      "maePp": 85.42949544261677,
+      "rmsePp": 153.7725802763684,
+      "signedErrorPp": -56.2782292495566
+    },
+    "earningsExpansion": {
+      "maePp": 79.55446647434687,
+      "rmsePp": 135.01526238736608,
+      "signedErrorPp": -42.98383702908398
+    },
+    "fixedGrowthHurdle": {
+      "maePp": 85.45677486198818,
+      "rmsePp": 156.33010707499847,
+      "signedErrorPp": -59.06218139552476
+    },
+    "growthHurdle": {
+      "maePp": 81.33786452860534,
+      "rmsePp": 150.48420369434555,
+      "signedErrorPp": -54.9432710621419
+    },
+    "partialRerating": {
+      "maePp": 84.04933621112144,
+      "rmsePp": 150.54903284927414,
+      "signedErrorPp": -55.059223736099554
+    },
+    "sameGrowthWithoutValuation": {
+      "maePp": 82.07058717572207,
+      "rmsePp": 142.93504152626076,
+      "signedErrorPp": -47.742236792606306
+    }
+  },
+  "fiveYearDates": {
+    "fixed8": {
+      "maePp": 73.4672090647883,
+      "rmsePp": 133.2572920452497,
+      "signedErrorPp": -46.649674697198655
+    },
+    "fixed10": {
+      "maePp": 68.65569388322245,
+      "rmsePp": 128.5767250036257,
+      "signedErrorPp": -32.53148237719866
+    },
+    "revenueExpansion": {
+      "maePp": 70.02288161194832,
+      "rmsePp": 128.90921000562167,
+      "signedErrorPp": -31.14199737932779
+    },
+    "earningsExpansion": {
+      "maePp": 72.66296603909892,
+      "rmsePp": 128.20458474311894,
+      "signedErrorPp": -26.36271855427566
+    },
+    "fixedGrowthHurdle": {
+      "maePp": 68.65569388322245,
+      "rmsePp": 128.5767250036257,
+      "signedErrorPp": -32.53148237719866
+    },
+    "growthHurdle": {
+      "maePp": 66.6497753092189,
+      "rmsePp": 127.9619831571109,
+      "signedErrorPp": -30.32623682706587
+    },
+    "partialRerating": {
+      "maePp": 70.14611516664495,
+      "rmsePp": 129.31198253483015,
+      "signedErrorPp": -31.481508968932022
+    },
+    "sameGrowthWithoutValuation": {
+      "maePp": 69.49927994151045,
+      "rmsePp": 125.20603030133955,
+      "signedErrorPp": -25.802083562956767
+    }
+  },
+  "formations": [
+    {
+      "formation": "2020-06-30",
+      "horizon": 5,
+      "fitted": true,
+      "weightBasis": "equity capitalization",
+      "scores": {
+        "fixed8": {
+          "all": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 56.24051809735334,
+            "rmsePp": 70.27436780234132,
+            "signedErrorPp": -33.49903174423868
+          },
+          "withoutLargest": {
+            "issuers": 17,
+            "changed": 0,
+            "maePp": 50.17069228199793,
+            "rmsePp": 67.95555370078893,
+            "signedErrorPp": -21.095432521861408
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 56.24051809735334,
+            "rmsePp": 70.27436780234132,
+            "signedErrorPp": -33.49903174423868
+          }
+        },
+        "fixed10": {
+          "all": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 51.27141089365681,
+            "rmsePp": 64.74502744617041,
+            "signedErrorPp": -19.380839424238662
+          },
+          "withoutLargest": {
+            "issuers": 17,
+            "changed": 0,
+            "maePp": 47.74971368821026,
+            "rmsePp": 64.9740093139624,
+            "signedErrorPp": -6.977240201861417
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 51.27141089365681,
+            "rmsePp": 64.74502744617041,
+            "signedErrorPp": -19.380839424238662
+          }
+        },
+        "revenueExpansion": {
+          "all": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 51.27141089365681,
+            "rmsePp": 64.74502744617041,
+            "signedErrorPp": -19.380839424238662
+          },
+          "withoutLargest": {
+            "issuers": 17,
+            "changed": 0,
+            "maePp": 47.74971368821026,
+            "rmsePp": 64.9740093139624,
+            "signedErrorPp": -6.977240201861417
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 51.27141089365681,
+            "rmsePp": 64.74502744617041,
+            "signedErrorPp": -19.380839424238662
+          }
+        },
+        "earningsExpansion": {
+          "all": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 51.27141089365681,
+            "rmsePp": 64.74502744617041,
+            "signedErrorPp": -19.380839424238662
+          },
+          "withoutLargest": {
+            "issuers": 17,
+            "changed": 0,
+            "maePp": 47.74971368821026,
+            "rmsePp": 64.9740093139624,
+            "signedErrorPp": -6.977240201861417
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 51.27141089365681,
+            "rmsePp": 64.74502744617041,
+            "signedErrorPp": -19.380839424238662
+          }
+        },
+        "fixedGrowthHurdle": {
+          "all": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 51.27141089365681,
+            "rmsePp": 64.74502744617041,
+            "signedErrorPp": -19.380839424238662
+          },
+          "withoutLargest": {
+            "issuers": 17,
+            "changed": 0,
+            "maePp": 47.74971368821026,
+            "rmsePp": 64.9740093139624,
+            "signedErrorPp": -6.977240201861417
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 51.27141089365681,
+            "rmsePp": 64.74502744617041,
+            "signedErrorPp": -19.380839424238662
+          }
+        },
+        "growthHurdle": {
+          "all": {
+            "issuers": 18,
+            "changed": 1,
+            "maePp": 51.47073786978604,
+            "rmsePp": 65.13319065217486,
+            "signedErrorPp": -19.181512448109427
+          },
+          "withoutLargest": {
+            "issuers": 17,
+            "changed": 1,
+            "maePp": 48.00455558896255,
+            "rmsePp": 65.46813509661405,
+            "signedErrorPp": -6.7223983011091315
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 18,
+            "changed": 1,
+            "maePp": 51.47073786978604,
+            "rmsePp": 65.13319065217486,
+            "signedErrorPp": -19.181512448109427
+          }
+        },
+        "partialRerating": {
+          "all": {
+            "issuers": 18,
+            "changed": 17,
+            "maePp": 52.37392384466079,
+            "rmsePp": 64.73251899702862,
+            "signedErrorPp": -19.940836092241987
+          },
+          "withoutLargest": {
+            "issuers": 17,
+            "changed": 17,
+            "maePp": 49.15928955944461,
+            "rmsePp": 64.95807305836638,
+            "signedErrorPp": -7.6932025771517
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 18,
+            "changed": 17,
+            "maePp": 52.37392384466079,
+            "rmsePp": 64.73251899702862,
+            "signedErrorPp": -19.940836092241987
+          }
+        },
+        "sameGrowthWithoutValuation": {
+          "all": {
+            "issuers": 18,
+            "changed": 2,
+            "maePp": 53.32569252960783,
+            "rmsePp": 65.32892505337226,
+            "signedErrorPp": -17.326557788287634
+          },
+          "withoutLargest": {
+            "issuers": 17,
+            "changed": 2,
+            "maePp": 50.37613710039738,
+            "rmsePp": 65.71700460728704,
+            "signedErrorPp": -4.350816789674298
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 18,
+            "changed": 2,
+            "maePp": 53.32569252960783,
+            "rmsePp": 65.32892505337226,
+            "signedErrorPp": -17.326557788287634
+          }
+        }
+      },
+      "selectedCases": []
+    },
+    {
+      "formation": "2020-09-30",
+      "horizon": 3,
+      "fitted": true,
+      "weightBasis": "equity capitalization",
+      "scores": {
+        "fixed8": {
+          "all": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 30.931676818531216,
+            "rmsePp": 36.12561098435073,
+            "signedErrorPp": 14.625284078573573
+          },
+          "withoutLargest": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 33.174306383852425,
+            "rmsePp": 39.290769052117035,
+            "signedErrorPp": 27.447949343713645
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 30.931676818531216,
+            "rmsePp": 36.12561098435073,
+            "signedErrorPp": 14.625284078573573
+          }
+        },
+        "fixed10": {
+          "all": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          },
+          "withoutLargest": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 38.88718017176008,
+            "rmsePp": 44.563731943248776,
+            "signedErrorPp": 34.57674934371367
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          }
+        },
+        "revenueExpansion": {
+          "all": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          },
+          "withoutLargest": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 38.88718017176008,
+            "rmsePp": 44.563731943248776,
+            "signedErrorPp": 34.57674934371367
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          }
+        },
+        "earningsExpansion": {
+          "all": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          },
+          "withoutLargest": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 38.88718017176008,
+            "rmsePp": 44.563731943248776,
+            "signedErrorPp": 34.57674934371367
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          }
+        },
+        "fixedGrowthHurdle": {
+          "all": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          },
+          "withoutLargest": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 38.88718017176008,
+            "rmsePp": 44.563731943248776,
+            "signedErrorPp": 34.57674934371367
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          }
+        },
+        "growthHurdle": {
+          "all": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          },
+          "withoutLargest": {
+            "issuers": 18,
+            "changed": 0,
+            "maePp": 38.88718017176008,
+            "rmsePp": 44.563731943248776,
+            "signedErrorPp": 34.57674934371367
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 19,
+            "changed": 0,
+            "maePp": 33.453253954581285,
+            "rmsePp": 39.55250951218284,
+            "signedErrorPp": 21.754084078573598
+          }
+        },
+        "partialRerating": {
+          "all": {
+            "issuers": 19,
+            "changed": 18,
+            "maePp": 32.355384438231575,
+            "rmsePp": 38.01868795459707,
+            "signedErrorPp": 20.810117252092347
+          },
+          "withoutLargest": {
+            "issuers": 18,
+            "changed": 18,
+            "maePp": 37.426254656426124,
+            "rmsePp": 42.75043910817337,
+            "signedErrorPp": 33.32062081304775
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 19,
+            "changed": 18,
+            "maePp": 32.355384438231575,
+            "rmsePp": 38.01868795459707,
+            "signedErrorPp": 20.810117252092347
+          }
+        },
+        "sameGrowthWithoutValuation": {
+          "all": {
+            "issuers": 19,
+            "changed": 2,
+            "maePp": 40.081548926719464,
+            "rmsePp": 49.36805662184129,
+            "signedErrorPp": 28.38895820968786
+          },
+          "withoutLargest": {
+            "issuers": 18,
+            "changed": 2,
+            "maePp": 47.70739523716489,
+            "rmsePp": 56.1013278147727,
+            "signedErrorPp": 43.40571923933688
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 19,
+            "changed": 2,
+            "maePp": 40.081548926719464,
+            "rmsePp": 49.36805662184129,
+            "signedErrorPp": 28.38895820968786
+          }
+        }
+      },
+      "selectedCases": []
+    },
+    {
+      "formation": "2021-03-31",
+      "horizon": 3,
+      "fitted": true,
+      "weightBasis": "equity capitalization",
+      "scores": {
+        "fixed8": {
+          "all": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.88002638379402,
+            "rmsePp": 31.74507236236251,
+            "signedErrorPp": -10.089701597210757
+          },
+          "withoutLargest": {
+            "issuers": 21,
+            "changed": 0,
+            "maePp": 26.635840584001244,
+            "rmsePp": 35.22272197435629,
+            "signedErrorPp": -8.83096350310341
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.88002638379402,
+            "rmsePp": 31.74507236236251,
+            "signedErrorPp": -10.089701597210757
+          }
+        },
+        "fixed10": {
+          "all": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.476183412444062,
+            "rmsePp": 30.24424704368154,
+            "signedErrorPp": -2.9609015972107326
+          },
+          "withoutLargest": {
+            "issuers": 21,
+            "changed": 0,
+            "maePp": 28.189724648551138,
+            "rmsePp": 34.14017556312436,
+            "signedErrorPp": -1.702163503103384
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.476183412444062,
+            "rmsePp": 30.24424704368154,
+            "signedErrorPp": -2.9609015972107326
+          }
+        },
+        "revenueExpansion": {
+          "all": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.476183412444062,
+            "rmsePp": 30.24424704368154,
+            "signedErrorPp": -2.9609015972107326
+          },
+          "withoutLargest": {
+            "issuers": 21,
+            "changed": 0,
+            "maePp": 28.189724648551138,
+            "rmsePp": 34.14017556312436,
+            "signedErrorPp": -1.702163503103384
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.476183412444062,
+            "rmsePp": 30.24424704368154,
+            "signedErrorPp": -2.9609015972107326
+          }
+        },
+        "earningsExpansion": {
+          "all": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.476183412444062,
+            "rmsePp": 30.24424704368154,
+            "signedErrorPp": -2.9609015972107326
+          },
+          "withoutLargest": {
+            "issuers": 21,
+            "changed": 0,
+            "maePp": 28.189724648551138,
+            "rmsePp": 34.14017556312436,
+            "signedErrorPp": -1.702163503103384
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.476183412444062,
+            "rmsePp": 30.24424704368154,
+            "signedErrorPp": -2.9609015972107326
+          }
+        },
+        "fixedGrowthHurdle": {
+          "all": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.476183412444062,
+            "rmsePp": 30.24424704368154,
+            "signedErrorPp": -2.9609015972107326
+          },
+          "withoutLargest": {
+            "issuers": 21,
+            "changed": 0,
+            "maePp": 28.189724648551138,
+            "rmsePp": 34.14017556312436,
+            "signedErrorPp": -1.702163503103384
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 23.476183412444062,
+            "rmsePp": 30.24424704368154,
+            "signedErrorPp": -2.9609015972107326
+          }
+        },
+        "growthHurdle": {
+          "all": {
+            "issuers": 22,
+            "changed": 1,
+            "maePp": 23.229070517664038,
+            "rmsePp": 30.00409335568551,
+            "signedErrorPp": -2.713788702430711
+          },
+          "withoutLargest": {
+            "issuers": 21,
+            "changed": 1,
+            "maePp": 27.870673807852754,
+            "rmsePp": 33.86547862977437,
+            "signedErrorPp": -1.3831126624050019
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 22,
+            "changed": 1,
+            "maePp": 23.229070517664038,
+            "rmsePp": 30.00409335568551,
+            "signedErrorPp": -2.713788702430711
+          }
+        },
+        "partialRerating": {
+          "all": {
+            "issuers": 22,
+            "changed": 21,
+            "maePp": 22.191211803796968,
+            "rmsePp": 30.049233216743588,
+            "signedErrorPp": -2.8241070338421386
+          },
+          "withoutLargest": {
+            "issuers": 21,
+            "changed": 20,
+            "maePp": 27.501079781169757,
+            "rmsePp": 34.07747260452425,
+            "signedErrorPp": -2.495945734043972
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 22,
+            "changed": 21,
+            "maePp": 22.191211803796968,
+            "rmsePp": 30.049233216743588,
+            "signedErrorPp": -2.8241070338421386
+          }
+        },
+        "sameGrowthWithoutValuation": {
+          "all": {
+            "issuers": 22,
+            "changed": 2,
+            "maePp": 25.220552608296433,
+            "rmsePp": 31.451585288922722,
+            "signedErrorPp": -0.7223066117983159
+          },
+          "withoutLargest": {
+            "issuers": 21,
+            "changed": 2,
+            "maePp": 30.441903592594063,
+            "rmsePp": 35.52075063202223,
+            "signedErrorPp": 1.1881171223363076
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 22,
+            "changed": 2,
+            "maePp": 25.220552608296433,
+            "rmsePp": 31.451585288922722,
+            "signedErrorPp": -0.7223066117983159
+          }
+        }
+      },
+      "selectedCases": [
+        {
+          "ticker": "TSLA",
+          "issuerId": "0001318605",
+          "price": 667.93,
+          "logMultiplePremium": 2.554822193865968,
+          "forecasts": {
+            "fixed8": {
+              "3": 841.39943616,
+              "5": 981.4083023370243,
+              "7": 1144.7146438459054
+            },
+            "fixed10": {
+              "3": 889.0148300000002,
+              "5": 1075.7079443000002,
+              "7": 1301.6066126030007
+            },
+            "revenueExpansion": {
+              "3": 889.0148300000002,
+              "5": 1075.7079443000002,
+              "7": 1301.6066126030007
+            },
+            "earningsExpansion": {
+              "3": 889.0148300000002,
+              "5": 1075.7079443000002,
+              "7": 1301.6066126030007
+            },
+            "fixedGrowthHurdle": {
+              "3": 889.0148300000002,
+              "5": 1075.7079443000002,
+              "7": 1301.6066126030007
+            },
+            "growthHurdle": {
+              "3": 889.0148300000002,
+              "5": 1075.7079443000002,
+              "7": 1301.6066126030007
+            },
+            "partialRerating": {
+              "3": 804.4138833728776,
+              "5": 973.340798881182,
+              "7": 1177.7423666462305
+            },
+            "sameGrowthWithoutValuation": {
+              "3": 889.0148300000002,
+              "5": 1075.7079443000002,
+              "7": 1301.6066126030007
+            }
+          },
+          "observed": null
+        }
+      ]
+    },
+    {
+      "formation": "2021-09-30",
+      "horizon": 5,
+      "fitted": false,
+      "weightBasis": "SPY original holding value",
+      "scores": {
+        "fixed8": {
+          "all": {
+            "issuers": 23,
+            "changed": 0,
+            "maePp": 90.69390003222327,
+            "rmsePp": 196.24021628815808,
+            "signedErrorPp": -59.80031765015863
+          },
+          "withoutLargest": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 91.12939124892777,
+            "rmsePp": 210.66725501717377,
+            "signedErrorPp": -54.32690816243348
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 20,
+            "changed": 0,
+            "maePp": 52.42681971822884,
+            "rmsePp": 61.84764982861206,
+            "signedErrorPp": -15.133336934633792
+          }
+        },
+        "fixed10": {
+          "all": {
+            "issuers": 23,
+            "changed": 0,
+            "maePp": 86.03997687278809,
+            "rmsePp": 192.40842256108098,
+            "signedErrorPp": -45.68212533015865
+          },
+          "withoutLargest": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 88.28566368345648,
+            "rmsePp": 207.4753484529644,
+            "signedErrorPp": -40.20871584243349
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 20,
+            "changed": 0,
+            "maePp": 48.47310293981802,
+            "rmsePp": 59.97619878863687,
+            "signedErrorPp": -1.015144614633783
+          }
+        },
+        "revenueExpansion": {
+          "all": {
+            "issuers": 23,
+            "changed": 2,
+            "maePp": 88.77435233023985,
+            "rmsePp": 193.0733925650729,
+            "signedErrorPp": -42.903155334416915
+          },
+          "withoutLargest": {
+            "issuers": 22,
+            "changed": 2,
+            "maePp": 91.5430329739605,
+            "rmsePp": 208.2099471247181,
+            "signedErrorPp": -36.898222582010064
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 20,
+            "changed": 0,
+            "maePp": 48.47310293981802,
+            "rmsePp": 59.97619878863687,
+            "signedErrorPp": -1.015144614633783
+          }
+        },
+        "earningsExpansion": {
+          "all": {
+            "issuers": 23,
+            "changed": 3,
+            "maePp": 94.05452118454103,
+            "rmsePp": 191.66414204006747,
+            "signedErrorPp": -33.34459768431266
+          },
+          "withoutLargest": {
+            "issuers": 22,
+            "changed": 3,
+            "maePp": 97.83312010438887,
+            "rmsePp": 206.653060808894,
+            "signedErrorPp": -25.51143512891533
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 20,
+            "changed": 0,
+            "maePp": 48.47310293981802,
+            "rmsePp": 59.97619878863687,
+            "signedErrorPp": -1.015144614633783
+          }
+        },
+        "fixedGrowthHurdle": {
+          "all": {
+            "issuers": 23,
+            "changed": 0,
+            "maePp": 86.03997687278809,
+            "rmsePp": 192.40842256108098,
+            "signedErrorPp": -45.68212533015865
+          },
+          "withoutLargest": {
+            "issuers": 22,
+            "changed": 0,
+            "maePp": 88.28566368345648,
+            "rmsePp": 207.4753484529644,
+            "signedErrorPp": -40.20871584243349
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 20,
+            "changed": 0,
+            "maePp": 48.47310293981802,
+            "rmsePp": 59.97619878863687,
+            "signedErrorPp": -1.015144614633783
+          }
+        },
+        "growthHurdle": {
+          "all": {
+            "issuers": 23,
+            "changed": 2,
+            "maePp": 81.82881274865176,
+            "rmsePp": 190.79077566204694,
+            "signedErrorPp": -41.47096120602232
+          },
+          "withoutLargest": {
+            "issuers": 22,
+            "changed": 2,
+            "maePp": 83.26904584560569,
+            "rmsePp": 205.6880572287162,
+            "signedErrorPp": -35.19209800458266
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 20,
+            "changed": 1,
+            "maePp": 47.32369865314433,
+            "rmsePp": 59.113181140554154,
+            "signedErrorPp": 0.13425967203991668
+          }
+        },
+        "partialRerating": {
+          "all": {
+            "issuers": 23,
+            "changed": 20,
+            "maePp": 87.9183064886291,
+            "rmsePp": 193.89144607263168,
+            "signedErrorPp": -43.02218184562206
+          },
+          "withoutLargest": {
+            "issuers": 22,
+            "changed": 19,
+            "maePp": 90.70971163365125,
+            "rmsePp": 209.17937809476675,
+            "signedErrorPp": -37.226472060158216
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 20,
+            "changed": 17,
+            "maePp": 47.02017323429001,
+            "rmsePp": 58.597262004321514,
+            "signedErrorPp": -1.5586872791972644
+          }
+        },
+        "sameGrowthWithoutValuation": {
+          "all": {
+            "issuers": 23,
+            "changed": 4,
+            "maePp": 85.67286735341307,
+            "rmsePp": 185.08313554930686,
+            "signedErrorPp": -34.2776093376259
+          },
+          "withoutLargest": {
+            "issuers": 22,
+            "changed": 4,
+            "maePp": 87.84833849045673,
+            "rmsePp": 199.37876059077033,
+            "signedErrorPp": -26.622900454169955
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 20,
+            "changed": 1,
+            "maePp": 47.32369865314433,
+            "rmsePp": 59.113181140554154,
+            "signedErrorPp": 0.13425967203991668
+          }
+        }
+      },
+      "selectedCases": [
+        {
+          "ticker": "GOOGL",
+          "issuerId": "0001652044",
+          "price": 2673.52,
+          "logMultiplePremium": -0.25703901648224226,
+          "forecasts": {
+            "fixed8": {
+              "3": 3367.8652262400005,
+              "5": 3928.2779998863375,
+              "7": 4581.943459067425
+            },
+            "fixed10": {
+              "3": 3558.455120000001,
+              "5": 4305.730695200002,
+              "7": 5209.934141192003
+            },
+            "revenueExpansion": {
+              "3": 3558.455120000001,
+              "5": 4305.730695200002,
+              "7": 5209.934141192003
+            },
+            "earningsExpansion": {
+              "3": 3633.0005559422007,
+              "5": 4439.4981707705665,
+              "7": 5412.50685447552
+            },
+            "fixedGrowthHurdle": {
+              "3": 3558.455120000001,
+              "5": 4305.730695200002,
+              "7": 5209.934141192003
+            },
+            "growthHurdle": {
+              "3": 4136.977776892793,
+              "5": 5087.190788691051,
+              "7": 6180.388315048992
+            },
+            "partialRerating": {
+              "3": 3604.483352956639,
+              "5": 4361.4248570775335,
+              "7": 5277.324077063817
+            },
+            "sameGrowthWithoutValuation": {
+              "3": 4136.977776892793,
+              "5": 5087.190788691051,
+              "7": 6180.388315048992
+            }
+          },
+          "observed": 6881.599999999999
+        },
+        {
+          "ticker": "TSLA",
+          "issuerId": "0001318605",
+          "price": 775.48,
+          "logMultiplePremium": 1.5293787211929752,
+          "forecasts": {
+            "fixed8": {
+              "3": 976.8814617600002,
+              "5": 1139.4345369968644,
+              "7": 1329.036443953143
+            },
+            "fixed10": {
+              "3": 1032.1638800000003,
+              "5": 1248.9182948000005,
+              "7": 1511.191136708001
+            },
+            "revenueExpansion": {
+              "3": 1377.479130869205,
+              "5": 1719.0926959410613,
+              "7": 2096.2442755236902
+            },
+            "earningsExpansion": {
+              "3": 1862.6560468993612,
+              "5": 2984.5293363865917,
+              "7": 4477.495671795918
+            },
+            "fixedGrowthHurdle": {
+              "3": 1032.1638800000003,
+              "5": 1248.9182948000005,
+              "7": 1511.191136708001
+            },
+            "growthHurdle": {
+              "3": 1032.1638800000003,
+              "5": 1248.9182948000005,
+              "7": 1513.881916952384
+            },
+            "partialRerating": {
+              "3": 1321.460030597207,
+              "5": 1772.9639159014303,
+              "7": 2273.627404641921
+            },
+            "sameGrowthWithoutValuation": {
+              "3": 1714.30047639489,
+              "5": 2190.18091342686,
+              "7": 2686.378968237532
+            }
+          },
+          "observed": 1064.43
+        },
+        {
+          "ticker": "NVDA",
+          "issuerId": "0001045810",
+          "price": 207.16,
+          "logMultiplePremium": 0.709342718684072,
+          "forecasts": {
+            "fixed8": {
+              "3": 260.96193792,
+              "5": 304.3860043898881,
+              "7": 355.03583552036554
+            },
+            "fixed10": {
+              "3": 275.72996000000006,
+              "5": 333.6332516000001,
+              "7": 403.6962344360002
+            },
+            "revenueExpansion": {
+              "3": 276.6541548860733,
+              "5": 334.8715647696052,
+              "7": 405.23091280908596
+            },
+            "earningsExpansion": {
+              "3": 323.54684593196174,
+              "5": 422.4354290944209,
+              "7": 541.8015785812994
+            },
+            "fixedGrowthHurdle": {
+              "3": 275.72996000000006,
+              "5": 333.6332516000001,
+              "7": 403.6962344360002
+            },
+            "growthHurdle": {
+              "3": 275.72996000000006,
+              "5": 333.6332516000001,
+              "7": 403.6962344360002
+            },
+            "partialRerating": {
+              "3": 266.1219986114904,
+              "5": 322.00761831990343,
+              "7": 389.62921816708325
+            },
+            "sameGrowthWithoutValuation": {
+              "3": 344.301658652754,
+              "5": 426.637441564071,
+              "7": 519.3115202082387
+            }
+          },
+          "observed": 2283.8
+        }
+      ]
+    },
+    {
+      "formation": "2022-06-30",
+      "horizon": 3,
+      "fitted": true,
+      "weightBasis": "equity capitalization",
+      "scores": {
+        "fixed8": {
+          "all": {
+            "issuers": 16,
+            "changed": 0,
+            "maePp": 40.193891928694846,
+            "rmsePp": 46.007386779171426,
+            "signedErrorPp": -24.539963052575846
+          },
+          "withoutLargest": {
+            "issuers": 15,
+            "changed": 0,
+            "maePp": 48.442222412939664,
+            "rmsePp": 53.88601803674077,
+            "signedErrorPp": -24.768126958091315
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 16,
+            "changed": 0,
+            "maePp": 40.193891928694846,
+            "rmsePp": 46.007386779171426,
+            "signedErrorPp": -24.539963052575846
+          }
+        },
+        "fixed10": {
+          "all": {
+            "issuers": 16,
+            "changed": 0,
+            "maePp": 36.541273804514496,
+            "rmsePp": 42.63353668732952,
+            "signedErrorPp": -17.411163052575827
+          },
+          "withoutLargest": {
+            "issuers": 15,
+            "changed": 0,
+            "maePp": 46.570598563274345,
+            "rmsePp": 51.003810469201895,
+            "signedErrorPp": -17.639326958091292
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 16,
+            "changed": 0,
+            "maePp": 36.541273804514496,
+            "rmsePp": 42.63353668732952,
+            "signedErrorPp": -17.411163052575827
+          }
+        },
+        "revenueExpansion": {
+          "all": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 35.55370840553171,
+            "rmsePp": 42.01672334655676,
+            "signedErrorPp": -16.423597653593042
+          },
+          "withoutLargest": {
+            "issuers": 15,
+            "changed": 1,
+            "maePp": 45.07706184744762,
+            "rmsePp": 50.22374085468155,
+            "signedErrorPp": -16.14579024226457
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 35.55370840553171,
+            "rmsePp": 42.01672334655676,
+            "signedErrorPp": -16.423597653593042
+          }
+        },
+        "earningsExpansion": {
+          "all": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 35.54804526256642,
+            "rmsePp": 42.01668848921979,
+            "signedErrorPp": -16.41378489072634
+          },
+          "withoutLargest": {
+            "issuers": 15,
+            "changed": 1,
+            "maePp": 45.06849723800064,
+            "rmsePp": 50.22369675277374,
+            "signedErrorPp": -16.130949987998658
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 35.54804526256642,
+            "rmsePp": 42.01668848921979,
+            "signedErrorPp": -16.41378489072634
+          }
+        },
+        "fixedGrowthHurdle": {
+          "all": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 36.018975388709656,
+            "rmsePp": 42.156790730497555,
+            "signedErrorPp": -16.88886463677099
+          },
+          "withoutLargest": {
+            "issuers": 15,
+            "changed": 1,
+            "maePp": 45.780704687459995,
+            "rmsePp": 50.40093852361067,
+            "signedErrorPp": -16.849433082276942
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 36.018975388709656,
+            "rmsePp": 42.156790730497555,
+            "signedErrorPp": -16.88886463677099
+          }
+        },
+        "growthHurdle": {
+          "all": {
+            "issuers": 16,
+            "changed": 2,
+            "maePp": 35.235647418516045,
+            "rmsePp": 41.541745785647294,
+            "signedErrorPp": -16.081415491526236
+          },
+          "withoutLargest": {
+            "issuers": 15,
+            "changed": 2,
+            "maePp": 44.596044830782915,
+            "rmsePp": 49.62259274781221,
+            "signedErrorPp": -15.62829375739972
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 16,
+            "changed": 2,
+            "maePp": 35.235647418516045,
+            "rmsePp": 41.541745785647294,
+            "signedErrorPp": -16.081415491526236
+          }
+        },
+        "partialRerating": {
+          "all": {
+            "issuers": 16,
+            "changed": 15,
+            "maePp": 36.30257993448898,
+            "rmsePp": 43.03228304603994,
+            "signedErrorPp": -16.207797847718588
+          },
+          "withoutLargest": {
+            "issuers": 15,
+            "changed": 15,
+            "maePp": 46.20961177789983,
+            "rmsePp": 51.50775354654549,
+            "signedErrorPp": -15.819427113631521
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 16,
+            "changed": 15,
+            "maePp": 36.30257993448898,
+            "rmsePp": 43.03228304603994,
+            "signedErrorPp": -16.207797847718588
+          }
+        },
+        "sameGrowthWithoutValuation": {
+          "all": {
+            "issuers": 16,
+            "changed": 2,
+            "maePp": 36.07476918766405,
+            "rmsePp": 41.99878992202641,
+            "signedErrorPp": -15.242293722378223
+          },
+          "withoutLargest": {
+            "issuers": 15,
+            "changed": 2,
+            "maePp": 45.86508399777167,
+            "rmsePp": 50.20105099488844,
+            "signedErrorPp": -14.359254590410963
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 16,
+            "changed": 2,
+            "maePp": 36.07476918766405,
+            "rmsePp": 41.99878992202641,
+            "signedErrorPp": -15.242293722378223
+          }
+        }
+      },
+      "selectedCases": []
+    },
+    {
+      "formation": "2023-09-29",
+      "horizon": 3,
+      "fitted": false,
+      "weightBasis": "equity capitalization",
+      "scores": {
+        "fixed8": {
+          "all": {
+            "issuers": 17,
+            "changed": 0,
+            "maePp": 98.82199614931389,
+            "rmsePp": 146.86009928520025,
+            "signedErrorPp": -88.00270809249132
+          },
+          "withoutLargest": {
+            "issuers": 16,
+            "changed": 0,
+            "maePp": 108.9705428338758,
+            "rmsePp": 164.98923421290894,
+            "signedErrorPp": -94.52551989149474
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 14,
+            "changed": 0,
+            "maePp": 54.028203304975726,
+            "rmsePp": 62.22951382659631,
+            "signedErrorPp": -37.86825974231295
+          }
+        },
+        "fixed10": {
+          "all": {
+            "issuers": 17,
+            "changed": 0,
+            "maePp": 93.30524348278868,
+            "rmsePp": 142.70249171125,
+            "signedErrorPp": -80.87390809249129
+          },
+          "withoutLargest": {
+            "issuers": 16,
+            "changed": 0,
+            "maePp": 103.99401575552743,
+            "rmsePp": 161.01105596572287,
+            "signedErrorPp": -87.39671989149471
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 14,
+            "changed": 0,
+            "maePp": 49.30719518485518,
+            "rmsePp": 58.167187317529276,
+            "signedErrorPp": -30.739459742312928
+          }
+        },
+        "revenueExpansion": {
+          "all": {
+            "issuers": 17,
+            "changed": 2,
+            "maePp": 82.08463855499367,
+            "rmsePp": 114.47176798766384,
+            "signedErrorPp": -69.65330316469628
+          },
+          "withoutLargest": {
+            "issuers": 16,
+            "changed": 2,
+            "maePp": 89.01318755702269,
+            "rmsePp": 127.40218988248792,
+            "signedErrorPp": -72.41589169298999
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 14,
+            "changed": 0,
+            "maePp": 49.30719518485518,
+            "rmsePp": 58.167187317529276,
+            "signedErrorPp": -30.739459742312928
+          }
+        },
+        "earningsExpansion": {
+          "all": {
+            "issuers": 17,
+            "changed": 1,
+            "maePp": 65.05441176415269,
+            "rmsePp": 78.36638273466468,
+            "signedErrorPp": -52.6230763738553
+          },
+          "withoutLargest": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 66.27583040231382,
+            "rmsePp": 83.28005006364971,
+            "signedErrorPp": -49.67853453828111
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 14,
+            "changed": 0,
+            "maePp": 49.30719518485518,
+            "rmsePp": 58.167187317529276,
+            "signedErrorPp": -30.739459742312928
+          }
+        },
+        "fixedGrowthHurdle": {
+          "all": {
+            "issuers": 17,
+            "changed": 1,
+            "maePp": 84.87357285118826,
+            "rmsePp": 120.25179158891595,
+            "signedErrorPp": -72.44223746089088
+          },
+          "withoutLargest": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 92.7367430887492,
+            "rmsePp": 134.32305261654653,
+            "signedErrorPp": -76.13944722471649
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 14,
+            "changed": 0,
+            "maePp": 49.30719518485518,
+            "rmsePp": 58.167187317529276,
+            "signedErrorPp": -30.739459742312928
+          }
+        },
+        "growthHurdle": {
+          "all": {
+            "issuers": 17,
+            "changed": 1,
+            "maePp": 80.8469163085589,
+            "rmsePp": 110.17763172664417,
+            "signedErrorPp": -68.4155809182615
+          },
+          "withoutLargest": {
+            "issuers": 16,
+            "changed": 1,
+            "maePp": 87.36068268312097,
+            "rmsePp": 122.24304947722038,
+            "signedErrorPp": -70.76338681908828
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 14,
+            "changed": 0,
+            "maePp": 49.30719518485518,
+            "rmsePp": 58.167187317529276,
+            "signedErrorPp": -30.739459742312928
+          }
+        },
+        "partialRerating": {
+          "all": {
+            "issuers": 17,
+            "changed": 16,
+            "maePp": 80.18036593361379,
+            "rmsePp": 107.20661962591662,
+            "signedErrorPp": -67.09626562657705
+          },
+          "withoutLargest": {
+            "issuers": 16,
+            "changed": 15,
+            "maePp": 86.26887934481482,
+            "rmsePp": 118.5586746076685,
+            "signedErrorPp": -68.80006548913985
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 14,
+            "changed": 13,
+            "maePp": 49.75931657697916,
+            "rmsePp": 58.19239235235772,
+            "signedErrorPp": -30.216596074533452
+          }
+        },
+        "sameGrowthWithoutValuation": {
+          "all": {
+            "issuers": 17,
+            "changed": 2,
+            "maePp": 78.46830699803108,
+            "rmsePp": 100.78694750321465,
+            "signedErrorPp": -61.206864247586715
+          },
+          "withoutLargest": {
+            "issuers": 16,
+            "changed": 2,
+            "maePp": 84.1849593008538,
+            "rmsePp": 110.89796728104733,
+            "signedErrorPp": -61.138901626889464
+          },
+          "withoutNvidiaAlphabetTesla": {
+            "issuers": 14,
+            "changed": 0,
+            "maePp": 49.30719518485518,
+            "rmsePp": 58.167187317529276,
+            "signedErrorPp": -30.739459742312928
+          }
+        }
+      },
+      "selectedCases": [
+        {
+          "ticker": "TSLA",
+          "issuerId": "0001318605",
+          "price": 250.22,
+          "logMultiplePremium": 1.1360591651810337,
+          "forecasts": {
+            "fixed8": {
+              "3": 315.20513664000003,
+              "5": 367.6552713768961,
+              "7": 428.8331085340117
+            },
+            "fixed10": {
+              "3": 333.0428200000001,
+              "5": 402.98181220000015,
+              "7": 487.6079927620003
+            },
+            "revenueExpansion": {
+              "3": 350.29769118697436,
+              "5": 426.16036864358534,
+              "7": 516.3522018958587
+            },
+            "earningsExpansion": {
+              "3": 333.0428200000001,
+              "5": 402.98181220000015,
+              "7": 487.6079927620003
+            },
+            "fixedGrowthHurdle": {
+              "3": 333.0428200000001,
+              "5": 402.98181220000015,
+              "7": 487.6079927620003
+            },
+            "growthHurdle": {
+              "3": 333.0428200000001,
+              "5": 402.98181220000015,
+              "7": 487.6079927620003
+            },
+            "partialRerating": {
+              "3": 317.4765531953041,
+              "5": 385.24409994575154,
+              "7": 466.89399334964605
+            },
+            "sameGrowthWithoutValuation": {
+              "3": 435.9525203862277,
+              "5": 542.9423949423467,
+              "7": 661.7156748249869
+            }
+          },
+          "observed": 354.81
+        },
+        {
+          "ticker": "NVDA",
+          "issuerId": "0001045810",
+          "price": 434.99,
+          "logMultiplePremium": 0.39639832004937414,
+          "forecasts": {
+            "fixed8": {
+              "3": 547.96212288,
+              "5": 639.1430201272323,
+              "7": 745.4964186764038
+            },
+            "fixed10": {
+              "3": 578.9716900000002,
+              "5": 700.5557449000003,
+              "7": 847.6724513290005
+            },
+            "revenueExpansion": {
+              "3": 1041.2468933537764,
+              "5": 1341.6814537196674,
+              "7": 1649.158390483714
+            },
+            "earningsExpansion": {
+              "3": 1798.6973354017712,
+              "5": 3731.841088838724,
+              "7": 6823.423554264917
+            },
+            "fixedGrowthHurdle": {
+              "3": 943.0078714962002,
+              "5": 1215.0971877793047,
+              "7": 1493.5644499846383
+            },
+            "growthHurdle": {
+              "3": 1116.8581955923223,
+              "5": 1473.236635905261,
+              "7": 1821.5041146381411
+            },
+            "partialRerating": {
+              "3": 1163.5079935202689,
+              "5": 1770.4080245099212,
+              "7": 2436.901458203956
+            },
+            "sameGrowthWithoutValuation": {
+              "3": 1295.8526959277535,
+              "5": 1709.3465167839709,
+              "7": 2113.429463930736
+            }
+          },
+          "observed": 2283.8
+        },
+        {
+          "ticker": "GOOGL",
+          "issuerId": "0001652044",
+          "price": 130.86,
+          "logMultiplePremium": -0.3378584103389115,
+          "forecasts": {
+            "fixed8": {
+              "3": 164.84591232000002,
+              "5": 192.27627213004808,
+              "7": 224.27104381248813
+            },
+            "fixed10": {
+              "3": 174.17466000000007,
+              "5": 210.75133860000008,
+              "7": 255.00911970600018
+            },
+            "revenueExpansion": {
+              "3": 174.17466000000007,
+              "5": 210.75133860000008,
+              "7": 255.00911970600018
+            },
+            "earningsExpansion": {
+              "3": 174.17466000000007,
+              "5": 210.75133860000008,
+              "7": 255.00911970600018
+            },
+            "fixedGrowthHurdle": {
+              "3": 174.17466000000007,
+              "5": 210.75133860000008,
+              "7": 255.00911970600018
+            },
+            "growthHurdle": {
+              "3": 174.17466000000007,
+              "5": 210.75133860000008,
+              "7": 255.00911970600018
+            },
+            "partialRerating": {
+              "3": 177.14197140027196,
+              "5": 214.34178539432907,
+              "7": 259.35356032713827
+            },
+            "sameGrowthWithoutValuation": {
+              "3": 174.17466000000007,
+              "5": 210.75133860000008,
+              "7": 255.00911970600018
+            }
+          },
+          "observed": 344.08
+        }
+      ]
+    }
+  ],
+  "limitation": "Retrospective development. The two additional windows were omitted from fitting but informed model design. Nominal prices exclude interim dividends. Only one formation uses investable index weights in place of capitalization. No verified seven-year outcomes."
+}

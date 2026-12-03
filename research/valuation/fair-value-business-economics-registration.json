@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "role": "fixed operating-growth reinvestment and moat trial",
+  "horizons": [3, 5, 7],
+  "marketPriceGrowth": 0.10,
+  "medianMultipleLogWeight": 0.50,
+  "operatingGrowthHalfLifeYears": 2,
+  "maxRelativeOperatingLogGrowth": 0.25,
+  "taxRate": 0.25,
+  "costOfCapital": 0.10,
+  "matureGrowth": 0.03,
+  "maxReinvestmentRate": 0.80,
+  "maxMarginalReturn": 0.50,
+  "minMarginalReturn": 0.03,
+  "maxOperatingGrowth": 0.30,
+  "baseFadeYears": 5,
+  "moatFadeYears": 10,
+  "researchLifeYears": 5,
+  "materialResearchShareOfSales": 0.05,
+  "healthDebtToOperatingIncomeCeiling": 3,
+  "models": {
+    "earningsGrowth": "Forecast operating earnings per diluted share at the current multiple. Apply the company's relative filed year-over-year growth in operating earnings per diluted share, bounded at 25 log points and fading with a two-year half-life, to the fixed price control.",
+    "growthAtReasonablePrice": "Use the same earnings growth, but set the exit multiple to the geometric midpoint of the current and contemporaneous median equity-price-to-operating-earnings multiple.",
+    "reinvestmentDcf": "Use reported after-tax operating earnings, three comparable annual operating-capital balances, the increase in operating profits per dollar of additional invested capital and the implied recent reinvestment rate. Fade both growth and incremental returns toward mature assumptions.",
+    "moatDcf": "Use the same operating DCF with a longer fade only when both observed operating-capital returns exceed the hurdle and reported gross margins are stable or increasing on three comparable annual periods. Compare directly with the otherwise identical DCF on the same coverage.",
+    "researchAdjustedDcf": "Treat separately reported original R&D as five-year straight-line investment. Adjust both operating income and operating capital. Withhold without a complete comparable R&D history. No automatic return credit for acquisitions or capital spending.",
+    "adaptive": "Starting from a fixed decision tree, prefer R&D-adjusted DCF when the moat proxy qualifies, R&D is material, and measured adjusted incremental return beats the hurdle. Otherwise use moat DCF when the moat proxy qualifies and measured marginal return beats the hurdle. For remaining operators with above-median operating per-share growth, use growth at a reasonable price. Otherwise use normalized owner cash where qualified. Fall back to the frozen lead when the selected named approach cannot be calculated.",
+    "equalBlend": "Arithmetic mean of available growth at a reasonable price, ordinary reinvestment DCF, moat DCF where the proxy is observable, R&D-adjusted DCF and normalized owner cash. Use the same fallback and report the number of inputs."
+  },
+  "method": "Freeze all routes, forecast coefficients, valuation paths and prices before joining existing outcomes. Report price error and individual 20% detection statistics on matched coverage, with no parameter search. Retain a separate matched moat versus base DCF comparison. The SEC original filing observations are dated and accession matched. Show a separate financially healthy subset with positive original operating income for all three available annuals and net debt at most three times normalized EBIT. Treat this as a documented leverage screen, with missing supporting statements withheld from the subset. Historical windows are previously studied and can only reject or identify candidates for future testing."
+}

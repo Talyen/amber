@@ -15,6 +15,7 @@ import {
 } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
+import { getOperatingCompanyShadow } from "@/lib/operating-valuation/company-shadow";
 
 export type TickerWedgeView = "overview" | "sbc" | "valuation" | "filings";
 
@@ -102,6 +103,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   const impliedGrowth = reverseDcf && reverseDcf.clamped !== "negative-ev"
     ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : null;
   const sectorNative = isFinancialInstitution(company);
+  const operatingPreview = getOperatingCompanyShadow(company.ticker, company.cik);
   const latestFilingDiff = company.filingDiffs.find(
     (diff) => diff.accessionNumber === company.lastFiling.accessionNumber
   );
@@ -156,6 +158,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         sectorBenchmark={sectorBenchmark}
         sectorPeers={sectorPeers}
         initialTab={TAB_BY_WEDGE[view]}
+        operatingPreview={operatingPreview}
       />
     </>
   );

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "role": "operating-per-share-forecast-development",
+  "inputs": {
+    "fair-value-market-anchor-archive.json": "3700f26288526b956cb971a390a5d0d57223b1c6ccad29a2b86fba2b18b2b2bf",
+    "fair-value-priced-growth-freeze.json": "6788c3f819414c8cf3e0bc4922b1fc5ce675cf74ef93c3d158d113224a1e2ab0",
+    "fair-value-earnings-power-archive.json": "d42dff764b5faa4fac82c866f0fee1f89702b36ebb0968a1ce273fa86baa1bc3",
+    "fair-value-september-2021-five-year-freeze.json": "8c695a126442243d122b1f6939fdde48147a97e0a7e58ecfff17bb8b49e77721",
+    "fair-value-march-2020-seven-year-freeze.json": "dd826473820bf65e599ba80ba8396ce003f3d5daceeba0f045a59b421a27c2b3",
+    "fair-value-march-2020-interim-score.json": "7eb65ffb2881bad58d60c11a1f63329ac25176654cea9ed5e075c28856ac8b13",
+    "fair-value-additional-five-year-score.json": "39ba00eadf87ded17c84cf72420b6de2de9014991242c146ea11d5fc06adafb7",
+    "fair-value-september-2003-seven-year-freeze.json": "befb2ecf20a690328fc593732918b64077988ceb0fe7265474b084ec12268e74",
+    "fair-value-september-2003-seven-year-score.json": "a1568dbb56a5dd31387edbf9080cdf429fdd69e5103a0ac1a18be9a62ba5e051"
+  },
+  "fitFormations": [
+    "2020-06-30",
+    "2020-09-30",
+    "2021-03-31",
+    "2022-06-30"
+  ],
+  "horizons": [
+    3,
+    5,
+    7
+  ],
+  "baseGrowth": 0.1,
+  "alternateBaseGrowth": 0.08,
+  "largestCompanyRemovalWeightInFit": 0.2,
+  "priceMultipleFade": 0.8,
+  "marginFade": 0.5,
+  "minimumOperatingMargin": 0.05,
+  "maximumAbsoluteLogMultiplePremium": 2,
+  "maximumAbsoluteLogShareGrowth": 0.35,
+  "maximumAbsoluteAnnualLogPriceAdjustment": 0.25,
+  "grid": {
+    "upsideSalesWeight": [
+      0,
+      0.33,
+      0.67,
+      1,
+      1.25
+    ],
+    "downsideSalesWeight": [
+      0,
+      0.25,
+      0.5,
+      1
+    ],
+    "marginWeight": [
+      -0.25,
+      0,
+      0.15,
+      0.35
+    ],
+    "persistence": [
+      0.5,
+      0.75,
+      0.875
+    ],
+    "salesThreshold": [
+      0,
+      0.1,
+      0.2,
+      0.25
+    ],
+    "multipleReversionWeight": [
+      0,
+      0.15,
+      0.35,
+      0.55
+    ],
+    "salesPremiumJustification": [
+      0,
+      0.5,
+      1.25
+    ],
+    "shareChangeWeight": [
+      0,
+      0.5,
+      1
+    ]
+  },
+  "shareSource": "SEC companyconcept WeightedAverageNumberOfDilutedSharesOutstanding in shares. Use the same accession and exact spans as the two operating periods. Use no share adjustment when an as-filed comparable pair cannot be established.",
+  "forecast": "Apply separate one-sided sales weights to growth above and below the same threshold, fading the annual differences. Apply a bounded one-time margin adjustment and partial movement of the starting multiple toward the formation median. Fast relative sales can justify part of the valuation premium. Apply the recent change in diluted shares relative to the contemporaneous median over the same fading path. Preserve the original capitalization denominator.",
+  "selection": "Fit separate candidates with and without diluted shares on the four specified dates only. Average the measured horizons within each date. Use 80% full capitalization-weighted absolute error and 20% after removing each date-horizon group\u2019s largest observed issuer. Calculate chronological-context and leave-one-fit-formation sensitivities separately. Score the other dated panels with the fitted settings fixed. Report all prior candidates, the changed cases, and the seven-year forecasts for the March 2020 and June 2020 cohorts.",
+  "limit": "All scored issuer panels are development evidence. Earlier seven-year outcomes and other comparisons outside the fit dates were known when designing the exercise. The March and June 2020 seven-year prices had not matured when this family was tested.",
+  "shareSourceIndexSha256": "0b683d2e2f78cfc1accd234bc77ea1e84213fb530eeafcc6fc1dc77f937e66d4",
+  "upsideProtection": {
+    "twoSidedLogAdjustmentWeight": 0.5,
+    "construction": "Keep the previous priced-growth forecast whenever it exceeds its simple control. Otherwise apply half of the new fitted two-sided model\u2019s log-price deviation from the same control.",
+    "role": "Exploratory combination specified after the initial two-sided screen, with no additional coefficient fitting."
+  }
+}

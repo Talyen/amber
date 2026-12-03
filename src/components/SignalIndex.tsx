@@ -1,5 +1,6 @@
 "use client";
 
+import { operatingWithheldReason } from "@/lib/operating-valuation/withheld-reason";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -754,6 +755,18 @@ export function SignalIndex({
               );
             })()}
           </div>
+          {c.operatingValuationShadow && (
+            <div className="mt-1 text-xs font-normal text-[var(--text-secondary)]">
+              {c.operatingValuationShadow.status === "valued"
+                ? (() => {
+                    const target = c.operatingValuationShadow.targets.find((item) => item.years === 5);
+                    return target
+                      ? `Research value at ${c.operatingValuationShadow.formationSession} close $${target.currentEquivalentUsdPerShare.toFixed(2)} per share`
+                      : "Research target unavailable";
+                  })()
+                : `Research target withheld · ${operatingWithheldReason(c.operatingValuationShadow.reason)}`}
+            </div>
+          )}
         </th>
         <td data-label="Mkt Cap" className="font-mono-num">
           {formatCurrencyCompact(c.marketCap)}

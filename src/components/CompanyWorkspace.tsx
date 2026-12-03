@@ -49,6 +49,11 @@ import { MetricHint } from "@/components/MetricHint";
 import { SectorPeersTable } from "@/components/SectorPeersTable";
 import { SiteFooter } from "@/components/SiteFooter";
 import { buildCompanyBriefing } from "@/lib/insights";
+import { describeOperatingCheck } from "@/lib/operating-valuation/five-year-operating-check";
+import { operatingWithheldReason } from "@/lib/operating-valuation/withheld-reason";
+import type { OperatingCompanyShadow } from "@/lib/operating-valuation/company-shadow";
+
+const usdPerShare = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 const TrueFcfChart = dynamic(() => import("@/components/TrueFcfChart").then((m) => m.TrueFcfChart));
 const TrueFcfWaterfall = dynamic(() => import("@/components/TrueFcfWaterfall").then((m) => m.TrueFcfWaterfall));
@@ -71,6 +76,7 @@ interface CompanyWorkspaceProps {
   sectorBenchmark?: SectorBenchmark | null;
   sectorPeers?: SearchIndexEntry[];
   initialTab?: ActiveTab;
+  operatingPreview?: OperatingCompanyShadow;
 }
 
 export function CompanyWorkspace({
@@ -80,6 +86,7 @@ export function CompanyWorkspace({
   sectorBenchmark = null,
   sectorPeers = [],
   initialTab = "overview",
+  operatingPreview,
 }: CompanyWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [valuationMode, setValuationMode] = useState<"scenario" | "reverse">("scenario");
@@ -101,6 +108,9 @@ export function CompanyWorkspace({
   const copyMenuRef = useRef<HTMLDivElement>(null);
   const watchlist = useWatchlist();
   const isStarred = watchlist.has(company.ticker);
+  const fiveYearResearchTarget = operatingPreview?.status === "valued"
+    ? operatingPreview.targets.find((target) => target.years === 5)
+    : undefined;
 
   useEffect(() => {
     if (!copyMenuOpen) return;
@@ -1017,6 +1027,61 @@ export function CompanyWorkspace({
             >
               {activeTab === "dcf" && (
                 <div className="space-y-4">
+                  {operatingPreview?.status === "valued" && (
+                    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="operating-preview-title">
+                      <h2 id="operating-preview-title" className="text-lg font-semibold">Operating valuation research</h2>
+                      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                        Research snapshot from {operatingPreview.formationSession}. The closing price was {usdPerShare.format(operatingPreview.formationPriceUsdPerShare)} per share.
+                        {operatingPreview.provisional ? " Based on provisional earnings." : ` Filing period ended ${operatingPreview.filingPeriodEnd}.`}
+                      </p>
+                      {fiveYearResearchTarget && (
+                        <div className="mt-5">
+                          <p className="text-sm text-[var(--text-secondary)]">Estimated value at the snapshot close</p>
+                          <p className="mt-1 text-2xl font-semibold tabular-nums">{usdPerShare.format(fiveYearResearchTarget.currentEquivalentUsdPerShare)} per share</p>
+                          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                            The recorded closing price was {Math.abs(fiveYearResearchTarget.discountAtSnapshot * 100).toFixed(1)}% {fiveYearResearchTarget.discountAtSnapshot >= 0 ? "below" : "above"} this estimate. The estimate discounts the five-year target at {(operatingPreview.benchmarkRate * 100).toFixed(0)}% per year.
+                          </p>
+                        </div>
+                      )}
+                      <dl className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        {operatingPreview.targets.map((target) => (
+                          <div key={target.years}>
+                            <dt className="text-sm text-[var(--text-secondary)]">
+                              {target.years}-year target{target.evidenceStatus === "exploratory" ? " · Exploratory" : ""}
+                            </dt>
+                            <dd className="mt-1 text-xl font-semibold tabular-nums">
+                              {usdPerShare.format(target.futureUsdPerShare)}
+                            </dd>
+                            <dd className="mt-1 text-sm text-[var(--text-secondary)]">
+                              Entry ceiling {usdPerShare.format(target.entryCeilingUsdPerShare)}
+                            </dd>
+                            {target.evidenceStatus === "exploratory" && (
+                              <dd className="mt-2 text-xs text-[var(--text-secondary)]">
+                                Long-term evidence is limited. Starting-price benchmarks at 8% and 10% annual growth are {usdPerShare.format(target.fixedGrowthBenchmarksUsdPerShare.fixed8)} and {usdPerShare.format(target.fixedGrowthBenchmarksUsdPerShare.fixed10)}.
+                              </dd>
+                            )}
+                          </div>
+                        ))}
+                      </dl>
+                      <p className="mt-5 text-xs text-[var(--text-secondary)]">
+                        Future targets are per share. Entry ceilings apply a {(operatingPreview.minimumDiscount * 100).toFixed(0)}% discount after discounting at {(operatingPreview.benchmarkRate * 100).toFixed(0)}% per year.
+                      </p>
+                      <div className="mt-5 border-t border-[var(--border)] pt-5">
+                        <h3 className="text-base font-semibold">Five-year operating scenario</h3>
+                        {describeOperatingCheck(operatingPreview.fiveYearOperatingCheck).map((paragraph) => (
+                          <p key={paragraph} className="mt-2 text-sm text-[var(--text-secondary)]">{paragraph}</p>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                  {operatingPreview?.status === "withheld" && (
+                    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="operating-preview-title">
+                      <h2 id="operating-preview-title" className="text-lg font-semibold">Operating valuation research</h2>
+                      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                        Estimate withheld for the {operatingPreview.formationSession} research snapshot. {operatingWithheldReason(operatingPreview.reason)}.
+                      </p>
+                    </section>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1">
                       <button
