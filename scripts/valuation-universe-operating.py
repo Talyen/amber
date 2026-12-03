@@ -73,6 +73,20 @@ def previous_inputs(path, snapshot_path):
     return {"sha256": digest, "data": previous, "rows": rows, "published": published_rows}
 
 
+
+def shares_after_splits(filing, shares, splits, ratio_change):
+    """Adjust only split changes that have not already been applied to foreign ordinary shares."""
+    applied = [event for event in splits if ratio_change and
+               event["effective"] == ratio_change["effective"] and
+               event.get("newOrdinaryPerListedShare") == ratio_change["newOrdinaryPerListedShare"]]
+    remaining = [event for event in splits if event not in applied]
+    if any(filing["filed"] >= event["effective"] for event in remaining):
+        return None
+    scale = math.prod(event["newPerOld"] for event in remaining)
+    return {**shares, "current": shares["current"] * scale, "prior": shares["prior"] * scale,
+            "splitEvidence": splits}
+
+
 def qualify(packets, previous=None):
     foreign_module = runpy.run_path(str(Path(__file__).with_name("valuation-foreign-operating.py")))
     for name, expected in PINS.items():
@@ -213,13 +227,12 @@ def qualify(packets, previous=None):
                                             **({"original": prior["priceSource"].get("original", prior["priceSource"])}
                                                if prior.get("priceSource") else {})}
                 if splits and not reason:
-                    # A filing accepted after the split may already use the new share basis.
-                    if any(filing["filed"] >= event["effective"] for event in splits):
+                    ratio_change = foreign_data and foreign_data["evidence"].get("shareRatioChange")
+                    adjusted = shares_after_splits(filing, shares, splits, ratio_change)
+                    if adjusted is None:
                         reason = "filed-share-basis-needs-reconciliation"
                     else:
-                        scale = math.prod(event["newPerOld"] for event in splits)
-                        shares = {**shares, "current": shares["current"] * scale, "prior": shares["prior"] * scale,
-                                  "splitEvidence": splits}
+                        shares = adjusted
                 # The public company index supplies an independent capitalization
                 # check for share units and share-class mismatches in SEC facts.
                 market_cap = row.get("universeMarketCapUsdMillions")

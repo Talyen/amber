@@ -253,6 +253,19 @@ def normalize_foreign_basis(packet, manifest, row, catalog, statement, formation
     ratio = cover_ratio(raw, row['ticker'], row['exchange'])
     if not ratio or ratio <= 0:
         return None
+    ratio_change = None
+    split_file = SCRIPTS.parent / 'src/data/verified-share-splits.json'
+    for event in json.loads(split_file.read_text()):
+        if (event['ticker'] != row['ticker'] or event['issuerId'] != row['cik'] or
+                formation < event['effective'] or 'newOrdinaryPerListedShare' not in event):
+            continue
+        old_ratio = event['previousOrdinaryPerListedShare']
+        new_ratio = event['newOrdinaryPerListedShare']
+        if ratio not in (old_ratio, new_ratio):
+            return None
+        ratio = new_ratio
+        ratio_change = {key: event[key] for key in ('effective', 'source',
+                        'previousOrdinaryPerListedShare', 'newOrdinaryPerListedShare')}
     currency = statement['currency']
     rate = 1.0
     fx_source = None
@@ -277,6 +290,7 @@ def normalize_foreign_basis(packet, manifest, row, catalog, statement, formation
         shares[name] /= ratio
     source = {'shareCover': {'url': cover['url'], 'sha256': cover['sha256'], 'accession': annual['accession'],
                              'underlyingSharesPerListedShare': ratio},
+              **({'shareRatioChange': ratio_change} if ratio_change else {}),
               **({'exchangeRate': fx_source} if fx_source else {})}
     return {'periods': periods, 'shares': shares, 'net': statement['net'] * rate, 'source': source}
 

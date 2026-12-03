@@ -6,6 +6,8 @@ type ShareEvidence = {
   cik: string;
   ordinaryPerListedShare: number;
   source: string;
+  ratioChange?: { effective: string; previousOrdinaryPerListedShare: number };
+  legacyPeriodMultiplier?: number;
   shares?: { asOf: string; availableFrom: string; outstandingOrdinary: number; source: string };
   legacyPeriods?: Record<string, number | number[]>;
   legacyMarketCapShares?: number | number[];
@@ -59,9 +61,12 @@ function matchingEvidence(ticker: string, cik?: string) {
   return record && cik?.padStart(10, "0") === record.cik.padStart(10, "0") ? record : undefined;
 }
 
-export function ordinaryPerListedShare(ticker: string, cik?: string): number | undefined {
+export function ordinaryPerListedShare(ticker: string, cik?: string, asOf?: string | null): number | undefined {
   const record = evidence.get(ticker);
   if (record && cik && !matchingEvidence(ticker, cik)) return undefined;
+  if (record?.ratioChange && asOf && asOf < record.ratioChange.effective) {
+    return record.ratioChange.previousOrdinaryPerListedShare;
+  }
   return ADR_SHARE_RATIO[ticker];
 }
 
@@ -73,7 +78,7 @@ export function verifiedOutstandingListedShares(
   const shares = record?.shares;
   if (!record || !shares || !quoteDay || shares.availableFrom > quoteDay || shares.asOf > quoteDay ||
       (newerSharesDate && newerSharesDate > shares.asOf)) return undefined;
-  return { millions: shares.outstandingOrdinary / record.ordinaryPerListedShare / 1_000_000, asOf: shares.asOf };
+  return { millions: shares.outstandingOrdinary / ordinaryPerListedShare(ticker, cik, quoteDay)! / 1_000_000, asOf: shares.asOf };
 }
 
 export function verifiedOutstandingListedMillions(...args: Parameters<typeof verifiedOutstandingListedShares>): number | undefined {
@@ -97,11 +102,13 @@ function matches(value: number, counts: number | number[] | undefined, tolerance
 export function normalizeStoredListedShares<T extends StoredCompany>(company: T): T & Pick<StoredCompany, "marketCapShares" | "marketCapSharesAsOf"> {
   const record = matchingEvidence(company.ticker, company.cik);
   if (!record) return company;
+  if (record.ratioChange && (!company.priceAsOf || company.priceAsOf < record.ratioChange.effective)) return company;
   const { legacyPeriods, ordinaryPerListedShare: ratio } = record;
+  const legacyMultiplier = record.legacyPeriodMultiplier ?? 1 / ratio;
   function correctRow<P extends SharePeriod>(row: P): P {
     const old = legacyPeriods?.[row.periodEndDate ?? row.fiscalYear];
     return matches(row.dilutedShares, old)
-      ? { ...row, dilutedShares: row.dilutedShares / ratio } : row;
+      ? { ...row, dilutedShares: row.dilutedShares * legacyMultiplier } : row;
   }
   const annuals = company.annuals.map(correctRow);
   const quarters = Array.isArray(company.quarterlyFinancials) ? company.quarterlyFinancials.map(correctRow) : undefined;
@@ -113,7 +120,7 @@ export function normalizeStoredListedShares<T extends StoredCompany>(company: T)
   const verified = verifiedOutstandingListedMillions(company.ticker, company.cik, company.priceAsOf, company.marketCapSharesAsOf);
   const legacyShares = staleShares ? supplied : staleCap ? oldShares : undefined;
   const newerCount = record.shares && company.marketCapSharesAsOf && company.marketCapSharesAsOf > record.shares.asOf;
-  const listed = legacyShares !== undefined && !newerCount ? verified ?? legacyShares / ratio : undefined;
+  const listed = legacyShares !== undefined && !newerCount ? verified ?? legacyShares * legacyMultiplier : undefined;
   const latest = company.annuals.at(-1);
   const adjusted = annuals.at(-1);
   const inputs = company.valuationInputs;

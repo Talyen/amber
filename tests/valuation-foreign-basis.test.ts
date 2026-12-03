@@ -66,3 +66,31 @@ with tempfile.TemporaryDirectory() as temp:
 `;
   assert.doesNotThrow(() => execFileSync("python3", ["-c", script], { stdio: "pipe" }));
 });
+
+test("foreign valuation applies the dated depositary ratio change once", () => {
+  const script = String.raw`
+import gzip, hashlib, json, runpy, tempfile
+from pathlib import Path
+m = runpy.run_path('scripts/valuation-foreign-basis.py')
+normalize = m['normalize_foreign_basis']
+with tempfile.TemporaryDirectory() as tmp:
+    packet = Path(tmp)
+    (packet / 'public/foreign-covers').mkdir(parents=True)
+    raw = b'<html>Trading Symbol(s) American Depositary Shares, each representing four ordinary shares EMBJ New York Stock Exchange Securities registered or to be registered pursuant to Section 12(g)</html>'
+    (packet / 'public/foreign-covers/0001355444.html.gz').write_bytes(gzip.compress(raw))
+    manifest = {'files': {'foreign-covers/0001355444.html.gz': {'sha256': hashlib.sha256(raw).hexdigest(),
+        'accession': '0001628280-26-021824', 'url': 'https://example.test/cover'}}}
+    catalog = {'filings': {'recent': {'form': ['20-F'], 'filingDate': ['2026-03-30'],
+        'acceptanceDateTime': ['2026-03-30T13:00:00Z'], 'accessionNumber': ['0001628280-26-021824'],
+        'primaryDocument': ['annual.htm'], 'reportDate': ['2025-12-31']}}}
+    row = {'cik': '0001355444', 'ticker': 'EMBJ', 'exchange': 'NYSE'}
+    statement = {'currency': 'USD', 'net': 50, 'periods': {'current': {'revenue': 100, 'operatingIncome': 20},
+        'prior': {'revenue': 90, 'operatingIncome': 18}}, 'shares': {'current': 732, 'prior': 728}}
+    for day, expected in [('2026-11-15', 183), ('2026-11-16', 732)]:
+        (packet / 'universe.json').write_text(json.dumps({'formation': day, 'cutoffUtc': day + 'T21:00:00Z'}))
+        result = normalize(packet, manifest, row, catalog, statement, day)
+        assert result['shares']['current'] == expected
+        assert ('shareRatioChange' in result['source']) == (day == '2026-11-16')
+`;
+  assert.doesNotThrow(() => execFileSync("python3", ["-c", script], { stdio: "pipe" }));
+});

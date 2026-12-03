@@ -117,3 +117,22 @@ test("Sandisk pre-split TTM and quarter shares use the current split basis", () 
   assert.equal(beforeSplit.annuals.at(-1)?.dilutedShares, 154);
   assert.equal(beforeSplit.quarterlyFinancials[0].dilutedShares, 156);
 });
+
+test("Embraer uses the 2026 depositary split only on or after its effective date", () => {
+  assert.equal(ordinaryPerListedShare("EMBJ", "0001355444", "2026-11-15"), 4);
+  assert.equal(ordinaryPerListedShare("EMBJ", "0001355444", "2026-11-16"), 1);
+  assert.equal(verifiedOutstandingListedMillions("EMBJ", "0001355444", "2026-11-15"), 180.69153475);
+  assert.equal(verifiedOutstandingListedMillions("EMBJ", "0001355444", "2026-11-16"), 722.766139);
+  const prior = { ticker: "EMBJ", cik: "0001355444", price: 79.16, priceAsOf: "2026-11-15",
+    marketCap: 14486, marketCapShares: 183, annuals: [period("FY25", 183, "2025-12-31")] };
+  assert.deepEqual(normalizeStoredListedShares(prior), prior);
+  const old = { ...prior, price: 19.79, priceAsOf: "2026-12-02", marketCap: 3622,
+    valuationInputs: { valuationShares: 183, earningsShares: 183 } };
+  const result = normalizeStoredListedShares(old);
+  assert.equal(result.annuals[0].dilutedShares, 732);
+  assert.equal(result.valuationInputs.valuationShares, 732);
+  assert.equal(result.valuationInputs.earningsShares, 732);
+  assert.equal(result.marketCapShares, 722.766139);
+  assert.equal(result.marketCap, 14304);
+  assert.deepEqual(normalizeStoredListedShares(result), result);
+});

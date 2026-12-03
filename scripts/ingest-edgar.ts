@@ -377,8 +377,9 @@ export function normalizeShareCountToMillions(
   ticker: string,
   decimals = 0,
   cik?: string,
+  priceAsOf?: string | null,
 ): number {
-  const ratio = ordinaryPerListedShare(ticker, cik) ?? 1;
+  const ratio = ordinaryPerListedShare(ticker, cik, priceAsOf) ?? 1;
   if (!Number.isFinite(rawShares) || rawShares <= 0) {
     return FALLBACK_SHARES_MILLIONS[ticker] ?? 100;
   }
@@ -886,6 +887,7 @@ function extractQuarterlySeries(
   currency = "USD",
   fxScale = 1,
   cik?: string,
+  priceAsOf?: string | null,
 ): AnnualFinancials[] {
   const revMap = extractSingleQuarterMap(facts, REVENUE_TAGS, currency, fxScale);
   if (revMap.size < 4) return [];
@@ -916,7 +918,7 @@ function extractQuarterlySeries(
     sbc: Math.round(Math.abs(sbcMap.get(d) ?? 0) / 1e6),
     buybacks: Math.round(Math.abs(buybackMap.get(d) ?? 0) / 1e6),
     dilutedShares: shareMap.has(d)
-      ? normalizeShareCountToMillions(shareMap.get(d) ?? 0, ticker, 0, cik)
+      ? normalizeShareCountToMillions(shareMap.get(d) ?? 0, ticker, 0, cik, priceAsOf)
       : fallbackShares,
   }));
 
@@ -960,6 +962,7 @@ export async function ingestCandidate(
 ): Promise<EdgarSnapshot | null> {
   const curated = curatedMap.get(candidate.ticker);
   const existing = existingMap.get(candidate.ticker);
+  const priceAsOf = existing?.priceAsOf ?? curated?.priceAsOf;
   const meta = CURATED_META[candidate.ticker];
 
   try {
@@ -1176,7 +1179,7 @@ export async function ingestCandidate(
         capex: Math.round(capex),
         sbc: Math.round(sbc),
         buybacks: Math.round(buybacks),
-        dilutedShares: supplement?.dilutedShares ?? normalizeShareCountToMillions(rawShares, candidate.ticker, 0, candidate.cik),
+        dilutedShares: supplement?.dilutedShares ?? normalizeShareCountToMillions(rawShares, candidate.ticker, 0, candidate.cik, priceAsOf),
         grossProfit: gpVal !== undefined ? Math.round(gpVal / 1e6) : null,
         rdExpense: rdVal !== undefined ? Math.round(Math.abs(rdVal) / 1e6) : null,
         sgaExpense: sgaVal !== undefined ? Math.round(Math.abs(sgaVal) / 1e6) : null,
@@ -1323,7 +1326,7 @@ export async function ingestCandidate(
           buybacks: ttmBuybacks,
           dilutedShares: ttmSupplement?.dilutedShares ?? (
             latestDilutedShares?.end === revQ.window.end
-              ? normalizeShareCountToMillions(latestDilutedShares.val, candidate.ticker, 0, candidate.cik)
+              ? normalizeShareCountToMillions(latestDilutedShares.val, candidate.ticker, 0, candidate.cik, priceAsOf)
               : latestAnnual.dilutedShares
           ),
           grossProfit: ttmGp,
@@ -1372,7 +1375,7 @@ export async function ingestCandidate(
     // New companies require a successful price sync before seeding.
     const price = existing?.price ?? 0;
     const reportedMarketCapShares = supplements?.[latestAnnualEnd]?.marketCapShares ?? (latestReportedShares
-      ? normalizeShareCountToMillions(latestReportedShares.val, candidate.ticker, 3, candidate.cik)
+      ? normalizeShareCountToMillions(latestReportedShares.val, candidate.ticker, 3, candidate.cik, priceAsOf)
       : undefined);
     const reportedSharesAsOf = supplements?.[latestAnnualEnd]?.marketCapShares
       ? latestAnnualEnd
@@ -1435,6 +1438,7 @@ export async function ingestCandidate(
         reportingCurrency,
         fxScale,
         candidate.cik,
+        priceAsOf,
       ),
       defaultDcf,
     };

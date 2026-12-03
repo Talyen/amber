@@ -5,5 +5,14 @@
     "effective": "2026-11-20",
     "newPerOld": 8,
     "source": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026068243/sndk-20261029.htm"
+  },
+  {
+    "ticker": "EMBJ",
+    "issuerId": "0001355444",
+    "effective": "2026-11-16",
+    "newPerOld": 4,
+    "source": "https://www.sec.gov/Archives/edgar/data/1355444/000129281426005066/embj20261029_6k.htm",
+    "previousOrdinaryPerListedShare": 4,
+    "newOrdinaryPerListedShare": 1
   }
 ]

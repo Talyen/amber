@@ -153,5 +153,30 @@
     "legacyPeriods": {},
     "legacyMarketCapShares": 1256.010314,
     "economicInterestSource": "https://www.riotinto.com/invest/shareholder-information/dual-listed-companies-structure"
+  },
+  {
+    "ticker": "EMBJ",
+    "cik": "0001355444",
+    "ordinaryPerListedShare": 1,
+    "source": "https://www.sec.gov/Archives/edgar/data/1355444/000129281426005066/embj20261029_6k.htm",
+    "ratioChange": {
+      "effective": "2026-11-16",
+      "previousOrdinaryPerListedShare": 4
+    },
+    "shares": {
+      "asOf": "2025-12-31",
+      "availableFrom": "2026-03-30",
+      "outstandingOrdinary": 722766139,
+      "source": "https://www.sec.gov/Archives/edgar/data/1355444/000162828026021824/erj-20251231.htm"
+    },
+    "legacyPeriods": {
+      "2021-12-31": 184,
+      "2022-12-31": 184,
+      "2023-12-31": 184,
+      "2024-12-31": 184,
+      "2025-12-31": 183
+    },
+    "legacyPeriodMultiplier": 4,
+    "legacyMarketCapShares": 183.0
   }
 ]
