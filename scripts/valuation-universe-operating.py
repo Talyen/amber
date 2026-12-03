@@ -18,7 +18,6 @@ FINANCE = CURRENT["EARLIER"]
 POWER = CURRENT["POWER"]
 RECONCILE = runpy.run_path(str(Path(__file__).with_name("valuation-reconcile-operating-income.py")))
 CALCULATIONS = runpy.run_path(str(Path(__file__).with_name("valuation-operating-calculations.py")))
-FOREIGN = runpy.run_path(str(Path(__file__).with_name("valuation-foreign-operating.py")))
 MODEL = ROOT / "research/valuation"
 PINS = {
     "fair-value-business-economics-registration.json": "5175507a59c9dc26313fad538bda1e3aa6691d8546b4ea374c0395ac32593426",
@@ -75,6 +74,7 @@ def previous_inputs(path, snapshot_path):
 
 
 def qualify(packets, previous=None):
+    foreign_module = runpy.run_path(str(Path(__file__).with_name("valuation-foreign-operating.py")))
     for name, expected in PINS.items():
         if sha256((MODEL / name).read_bytes()) != expected:
             raise ValueError(f"The registered operating input changed: {name}.")
@@ -161,7 +161,7 @@ def qualify(packets, previous=None):
                 if route["route"] != "operating":
                     excluded.append(base | {"reason": "outside-operating-scope"})
                     continue
-                foreign_data, reason = FOREIGN["foreign_inputs"](packet, manifest, row, catalog, facts, cutoff_at, formation)
+                foreign_data, reason = foreign_module["foreign_inputs"](packet, manifest, row, catalog, facts, cutoff_at, formation)
                 if not foreign_data:
                     excluded.append(base | {"reason": reason})
                     continue
@@ -228,7 +228,13 @@ def qualify(packets, previous=None):
                 if not reason and isinstance(market_cap, (int, float)) and market_cap > 0:
                     ratio = price * shares["current"] / (market_cap * 1_000_000)
                     if foreign_data and not 0.8 <= ratio <= 1.25:
-                        reason = "filed-share-count-capitalization-conflict"
+                        cap_evidence = foreign_module["BASIS"]["reconcile_adr_capitalization"](
+                            packet, manifest, row, catalog, foreign_data["evidence"]["shareCover"],
+                            shares["current"], price, formation)
+                        if cap_evidence:
+                            foreign_data["evidence"]["capitalizationCheck"] = cap_evidence
+                        else:
+                            reason = "filed-share-count-capitalization-conflict"
                     elif not 0.5 <= ratio <= 2:
                         evidence = SHARE_BASIS["share_unit_evidence"](tree, filing, periods, shares)
                         if evidence and 0.8 <= ratio * evidence["scale"] <= 1.25:
@@ -240,7 +246,7 @@ def qualify(packets, previous=None):
                 excluded.append(base | {"reason": reason})
                 continue
             signals = POWER["signals"](periods, terms)
-            if foreign_data:
+            if foreign_data and (foreign_data["evidence"]["reportingCurrency"] != "USD" or not tree):
                 # Foreign income is normalized to USD. The separate historical health screen needs
                 # verified balance sheets and three annual periods on that same basis.
                 health = {"status": "incomplete-operating-history", "pass": False}
