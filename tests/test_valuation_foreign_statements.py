@@ -72,13 +72,15 @@ class ForeignTableTest(unittest.TestCase):
         <tr><td>Weighted-average ordinary shares outstanding</td></tr>
         <tr><td>Diluted</td><td>208578748</td><td>213789735</td><td>208917452</td><td>210636414</td></tr>
         </table></body></html>""".encode()
-        filing = {"periodEnd": "2026-09-30", "accession": "x"}
+        filing = {"periodEnd": "2026-09-30", "accession": "x", "filed": "2026-10-22"}
         result = extract(filing, {"test.htm": document}, "2026-12-02")
         self.assertEqual(result["currency"], "EUR")
         self.assertEqual(result["shares"]["current"], 208578748)
         self.assertEqual(result["periods"]["current"]["operatingIncome"], 672_000_000)
         self.assertIsNone(extract(filing, {"test.htm": document.replace(b"208578748", b"208578")}, "2026-12-02"))
         self.assertIsNone(extract(filing, {"test.htm": document}, "2027-05-01"))
+        self.assertIsNone(extract({**filing, "filed": "2026-09-29"}, {"test.htm": document}, "2026-12-02"))
+        self.assertIsNone(extract(filing, {"test.htm": document.replace(b"<table>", b"<p>Non-GAAP results</p><table>", 1)}, "2026-12-02"))
 
     def test_two_tables_match_periods_currency_and_share_scale(self):
         extract = runpy.run_path(str(ROOT / "scripts/valuation-foreign-exhibit-tables.py"))["foreign_multicurrency_exhibit"]
@@ -98,7 +100,7 @@ class ForeignTableTest(unittest.TestCase):
                   line("-Diluted", [5954, 5897, 5897, 5939, 5905, 5905]))
         doc = ("<html><body><p>Amounts in millions of RMB and US$</p><table>" + header + income +
                "</table><table>" + header + common + "</table></body></html>").encode()
-        filing = {"periodEnd": "2026-11-19", "accession": "x"}
+        filing = {"periodEnd": "2026-11-19", "accession": "x", "filed": "2026-11-19"}
         result = extract(filing, {"test.htm": doc}, "2026-12-02")
         self.assertEqual(result["filing"]["periodEnd"], "2026-09-30")
         self.assertEqual(result["currency"], "CNY")

@@ -81,7 +81,7 @@ def foreign_statement(packet, manifest, row, catalog, facts, cutoff_at, formatio
                         continue
                     days = (end - start).days + 1
                     age = (date.fromisoformat(formation) - end).days
-                    if 70 <= days <= 400 and 0 <= age <= 950:
+                    if 70 <= days <= 400 and 0 <= age <= 950 and item["end"] <= filing["filed"]:
                         spans.add((item["start"], item["end"]))
                 for current in sorted(spans, key=lambda span: (span[1], span[0]), reverse=True):
                     age = (date.fromisoformat(formation) - date.fromisoformat(current[1])).days

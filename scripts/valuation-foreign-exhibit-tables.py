@@ -47,16 +47,19 @@ def foreign_exhibit(filing, documents, formation):
                 continue
             if (end.month, end.day) != (MONTHS[match.group(1).lower()], int(match.group(2))):
                 continue
-            if not 0 <= (date.fromisoformat(formation) - end).days <= 125:
+            if not 0 <= (date.fromisoformat(formation) - end).days <= 125 or end.isoformat() > filing["filed"]:
                 continue
             years = next(([cell for cell in row if re.fullmatch(r"20\d{2}", cell)] for row in rows
                           if str(end.year) in row and str(end.year - 1) in row), None)
             if not years or years[:2] != [str(end.year), str(end.year - 1)] or len(years) < 2:
                 continue
             before = " ".join(table.xpath("preceding::text()[position() <= 55]"))
-            currency = CURRENCY.search(" ".join(before.split()))
-            if not currency:
+            preceding = " ".join(before.split())
+            currencies = list(CURRENCY.finditer(preceding))
+            if not currencies or re.search(r"\b(?:non[- ]gaap|adjusted|constant currency)\b",
+                                           preceding[-250:] + " " + header_text, re.I):
                 continue
+            currency = currencies[-1]
             amounts = {}
             section = ""
             count = len(years)
@@ -147,10 +150,11 @@ def foreign_multicurrency_exhibit(filing, documents, formation):
                 prior_start = start.replace(year=year - 1)
             except ValueError:
                 continue
-            if not 0 <= (date.fromisoformat(formation) - end).days <= 125:
+            if not 0 <= (date.fromisoformat(formation) - end).days <= 125 or end.isoformat() > filing["filed"]:
                 continue
             before = " ".join(" ".join(table.xpath("preceding::text()[position() <= 80]")).split())
-            if not re.search(r"amounts in millions of RMB and US\$", before, re.I):
+            if (not re.search(r"amounts in millions of RMB and US\$", before, re.I)
+                    or re.search(r"\b(?:non[- ]gaap|adjusted|constant currency)\b", before[-250:] + " " + header, re.I)):
                 continue
             amounts = {}
             section = ""
