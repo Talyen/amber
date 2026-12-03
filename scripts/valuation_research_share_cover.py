@@ -75,10 +75,11 @@ def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *
         if not re.fullmatch(r"[0-9]+", amount) or int(amount) <= 0:
             continue
         share_records.add((day, int(amount)))
-    venue_matches = venues == {exchange}
+    verified_ancillary_debt = allow_ancillary_debt and one_common_class_with_debt(doc, issuer, ticker, exchange)
+    venue_matches = venues == {exchange} or verified_ancillary_debt
     if infer_us_exchange:
-        venue_matches = len(venues) == 1 and venues <= {"NASDAQ", "NYSE", "NYSEAMER"}
-    symbol_matches = symbols == {ticker} or (allow_ancillary_debt and one_common_class_with_debt(doc, issuer, ticker, exchange))
+        venue_matches = (len(venues) == 1 and venues <= {"NASDAQ", "NYSE", "NYSEAMER"}) or verified_ancillary_debt
+    symbol_matches = symbols == {ticker} or verified_ancillary_debt
     status = "verified-single-class-cover" if (entities == {issuer} and valid_period and symbol_matches
                                                and venue_matches and len(share_records) == 1) else "cover-needs-review"
     return status, exact_period, sorted(symbols), sorted(venues), sorted(share_records)
