@@ -46,7 +46,35 @@ export interface SearchIndexEntry {
   ffoFiscalYear?: string | null;
   priceAsOf?: string | null;
   lastFilingDate: string;
+  operatingValuation?: OperatingCompanyShadow;
   operatingValuationShadow?: OperatingCompanyShadow;
+}
+
+export function applyOperatingCompanyValuation(
+  entry: SearchIndexEntry,
+  valuation: OperatingCompanyShadow,
+): SearchIndexEntry {
+  const target = valuation.status === "valued"
+    ? valuation.targets.find((item) => item.years === 5)
+    : undefined;
+  const matchingClose = valuation.status === "valued" &&
+    entry.priceAsOf === valuation.formationSession &&
+    typeof entry.price === "number" && entry.price > 0 &&
+    Math.abs(entry.price - valuation.formationPriceUsdPerShare) < 0.01;
+  return {
+    ...entry,
+    operatingValuation: valuation,
+    operatingValuationShadow: valuation,
+    fairValue: target?.currentEquivalentUsdPerShare,
+    fairValueUpsidePct: target && matchingClose
+      ? (target.currentEquivalentUsdPerShare / valuation.formationPriceUsdPerShare - 1) * 100
+      : undefined,
+    fairValueLow: undefined,
+    fairValueHigh: undefined,
+    fairValueIssue: valuation.status === "withheld"
+      ? `Estimate unavailable: ${valuation.reason}`
+      : matchingClose ? undefined : `Estimate as of ${valuation.formationSession}; price comparison unavailable for this close.`,
+  };
 }
 
 export interface SearchIndexEntryWithBaseScenario extends SearchIndexEntry {
@@ -69,12 +97,13 @@ export type CommandSearchEntry = ReturnType<typeof toCommandSearchEntry>;
 export function toExploreEntry({
   ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
   sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
-  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, operatingValuationShadow,
+  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, operatingValuation, operatingValuationShadow,
 }: SearchIndexEntry) {
   return {
     ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
     sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
     shareholderYieldPct, priceToTbv, rotcePct, priceToFfo,
+    ...(operatingValuation ? { operatingValuation } : {}),
     ...(operatingValuationShadow ? { operatingValuationShadow } : {}),
   };
 }

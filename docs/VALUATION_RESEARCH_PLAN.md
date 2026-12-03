@@ -1,6 +1,6 @@
 # Amber company valuation research
 
-Status as of December 2, 2026. The five-year operating-company model has a working preview and reproducible development results. Amber continues to publish its incumbent valuation while the registered independent review and product shadow checks are pending.
+Status as of December 2, 2026. Amber uses the five-year operating-company model for covered issuers. Its development results are reproducible. Independent long-term accuracy remains under evaluation.
 
 ## Objective
 
@@ -10,9 +10,9 @@ A qualifying independent result for any one of the three-, five-, or seven-year 
 
 ## Working model
 
-The primary five-year estimate combines an operating earnings forecast with a growth-at-a-reasonable-price forecast. The growth estimate can move the operating estimate by at most 40% of the initial share price. The preview discounts the future estimate at its stated annual reference rate to express an estimate at the snapshot date. It applies the 20% discount separately to produce an entry ceiling.
+The primary five-year estimate combines an operating earnings forecast with a growth-at-a-reasonable-price forecast. The growth estimate can move the operating estimate by at most 40% of the initial share price. Amber discounts the future estimate at its stated annual reference rate to express an estimate at the snapshot date. It applies the 20% discount separately to produce an entry ceiling.
 
-The company page, screener, JSON, and MCP use the same dated forecast. A verified source packet must provide matching issuer identity, filing, price and peer inputs. The model and preview setup are described in [Five-year company valuation preview](OPERATING_VALUATION.md).
+The company page, screener, JSON, and MCP use the same dated forecast. A verified source packet must provide matching issuer identity, filing, price and peer inputs. See the model and refresh instructions in [Five-year company valuation](OPERATING_VALUATION.md).
 
 ## Evidence
 

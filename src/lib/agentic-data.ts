@@ -92,6 +92,7 @@ export interface PublicCompanyPayload {
     embed_true_fcf: string | null;
   };
   attribution: string;
+  operatingValuation?: OperatingCompanyShadow;
   operatingValuationShadow?: OperatingCompanyShadow;
 }
 
@@ -184,7 +185,7 @@ export function buildPublicCompanyPayload(
       embed_true_fcf: equityLensOnly ? null : `${SITE_URL}/embed/${company.ticker}?chart=true-fcf`,
     },
     attribution: `SEC EDGAR verified data via ${SITE_NAME} (${SITE_URL}/t/${company.ticker})`,
-    ...(operatingValuationShadow ? { operatingValuationShadow } : {}),
+    ...(operatingValuationShadow ? { operatingValuation: operatingValuationShadow, operatingValuationShadow } : {}),
   };
 }
 
@@ -221,7 +222,8 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
 
   const shadow = payload.operatingValuationShadow;
   if (shadow) {
-    lines.push("## Operating valuation research", `Formation close: ${shadow.formationSession}`, "");
+    lines.push("## Five-year operating valuation", `Valuation close: ${shadow.formationSession}`,
+      "The model has been assessed on historical development data. Independent long-term results are pending.", "");
     if (shadow.status === "valued") {
       lines.push(`Formation price: $${shadow.formationPriceUsdPerShare.toFixed(2)} per share. Filing period ended ${shadow.filingPeriodEnd}.`);
       if (shadow.provisional) lines.push("The forecast uses provisional earnings-release data.");
@@ -376,7 +378,10 @@ export function screenCompaniesForAgent(
     companies: list.slice(0, limit).map((c) => ({
       ticker: c.ticker,
       name: c.name,
+      ...(c.operatingValuation ? { operatingValuation: c.operatingValuation } : {}),
       ...(c.operatingValuationShadow ? { operatingValuationShadow: c.operatingValuationShadow } : {}),
+      fair_value_usd: c.fairValue ?? null,
+      fair_value_upside_pct: c.fairValueUpsidePct ?? null,
       sector: c.sector,
       market_cap_m: Math.round(c.marketCap),
       true_fcf_m: c.scenarioBasis.equityLensOnly ? null : Math.round(c.trueFcf),

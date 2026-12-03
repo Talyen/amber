@@ -1028,10 +1028,10 @@ export function CompanyWorkspace({
               {activeTab === "dcf" && (
                 <div className="space-y-4">
                   {operatingPreview?.status === "valued" && (
-                    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="operating-preview-title">
-                      <h2 id="operating-preview-title" className="text-lg font-semibold">Operating valuation research</h2>
+                    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="operating-valuation-title">
+                      <h2 id="operating-valuation-title" className="text-lg font-semibold">Five-year operating valuation</h2>
                       <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                        Research snapshot from {operatingPreview.formationSession}. The closing price was {usdPerShare.format(operatingPreview.formationPriceUsdPerShare)} per share.
+                        Valuation as of {operatingPreview.formationSession}. The closing price was {usdPerShare.format(operatingPreview.formationPriceUsdPerShare)} per share.
                         {operatingPreview.provisional ? " Based on provisional earnings." : ` Filing period ended ${operatingPreview.filingPeriodEnd}.`}
                       </p>
                       {fiveYearResearchTarget && (
@@ -1065,6 +1065,7 @@ export function CompanyWorkspace({
                       </dl>
                       <p className="mt-5 text-xs text-[var(--text-secondary)]">
                         Future targets are per share. Entry ceilings apply a {(operatingPreview.minimumDiscount * 100).toFixed(0)}% discount after discounting at {(operatingPreview.benchmarkRate * 100).toFixed(0)}% per year.
+                        The model has been assessed on historical development data. Independent long-term results are pending.
                       </p>
                       <div className="mt-5 border-t border-[var(--border)] pt-5">
                         <h3 className="text-base font-semibold">Five-year operating scenario</h3>
@@ -1075,10 +1076,10 @@ export function CompanyWorkspace({
                     </section>
                   )}
                   {operatingPreview?.status === "withheld" && (
-                    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="operating-preview-title">
-                      <h2 id="operating-preview-title" className="text-lg font-semibold">Operating valuation research</h2>
+                    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="operating-valuation-title">
+                      <h2 id="operating-valuation-title" className="text-lg font-semibold">Five-year operating valuation</h2>
                       <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                        Estimate withheld for the {operatingPreview.formationSession} research snapshot. {operatingWithheldReason(operatingPreview.reason)}.
+                        Estimate unavailable for the {operatingPreview.formationSession} valuation. {operatingWithheldReason(operatingPreview.reason)}.
                       </p>
                     </section>
                   )}

@@ -19,7 +19,7 @@ import {
 import { reconcileFilingInputs } from "@/data/filing-supplements";
 import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import { withValuationBusinessFacts } from "@/data/valuation-business-facts";
-import { buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, type SearchIndexEntryWithBaseScenario } from "@/data/search-index";
+import { applyOperatingCompanyValuation, buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, type SearchIndexEntryWithBaseScenario } from "@/data/search-index";
 import { buildCompareCompanyHistory, COMPARE_HISTORY_YEARS, type CompareCompanyHistory } from "@/lib/compare-history";
 import { normalizeCompanyName } from "@/lib/company-name";
 import { exchangeDate } from "@/lib/market-price";
@@ -353,7 +353,7 @@ export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
   return (await getSearchIndexWithBaseScenarios(Date.now())).map((row) => {
     const entry = toSearchIndexEntry(row);
     const operatingValuationShadow = shadowLookup?.(row.ticker, row.sourceCik);
-    return operatingValuationShadow ? { ...entry, operatingValuationShadow } : entry;
+    return operatingValuationShadow ? applyOperatingCompanyValuation(entry, operatingValuationShadow) : entry;
   });
 });
 

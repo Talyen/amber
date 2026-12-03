@@ -149,12 +149,12 @@ function getSortColumns(lensId: string | null) {
             { label: "Price", tip: "Latest share price" },
             {
               label: "Fair Value",
-              tip: "Amber's 5-year Base Case DCF fair value per share (10% hurdle rate)",
+              tip: "Estimated value per share. The valuation date appears below the estimate when available.",
             },
             {
               key: "fairValueUpsidePct",
               label: "Est. Upside",
-              tip: "Estimated upside/downside vs. Amber's 5-year Base Case DCF fair value",
+              tip: "Estimated upside or downside when price and valuation use the same close",
             },
             {
               key: "trueFcfMargin",
@@ -755,16 +755,16 @@ export function SignalIndex({
               );
             })()}
           </div>
-          {c.operatingValuationShadow && (
+          {c.operatingValuation && !isUnderpricedLens && (
             <div className="mt-1 text-xs font-normal text-[var(--text-secondary)]">
-              {c.operatingValuationShadow.status === "valued"
+              {c.operatingValuation.status === "valued"
                 ? (() => {
-                    const target = c.operatingValuationShadow.targets.find((item) => item.years === 5);
+                    const target = c.operatingValuation.targets.find((item) => item.years === 5);
                     return target
-                      ? `Research value at ${c.operatingValuationShadow.formationSession} close $${target.currentEquivalentUsdPerShare.toFixed(2)} per share`
-                      : "Research target unavailable";
+                      ? `Estimated value at ${c.operatingValuation.formationSession} close $${target.currentEquivalentUsdPerShare.toFixed(2)} per share`
+                      : "Estimated value unavailable";
                   })()
-                : `Research target withheld · ${operatingWithheldReason(c.operatingValuationShadow.reason)}`}
+                : `Estimate unavailable · ${operatingWithheldReason(c.operatingValuation.reason)}`}
             </div>
           )}
         </th>
@@ -844,6 +844,11 @@ export function SignalIndex({
             </td>
             <td data-label="Fair Value" title={c.fairValueIssue} className="font-mono-num font-medium text-[var(--text-primary)]">
               {typeof c.fairValue === "number" ? `$${c.fairValue.toFixed(2)}` : "—"}
+              {c.operatingValuation && (
+                <span className="block text-xs font-normal text-[var(--text-secondary)]">
+                  {c.operatingValuation.formationSession}
+                </span>
+              )}
             </td>
             <td
               data-label="Modeled Upside / Downside"

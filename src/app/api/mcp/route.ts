@@ -19,7 +19,7 @@ const TOOLS = [
   {
     name: "amber_get_company",
     description:
-      "Get SEC EDGAR-verified fundamentals for a public US company: True Free Cash Flow (FCF minus Stock-Based Compensation), SBC % of revenue, 4-year share dilution, Reverse DCF implied 10-year revenue growth, balance sheet, recent 10-K/10-Q filing diffs, and Form 4 insider buys. Includes canonical Amber links.",
+      "Get SEC EDGAR-verified fundamentals for a public US company, including a dated five-year operating valuation when available, True Free Cash Flow, stock-based compensation, share dilution, Reverse DCF, balance sheet, recent filing diffs, and insider buys. Includes canonical Amber links.",
     inputSchema: {
       type: "object",
       properties: {
@@ -34,7 +34,7 @@ const TOOLS = [
   {
     name: "amber_screen_companies",
     description:
-      "Screen 720+ Nasdaq and NYSE companies by True Free Cash Flow margin, Stock-Based Compensation burden, 4-year net share dilution, Reverse DCF implied growth, sector, or curated Amber discovery lenses (cash-machines, buyback-cannibals, underpriced, rule-of-40, hidden-dilution, insider-buys, material-events).",
+      "Screen Nasdaq and NYSE companies by cash flow, stock-based compensation, share dilution, priced-in growth, sector, or curated discovery lenses. Results include dated fair-value estimates when available.",
     inputSchema: {
       type: "object",
       properties: {

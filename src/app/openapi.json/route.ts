@@ -30,10 +30,37 @@ const companyMetrics = {
   true_fcf_m: nullableNumber, true_fcf_margin_pct: nullableNumber,
   implied_10y_revenue_cagr_pct: { ...nullableNumber, description: "Solved annual revenue growth. Null when there is no solution within the model's range." },
 };
+const operatingValuation = {
+  type: "object",
+  description: "Dated operating-company valuation. Prices and targets are in USD per share. The estimate is based on development evidence and independent long-horizon results are pending.",
+  required: ["status", "formationSession", "cutoffUtc", "benchmarkRate", "minimumDiscount"],
+  properties: {
+    status: { type: "string", enum: ["valued", "withheld"] },
+    formationSession: date,
+    cutoffUtc: { type: "string", format: "date-time" },
+    benchmarkRate: number,
+    minimumDiscount: number,
+    formationPriceUsdPerShare: number,
+    filingPeriodEnd: date,
+    provisional: { type: "boolean" },
+    reason: string,
+    targets: array({
+      type: "object",
+      required: ["years", "futureUsdPerShare", "currentEquivalentUsdPerShare", "entryCeilingUsdPerShare"],
+      properties: {
+        years: integer,
+        futureUsdPerShare: number,
+        currentEquivalentUsdPerShare: number,
+        entryCeilingUsdPerShare: number,
+      },
+    }),
+  },
+};
 
 const schemas = {
   ErrorResponse: fields({ code: string, error: string, message: string, resolution: string }),
-  CompanyFundamentalsResponse: fields({
+  CompanyFundamentalsResponse: (() => {
+    const schema = fields({
     ticker: string, name: string, exchange: string, sector: string, sector_slug: string, cik: string,
     price_usd: number, price_as_of: { type: ["string", "null"], format: "date" },
     market_cap_m: integer, enterprise_value_m: integer, cash_and_equiv_m: integer,
@@ -60,13 +87,25 @@ const schemas = {
       overview: uri, sbc_and_true_fcf: uri, valuation: uri, filings: uri, rss: uri,
       embed_sankey: nullableUri, embed_true_fcf: nullableUri,
     }),
-    attribution: string,
-  }),
+      attribution: string,
+    });
+    return { ...schema, properties: {
+      ...schema.properties, operatingValuation,
+      operatingValuationShadow: { ...operatingValuation, deprecated: true },
+    } };
+  })(),
   ScreenerResponse: fields({
     total_matches: integer, returned: integer,
-    companies: array(fields({
-      ticker: string, name: string, sector: string, market_cap_m: integer, ...companyMetrics, url: uri,
-    })),
+    companies: array((() => {
+      const schema = fields({
+        ticker: string, name: string, sector: string, market_cap_m: integer, ...companyMetrics, url: uri,
+        fair_value_usd: nullableNumber, fair_value_upside_pct: nullableNumber,
+      });
+      return { ...schema, properties: {
+        ...schema.properties, operatingValuation,
+        operatingValuationShadow: { ...operatingValuation, deprecated: true },
+      } };
+    })()),
     explore_url: uri, attribution: string,
   }),
   SignalsResponse: fields({

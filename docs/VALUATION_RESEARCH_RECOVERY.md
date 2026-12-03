@@ -2,7 +2,9 @@
 
 A portable private filesystem package contains the research source snapshot, update patch, content-addressed archive objects and custody handoff. Preserve the package and use a single writer for each authoritative ledger. Copy the complete directory when moving to another runner.
 
-Use Node 24, Python 3.11, Git and pnpm. Set the package path on the receiving machine.
+For a read-only check from Amber main, install the project dependencies and the pinned Python packages in `scripts/valuation-research-replay-requirements.txt`. Run `VALUATION_PYTHON=/path/to/python pnpm valuation:offline-review /path/to/private-package`. The command checks the package digest and verifies all six registered forecasts in a temporary checkout. It uses the filesystem archive.
+
+To restore a writable research checkout, use Node 24, Python 3.11, Git and pnpm. Set the package path on the receiving machine.
 
 ```sh
 : "${RESEARCH_PACKAGE:?Set an absolute path to the private package}"
@@ -27,4 +29,4 @@ pnpm valuation:company-outcome-review --verify-forecasts --summary
 
 Local archive mode saves new objects to the chosen filesystem cache and can run without Neon. Read-only offline replay uses `AMBER_RESEARCH_ARCHIVE_MODE=offline`. Keep the cache, current handoff, ledger and capture directories together for the next runner. The restored source snapshot contains the detailed research runbook and original records.
 
-To reproduce the product preview, use the verified dated fixture or qualify a new public-source packet as described in [Five-year company valuation preview](OPERATING_VALUATION.md).
+To refresh the published model, use a qualified public-source packet as described in [Five-year company valuation](OPERATING_VALUATION.md).

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSearchIndexEntry } from "../src/data/search-index.ts";
+import { applyOperatingCompanyValuation, buildSearchIndexEntry } from "../src/data/search-index.ts";
 import {
   buildPublicCompanyPayload,
   formatCompanyMarkdown,
@@ -98,7 +98,7 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   });
 
   assert.equal(Object.hasOwn(payload, "operatingValuationShadow"), false);
-  assert.doesNotMatch(formatCompanyMarkdown(payload), /Operating valuation research/);
+  assert.doesNotMatch(formatCompanyMarkdown(payload), /Five-year operating valuation/);
   const shadow = {
     ticker: company.ticker,
     issuerId: company.cik,
@@ -123,7 +123,19 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
     ],
   };
   const withShadow = buildPublicCompanyPayload(company, [], shadow);
+  assert.deepEqual(withShadow.operatingValuation, shadow);
   assert.deepEqual(withShadow.operatingValuationShadow, shadow);
+  assert.match(formatCompanyMarkdown(withShadow), /Five-year operating valuation/);
+  const entry = buildSearchIndexEntry({ ...company, priceAsOf: shadow.formationSession }, now);
+  const matched = applyOperatingCompanyValuation(entry, shadow);
+  assert.equal(matched.fairValue, 200);
+  assert.ok(Math.abs(matched.fairValueUpsidePct! - (200 / 140 - 1) * 100) < 1e-10);
+  const laterClose = applyOperatingCompanyValuation({ ...entry, priceAsOf: "2026-12-02" }, shadow);
+  assert.equal(laterClose.fairValue, 200);
+  assert.equal(laterClose.fairValueUpsidePct, undefined);
+  assert.match(laterClose.fairValueIssue!, /2026-12-01/);
+  const differentPrice = applyOperatingCompanyValuation({ ...entry, price: 70 }, shadow);
+  assert.equal(differentPrice.fairValueUpsidePct, undefined);
   assert.match(formatCompanyMarkdown(withShadow), /3 years \| \$200.00 \| \$120.00/);
   assert.match(formatCompanyMarkdown(withShadow), /provisional earnings-release data/);
   assert.match(formatCompanyMarkdown(withShadow), /Five-year estimate of value at the formation close: \$200.00 per share/);
