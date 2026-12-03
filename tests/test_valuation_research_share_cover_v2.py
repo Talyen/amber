@@ -39,6 +39,16 @@ class CoverTest(unittest.TestCase):
             with self.subTest(extra=extra):
                 self.assertEqual(self.status(base + [extra], allow_ancillary_debt=True), "cover-needs-review")
 
+    def test_ancillary_preferred_is_explicitly_opted_in(self):
+        base = [("Common stock", "EXM", "NYSE")]
+        preferred = ("Depositary shares each representing preferred stock", "EXMP", "NYSE")
+        self.assertEqual(self.status(base + [preferred], allow_ancillary_debt=True), "cover-needs-review")
+        self.assertEqual(self.status(base + [preferred], allow_ancillary_debt=True, allow_preferred=True),
+                         "verified-single-class-cover")
+        for title in ("Preferred stock and common stock warrants", "Preferred stock and corporate units"):
+            self.assertEqual(self.status(base + [(title, "EXMX", "NYSE")], allow_ancillary_debt=True,
+                                         allow_preferred=True), "cover-needs-review")
+
     def test_depositary_receipts_are_not_treated_as_direct_common_shares(self):
         receipts = [("American Depositary Shares, each representing two ordinary shares", "EXM", "NYSE")]
         self.assertEqual(self.status(receipts, allow_ancillary_debt=True, require_direct_shares=True), "cover-needs-review")

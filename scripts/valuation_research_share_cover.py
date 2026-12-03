@@ -17,7 +17,7 @@ def direct_common_share(title):
                          title.strip(), re.I))
 
 
-def one_common_class_with_debt(doc, issuer, ticker, exchange):
+def one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred=False):
     """Allow other 12(b) securities only when each is explicitly nonconvertible debt."""
     by_context = {node.get("id"): node for node in doc.findall("{*}context")}
     securities = {}
@@ -39,16 +39,24 @@ def one_common_class_with_debt(doc, issuer, ticker, exchange):
         title, symbol, venue = (next(iter(security[field])) for field in ("Security12bTitle", "TradingSymbol", "SecurityExchangeName"))
         if direct_common_share(title):
             common.append((symbol, venue))
+        elif (allow_preferred and re.search(r"\bpreferred\s+(?:stock|shares?)\b", title, re.I)
+              and not re.search(r"\b(?:common\s+(?:stock|shares?)|warrants?|rights?|units?|notes?|debentures?|bonds?)\b", title, re.I)):
+            # These claims are separate from the identified direct common class.
+            # Diluted common-share financials and the independent capitalization
+            # check are still required by the valuation pipeline.
+            continue
         elif not re.fullmatch(
-                r"\s*(?:[0-9]+(?:\.[0-9]+)?%\s+)?(?:senior\s+)?(?:notes?|debentures?|bonds?)\s+due\s+"
-                r"(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+)?[0-9]{4}\s*",
+                r"\s*(?:[0-9]+(?:\.[0-9]+)?%\s+)?(?:(?:senior|junior|subordinated|guaranteed|global)\s+)*"
+                r"(?:notes?|debentures?|bonds?)\s+due\s+"
+                r"(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+)?"
+                r"(?:[0-9]{1,2},\s*)?[0-9]{4}\s*",
                 title, re.I):
             return False
     return common == [(ticker, exchange)]
 
 
 def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *, exact_date=False, infer_us_exchange=False,
-                       allow_ancillary_debt=False, require_direct_shares=False):
+                       allow_ancillary_debt=False, require_direct_shares=False, allow_preferred=False):
     doc = ElementTree.fromstring(raw)
 
     def values(field):
@@ -80,7 +88,7 @@ def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *
         if not re.fullmatch(r"[0-9]+", amount) or int(amount) <= 0:
             continue
         share_records.add((day, int(amount)))
-    verified_ancillary_debt = allow_ancillary_debt and one_common_class_with_debt(doc, issuer, ticker, exchange)
+    verified_ancillary_debt = allow_ancillary_debt and one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred)
     venue_matches = venues == {exchange} or verified_ancillary_debt
     if infer_us_exchange:
         venue_matches = (len(venues) == 1 and venues <= {"NASDAQ", "NYSE", "NYSEAMER"}) or verified_ancillary_debt

@@ -53,8 +53,15 @@ class CoverQualificationTest(unittest.TestCase):
     def test_common_shares_and_explicit_debt_are_eligible(self):
         self.assertEqual(self.check(cover())["accession"], FILING["accession"])
 
-    def test_second_share_class_and_convertible_security_are_withheld(self):
-        for title in ("Class B common stock", "6.5% Series D mandatory convertible preferred stock"):
+    def test_preferred_shares_are_distinct_from_the_direct_common_class(self):
+        for title in ("6.5% Series D mandatory convertible preferred stock",
+                      "Depositary shares each representing a 1/2000 interest in preferred stock"):
+            with self.subTest(title=title):
+                self.assertEqual(self.check(cover(title))["accession"], FILING["accession"])
+
+    def test_second_common_class_and_ambiguous_securities_are_withheld(self):
+        for title in ("Class B common stock", "Convertible notes due 2028",
+                      "Preferred stock and common stock warrants", "Corporate units"):
             with self.subTest(title=title):
                 self.assertIsNone(self.check(cover(title)))
 
