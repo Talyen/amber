@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
 import { closeAtPeriodEnd, completedDailyCloses, quoteShareBasis, usePriorMarketCapForQuote } from "../scripts/sync-prices.ts";
 
@@ -125,4 +130,101 @@ test("a retained Sandisk cap uses outstanding shares across its split", () => {
   assert.equal(quoteShareBasis(company, "2026-12-03").shares, 102528 / 90.07);
   const beforeSplit = { ...company, price: 800, marketCap: 112000, priceAsOf: "2026-11-10" };
   assert.equal(quoteShareBasis(beforeSplit, "2026-12-03").shares, 1120);
+});
+
+test("quote sync persists split-day shares once and rejects an older close", () => {
+  const directory = mkdtempSync(join(tmpdir(), "amber-split-quote-"));
+  const output = join(directory, "src/data/generated");
+  mkdirSync(output, { recursive: true });
+  const path = join(output, "companies.json");
+  const annual = { ...PILOT_TICKERS[0].annuals[0], fiscalYear: "TTM", dilutedShares: 154, periodEndDate: null };
+  const sndk = {
+    ...PILOT_TICKERS[0], ticker: "SNDK", cik: "0002023554", price: 720, priceAsOf: "2026-11-19",
+    marketCap: 102240, marketCapShares: 142, marketCapSharesAsOf: "2026-10-02",
+    lastFiling: { ...PILOT_TICKERS[0].lastFiling, periodEnd: "2026-10-02" },
+    annuals: [annual], quarterlyFinancials: [{ ...annual, fiscalYear: "26Q3", periodEndDate: "2026-10-02" }],
+    valuationInputs: { valuationShares: 154, earningsShares: 154 },
+  };
+  writeFileSync(path, JSON.stringify([sndk]));
+  const cli = fileURLToPath(new URL("../scripts/sync-prices.ts", import.meta.url));
+
+  function run(day: string) {
+    const stub = `data:text/javascript,${encodeURIComponent(`
+      Date.now = () => Date.parse("${day}T22:00:00Z");
+      globalThis.fetch = async () => Response.json({chart:{result:[{
+        meta:{currency:"USD",instrumentType:"EQUITY",exchangeTimezoneName:"America/New_York",
+          currentTradingPeriod:{regular:{start:Date.parse("${day}T14:30:00Z")/1000,
+            end:Date.parse("${day}T21:00:00Z")/1000}}},
+        timestamp:[Date.parse("${day}T14:30:00Z")/1000],
+        indicators:{quote:[{close:[90.07],volume:[1000]}]}
+      }]}});
+    `)}`;
+    const result = spawnSync(process.execPath, [
+      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
+      "--import", stub, cli,
+    ], { cwd: directory, encoding: "utf8", env: { ...process.env, DATABASE_URL: "" } });
+    return result;
+  }
+
+  try {
+    const first = run("2026-11-20");
+    assert.equal(first.status, 0, first.stderr);
+    const [saved] = JSON.parse(readFileSync(path, "utf8"));
+    assert.equal(saved.priceAsOf, "2026-11-20");
+    assert.equal(saved.marketCapShares, 1136);
+    assert.equal(saved.marketCapSharesAsOf, "2026-10-02");
+    assert.equal(saved.marketCap, Math.round(90.07 * 1136));
+    assert.equal(saved.annuals[0].dilutedShares, 1232);
+    assert.equal(saved.quarterlyFinancials[0].dilutedShares, 1232);
+    assert.equal(saved.valuationInputs.valuationShares, 1232);
+    assert.equal(saved.valuationInputs.earningsShares, 1232);
+
+    const repeat = run("2026-11-20");
+    assert.equal(repeat.status, 0, repeat.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(path, "utf8"))[0], saved);
+    const older = run("2026-11-19");
+    assert.notEqual(older.status, 0);
+    assert.deepEqual(JSON.parse(readFileSync(path, "utf8"))[0], saved);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("quote sync normalizes an Embraer snapshot when the quote crosses its ADS change", () => {
+  const directory = mkdtempSync(join(tmpdir(), "amber-ads-quote-"));
+  const output = join(directory, "src/data/generated");
+  mkdirSync(output, { recursive: true });
+  const path = join(output, "companies.json");
+  const company = {
+    ...PILOT_TICKERS[0], ticker: "EMBJ", cik: "0001355444",
+    price: 80, priceAsOf: "2026-11-13", marketCap: 14640,
+    annuals: [{ ...PILOT_TICKERS[0].annuals[0], fiscalYear: "FY25",
+      periodEndDate: "2025-12-31", dilutedShares: 183 }],
+  };
+  writeFileSync(path, JSON.stringify([company]));
+  const day = "2026-11-16";
+  const stub = `data:text/javascript,${encodeURIComponent(`
+    Date.now = () => Date.parse("${day}T22:00:00Z");
+    globalThis.fetch = async () => Response.json({chart:{result:[{
+      meta:{currency:"USD",instrumentType:"EQUITY",exchangeTimezoneName:"America/New_York",
+        currentTradingPeriod:{regular:{start:Date.parse("${day}T14:30:00Z")/1000,
+          end:Date.parse("${day}T21:00:00Z")/1000}}},
+      timestamp:[Date.parse("${day}T14:30:00Z")/1000], indicators:{quote:[{close:[20],volume:[1000]}]}
+    }]}});
+  `)}`;
+  try {
+    const result = spawnSync(process.execPath, [
+      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
+      "--import", stub, fileURLToPath(new URL("../scripts/sync-prices.ts", import.meta.url)),
+    ], { cwd: directory, encoding: "utf8", env: { ...process.env, DATABASE_URL: "" } });
+    assert.equal(result.status, 0, result.stderr);
+    const [saved] = JSON.parse(readFileSync(path, "utf8"));
+    assert.equal(saved.priceAsOf, day);
+    assert.equal(saved.annuals[0].dilutedShares, 732);
+    assert.equal(saved.marketCapShares, 722.766139);
+    assert.equal(saved.marketCapSharesAsOf, "2025-12-31");
+    assert.equal(saved.marketCap, Math.round(20 * 722.766139));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

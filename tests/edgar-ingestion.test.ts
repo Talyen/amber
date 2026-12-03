@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { writeCompanyData } from "../scripts/write-company-data.ts";
 import { hasNewCoverageInputs, ingestCandidate, ingestCoverage, normalizeShareCountToMillions, selectCoverageCandidates } from "../scripts/ingest-edgar.ts";
 import { selectFinancialSnapshots } from "../scripts/seed-neon.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
@@ -33,12 +37,13 @@ function ytd(prior: number, current: number, monthDay = "06-30") {
 
 const usd = (...facts: ReturnType<typeof fact>[]) => ({ units: { USD: facts } });
 
-function mockSec(t: TestContext, gaap: Record<string, { units: Record<string, ReturnType<typeof fact>[]> }>) {
+function mockSec(t: TestContext, gaap: Record<string, { units: Record<string, ReturnType<typeof fact>[]> }>,
+  cik: string = candidate.cik) {
   t.mock.method(globalThis, "fetch", async (url: string) => {
     if (url.includes("/companyfacts/")) {
       return Response.json({ entityName: candidate.name, facts: { "us-gaap": gaap } });
     }
-    assert.equal(url, `https://data.sec.gov/submissions/CIK${candidate.cik}.json`);
+    assert.equal(url, `https://data.sec.gov/submissions/CIK${cik}.json`);
     return Response.json({
       filings: {
         recent: {
@@ -262,4 +267,70 @@ test("converts the issuer's common shares into current U.S. listing units", asyn
     assert.equal(result?.marketCapShares, expectedShares);
     assert.equal(result?.marketCap, 50 * expectedShares);
   }
+});
+
+test("persists freshly ingested Sandisk financial and outstanding shares on the dated quote basis", async (t) => {
+  const shares = [...annual(145), ...ytd(150, 154)];
+  const singleQuarters = [
+    fact("2025-01-01", "2025-03-31", 150, "10-Q", "2025-05-01", "old-q1"),
+    fact("2025-04-01", "2025-06-30", 150, "10-Q", "2025-08-01", priorQuarterAccession),
+    fact("2026-01-01", "2026-03-31", 153, "10-Q", "2026-05-01", "new-q1"),
+    fact("2026-04-01", "2026-06-30", 154, "10-Q", "2026-08-01", quarterAccession),
+  ];
+  const filing = {
+    Revenues: usd(...annual(1000), ...ytd(500, 550), ...singleQuarters),
+    NetCashProvidedByUsedInOperatingActivities: usd(...annual(200), ...ytd(90, 100), ...singleQuarters),
+    PaymentsToAcquirePropertyPlantAndEquipment: usd(...annual(100)),
+    WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: [...shares, ...singleQuarters] } },
+    CommonStockSharesOutstanding: { units: { shares: [
+      fact(undefined, "2026-06-30", 142.289, "10-Q", "2026-08-01", quarterAccession),
+    ] } },
+  };
+  mockSec(t, filing, "0002023554");
+  const listing = { ...candidate, ticker: "SNDK", cik: "0002023554" };
+  const prior = { ...PILOT_TICKERS[0], ...listing, price: 90.07, priceAsOf: "2026-12-02" };
+  const snapshot = await ingestCandidate(listing, new Map(), new Map([["SNDK", prior]]));
+  assert.ok(snapshot);
+  assert.equal(snapshot.priceAsOf, "2026-12-02");
+  assert.equal(snapshot.annuals.at(-1)?.fiscalYear, "TTM");
+  assert.equal(snapshot.annuals.at(-1)?.dilutedShares, 1232);
+  assert.ok(snapshot.quarterlyFinancials?.length);
+  assert.ok(snapshot.quarterlyFinancials.every(row => row.dilutedShares >= 1200));
+  assert.equal(snapshot.marketCapShares, 1138.312);
+  assert.equal(snapshot.marketCapSharesAsOf, "2026-06-30");
+  assert.equal(snapshot.marketCap, Math.round(90.07 * 1138.312));
+
+  Reflect.deleteProperty(filing, "CommonStockSharesOutstanding");
+  const withoutOutstanding = await ingestCandidate(listing, new Map(), new Map([["SNDK", prior]]));
+  assert.ok(withoutOutstanding);
+  assert.equal(withoutOutstanding.marketCapShares, undefined);
+  assert.equal(withoutOutstanding.marketCap, Math.round(90.07 * 1232));
+
+  const output = mkdtempSync(join(tmpdir(), "amber-sndk-persist-"));
+  try {
+    writeCompanyData(output, [snapshot]);
+    const [saved] = JSON.parse(readFileSync(join(output, "companies.json"), "utf8"));
+    assert.equal(saved.priceAsOf, "2026-12-02");
+    assert.equal(saved.marketCapShares, 1138.312);
+    assert.equal(saved.marketCapSharesAsOf, "2026-06-30");
+    assert.equal(saved.annuals.at(-1).dilutedShares, 1232);
+    assert.ok(saved.quarterlyFinancials.every((row: { dilutedShares: number }) => row.dilutedShares >= 1200));
+  } finally {
+    rmSync(output, { recursive: true, force: true });
+  }
+});
+
+test("does not borrow a curated quote date for an undated saved price", async (t) => {
+  mockSec(t, {
+    Revenues: usd(...annual(1000)),
+    NetCashProvidedByUsedInOperatingActivities: usd(...annual(200)),
+    WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: annual(145) } },
+  }, "0002023554");
+  const listing = { ...candidate, ticker: "SNDK", cik: "0002023554" };
+  const prior = { ...PILOT_TICKERS[0], ...listing, price: 90.07, priceAsOf: undefined };
+  const curated = { ...prior, priceAsOf: "2026-12-02" };
+  const snapshot = await ingestCandidate(listing, new Map([["SNDK", curated]]), new Map([["SNDK", prior]]));
+  assert.ok(snapshot);
+  assert.equal(snapshot.priceAsOf, undefined);
+  assert.equal(snapshot.annuals.at(-1)?.dilutedShares, 145);
 });

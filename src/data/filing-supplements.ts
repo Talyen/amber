@@ -129,7 +129,7 @@ export const FILING_SUPPLEMENTS: Record<string, Record<string, FilingSupplement>
 // https://www.mizuhogroup.com/investors/financial-information/stock-information
 const MIZUHO_ORDINARY_SHARES_MAX_M = 4000;
 
-type ListedSecurity = { ticker: string; priceAsOf?: string | null };
+type ListedSecurity = { ticker: string; cik?: string; priceAsOf?: string | null };
 
 export function listedShareCount(ticker: string, shares: number): number {
   return ticker === "MFG" && shares > 0 && shares < MIZUHO_ORDINARY_SHARES_MAX_M
@@ -137,16 +137,63 @@ export function listedShareCount(ticker: string, shares: number): number {
 }
 
 export function splitAdjustedValuationShares(
-  { ticker, priceAsOf }: ListedSecurity,
+  { ticker, cik, priceAsOf }: ListedSecurity,
   shares: number,
   periodEndDate: string | null | undefined,
 ): number {
   const split = verifiedSplits.find(event => event.ticker === ticker);
-  if (split && ticker === "SNDK" && priceAsOf && priceAsOf >= split.effective &&
+  if (split && ticker === "SNDK" && (!cik || cik.padStart(10, "0") === split.issuerId) && priceAsOf && priceAsOf >= split.effective &&
       periodEndDate && periodEndDate < split.effective && shares > 0 && shares < 300) {
     return shares * split.newPerOld;
   }
   return shares;
+}
+
+/** Keep saved share denominators on the basis of the saved, dated SNDK quote. */
+export function normalizeSndkQuoteShares<T extends {
+  ticker: string;
+  cik?: string;
+  price: number;
+  priceAsOf?: string | null;
+  marketCapShares?: number;
+  marketCapSharesAsOf?: string | null;
+  annuals: AnnualFinancials[];
+  quarterlyFinancials?: AnnualFinancials[];
+  lastFiling?: { periodEnd?: string | null };
+  valuationInputs?: ResolvedValuationInputs;
+}>(company: T): T {
+  if (company.ticker !== "SNDK" || company.cik?.padStart(10, "0") !== "0002023554" ||
+      !Number.isFinite(company.price) || company.price <= 0 || !company.priceAsOf) return company;
+
+  const normalizeRow = (row: AnnualFinancials, quarterly = false) => ({
+    ...row,
+    dilutedShares: splitAdjustedValuationShares(
+      company, row.dilutedShares,
+      row.periodEndDate ?? (row.fiscalYear === "TTM" || quarterly ? company.lastFiling?.periodEnd : undefined),
+    ),
+  });
+  const marketCapShares = company.marketCapShares === undefined ? undefined : splitAdjustedValuationShares(
+    company, company.marketCapShares, company.marketCapSharesAsOf ?? company.lastFiling?.periodEnd,
+  );
+  const annuals = company.annuals.map(row => normalizeRow(row));
+  const before = company.annuals.at(-1);
+  const after = annuals.at(-1);
+  const inputs = company.valuationInputs;
+  const correctedInputs = inputs && before && after && before.dilutedShares !== after.dilutedShares
+    ? {
+      ...inputs,
+      ...(inputs.valuationShares === before.dilutedShares ? { valuationShares: after.dilutedShares } : {}),
+      ...(inputs.earningsShares === before.dilutedShares ? { earningsShares: after.dilutedShares } : {}),
+    } : undefined;
+  return {
+    ...company,
+    annuals,
+    ...(correctedInputs ? { valuationInputs: correctedInputs } : {}),
+    ...(company.quarterlyFinancials ? {
+      quarterlyFinancials: company.quarterlyFinancials.map(row => normalizeRow(row, true)),
+    } : {}),
+    ...(marketCapShares === undefined ? {} : { marketCapShares }),
+  };
 }
 
 export function reconcileFilingInputs<T extends {

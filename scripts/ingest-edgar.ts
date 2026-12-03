@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { FILING_SUPPLEMENTS } from "../src/data/filing-supplements.ts";
+import { FILING_SUPPLEMENTS, normalizeSndkQuoteShares } from "../src/data/filing-supplements.ts";
 import { normalizeStoredListedShares, ordinaryPerListedShare, verifiedOutstandingListedShares } from "../src/data/listed-share-basis.ts";
 export { ADR_SHARE_RATIO } from "../src/data/listed-share-basis.ts";
 import { writeCompanyData } from "./write-company-data.ts";
@@ -962,7 +962,8 @@ export async function ingestCandidate(
 ): Promise<EdgarSnapshot | null> {
   const curated = curatedMap.get(candidate.ticker);
   const existing = existingMap.get(candidate.ticker);
-  const priceAsOf = existing?.priceAsOf ?? curated?.priceAsOf;
+  // A date belongs to the carried quote, and must not be borrowed from a different snapshot.
+  const priceAsOf = existing?.priceAsOf ?? undefined;
   const meta = CURATED_META[candidate.ticker];
 
   try {
@@ -1422,6 +1423,7 @@ export async function ingestCandidate(
           dilutionCagr
         ),
       price,
+      priceAsOf,
       marketCap,
       marketCapShares,
       marketCapSharesAsOf,
@@ -1443,11 +1445,18 @@ export async function ingestCandidate(
       defaultDcf,
     };
 
+    const normalizedSnapshot = normalizeSndkQuoteShares(baseSnapshot);
+    const normalizedCapShares = normalizedSnapshot.marketCapShares ?? normalizedSnapshot.annuals.at(-1)?.dilutedShares;
+    const originalCapShares = marketCapShares ?? latestComputed.dilutedShares;
+    if (normalizedCapShares !== undefined && normalizedCapShares !== originalCapShares) {
+      normalizedSnapshot.marketCap = Math.round(price * normalizedCapShares);
+    }
+
     // Preserve any existing text-diffs or curated diffs, supplemented with XBRL diffs
     const preservedTextDiffs = (existing?.filingDiffs ?? []).filter(
       (d) => d.id.includes("-10k-diff-") || d.id.includes("-llm-")
     );
-    const baseDiffs = curated?.filingDiffs ?? generateDeterministicDiffs(baseSnapshot, financialFiling);
+    const baseDiffs = curated?.filingDiffs ?? generateDeterministicDiffs(normalizedSnapshot, financialFiling);
     const seenIds = new Set(preservedTextDiffs.map((d) => d.id));
     const filingDiffs = [
       ...preservedTextDiffs,
@@ -1455,7 +1464,7 @@ export async function ingestCandidate(
     ];
 
     return {
-      ...baseSnapshot,
+      ...normalizedSnapshot,
       filingDiffs,
     };
   } catch {

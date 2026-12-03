@@ -18,8 +18,8 @@ import { neon } from "@neondatabase/serverless";
 import { publishProductQuoteBatch } from "./valuation-research-live-source.ts";
 import { isProspectiveQuoteSession, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { isFreshPriceDate, meetsQuoteCoverage, MIN_QUOTE_COVERAGE } from "../src/lib/market-price.ts";
-import { listedShareCount, splitAdjustedValuationShares } from "../src/data/filing-supplements.ts";
-import { normalizeStoredListedShares, verifiedOutstandingListedMillions } from "../src/data/listed-share-basis.ts";
+import { listedShareCount, normalizeSndkQuoteShares, splitAdjustedValuationShares } from "../src/data/filing-supplements.ts";
+import { normalizeStoredListedShares, verifiedOutstandingListedMillions, verifiedOutstandingListedShares } from "../src/data/listed-share-basis.ts";
 import type { EdgarSnapshot } from "./ingest-edgar.ts";
 
 interface YahooChartResponse {
@@ -97,7 +97,7 @@ export function quoteShareBasis(company: EdgarSnapshot, date: string): { shares:
   );
   return {
     shares: verified ?? splitAdjustedValuationShares(
-      { ticker: company.ticker, priceAsOf: date }, reported,
+      { ticker: company.ticker, cik: company.cik, priceAsOf: date }, reported,
       denominatorDate,
     ),
     verified: verified !== undefined,
@@ -192,6 +192,7 @@ async function run() {
   const latestDate = candidates.map(({ closes }) => closes.at(-1)!.date).sort().at(-1);
   const refreshed = candidates.filter(({ company, closes }) =>
     closes.at(-1)!.date === latestDate &&
+    (!company.priceAsOf || closes.at(-1)!.date >= company.priceAsOf) &&
     (company.marketCapShares ?? company.annuals.at(-1)?.dilutedShares ?? 0) > 0
   );
   if (!meetsQuoteCoverage(refreshed.length, snapshots.length)) {
@@ -213,11 +214,23 @@ async function run() {
 
   for (const { company, closes } of refreshed) {
     const last = closes.at(-1)!;
-    const { shares: latestShares } = quoteShareBasis(company, last.date);
+    const { shares: latestShares, verified } = quoteShareBasis(company, last.date);
+    if (verified) {
+      const latest = company.annuals.at(-1);
+      const statementEnd = latest?.periodEndDate ?? (latest?.fiscalYear === "TTM" ? company.lastFiling?.periodEnd : undefined);
+      const evidence = verifiedOutstandingListedShares(
+        company.ticker, company.cik, last.date, company.marketCapSharesAsOf ?? statementEnd,
+      );
+      if (evidence) {
+        company.marketCapShares = evidence.millions;
+        company.marketCapSharesAsOf = evidence.asOf;
+      }
+    }
 
     company.price = last.price;
     company.priceAsOf = last.date;
     company.marketCap = Math.round(last.price * latestShares);
+    Object.assign(company, normalizeSndkQuoteShares(normalizeStoredListedShares(company)));
     const history: Array<{ fiscalYear: string; price: number }> = [];
     for (const row of company.annuals) {
       const rawYear = row.fiscalYear.replace(/^FY/i, "");
