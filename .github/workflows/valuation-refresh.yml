@@ -26,8 +26,8 @@ jobs:
           python-version: "3.11"
       - name: Install public filing parser dependencies
         run: python -m pip install 'lxml==6.2.1' 'numpy==2.4.6' 'openpyxl==3.1.5' 'xlrd==2.0.2'
-      - name: Verify foreign statement parsers
-        run: python -B -m unittest discover -s tests -p 'test_valuation_foreign*.py'
+      - name: Verify filing and listed-share parsers
+        run: python -B -m unittest discover -s tests -p 'test_valuation_*.py'
       - name: Capture the current company universe
         run: |
           curl -fsSL --retry 3 --max-time 60 https://amberstocks.com/api/search-index -o "$RUNNER_TEMP/universe.json"
