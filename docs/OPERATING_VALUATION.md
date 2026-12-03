@@ -6,13 +6,19 @@ Amber publishes one official result per issuer and listed share class. The resul
 
 | Business | Calculation | What to check |
 | --- | --- | --- |
-| Profitable operating company | Project operating earnings using the company's filed economics and comparable businesses. Combine this with a growth-at-a-reasonable-price estimate when the inputs support it. The growth estimate can move the operating forecast by up to 40% of the starting share price. Discount the five-year target at 10% annually. | Check the valuation date, filing, method, and provisional status. A company outside the original healthy, growing research group can have an estimate with weaker supporting evidence. |
+| Profitable operating company | Start from the share price and a 10% annual reference path. Adjust the forecast using the company's revenue growth, margin change, price relative to operating earnings and share dilution compared with peers. Combine it with a growth-at-a-reasonable-price estimate when the inputs support it. The growth estimate can move the operating forecast by up to 40% of the starting share price. Discount the five-year target at 10% annually. | Check the valuation date, filing, method, and provisional status. A company outside the original healthy, growing research group can have an estimate with weaker supporting evidence. |
 | Deposit-taking bank with verified inputs | Start with tangible common equity per share. Project retained earnings and distributions from normalized returns on tangible equity. Discount the five-year terminal price and the intervening distributions separately and add them. | Preferred equity, goodwill and other intangible assets must be accounted for. Missing inputs can prevent a valuation even for a large bank. |
 | Other or incomplete | Give the reason, including missing comparable filings, uncertain share basis, or unsupported business economics. A previous verified operating estimate may still be available on its original date. | The company can still have financial statements, price data, sector multiples, and user scenarios. |
 
 A share with $100 of estimated fair value has an $80 entry ceiling. At $80 the discount is 20% and the upside to fair value is 25%. The company page and the Underpriced screener identify the comparison close. The screener applies additional size, growth and eligibility filters. Its list can be much smaller than the number of valued companies.
 
 Company pages, comparisons, Portfolio Analyzer, exports, embeds, the public API and MCP use the same published record. For programmatic use read `officialValuation.status`, then its value, date and method or its reason. `operatingValuation` and the deprecated `operatingValuationShadow` are compatibility fields for operating-company details. Amber's API policy requires at least 90 days' notice for an announced retirement. User-edited assumptions, saved theses, alerts against those theses, and reverse DCF each answer a separate question. Resetting the official scenario restores the dated estimate.
+
+## How a filing qualifies
+
+The operating method uses comparable periods from the same public filing. When the issuer omits a standard operating-income subtotal, Amber can reconstruct it from pretax earnings and identified nonoperating items. It checks the calculation against the issuer's original XBRL statement and rounding precision for both periods. An unresolved subtotal leaves the estimate unavailable.
+
+A filing cover can identify the listed common shares when the issuer also lists plain debt. Diluted earnings per share and earnings must corroborate a share-unit correction in both periods, and the resulting share count must agree with observed capitalization. For a verified split after the filing, Amber checks the exchange price history and adjusts the filed share counts to the quoted basis. Foreign annual reports still require support for their reporting periods, accounting units, currency and listed shares.
 
 ## What the historical tests support
 
