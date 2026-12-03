@@ -32,18 +32,19 @@ jobs:
           python -c 'import json,sys; rows=json.load(open(sys.argv[1])); assert isinstance(rows,list) and len(rows)>=650' "$RUNNER_TEMP/universe.json"
           python -B scripts/valuation-universe-public.py "$RUNNER_TEMP/packet" --live-index "$RUNNER_TEMP/universe.json"
           python -B scripts/valuation-universe-covers.py "$RUNNER_TEMP/packet"
-      - name: Calculate operating and bank valuations
-        run: |
-          python -B scripts/valuation-operating-calculations.py "$RUNNER_TEMP/packet"
-          python -B scripts/valuation-universe-operating.py "$RUNNER_TEMP/packet" --output "$RUNNER_TEMP/operating-input.json"
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-universe-price.ts "$RUNNER_TEMP/operating-input.json" --output "$RUNNER_TEMP/operating.json"
-          python -B scripts/valuation-bank-packet.py "$RUNNER_TEMP/packet" "$RUNNER_TEMP/bank-input.json"
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-bank-publish.ts "$RUNNER_TEMP/bank-input.json" "$RUNNER_TEMP/bank.json"
       - name: Check out the published data branch
         uses: actions/checkout@v4
         with:
           ref: valuation-data
           path: valuation-data
+      - name: Calculate operating and bank valuations
+        run: |
+          python -B scripts/valuation-operating-calculations.py "$RUNNER_TEMP/packet"
+          python -B scripts/valuation-universe-operating.py "$RUNNER_TEMP/packet" --output "$RUNNER_TEMP/operating-input.json" \
+            --previous-inputs valuation-data/operating-inputs.json.gz --previous-snapshot valuation-data/latest.json
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-universe-price.ts "$RUNNER_TEMP/operating-input.json" --output "$RUNNER_TEMP/operating.json"
+          python -B scripts/valuation-bank-packet.py "$RUNNER_TEMP/packet" "$RUNNER_TEMP/bank-input.json"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-bank-publish.ts "$RUNNER_TEMP/bank-input.json" "$RUNNER_TEMP/bank.json"
       - name: Validate and atomically publish
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-publish-snapshot.ts "$RUNNER_TEMP/operating.json" "$RUNNER_TEMP/bank.json" "$RUNNER_TEMP/latest.json" valuation-data/latest.json "$RUNNER_TEMP/universe.json"
