@@ -1,0 +1,16 @@
+{
+  "role": "Measure price accuracy and major-outperformer discovery for the largest operating companies",
+  "registeredAtUtc": "2026-12-02T23:53:35+00:00",
+  "inputs": {
+    "fair-value-company-sweep-receipt.json": "d7a7c29621eb9ce78e3157aa5f197ad59876022398c754e015651f1f40b7b041",
+    "fair-value-undervaluation-registration.json": "74f890f92a2cc8b22487bd07b78c9a72732c8881a331086a05d38084d2cdb0ab",
+    "fair-value-shortlist-ranking-registration.json": "1747828cbe09c22f6fc4635e330761fb7a73ef25fe8ede56a16b63eaece6725d",
+    "fair-value-recover-balance-forward-registration.json": "1c514f37dfc428fddc8638d972a17dce2e66a42b841407c608c00e8bdde0700a"
+  },
+  "largestPerFormation": 5,
+  "developmentPanels": ["modernThreeYear", "modernFiveYear", "legacySevenYear"],
+  "methods": ["equalBlendCappedAt40Pct", "upsideProtected", "growthAtReasonablePrice", "fixed8", "fixed10"],
+  "selection": "Select up to five eligible issuers by formation capitalization before observing prices, with issuer identifier as the tie-break. Do not replace issuers that lack a qualified terminal quote. Legacy seven-year samples use their original available capitalization or fund-weight basis.",
+  "sensitivity": "For each modern horizon, omit one exact issuer across all formations at a time. Keep the selected roster otherwise fixed and report the range of five-year and three-year price-error differences. Count only omissions retaining at least one verified price in each otherwise scored formation. The legacy issuer labels do not establish comparable identity across all formations.",
+  "forward": "Use the recovered healthy $100B forecast roster for each of the six existing closes. Preserve the five original-class forecasts, the terminal-price qualification and same-size shortlist rules. Keep the three horizons distinct and retain unresolved-price bounds. This readout adds no forecast or promotion rule."
+}

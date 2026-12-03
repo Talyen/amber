@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "role": "Registered diagnostic for the six independent company outcomes",
+  "registeredAtUtc": "2026-12-03T02:04:34Z",
+  "rankingRulesSha256": "8103146d24bcc21bcdf078edc771154b2bdba83ae851504574448e7fb682e98a",
+  "rosterRegistrationSha256": "1c514f37dfc428fddc8638d972a17dce2e66a42b841407c608c00e8bdde0700a",
+  "minimumDiscount": 0.20,
+  "roster": "The original verified $100B recovered-health comparison at each registered three-, five- and seven-year close.",
+  "outcomes": "Use the same verified original-class prices and market price ratio as the fair-value score. Apply the frozen cutoff-free ranking comparison and its largest-issuer sensitivity. Pool informative formations equally within each horizon.",
+  "decision": "Report ranking independently from dollar price error, discount calls and equal-size picks. This diagnostic adds no promotion condition and changes no forecast."
+}

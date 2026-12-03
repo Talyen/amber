@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "registeredAtUtc": "2026-12-03T04:16:10Z",
+  "scope": "Summarize the evidence for each registered company horizon after all of its closes have scored. This readout classifies comparisons and adds no promotion condition.",
+  "inputs": {
+    "fair-value-forward-decision-registration.json": "e2215e553e471b653fba9bdac0e867b8b15f3612e093c1fc2f9b35bad5a7a062",
+    "fair-value-recover-balance-forward-registration.json": "1c514f37dfc428fddc8638d972a17dce2e66a42b841407c608c00e8bdde0700a",
+    "fair-value-largest-company-registration.json": "4312b8985db3c18176784664961dc44d2aa741a7d0e63b1bcdc9b1a443b3622a",
+    "fair-value-forward-ranking-concordance-registration.json": "dac4430dfbc59f413b4b5f04f1bedd61d520df99356326e9d97128b10b38a332"
+  },
+  "priceEvidence": "For the working estimate at each horizon, read the paired MAE bounds against fixed 8% and 10% in both the wider $100B roster and the five largest. A supported company estimate has strictly lower MAE against both controls in both views. A fixed path leads if it has strictly lower MAE in both views. Other resolved directions are mixed. Distinguish comparisons with missing inputs from comparisons whose bounds permit competing results. Require a verified match in every scored formation for each view.",
+  "selectionEvidence": "Compare known major winners on the wider $100B roster at the same list size. Use exact paired bounds versus market cap, cancelling missing picks that occur on both lists. A positive lower bound favors the working forecast ranking. A negative upper bound favors size. Zero-width zero is tied. Report a zero pick budget separately. Retain the fixed-discount calls, the five-largest comparison, cutoff-free ranking and wider significance diagnostics alongside this readout.",
+  "custody": "Use the archived qualified scores and the existing close and custody checks. Keep the three-, five- and seven-year evidence separate until each scheduled cohort contributes. Older scores may support price conclusions when they have compatible price fields. A winner verdict uses exact paired bounds, with an exact zero-missing shortcut where both lists are fully observed. Leave the existing shadow and promotion requirements in place."
+}

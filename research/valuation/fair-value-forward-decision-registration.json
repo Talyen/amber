@@ -1,0 +1,19 @@
+{
+  "scope": "Read out the frozen operating-company price estimates and individual stock calls at the four registered five- and seven-year closes.",
+  "candidate": "equalBlendCappedAt40Pct",
+  "priorModel": "upsideProtected",
+  "priceControls": ["upsideProtected", "fixed8", "fixed10"],
+  "shortlistControls": ["upsideProtected", "growthAtReasonablePrice", "adaptive"],
+  "primaryCapitalizationUsd": 100000000000,
+  "sensitivityCapitalizationUsd": 50000000000,
+  "benchmarkRate": 0.1,
+  "discount": 0.2,
+  "inputs": {
+    "fair-value-forward-style-registration.json": "831e9d6ccbb4315b9eff33754fdd6ae6433ba31f4932e2a14c1d3d41be2b8d7d",
+    "fair-value-forward-style-receipt.json": "df624c8e61edd57abfcd8162158065326cb8ee4828ae3a964ca91eeae62b2fdb",
+    "fair-value-shortlist-ranking-registration.json": "1747828cbe09c22f6fc4635e330761fb7a73ef25fe8ede56a16b63eaece6725d"
+  },
+  "priceDecision": "Compare capitalization-weighted absolute price errors as percentage points of the formation quote on identical original classes. Report observed differences and exact best and worst paired differences if any nonnegative terminal prices remain missing. A strictly negative upper bound favors the candidate and a strictly positive lower bound favors the control. Keep five- and seven-year results at their respective horizons.",
+  "companyDecision": "Freeze threshold calls at formation before observing outcome prices. Report which calls clear the S&P 500 price path by more than 25 percent. Compare the candidate with the prior model at the fixed threshold and with the existing forecast rankings and size control at the same shortlist size. Retain unresolved call counts and bounds. A price error edge and a company-selection edge are separate evidence.",
+  "interpretation": "Record the December 2026 five-year readout and each registered seven-year result. Show whether frozen methods would make identical calls on the eligible roster before looking at prices. Readout results are research evidence for the company model. Amber's independent promotion and shadow rules still apply to any product change."
+}

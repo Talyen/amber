@@ -1,0 +1,83 @@
+{
+  "manifestSha256": "3e66009fc0675186490397d1d848b341a715e9cf39fc260ae5843bf6a017c54d",
+  "checkpoint": {
+    "version": 1,
+    "createdAtUtc": "2026-12-02T14:26:35.632Z",
+    "sourceRevision": "c71d8470e2bd3c4b9d9587a676c0015d67fa2f5a",
+    "prerequisiteRevision": "093c5ac84a19873d89f59d4ccbdf1cdd9a098bc2",
+    "sourceRef": "refs/heads/codex/valuation-research-integration",
+    "bundle": {
+      "sha256": "4e5e17b3b0a22596711b20238381302e4bee31aff04a004852d2e100ae15a1ea",
+      "bytes": 4720858
+    },
+    "parts": [
+      {
+        "sha256": "c7c3422880b3ea90ecd6f8472038cb04ee667a37179472970e79b0004eb0d8b8",
+        "bytes": 3145728
+      },
+      {
+        "sha256": "bd9a2a0e43dc76d2eada4f9663142ff46bab88351a03faa021b1d39f4941c13d",
+        "bytes": 1575130
+      }
+    ]
+  },
+  "restorationVerification": {
+    "sourceRemote": "https://github.com/Talyen/amber.git",
+    "bootstrapRevision": "df47e1e1d8df64ca0ef5c2f9a8d5581fdcf7ea06",
+    "environment": {
+      "platform": "Darwin arm64 fresh checkout",
+      "node": "24.18.0",
+      "python": "3.11.17",
+      "nodeDependencies": {
+        "pg": "8.23.1",
+        "saxes": "6.0.0",
+        "typescript": "5.9.3"
+      },
+      "pythonLockfile": "scripts/valuation-research-replay-requirements.txt"
+    },
+    "archivedModelObjectsVerified": 65,
+    "derivedArtifactsReproduced": 26,
+    "datedShortlistReproduced": true,
+    "custodyLedgerSnapshot": {
+      "archiveSha256": "2a67164b5025cbeaab50f1273b2331f693de2cdf7cf78d545d9cc028ef9b384a",
+      "bytes": 6128,
+      "copiedAtUtc": "2026-12-02T14:29:11.725Z",
+      "activeConflicts": 0
+    },
+    "prematureCaptureRejected": "2026-12-31T21:00:00Z",
+    "forwardPreflights": [
+      {
+        "cohort": "december-2021",
+        "formation": "2021-12-31",
+        "terminalCloseUtc": "2026-12-31T21:00:00Z",
+        "horizon": 5,
+        "healthyCompanies": 27,
+        "outcomeCloseHasPassed": false
+      },
+      {
+        "cohort": "january-2020",
+        "formation": "2020-01-31",
+        "terminalCloseUtc": "2027-01-29T21:00:00Z",
+        "horizon": 7,
+        "healthyCompanies": 19,
+        "outcomeCloseHasPassed": false
+      },
+      {
+        "cohort": "march-2020",
+        "formation": "2020-03-31",
+        "terminalCloseUtc": "2027-03-31T20:00:00Z",
+        "horizon": 7,
+        "healthyCompanies": 24,
+        "outcomeCloseHasPassed": false
+      },
+      {
+        "cohort": "june-2021",
+        "formation": "2021-06-30",
+        "terminalCloseUtc": "2028-06-30T20:00:00Z",
+        "horizon": 7,
+        "healthyCompanies": 20,
+        "outcomeCloseHasPassed": false
+      }
+    ]
+  }
+}
