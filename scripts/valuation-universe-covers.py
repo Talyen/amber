@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import runpy
 from urllib.error import HTTPError
+from xml.etree import ElementTree
 from xml.etree.ElementTree import ParseError
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -80,7 +81,79 @@ def verified_cover(packet, manifest, row, filing):
         return None
     if status != "verified-single-class-cover":
         return None
-    return {"url": entry["url"], "sha256": entry["sha256"], "accession": filing["accession"]}
+    doc = ElementTree.fromstring(raw)
+    titles = [(node.text or "").strip() for node in doc.findall("{*}Security12bTitle")]
+    preferred = [title for title in titles if re.search(r"\bpreferred\s+(?:stock|shares?)\b", title, re.I)]
+    receipt = {"url": entry["url"], "sha256": entry["sha256"], "accession": filing["accession"]}
+    if preferred:
+        receipt["preferredSecurities"] = preferred
+        contexts = {node.get("id"): node for node in doc.findall("{*}context")}
+        units = {node.get("id"): node for node in doc.findall("{*}unit")}
+        def instant_values(tag, expected_unit):
+            values = set()
+            for node in doc.findall("{*}" + tag):
+                context = contexts.get(node.get("contextRef"))
+                if context is None or context.findtext("{*}entity/{*}identifier") != row["cik"] or (
+                    context.findtext("{*}period/{*}instant") != filing["periodEnd"]) or not node.text:
+                    continue
+                unit = units.get(node.get("unitRef"))
+                if unit is None:
+                    continue
+                direct = unit.findtext("{*}measure")
+                numerator = unit.findtext("{*}divide/{*}unitNumerator/{*}measure")
+                denominator = unit.findtext("{*}divide/{*}unitDenominator/{*}measure")
+                unit_name = (direct or "").split(":")[-1]
+                usd_per_share = ((numerator or "").split(":")[-1] == "USD" and
+                                 (denominator or "").split(":")[-1] == "shares")
+                if (expected_unit == "shares" and unit_name != "shares") or (
+                    expected_unit == "USD/shares" and not usd_per_share):
+                    continue
+                try:
+                    amount = float(node.text)
+                except ValueError:
+                    continue
+                if amount > 0:
+                    values.add(amount)
+            return values
+        shares = instant_values("PreferredStockSharesOutstanding", "shares")
+        par = instant_values("PreferredStockParOrStatedValuePerShare", "USD/shares")
+        if len(preferred) == len(shares) == len(par) == 1:
+            receipt["preferredParValueUsd"] = next(iter(shares)) * next(iter(par))
+    return receipt
+
+
+def preferred_claim_evidence(tree, filing, market_cap_millions, cover):
+    """Only accept a small, directly reported non-par preferred claim."""
+    if not isinstance(market_cap_millions, (int, float)) or market_cap_millions <= 0 or (
+        len(cover.get("preferredSecurities", [])) != 1):
+        return None
+
+    def value(tag, unit="USD"):
+        facts = tree.get(tag, {}).get("units", {}).get(unit, [])
+        values = {fact["val"] for fact in facts if fact.get("accn") == filing["accession"]
+                  and fact.get("end") == filing["periodEnd"] and not fact.get("start")}
+        return next(iter(values)) if len(values) == 1 else None
+
+    claims = []
+    for tag in ("PreferredStockLiquidationPreferenceValue", "PreferredStockRedemptionValue",
+                "PreferredStockCarryingValue", "PreferredStockValue"):
+        claim = value(tag)
+        if not isinstance(claim, (int, float)) or claim <= 0:
+            continue
+        # Par value is not a meaningful measure of the preferred claim.
+        if tag == "PreferredStockValue":
+            par_value = cover.get("preferredParValueUsd")
+            if par_value is None or abs(claim - par_value) <= max(1, claim * 0.001):
+                continue
+        claims.append((claim, tag))
+    if not claims:
+        return None
+    claim, tag = max(claims)
+    if claim > market_cap_millions * 1_000_000 * 0.05:
+        return None
+    return {"tag": tag, "amountUsd": claim, "accession": filing["accession"],
+            "periodEnd": filing["periodEnd"], "commonMarketCapUsd": market_cap_millions * 1_000_000,
+            "maximumCommonCapFraction": 0.05}
 
 
 if __name__ == "__main__":

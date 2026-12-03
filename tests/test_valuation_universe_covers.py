@@ -10,7 +10,9 @@ import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-verified_cover = runpy.run_path(str(SCRIPTS / "valuation-universe-covers.py"))["verified_cover"]
+MODULE = runpy.run_path(str(SCRIPTS / "valuation-universe-covers.py"))
+verified_cover = MODULE["verified_cover"]
+preferred_claim_evidence = MODULE["preferred_claim_evidence"]
 ISSUER = "0000000001"
 ROW = {"cik": ISSUER, "ticker": "EXM", "exchange": "NYSE"}
 FILING = {"periodEnd": "2023-07-01", "acceptedAt": "2023-08-03T21:00:00+00:00",
@@ -64,6 +66,42 @@ class CoverQualificationTest(unittest.TestCase):
                       "Preferred stock and common stock warrants", "Corporate units"):
             with self.subTest(title=title):
                 self.assertIsNone(self.check(cover(title)))
+
+
+
+class PreferredClaimTest(unittest.TestCase):
+    def fact(self, tag, amount, unit="USD"):
+        return {tag: {"units": {unit: [{"accn": FILING["accession"],
+                                         "end": FILING["periodEnd"], "val": amount}]}}}
+
+    def test_small_nonpar_claim_is_admitted_and_evidence_retained(self):
+        cover = {"preferredSecurities": ["6% preferred stock"], "preferredParValueUsd": 500}
+        tree = self.fact("PreferredStockValue", 4_954_000_000)
+        evidence = preferred_claim_evidence(tree, FILING, 324_000, cover)
+        self.assertEqual(evidence["amountUsd"], 4_954_000_000)
+        self.assertEqual(evidence["tag"], "PreferredStockValue")
+
+    def test_material_par_ambiguous_and_undated_claims_are_withheld(self):
+        cover = {"preferredSecurities": ["7% preferred stock"], "preferredParValueUsd": 26_000}
+        self.assertIsNone(preferred_claim_evidence(self.fact("PreferredStockValue", 26_000), FILING, 18_189, cover))
+        self.assertIsNone(preferred_claim_evidence(self.fact("PreferredStockValue", 26_000), FILING, 18_189,
+                                                  {"preferredSecurities": ["preferred stock"]}))
+        self.assertIsNone(preferred_claim_evidence(self.fact("PreferredStockValue", 2_235_105_000), FILING, 9_879, cover))
+        tree = self.fact("PreferredStockValue", 200)
+        tree["PreferredStockValue"]["units"]["USD"][0]["accn"] = "earlier"
+        self.assertIsNone(preferred_claim_evidence(tree, FILING, 1, cover))
+        self.assertIsNone(preferred_claim_evidence(self.fact("PreferredStockValue", 2_000), FILING, 1,
+                                                  {"preferredSecurities": ["series A", "series B"]}))
+
+    def test_liquidation_value_takes_precedence_over_smaller_par(self):
+        cover = {"preferredSecurities": ["preferred stock"], "preferredParValueUsd": 10}
+        tree = self.fact("PreferredStockValue", 10)
+        tree.update(self.fact("PreferredStockLiquidationPreferenceValue", 1_485_000_000))
+        evidence = preferred_claim_evidence(tree, FILING, 33_649, cover)
+        self.assertEqual(evidence["tag"], "PreferredStockLiquidationPreferenceValue")
+        self.assertEqual(evidence["amountUsd"], 1_485_000_000)
+        tree.update(self.fact("PreferredStockCarryingValue", 2_000_000_000))
+        self.assertIsNone(preferred_claim_evidence(tree, FILING, 33_649, cover))
 
 
 if __name__ == "__main__":

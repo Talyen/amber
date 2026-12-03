@@ -187,6 +187,12 @@ def qualify(packets, previous=None):
                 if len(matches) != 1 and cover is None:
                     excluded.append(base | {"reason": "multiple-listed-share-classes"})
                     continue
+                if cover and cover.get("preferredSecurities"):
+                    preferred = COVERS["preferred_claim_evidence"](tree, filing, row.get("universeMarketCapUsdMillions"), cover)
+                    if preferred is None:
+                        excluded.append(base | {"reason": "preferred-claims-unverified"})
+                        continue
+                    cover["preferredClaimEvidence"] = preferred
                 calculation, instance, calculation_source = CALCULATIONS["verified_calculation"](packet, manifest, row, filing)
                 periods, shares, net, exposure, operating_source = RECONCILE["filing_inputs_with_reconciled_operating_income"](
                     CURRENT, tree, filing, formation, calculation, instance, cik)

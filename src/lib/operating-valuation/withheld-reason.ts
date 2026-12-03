@@ -5,6 +5,7 @@ export function operatingWithheldReason(reason: string) {
     case "foreign-listed-share-or-currency-unverified": return "Amber could not verify the listed share unit or reporting currency for the foreign filing";
     case "foreign-periodic-basis-unsupported": return "Amber needs comparable financial periods, currency and share units verified from this issuer’s foreign filings";
     case "periodic-filing-not-current": return "A current comparable filing was unavailable at the valuation date";
+    case "preferred-claims-unverified": return "Preferred stock claims need further review before Amber can value the common shares";
     case "multiple-listed-share-classes": return "The listed share class could not be matched confidently to the filing data";
     case "comparable-filing-incomplete": return "The filing history lacks the comparable information needed for a valuation";
     case "period-not-profitable": return "The comparable filing period was not profitable";
