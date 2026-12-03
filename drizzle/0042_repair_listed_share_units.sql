@@ -1,5 +1,7 @@
 -- Repair only identities, periods and stored values matching the reviewed SEC evidence.
 -- Shares and prices use millions and USD, as in the product schema.
+-- Issuer reports and exact legacy values are recorded in src/data/verified-listed-shares.json.
+-- SNDK split filing: https://www.sec.gov/Archives/edgar/data/2023554/000162828026068243/sndk-20261029.htm
 DO $migration$
 DECLARE
   evidence constant jsonb := $evidence$
