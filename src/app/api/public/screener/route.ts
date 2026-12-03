@@ -1,7 +1,7 @@
 import { apiError, servePublicApi } from "@/lib/public-api";
 import { getPublicLensContext } from "@/data/public-market";
 import { getSearchIndex } from "@/data/repository";
-import { parseAgentScreenerFilters, screenCompaniesForAgent } from "@/lib/agentic-data";
+import { parseAgentScreenerFilters, screenCompaniesForAgent, sectorSlug } from "@/lib/agentic-data";
 import { SITE_URL } from "@/lib/site";
 
 export async function GET(request: Request) {
@@ -15,9 +15,22 @@ export async function GET(request: Request) {
     const [entries, lensContext] = await Promise.all([getSearchIndex(), getPublicLensContext(filters.lens)]);
     const result = screenCompaniesForAgent(entries, filters, lensContext);
 
+    const explore = new URL(SITE_URL);
+    if (filters.lens) explore.searchParams.set("lens", filters.lens);
+    if (filters.sector) {
+      const sector = filters.sector.toLowerCase();
+      const match = entries.find(e => e.sector.toLowerCase() === sector || sectorSlug(e.sector) === sector);
+      explore.searchParams.set("sector", match?.sector ?? filters.sector);
+    }
+    for (const [key, value] of Object.entries({
+      fcf: filters.minTrueFcfMargin, sbc: filters.maxSbcPct, imp: filters.maxImpliedCagr,
+      dil: filters.maxDilution, cap: filters.minMarketCapB,
+    })) {
+      if (value !== undefined) explore.searchParams.set(key, String(value));
+    }
     return Response.json({
         ...result,
-        explore_url: SITE_URL,
+        explore_url: explore.href,
         attribution: `SEC EDGAR verified screener via Amber (${SITE_URL})`,
     });
   });

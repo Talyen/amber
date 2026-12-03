@@ -348,7 +348,7 @@ export function SignalFeed({
         )
       : scopedDiffs;
   }, [scopedDiffs, selectedTheme]);
-  const visibleDiffs = matchingDiffs.slice(0, showAllDiffs ? 30 : 6);
+  const visibleDiffs = showAllDiffs ? matchingDiffs : matchingDiffs.slice(0, 6);
 
   // Newspaper hierarchy: 1 Hero Lead + 2 Secondary Stories + 2-column Wire
   const heroStory = headlines[0] ?? null;
@@ -818,7 +818,7 @@ export function SignalFeed({
                       {briefDiffs.map((diff) => (
                         <Link
                           key={diff.id}
-                          href={`/t/${diff.ticker}?tab=diffs`}
+                          href={`/filings/${encodeURIComponent(diff.id)}`}
                           className="group block py-3 first:pt-0"
                         >
                           <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -1073,7 +1073,7 @@ export function SignalFeed({
                           </div>
 
                           <Link
-                            href={`/t/${d.ticker}?tab=diffs`}
+                            href={`/filings/${encodeURIComponent(d.id)}`}
                             className="mt-2 block group"
                           >
                             <h3 className="text-[15px] font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
@@ -1103,7 +1103,7 @@ export function SignalFeed({
                     >
                       {showAllDiffs
                         ? "Show fewer SEC changes"
-                        : `Show more SEC changes (${Math.min(30, matchingDiffs.length) - 6} more)`}
+                        : `Show more SEC changes (${matchingDiffs.length - 6} more)`}
                     </button>
                   </div>
                 )}

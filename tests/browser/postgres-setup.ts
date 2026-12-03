@@ -102,12 +102,17 @@ export default async function setupPostgres() {
       UPDATE companies SET price_as_of = '2026-01-15' WHERE ticker = 'AUDP';
       INSERT INTO insider_trades (id, ticker, filing_date, insider_name, insider_title,
         transaction_type, shares, price_per_share, total_value, accession_number)
-      VALUES ('msft-buy', 'MSFT', (current_date - 1)::text, 'Buyer Alex', 'Director', 'Buy', 4000, 300, 1.2, 'form4-buy'),
+      VALUES ('msft-buy', 'MSFT', (current_date - 1)::text, 'Buyer Alex', 'Director', 'Buy', 400, 303.25, 0.121, 'form4-buy'),
              ('msft-sell', 'MSFT', current_date::text, 'Seller Sam', 'Director', 'Sell', 4000, 300, 1.2, 'form4-sell');
       INSERT INTO filing_diffs (id, ticker, filing_type, filing_date, accession_number, section,
         category, materiality, headline, summary, prior_excerpt, current_excerpt, signal_note)
       VALUES ('aapl-8k', 'AAPL', '8-K', current_date::text, 'material-event', 'Item 5.02',
         'Executive Comp', 'High', 'Director appointed', 'A new director joined the board.', '', '', '');
+      INSERT INTO filing_diffs (id, ticker, filing_type, filing_date, accession_number, section,
+        category, materiality, headline, summary, prior_excerpt, current_excerpt, signal_note)
+      SELECT 'AAPL:fixture:' || n, 'AAPL', '8-K', (current_date - n)::text, 'fixture-' || n, 'Item 5.02',
+        'Executive Comp', 'High', 'Director update ' || n, 'Board update', '', '', ''
+      FROM generate_series(1, 32) AS n;
     `);
   } catch (error) {
     await client.end();

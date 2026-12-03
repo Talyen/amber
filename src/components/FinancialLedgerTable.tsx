@@ -39,7 +39,7 @@ export function FinancialLedgerTable({
           </span>
           <button
             type="button"
-            onClick={() => exportFinancialLedgerCsv(ticker, series, showFcf)}
+            onClick={() => exportFinancialLedgerCsv(ticker, series, showFcf, isQuarterly ? yoyRevByPeriod : undefined)}
             className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />

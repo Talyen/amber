@@ -25,6 +25,7 @@ export function ChartShareBar({
   const [status, setStatus] = useState<"idle" | "copied" | "downloaded">("idle");
   const [embedOpen, setEmbedOpen] = useState(false);
   const [copiedSnippet, setCopiedSnippet] = useState<"iframe" | "markdown" | null>(null);
+  const [manualCopy, setManualCopy] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -64,13 +65,22 @@ export function ChartShareBar({
   const markdownCode = `[${embedTitle}](${fullPageUrl})`;
 
   async function copyText(kind: "iframe" | "markdown", text: string) {
+    setManualCopy(false);
     try {
       await navigator.clipboard.writeText(text);
       if (kind === "iframe") trackDistribution("embed_copy");
       setCopiedSnippet(kind);
       window.setTimeout(() => setCopiedSnippet(null), 1800);
     } catch {
-      // Ignore clipboard permission errors
+      const snippet = popoverRef.current?.querySelector(`[data-snippet="${kind}"]`);
+      if (snippet) {
+        const range = document.createRange();
+        range.selectNodeContents(snippet);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      setManualCopy(true);
     }
   }
 
@@ -112,7 +122,7 @@ export function ChartShareBar({
       {embedPath && (
         <button
           type="button"
-          onClick={() => setEmbedOpen((prev) => !prev)}
+          onClick={() => { setManualCopy(false); setEmbedOpen((prev) => !prev); }}
           aria-expanded={embedOpen}
           aria-label="Embed or share chart"
           title="Embed chart in Substack, blog, or Markdown"
@@ -139,6 +149,7 @@ export function ChartShareBar({
             Live SEC-backed chart for blogs, newsletters, and notes.
           </p>
 
+          {manualCopy && <p role="status" className="mt-2 text-xs">Clipboard access is unavailable. Copy the selected snippet manually.</p>}
           <div className="mt-3 space-y-2.5">
             <div>
               <div className="mb-1 flex items-center justify-between text-[11px]">
@@ -158,7 +169,7 @@ export function ChartShareBar({
                   )}
                 </button>
               </div>
-              <pre className="font-mono-num overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg)] p-2 text-[10px] text-[var(--text-secondary)]">
+              <pre data-snippet="iframe" className="font-mono-num overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg)] p-2 text-[10px] text-[var(--text-secondary)]">
                 {iframeCode}
               </pre>
             </div>
@@ -181,7 +192,7 @@ export function ChartShareBar({
                   )}
                 </button>
               </div>
-              <pre className="font-mono-num overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg)] p-2 text-[10px] text-[var(--text-secondary)]">
+              <pre data-snippet="markdown" className="font-mono-num overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg)] p-2 text-[10px] text-[var(--text-secondary)]">
                 {markdownCode}
               </pre>
             </div>

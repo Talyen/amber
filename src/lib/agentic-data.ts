@@ -131,7 +131,7 @@ export function buildPublicCompanyPayload(
       insider_title: formatInsiderTitle(t.insiderTitle),
       shares: Math.round(t.shares),
       price_per_share: Number(t.pricePerShare.toFixed(2)),
-      total_value_m: Number(t.totalValue.toFixed(2)),
+      total_value_m: t.totalValue,
     }));
 
   return {

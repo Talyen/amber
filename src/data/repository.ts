@@ -744,9 +744,15 @@ export async function getRecentFilingDiffs(limit = RECENT_FILING_DIFFS_CANONICAL
   return getSortedStaticFilingDiffs().slice(0, limit);
 }
 
-// The page and its metadata request the same, already decoded route parameter.
-export const getFilingDiffById = cache(async (id: string): Promise<MarketFilingDiffItem | null> => {
-  if (!id) return null;
+// Next can pass an escaped path segment to the page, metadata and social image.
+export const getFilingDiffById = cache(async (segment: string): Promise<MarketFilingDiffItem | null> => {
+  if (!segment) return null;
+  let id = segment;
+  try {
+    id = decodeURIComponent(segment);
+  } catch {
+    // An already-decoded filing ID may contain a literal percent sign.
+  }
   if (process.env.DATABASE_URL) {
     const cachedFetch = unstable_cache(
       async () => {

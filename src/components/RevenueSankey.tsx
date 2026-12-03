@@ -23,7 +23,6 @@ function hasFullIncomeBreakdown(p: ComputedAnnual | null | undefined): boolean {
   const rev = Math.max(1, p.revenue);
   return (
     typeof p.grossProfit === "number" &&
-    p.grossProfit > 0 &&
     p.grossProfit <= rev * 1.05 &&
     typeof p.operatingIncome === "number"
   );
@@ -72,6 +71,15 @@ export function RevenueSankey({
 
   const rev = Math.max(1, period.revenue);
   const hasIncomeBreakdown = hasFullIncomeBreakdown(period);
+
+  const breakdown = hasIncomeBreakdown
+    ? [["Revenue", period.revenue], ["Gross profit", period.grossProfit],
+       ["Operating income", period.operatingIncome], ["Net income", period.netIncome]] as const
+    : [["Revenue", period.revenue], ["Operating cash flow", period.operatingCashFlow],
+       ["Reported FCF", period.reportedFcf], ["True FCF", period.trueFcf]] as const;
+  const signedRows = breakdown.flatMap(([label, amount]) => typeof amount === "number" ? [{ label, amount }] : []);
+  const hasLoss = signedRows.some(row => row.amount < 0);
+  const barMax = Math.max(1, ...signedRows.map(row => Math.abs(row.amount)));
 
   const grossProfit = hasIncomeBreakdown
     ? Math.min(rev, Math.max(0, period.grossProfit!))
@@ -217,6 +225,15 @@ export function RevenueSankey({
     const amber = isDark ? "#E5A03C" : "#B45309";
 
     const clone = svg.cloneNode(true) as SVGSVGElement;
+    // Canvas renders the SVG without the page stylesheet.
+    const sourceLabels = svg.querySelectorAll("text");
+    clone.querySelectorAll("text").forEach((label, index) => {
+      const style = getComputedStyle(sourceLabels[index]);
+      label.style.fill = style.fill;
+      label.style.fontFamily = style.fontFamily;
+      label.style.fontSize = style.fontSize;
+      label.style.fontWeight = style.fontWeight;
+    });
     // Inline computed CSS variables for crisp standalone Canvas render
     const styles = getComputedStyle(document.documentElement);
     const rawSvg = new XMLSerializer()
@@ -283,7 +300,9 @@ export function RevenueSankey({
             Where Every $1 of Revenue Goes ({period.fiscalYear})
           </h3>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            {hasIncomeBreakdown
+            {hasLoss
+              ? "Filed amounts are shown on a common scale. Losses extend to the left of zero."
+              : hasIncomeBreakdown
               ? netInc === null
                 ? "SEC income statement through operating income. Net income is unavailable for this period."
                 : "Automated SEC income statement flow from top-line Revenue to Net Income."
@@ -333,8 +352,27 @@ export function RevenueSankey({
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto min-w-[620px] w-full select-none"
           role="img"
-          aria-label={`${ticker} proportional revenue flow diagram`}
+          aria-label={hasLoss ? `${ticker} signed revenue breakdown` : `${ticker} proportional revenue flow diagram`}
         >
+          {hasLoss ? (
+            <g>
+              <line x1={450} x2={450} y1={24} y2={H - 24} stroke="var(--border-strong)" />
+              {signedRows.map(({ label, amount }, index) => {
+                const y = 55 + (index * (H - 90)) / Math.max(1, signedRows.length - 1);
+                const width = 260 * Math.abs(amount) / barMax;
+                return (
+                  <g key={label}>
+                    <text x={20} y={y + 4} className="fill-[var(--text-secondary)] text-sm">{label}</text>
+                    <rect x={amount < 0 ? 450 - width : 450} y={y - 9} width={width} height={18} rx={3}
+                      fill={amount < 0 ? "var(--negative)" : "var(--amber)"} />
+                    <text x={W - 20} y={y + 4} textAnchor="end" className="font-mono-num fill-[var(--text-primary)] text-sm">
+                      {formatCurrencyCompact(amount)}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          ) : <>
           {/* Ribbons: Col 0 -> Col 1 */}
           <path
             d={ribbonPath(x0 + barW, revY0, revY0 + gpH, x1, gpY0, gpY0 + gpH)}
@@ -534,6 +572,7 @@ export function RevenueSankey({
               </g>
             );
           })}
+          </>}
         </svg>
       </div>
     </section>

@@ -27,11 +27,13 @@ export function exportFinancialLedgerCsv(
   ticker: string,
   series: ComputedAnnual[],
   showFcf = true,
+  yoyRevenueByPeriod?: Record<string, number | null>,
 ) {
   const headers = [
     "Ticker",
     "Period",
     "Revenue ($M)",
+    ...(yoyRevenueByPeriod ? ["YoY Revenue Growth (%)"] : []),
     "Operating Cash Flow ($M)",
     "CapEx ($M)",
     "Reported FCF ($M)",
@@ -48,6 +50,7 @@ export function exportFinancialLedgerCsv(
     ticker,
     r.fiscalYear,
     r.revenue,
+    ...(yoyRevenueByPeriod ? [yoyRevenueByPeriod[r.fiscalYear] ?? null] : []),
     r.operatingCashFlow,
     r.capex,
     showFcf ? r.reportedFcf : null,

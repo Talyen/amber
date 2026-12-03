@@ -99,6 +99,8 @@ export function CompanyWorkspace({
     () => computeQuarterlyMomentum(company.quarterlyFinancials ?? []),
     [company.quarterlyFinancials]
   );
+  const quarterlyLedger = fcfCadence === "quarterly" && quarterlyMomentum.quarters.length >= 4
+    ? quarterlyMomentum.quarters : null;
   const yoyRevByQuarter = useMemo(() => {
     const map: Record<string, number | null> = {};
     for (const q of quarterlyMomentum.quarters) {
@@ -166,7 +168,7 @@ export function CompanyWorkspace({
   useEffect(() => {
     if (!restoredLocation) return;
     const url = new URL(window.location.href);
-    if (activeTab === "overview" && !valuationModelFromUrl(url.searchParams)) {
+    if (activeTab === "overview" && initialTab === "overview" && !valuationModelFromUrl(url.searchParams)) {
       url.searchParams.delete("tab");
     } else {
       url.searchParams.set("tab", activeTab);
@@ -175,7 +177,7 @@ export function CompanyWorkspace({
     if (activeTab === "fcf" && fcfCadence === "quarterly") url.searchParams.set("cadence", fcfCadence);
     else url.searchParams.delete("cadence");
     if (url.href !== window.location.href) window.history.replaceState(null, "", url);
-  }, [activeTab, restoredLocation, valuationMode, fcfCadence]);
+  }, [activeTab, initialTab, restoredLocation, valuationMode, fcfCadence]);
 
   // Keyboard shortcuts: 1–5 switch analysis tabs when not focused in an input
   useEffect(() => {
@@ -1003,7 +1005,7 @@ export function CompanyWorkspace({
                         cadence={fcfCadence}
                         onCadenceChange={setFcfCadence}
                       />
-                      <TrueFcfWaterfall period={latest} />
+                      <TrueFcfWaterfall period={quarterlyLedger?.at(-1) ?? latest} />
                     </>
                   )}
                   <BuybackRealityCard
@@ -1014,16 +1016,8 @@ export function CompanyWorkspace({
                   <FinancialLedgerTable
                     ticker={company.ticker}
                     showFcf={!isFinancialInstitution}
-                    series={
-                      fcfCadence === "quarterly" && quarterlyMomentum.quarters.length >= 4
-                        ? quarterlyMomentum.quarters
-                        : series
-                    }
-                    cadence={
-                      fcfCadence === "quarterly" && quarterlyMomentum.quarters.length >= 4
-                        ? "quarterly"
-                        : "annual"
-                    }
+                    series={quarterlyLedger ?? series}
+                    cadence={quarterlyLedger ? "quarterly" : "annual"}
                     yoyRevByPeriod={yoyRevByQuarter}
                   />
                 </div>
