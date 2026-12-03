@@ -75,6 +75,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0039_valuation_research_product_reviews.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0040_valuation_delisting_index_sources.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0041_search_index_snapshots.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0042_repair_listed_share_units.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
