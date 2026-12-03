@@ -2,10 +2,10 @@ import { getRefreshedOperatingCompanyShadowLookup } from "./operating-valuation/
 import { officialValuation } from "./official-valuation.ts";
 import { getRefreshedBankValuationLookup } from "./bank-valuation/published.ts";
 import { getRefreshedValuationSnapshot } from "./valuation-snapshot.ts";
+import type { ValuationSnapshot } from "./valuation-snapshot.ts";
 
-/** Resolve both methods from the same complete snapshot for a request. */
-export async function getValuationLookups() {
-  const snapshot = await getRefreshedValuationSnapshot();
+/** Resolve both methods from the same complete snapshot. */
+export function valuationLookupsForSnapshot(snapshot: ValuationSnapshot | null) {
   const operating = getRefreshedOperatingCompanyShadowLookup(snapshot);
   const bank = getRefreshedBankValuationLookup(snapshot);
   return {
@@ -14,6 +14,10 @@ export async function getValuationLookups() {
     official: (ticker: string, issuer: string | number | null | undefined) =>
       bank(ticker, issuer) ?? officialValuation(ticker, issuer, operating(ticker, issuer)),
   };
+}
+
+export async function getValuationLookups() {
+  return valuationLookupsForSnapshot(await getRefreshedValuationSnapshot());
 }
 
 export async function getOfficialValuationLookup() {

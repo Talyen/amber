@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import operating from "../src/data/generated/operating-valuation-universe.json" with { type: "json" };
+import bank from "../src/data/generated/bank-valuations.json" with { type: "json" };
+import { valuationLookupsForSnapshot } from "../src/lib/official-valuation-reader.ts";
+import { validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
+import { publicationErrors } from "../scripts/valuation-verify-publication.ts";
+
+test("publication verifies all securities using bank precedence and earlier operating values", () => {
+  const snapshot = validateValuationSnapshot({ schemaVersion: 1, operating, bank });
+  const { official } = valuationLookupsForSnapshot(snapshot);
+  const rows = [...operating.valued, ...operating.withheld].map((row) => ({
+    ticker: row.ticker,
+    officialValuation: official(row.ticker, row.issuerId),
+  }));
+  assert.deepEqual(publicationErrors(snapshot, rows), []);
+  const bankRow = rows.find((row) => row.ticker === "ZION");
+  assert.equal(bankRow?.officialValuation.status, "valued");
+  assert.ok(bankRow?.officialValuation.status === "valued" && bankRow.officialValuation.bank);
+  const fallback = rows.find((row) => row.ticker === "NVDA");
+  assert.ok(fallback?.officialValuation.status === "valued");
+
+  const stale = structuredClone(rows);
+  const changed = stale.find((row) => row.ticker === "ZION")!;
+  if (changed.officialValuation.status === "valued") changed.officialValuation.fairValue += 1;
+  assert.ok(publicationErrors(snapshot, stale).some((error) => error.includes("ZION")));
+  assert.ok(publicationErrors(snapshot, rows.slice(1)).some((error) => error.includes("Expected")));
+  assert.ok(publicationErrors(snapshot, [...rows, rows[0]]).some((error) => error.includes("duplicate")));
+});
