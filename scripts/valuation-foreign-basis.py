@@ -1,0 +1,225 @@
+"""Verify foreign listed-share basis and convert reported amounts to USD."""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
+import gzip
+import hashlib
+import html
+import json
+import math
+from pathlib import Path
+import re
+import runpy
+from urllib.error import HTTPError
+from zoneinfo import ZoneInfo
+
+SCRIPTS = Path(__file__).resolve().parent
+PUBLIC = runpy.run_path(str(SCRIPTS / 'valuation-research-company-public-packet.py'))
+NUMBERS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'eight': 8, 'ten': 10}
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def latest_annual(catalog, cutoff):
+    recent = catalog['filings']['recent']
+    candidates = []
+    for i, form in enumerate(recent['form']):
+        if form not in ('20-F', '40-F') or not recent['acceptanceDateTime'][i]:
+            continue
+        accepted = datetime.fromisoformat(recent['acceptanceDateTime'][i].replace('Z', '+00:00'))
+        if accepted >= cutoff:
+            continue
+        candidates.append({'accession': recent['accessionNumber'][i], 'acceptedAt': accepted.isoformat(),
+                           'document': recent['primaryDocument'][i], 'periodEnd': recent['reportDate'][i]})
+    return max(candidates, key=lambda item: item['acceptedAt']) if candidates else None
+
+
+def cover_ratio(raw, ticker, exchange):
+    """Read the listed security and its underlying shares from the annual filing cover."""
+    text = html.unescape(re.sub(r'<[^>]*>', ' ', raw.decode('utf-8', errors='replace')))
+    text = re.sub(r'[\s\u200b\ufeff]+', ' ', text)
+    match = re.search(r'\bTrading\s+symbol(?:s)?\b', text, re.I)
+    if not match:
+        return None
+    body = text[match.end():match.end() + 12000]
+    end = re.search(r'Securities registered or to be registered pursuant to (?:section\s+)?12\s*\(g\)', body, re.I)
+    if end:
+        body = body[:end.start()]
+    symbol = re.compile(r'(?<![A-Za-z0-9])' + re.escape(ticker) + r'(?![A-Za-z0-9/])', re.I)
+    ratios = set()
+    for position in symbol.finditer(body):
+        prior = body[max(0, position.start() - 300):position.start()]
+        after = body[position.end():position.end() + 90]
+        if exchange == 'Nasdaq':
+            venue = re.search(r'\b(?:Nasdaq|NASDAQ)\b', after, re.I)
+        else:
+            venue = re.search(r'\b(?:New York Stock Exchange|NYSE)\b', after, re.I)
+        if not venue:
+            continue
+        # Limit the security description to the nearest previous venue or the
+        # beginning of the cover table, so listed debt cannot inherit a share title.
+        venue_end = list(re.finditer(r'\b(?:New York Stock Exchange|NASDAQ(?: Stock Market LLC| Global Select Market)?)\b', prior, re.I))
+        description = prior[venue_end[-1].end():] if venue_end else prior
+        if re.search(r'\b(?:notes?|bonds?|debentures?|preferred|convertible)\b', description, re.I):
+            continue
+        ads = re.search(r'American\s+Depositar(?:y|ies)\s+(?:Shares?|Receipts?)\b(.{0,200})$', description, re.I)
+        if ads:
+            ratio = re.search(r'(?:each\s+)?represent(?:s|ing)\s+(?:approximately\s+)?(one|two|three|four|five|six|eight|ten|\d+(?:\.\d+)?)\s+(?:class\s+[a-z]\s+)?(?:ordinary|common|[a-z])\s+shares?\b', ads.group(1), re.I)
+            if not ratio:
+                continue
+            word = ratio.group(1).lower()
+            ratios.add(NUMBERS[word] if word in NUMBERS else float(word))
+        elif re.search(r'\b(?:ordinary|common)\s+shares?\b', description, re.I):
+            ratios.add(1)
+    return ratios.pop() if len(ratios) == 1 else None
+
+
+def checked(packet, manifest, name):
+    entry = manifest['files'].get(name)
+    if not entry or entry.get('unavailable') or not entry.get('sha256'):
+        return None, None
+    raw = gzip.decompress((Path(packet) / 'public' / name).read_bytes())
+    if sha(raw) != entry['sha256']:
+        raise ValueError('Foreign evidence changed: ' + name)
+    return raw, entry
+
+
+def fx_rate(document, currency, formation):
+    result = document.get('chart', {}).get('result') or []
+    if len(result) != 1:
+        return None
+    chart = result[0]
+    meta = chart.get('meta', {})
+    if meta.get('symbol') != currency + 'USD=X' or meta.get('currency') != 'USD' or meta.get('instrumentType') != 'CURRENCY':
+        return None
+    quotes = chart.get('indicators', {}).get('quote', [{}])[0].get('close', [])
+    # Daily FX closes end after the stock-market cutoff. The previous date is
+    # the latest complete observation available at the valuation cutoff.
+    latest = date.fromisoformat(formation) - timedelta(days=1)
+    valid = []
+    for stamp, close in zip(chart.get('timestamp', []), quotes):
+        day = datetime.fromtimestamp(stamp, timezone.utc).date()
+        if latest - timedelta(days=5) <= day <= latest and isinstance(close, (int, float)) and math.isfinite(close) and close > 0:
+            valid.append((day, float(close)))
+    return max(valid) if valid else None
+
+
+def capture_foreign_basis(packet):
+    packet = Path(packet)
+    public = packet / 'public'
+    universe = json.loads((packet / 'universe.json').read_text())
+    cutoff = datetime.fromisoformat(universe['cutoffUtc'])
+    manifest_file = public / 'capture.json'
+    manifest = json.loads(manifest_file.read_text())
+    roster = json.loads((packet / 'roster.json').read_text())
+    sources = PUBLIC['PublicSources']()
+    candidates = []
+    currencies = set()
+    for row in roster:
+        catalog_raw, _ = checked(packet, manifest, f"catalogs/{row['cik']}.json.gz")
+        facts_raw, _ = checked(packet, manifest, f"facts/{row['cik']}.json.gz")
+        if not catalog_raw or not facts_raw:
+            continue
+        catalog, facts = json.loads(catalog_raw), json.loads(facts_raw)
+        if not latest_annual(catalog, cutoff):
+            continue
+        for namespace in ('us-gaap', 'ifrs-full'):
+            tree = facts.get('facts', {}).get(namespace, {})
+            for tag in ('OperatingIncomeLoss', 'ProfitLossFromOperatingActivities', 'Revenue',
+                        'RevenueFromContractWithCustomerExcludingAssessedTax'):
+                currencies.update(unit for unit in tree.get(tag, {}).get('units', {})
+                                  if len(unit) == 3 and unit.isascii() and unit.isupper())
+        candidates.append((row, latest_annual(catalog, cutoff)))
+    (public / 'foreign-covers').mkdir(exist_ok=True)
+    (public / 'foreign-fx').mkdir(exist_ok=True)
+
+    def capture(candidate):
+        row, annual = candidate
+        name = f"foreign-covers/{row['cik']}.html.gz"
+        document = annual['document']
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+\.html?', document) or not re.fullmatch(r'\d{10}-\d{2}-\d{6}', annual['accession']):
+            return name, {'unavailable': 'unsupported-document'}
+        url = f"https://www.sec.gov/Archives/edgar/data/{int(row['cik'])}/{annual['accession'].replace('-', '')}/{document}"
+        try:
+            raw = sources.get_bytes(url, True, accept='text/html')
+        except HTTPError as error:
+            if error.code not in (404, 410):
+                raise
+            return name, {'url': url, 'unavailable': f'http-{error.code}'}
+        (public / name).write_bytes(gzip.compress(raw, mtime=0))
+        return name, {'url': url, 'sha256': sha(raw), 'accession': annual['accession']}
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for name, entry in pool.map(capture, candidates):
+            manifest['files'][name] = entry
+    for currency in sorted(currencies - {'USD'}):
+        name = f'foreign-fx/{currency}.json.gz'
+        end = datetime.combine(date.fromisoformat(universe['formation']) + timedelta(days=1), datetime.min.time(), timezone.utc)
+        start = end - timedelta(days=14)
+        url = PUBLIC['MARKET'] + currency + f"USD%3DX?period1={int(start.timestamp())}&period2={int(end.timestamp())}&interval=1d"
+        try:
+            raw, _ = sources.get(url, False)
+        except HTTPError as error:
+            if error.code not in (404, 410):
+                raise
+            manifest['files'][name] = {'url': url, 'unavailable': f'http-{error.code}'}
+            continue
+        (public / name).write_bytes(gzip.compress(raw, mtime=0))
+        manifest['files'][name] = {'url': url, 'sha256': sha(raw)}
+    current_manifest = json.loads(manifest_file.read_text())
+    current_manifest['files'].update({name: entry for name, entry in manifest['files'].items()
+                                      if name.startswith(('foreign-covers/', 'foreign-fx/'))})
+    manifest_file.write_text(json.dumps(current_manifest, indent=2) + '\n')
+    return len(candidates)
+
+
+def normalize_foreign_basis(packet, manifest, row, catalog, statement, formation):
+    # Pick the latest cover known by the formation cutoff, independent of the
+    # statement's publication date.
+    cutoff = datetime.combine(date.fromisoformat(formation), datetime.min.time().replace(hour=16),
+                              ZoneInfo('America/New_York')).astimezone(timezone.utc)
+    annual = latest_annual(catalog, cutoff)
+    if not annual:
+        return None
+    raw, cover = checked(packet, manifest, f"foreign-covers/{row['cik']}.html.gz")
+    if not raw or cover.get('accession') != annual['accession']:
+        return None
+    ratio = cover_ratio(raw, row['ticker'], row['exchange'])
+    if not ratio or ratio <= 0:
+        return None
+    currency = statement['currency']
+    rate = 1.0
+    fx_source = None
+    if currency != 'USD':
+        fx_raw, fx = checked(packet, manifest, f'foreign-fx/{currency}.json.gz')
+        if not fx_raw:
+            return None
+        observation = fx_rate(json.loads(fx_raw), currency, formation)
+        if not observation:
+            return None
+        day, rate = observation
+        fx_source = {'currency': currency, 'date': day.isoformat(), 'usdPerUnit': rate,
+                     'url': fx['url'], 'sha256': fx['sha256']}
+    periods = dict(statement['periods'])
+    for name in ('current', 'prior'):
+        period = dict(periods[name])
+        for field in ('revenue', 'operatingIncome'):
+            period[field] *= rate
+        periods[name] = period
+    shares = dict(statement['shares'])
+    for name in ('current', 'prior'):
+        shares[name] /= ratio
+    source = {'shareCover': {'url': cover['url'], 'sha256': cover['sha256'], 'accession': annual['accession'],
+                             'underlyingSharesPerListedShare': ratio},
+              **({'exchangeRate': fx_source} if fx_source else {})}
+    return {'periods': periods, 'shares': shares, 'net': statement['net'] * rate, 'source': source}
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('packet', type=Path)
+    args = parser.parse_args()
+    print(f"Captured foreign share and currency evidence for {capture_foreign_basis(args.packet)} companies.")
