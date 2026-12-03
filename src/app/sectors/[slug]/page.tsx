@@ -130,6 +130,7 @@ export default async function SectorHubPage({
         <SectorQuadrantChart
           sector={sectorName}
           sectorSlug={slug}
+          medianImplied={medianImplied}
           entries={sectorEntries}
           benchmark={benchmark}
         />

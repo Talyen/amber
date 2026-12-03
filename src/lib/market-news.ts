@@ -152,7 +152,7 @@ const EXPLICIT_BRAND_PATTERNS: Array<[RegExp, string]> = [
   [/\bblackstone\b/i, "BX"],
   [/\bkkr\b/i, "KKR"],
   [/\bamerican express\b/i, "AXP"],
-  [/\bvisa(?:\s+inc|\s+stock|\s+shares|\s+earnings|\s+network)?\b/i, "V"],
+  [/\bvisa(?:['’]s|\s+(?:inc|stock|shares|earnings|network|cards?|payments?|reports|announces|acquires|partners|and mastercard))\b|\bmastercard and visa\b/i, "V"],
   [/\bmastercard\b/i, "MA"],
   [/\bpaypal\b/i, "PYPL"],
   [/\bcoinbase\b/i, "COIN"],
@@ -289,6 +289,12 @@ function detectTickersInHeadline(
     }
   }
 
+  // A company name at the end of a headline ("FTC sues Visa") needs no financial suffix.
+  if (validTickers.has("V") && /\bVisa\b/.test(title) &&
+      !/\b(?:immigration|immigrant|passports?|permits?|consulate|visas|(?:student|tourist|work|travel|worker|H-1B) visa|visa (?:applications?|requirements?|fees?|holders?|rules|program|policy))\b/i.test(title)) {
+    matched.add("V");
+  }
+
   // 2. Match explicit ticker notation: $NVDA, (NVDA), (NASDAQ: NVDA), (NVDA.O), or "TICKER Stock / Shares"
   const explicitNotation = title.matchAll(
     /(?:\$([A-Z]{1,5})\b|\((?:NASDAQ|NYSE|AMEX)?\s*:?\s*([A-Z]{1,5})(?:\.[A-Z])?\)|\b([A-Z]{2,5})\s+(?:Stock|Shares)\b)/g
@@ -320,7 +326,7 @@ function detectTickersInHeadline(
     }
   }
 
-  return [...matched].slice(0, 4);
+  return [...matched];
 }
 
 async function fetchCuratedGoogleNewsBatch(
@@ -369,17 +375,16 @@ async function fetchCuratedGoogleNewsBatch(
       const rawSource = sourceMatch ? decodeXml(sourceMatch[1]) : "";
 
       // Strip trailing " - Publisher Name" and "Exclusive | " prefixes
-      if (rawSource && title.endsWith(` - ${rawSource}`)) {
-        title = title.slice(0, -` - ${rawSource}`.length).trim();
-      } else {
-        title = title.replace(/\s+-\s+[A-Za-z0-9 .,'&]+$/, "").trim();
+      const suffix = title.match(/\s+-\s+([^-]+)$/);
+      const pub = classifyPublisher(rawSource);
+      if (suffix && pub && classifyPublisher(suffix[1])?.canonical === pub.canonical) {
+        title = title.slice(0, suffix.index).trim();
       }
       title = title.replace(/^(?:Exclusive|FirstFT|Essay)\s*[|:]\s*/i, "").trim();
 
       if (!title || !link || !rawSource) continue;
 
       // Enforce Tier-1 / Tier-2 editorial publisher allowlist and anti-slop filter
-      const pub = classifyPublisher(rawSource);
       if (!pub) continue;
       if (SLOP_HEADLINE_RE.test(title) || SLOP_HEADLINE_RE.test(rawSource)) {
         continue;
@@ -395,7 +400,7 @@ async function fetchCuratedGoogleNewsBatch(
         pubDate,
         source: pub.canonical,
         tier: pub.tier,
-        tickers: detected,
+        tickers: [...relevant, ...detected.filter(t => !requestedSet.has(t))].slice(0, 4),
       });
     }
     return out;
@@ -468,15 +473,14 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
       : Promise.resolve([]),
   ]);
 
-  // Deduplicate by normalized title prefix
+  // Deduplicate repeated headlines across batches.
   const seenKeys = new Set<string>();
   const deduped: HeadlineItem[] = [];
 
   for (const item of [...news1, ...news2, ...news3]) {
     const normKey = item.title
       .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, 50);
+      .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
     if (!normKey || seenKeys.has(normKey)) continue;
     seenKeys.add(normKey);
     deduped.push(item);
@@ -484,16 +488,18 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
 
   // Sort by Tier-1 authority + recency
   const now = Date.now();
-  deduped.sort((a, b) => {
-    const ageHrA = Math.max(0, (now - (Date.parse(a.pubDate) || now)) / 3600000);
-    const ageHrB = Math.max(0, (now - (Date.parse(b.pubDate) || now)) / 3600000);
-    const scoreA = (a.tier === 1 ? 18 : 0) - ageHrA;
-    const scoreB = (b.tier === 1 ? 18 : 0) - ageHrB;
-    return scoreB - scoreA;
-  });
+  function score(item: HeadlineItem) {
+    const published = Date.parse(item.pubDate);
+    if (!Number.isFinite(published)) return -Infinity;
+    const ageHours = Math.max(0, (now - published) / 3600000);
+    return (item.tier === 1 ? 18 : 0) - ageHours;
+  }
+  deduped.sort((a, b) => score(b) - score(a));
 
   // When browsing multiple tickers (All Market or multi-stock Watchlist),
   // diversify the top stories so a single mega-cap doesn't monopolize all lead slots.
+  const undated = deduped.filter(item => !Number.isFinite(Date.parse(item.pubDate)));
+  const dated = deduped.filter(item => Number.isFinite(Date.parse(item.pubDate)));
   const isSingleTicker = targetTickers.length === 1;
   let finalItems: HeadlineItem[];
   if (isSingleTicker) {
@@ -503,7 +509,7 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
     const overflowPass: HeadlineItem[] = [];
     const countByPrimaryTicker = new Map<string, number>();
 
-    for (const item of deduped) {
+    for (const item of dated) {
       const leadSym = item.tickers[0] ?? "MARKET";
       const curCount = countByPrimaryTicker.get(leadSym) ?? 0;
       const cap = primaryPass.length < 5 ? 1 : 2;
@@ -514,7 +520,7 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
         overflowPass.push(item);
       }
     }
-    finalItems = [...primaryPass, ...overflowPass].slice(0, 17);
+    finalItems = [...primaryPass, ...overflowPass, ...undated].slice(0, 17);
   }
 
   return {
@@ -525,6 +531,6 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
 
 export const getCachedMarketNews = unstable_cache(
   async () => fetchCuratedNews(null),
-  ["amber-market-news-v1"],
+  ["amber-market-news-v2"],
   { revalidate: 900, tags: ["trending", "companies"] }
 );

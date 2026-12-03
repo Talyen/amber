@@ -62,24 +62,27 @@ export function CompanyBriefing({
 }: CompanyBriefingProps) {
   const maxRev = Math.max(1, ...series.map((s) => s.revenue));
   const latest = series[series.length - 1];
-  const first = series[0];
+  const fiscal = series.filter(row => row.fiscalYear !== "TTM");
+  const firstFiscal = fiscal[0];
+  const lastFiscal = fiscal.at(-1);
+  const maxFiscalRevenue = Math.max(1, ...fiscal.map(row => row.revenue));
 
   // Inline sparkline path for Growth pillar
-  const sparkPoints = series.map((s, i) => {
-    const x = series.length === 1 ? 60 : (i / (series.length - 1)) * 120;
-    const y = 26 - Math.max(2, (s.revenue / maxRev) * 22);
+  const sparkPoints = fiscal.map((s, i) => {
+    const x = fiscal.length === 1 ? 60 : (i / (fiscal.length - 1)) * 120;
+    const y = 26 - Math.max(2, (s.revenue / maxFiscalRevenue) * 22);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
 
   function renderPillarVisual(id: CompanyBriefingData["pillars"][number]["id"]) {
-    if (id === "growth" && first && latest) {
+    if (id === "growth" && firstFiscal && lastFiscal) {
       return (
         <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-[var(--surface-subtle)] px-3 py-2">
           <div className="font-mono-num text-[11px] text-[var(--text-secondary)]">
-            <span>{formatCurrencyCompact(first.revenue)}</span>
+            <span>{formatCurrencyCompact(firstFiscal.revenue)}</span>
             <span className="mx-1.5 text-[var(--text-muted)]">→</span>
             <strong className="text-[var(--text-primary)]">
-              {formatCurrencyCompact(latest.revenue)}
+              {formatCurrencyCompact(lastFiscal.revenue)}
             </strong>
           </div>
           <svg

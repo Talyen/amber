@@ -230,3 +230,31 @@ test("suffixes filed directly after a surname follow the full display name", () 
   assert.equal(formatInsiderName("Ferguson III Mark E"), "Mark E Ferguson III");
   assert.equal(formatInsiderName("Ferguson, Mark E, III"), "Mark E Ferguson III");
 });
+
+function briefingFixture() {
+  const companies: CompanySnapshot[] = JSON.parse(readFileSync(
+    new URL("../src/data/generated/companies.json", import.meta.url), "utf8",
+  ));
+  const company = companies[0];
+  const annuals = [
+    { ...company.annuals[0], fiscalYear: "FY23", revenue: 100, dilutedShares: 100, buybacks: 0 },
+    { ...company.annuals[0], fiscalYear: "FY24", revenue: 125, dilutedShares: 90, buybacks: 0 },
+    { ...company.annuals[0], fiscalYear: "TTM", revenue: 200, dilutedShares: 70, buybacks: 0 },
+  ];
+  const fixture = { ...company, annuals, filingDiffs: [] };
+  return buildCompanyBriefing(fixture, computeCompanyValuation(fixture).series, null, []);
+}
+
+test("the briefing explains annualized growth and dilution using their fiscal endpoints", () => {
+  const briefing = briefingFixture();
+  const growth = briefing.pillars.find(pillar => pillar.id === "growth")!;
+  assert.equal(briefing.revenueCagr, 25);
+  assert.match(growth.explanation, /\$125(?:\.0)?M/);
+  assert.match(briefing.standouts.find(insight => insight.tag === "Shareholder Tailwind")!.detail, /90M/);
+});
+
+test("a decline in diluted shares alone does not establish that buybacks caused it", () => {
+  const briefing = briefingFixture();
+  assert.doesNotMatch(briefing.standouts.find(insight => insight.tag === "Shareholder Tailwind")!.title, /buyback/i);
+  assert.doesNotMatch(briefing.realityCheckSummary, /buyback/i);
+});

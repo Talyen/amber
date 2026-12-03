@@ -135,9 +135,8 @@ function cleanEntity(str: string): string {
 }
 
 function formatRelativeTime(pubDate: string): string {
-  if (!pubDate) return "Recent";
   const ms = Date.parse(pubDate);
-  if (!Number.isFinite(ms)) return pubDate.slice(0, 16);
+  if (!Number.isFinite(ms)) return "Date unavailable";
   const diffMin = Math.max(1, Math.round((Date.now() - ms) / 60000));
   if (diffMin < 60) return `${diffMin}m ago`;
   const diffHr = Math.round(diffMin / 60);

@@ -74,3 +74,11 @@ test("portfolio percentage headers retain unequal allocations", () => {
   const result = parseBrokerageCsv("Symbol,% of Portfolio\nNVDA,75%\nMSFT,25%", known);
   assert.deepEqual(result.holdings, [{ ticker: "NVDA", value: 75 }, { ticker: "MSFT", value: 25 }]);
 });
+
+test("value per share is multiplied by the holding quantity", () => {
+  const result = parseBrokerageCsv(
+    "Symbol,Market Value Per Share,Quantity\nNVDA,$90,12\nMSFT,$210,3",
+    known, prices,
+  );
+  assert.deepEqual(result.holdings, [{ ticker: "NVDA", value: 1080 }, { ticker: "MSFT", value: 630 }]);
+});

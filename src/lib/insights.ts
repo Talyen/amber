@@ -50,6 +50,9 @@ export function buildCompanyBriefing(
   insiderTrades: InsiderTradeItem[]
 ): CompanyBriefingData {
   const latest = series[series.length - 1];
+  const fiscal = series.filter(row => row.fiscalYear !== "TTM");
+  const firstFiscal = fiscal[0];
+  const lastFiscal = fiscal.at(-1);
   const prev = series.length >= 2 ? series[series.length - 2] : null;
   const revenueCagr = computeRevenueCagr(company.annuals);
   const latestRevGrowth = computeLatestRevenueGrowth(company.annuals);
@@ -71,11 +74,11 @@ export function buildCompanyBriefing(
             ? "Steady Mature"
             : "Slowing / Flat",
     headlineStat: `${formatPct(revenueCagr, true)} / yr`,
-    explanation: `Revenue grew from ${formatCurrencyCompact(series[0].revenue)} to ${formatCurrencyCompact(latest.revenue)}${
+    explanation: firstFiscal && lastFiscal ? `Fiscal revenue went from ${formatCurrencyCompact(firstFiscal.revenue)} to ${formatCurrencyCompact(lastFiscal.revenue)}${
       latestRevGrowth !== null
         ? ` (${formatPct(latestRevGrowth, true)} in the latest full year).`
         : "."
-    }`,
+    }` : "Fiscal revenue history is unavailable.",
     tone:
       revenueCagr >= 12
         ? "positive"
@@ -201,20 +204,20 @@ export function buildCompanyBriefing(
     });
   }
 
-  if (dilutionCagr <= -1.2) {
+  if (firstFiscal && lastFiscal && dilutionCagr <= -1.2) {
     standouts.push({
       id: "buyback-cannibal",
       tag: "Shareholder Tailwind",
-      title: `Share count shrank ${Math.abs(dilutionCagr).toFixed(1)}%/yr via buybacks`,
-      detail: `${company.name} reduced diluted shares from ${series[0].dilutedShares.toLocaleString()}M to ${latest.dilutedShares.toLocaleString()}M, giving existing owners a larger slice of future cash flows automatically.`,
+      title: `Share count shrank ${Math.abs(dilutionCagr).toFixed(1)}%/yr`,
+      detail: `${company.name} reduced diluted shares from ${firstFiscal.dilutedShares.toLocaleString()}M to ${lastFiscal.dilutedShares.toLocaleString()}M, giving existing owners a larger slice of future cash flows automatically.`,
       tone: "positive",
     });
-  } else if (dilutionCagr >= 2.2) {
+  } else if (firstFiscal && lastFiscal && dilutionCagr >= 2.2) {
     standouts.push({
       id: "dilution-headwind",
       tag: "Ownership Dilution",
       title: `Diluted shares expanded +${dilutionCagr.toFixed(1)}%/yr`,
-      detail: `Share count grew from ${series[0].dilutedShares.toLocaleString()}M to ${latest.dilutedShares.toLocaleString()}M, so business growth has to outrun ~${dilutionCagr.toFixed(1)}%/yr of dilution just to keep per-share value flat.`,
+      detail: `Share count grew from ${firstFiscal.dilutedShares.toLocaleString()}M to ${lastFiscal.dilutedShares.toLocaleString()}M, so business growth has to outrun ~${dilutionCagr.toFixed(1)}%/yr of dilution just to keep per-share value flat.`,
       tone: "negative",
     });
   }
@@ -282,7 +285,7 @@ export function buildCompanyBriefing(
   } else if (highDiff) {
     secondaryClause = `, with a high-signal ${highDiff.filingType} change in ${highDiff.category}.`;
   } else if (dilutionCagr <= -1.5) {
-    secondaryClause = `, backed by buybacks shrinking share count ${Math.abs(dilutionCagr).toFixed(1)}%/yr.`;
+    secondaryClause = `, while diluted share count fell ${Math.abs(dilutionCagr).toFixed(1)}%/yr.`;
   } else if (impliedCagr !== null && latest.sbcPctRevenue >= 12 && latest.sbcPctReportedFcf !== null) {
     secondaryClause = `, while stock comp absorbs ${formatPct(latest.sbcPctReportedFcf, false, 0)} of headline FCF.`;
   } else if (latest.sbcPctRevenue >= 12) {

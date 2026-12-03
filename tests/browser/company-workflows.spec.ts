@@ -61,3 +61,32 @@ test("a sector map's workspace link remains reachable after leaving its bubble",
   await link.click({ timeout: 3000 });
   await expect(page).toHaveURL(target.href);
 });
+
+test("the visible homepage search responds to its advertised keyboard shortcut", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: /Search \d+ SEC-verified companies/ });
+  await trigger.click();
+  await page.getByRole("button", { name: "Close search", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Search tickers", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog", { name: "Search companies" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog", { name: "Search companies" })).toHaveCount(0);
+});
+
+test("sector map divides priced-in growth at the sector's displayed median", async ({ page, request }) => {
+  await page.goto("/sectors/semiconductors");
+  const chart = page.getByRole("img", { name: /scatter plot/ });
+  const points = await chart.locator("a").evaluateAll(links => links.map(link => ({
+    ticker: link.getAttribute("href")!.split("/").pop()!,
+    x: Number(link.querySelector("circle")!.getAttribute("cx")),
+  })));
+  const entries: { ticker: string; impliedCagr: number | null }[] = await (await request.get("/api/search-index")).json();
+  const growth = (ticker: string) => entries.find(e => e.ticker === ticker)!.impliedCagr!;
+  const left = points.reduce((a, b) => a.x < b.x ? a : b);
+  const right = points.reduce((a, b) => a.x > b.x ? a : b);
+  const crossX = Number(await chart.locator("line").first().getAttribute("x1"));
+  const crossGrowth = growth(left.ticker) + (crossX - left.x) / (right.x - left.x) * (growth(right.ticker) - growth(left.ticker));
+  const display = await page.getByText("Median Priced-In 10Y", { exact: true }).locator("..").innerText();
+  expect(crossGrowth.toFixed(1) + "%/yr").toBe(display.trim().split("\n").at(-1));
+});

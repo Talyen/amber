@@ -1011,7 +1011,7 @@ export function SignalIndex({
           </ul>
 
           <div ref={heroSearchRef} className="mt-4 flex flex-wrap items-center gap-2.5">
-            <CommandSearch variant="hero" initialEntries={commandEntries} />
+            <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={commandEntries} />
             <nav aria-label="Example companies" className="flex items-center gap-1.5">
               <span className="mr-0.5 text-xs text-[var(--text-muted)]">Try</span>
               {(["NVDA", "MSFT", "COST"] as const).map((sym) => (

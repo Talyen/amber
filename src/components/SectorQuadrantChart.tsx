@@ -13,6 +13,7 @@ import { SITE_HOST } from "@/lib/site";
 interface SectorQuadrantChartProps {
   sector: string;
   sectorSlug: string;
+  medianImplied: number | null;
   entries: SearchIndexEntry[];
   benchmark: SectorBenchmark | null;
 }
@@ -20,6 +21,7 @@ interface SectorQuadrantChartProps {
 export function SectorQuadrantChart({
   sector,
   sectorSlug,
+  medianImplied,
   entries,
   benchmark,
 }: SectorQuadrantChartProps) {
@@ -44,7 +46,7 @@ export function SectorQuadrantChart({
       .slice(0, 28);
   }, [entries]);
 
-  if (points.length < 4) return null;
+  if (points.length < 4 || medianImplied === null) return null;
 
   const W = 820;
   const H = 400;
@@ -65,8 +67,7 @@ export function SectorQuadrantChart({
   const xFor = (v: number) => pad.left + ((v - minX) / spanX) * plotW;
   const yFor = (v: number) => pad.top + plotH - ((v - minY) / spanY) * plotH;
 
-  const sortedXs = [...xs].sort((a, b) => a - b);
-  const medX = sortedXs[Math.floor(sortedXs.length / 2)] ?? 10;
+  const medX = medianImplied;
   const medY = benchmark?.medianTrueFcfMargin ?? 15;
   const crossX = Math.max(pad.left, Math.min(pad.left + plotW, xFor(medX)));
   const crossY = Math.max(pad.top, Math.min(pad.top + plotH, yFor(medY)));

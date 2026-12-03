@@ -84,6 +84,8 @@ const VALUE_PATTERNS = [
   /\bvalue\b/,
 ];
 
+const UNIT_PRICE = /^(?:(?:current |market |share |last |closing )?price|(?:(?:market |current )?value|price) per (?:share|unit))$/;
+
 const MARKET_VALUE_PERCENT = /^(?:(?:%|percent(?:age)?) (?:of )?(?:(?:total|portfolio) )?market value|market value (?:%|percent(?:age)?))$/;
 
 const WEIGHT_PATTERNS = [
@@ -133,16 +135,18 @@ export function parseBrokerageCsv(
   let valueCol = -1;
   let weightCol = -1;
   let sharesCol = -1;
+  let priceCol = -1;
 
   for (let i = 0; i < Math.min(rows.length, 12); i++) {
     const cells = rows[i].map(normalizeHeader);
     const symbol = findColumnIndex(cells, SYMBOL_PATTERNS);
     if (symbol < 0) continue;
 
-    const valueHeaders = cells.map((cell) => NON_POSITION_VALUES.test(cell) || MARKET_VALUE_PERCENT.test(cell) ? "" : cell);
+    const valueHeaders = cells.map((cell) => NON_POSITION_VALUES.test(cell) || MARKET_VALUE_PERCENT.test(cell) || UNIT_PRICE.test(cell) ? "" : cell);
     const value = findColumnIndex(valueHeaders, VALUE_PATTERNS);
     const weight = findColumnIndex(cells, WEIGHT_PATTERNS);
     const shares = findColumnIndex(cells, SHARES_PATTERNS);
+    const price = cells.findIndex(cell => UNIT_PRICE.test(cell));
     const hasAllocation = value >= 0 || weight >= 0 || shares >= 0;
     // Prefer a positions table over a report title such as "Portfolio by ticker".
     const priority = hasAllocation ? 3 : SYMBOL_PATTERNS[0].test(cells[symbol]) ? 2 : 1;
@@ -153,6 +157,7 @@ export function parseBrokerageCsv(
     valueCol = value;
     weightCol = weight;
     sharesCol = shares;
+    priceCol = price;
     if (hasAllocation) break;
   }
 
@@ -162,7 +167,7 @@ export function parseBrokerageCsv(
     else valueCol = 1;
   }
 
-  const mode = valueCol >= 0 || (weightCol < 0 && sharesCol >= 0) ? "dollars" : "weight";
+  const mode = valueCol >= 0 || (weightCol < 0 && (sharesCol >= 0 || priceCol >= 0)) ? "dollars" : "weight";
   const totals = new Map<string, number>();
   const skippedTickers = new Set<string>();
   const negativeTickers = new Set<string>();
@@ -186,7 +191,8 @@ export function parseBrokerageCsv(
       amount = parseNumericCell(cells[valueCol], "dollars");
       if (amount === null) {
         const shares = parseNumericCell(cells[sharesCol], "shares");
-        const price = priceByTicker?.get(ticker);
+        const filePrice = parseNumericCell(cells[priceCol], "dollars");
+        const price = filePrice !== null && filePrice > 0 ? filePrice : priceByTicker?.get(ticker);
         if (shares !== null && shares <= 0) amount = shares;
         else if (shares !== null && price != null && Number.isFinite(price) && price > 0) amount = shares * price;
       }

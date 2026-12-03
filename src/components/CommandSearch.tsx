@@ -32,11 +32,13 @@ function loadSearchIndex(): Promise<CommandSearchEntry[] | null> {
 
 interface CommandSearchProps {
   variant?: "nav" | "hero";
+  shortcutEnabled?: boolean;
   initialEntries?: CommandSearchEntry[];
 }
 
 export function CommandSearch({
   variant = "nav",
+  shortcutEnabled = variant === "nav",
   initialEntries,
 }: CommandSearchProps) {
   const router = useRouter();
@@ -83,11 +85,12 @@ export function CommandSearch({
     router.push(`/t/${ticker}`);
   }
 
-  // Global Cmd+K / Ctrl+K shortcut (only when variant === "nav" to avoid duplicate listeners)
+  // The visible search trigger owns the global shortcut.
   useEffect(() => {
-    if (variant !== "nav") return;
+    if (!shortcutEnabled) return;
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        if (document.querySelector("dialog[open]") && !dialogRef.current?.open) return;
         e.preventDefault();
         if (dialogRef.current?.open) {
           closeDialog();
@@ -98,7 +101,7 @@ export function CommandSearch({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [variant, openDialog, closeDialog]);
+  }, [shortcutEnabled, openDialog, closeDialog]);
 
   function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown") {
