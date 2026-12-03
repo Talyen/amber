@@ -1,22 +1,153 @@
-"""Recover filed operating income from complete nonoperating reconciliations."""
+"""Recover operating income only when the filed calculation tree supports it."""
 
 from collections import defaultdict
+from io import BytesIO
+import re
+from xml.etree import ElementTree
 
 PRETAX = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
 NONOPERATING = "NonoperatingIncomeExpense"
 OTHER_NONOPERATING = "OtherNonoperatingIncomeExpense"
 INTEREST_INCOME = "InvestmentIncomeInterest"
 INTEREST_EXPENSE = "InterestExpenseNonoperating"
+INTEREST_INCOME_OTHER = "InterestIncomeOther"
+EXPENSE = "InterestExpense"
 RECIPES = (
     ("pretax-less-net-nonoperating", ((PRETAX, 1), (NONOPERATING, -1))),
+    ("pretax-less-other-nonoperating", ((PRETAX, 1), (OTHER_NONOPERATING, -1))),
     ("pretax-less-other-and-interest", (
         (PRETAX, 1), (OTHER_NONOPERATING, -1), (INTEREST_INCOME, -1), (INTEREST_EXPENSE, 1),
     )),
+    ("pretax-less-other-and-interest", (
+        (PRETAX, 1), (OTHER_NONOPERATING, -1), (INTEREST_INCOME_OTHER, -1), (EXPENSE, 1),
+    )),
 )
+XLINK = "{http://www.w3.org/1999/xlink}"
+NONOPERATING_NAME = re.compile(r"nonoperat|interest|investment|equitymethod|equityin|pension|postretirement|financ|debt|foreignexchange|foreigncurrency|fairvalue|unrealized|securities", re.IGNORECASE)
+
+
+def reported_instance_facts(instance, issuer):
+    """Read unsegmented, USD duration facts from the original issuer instance."""
+    try:
+        namespaces = {prefix: uri for _, (prefix, uri) in ElementTree.iterparse(BytesIO(instance), events=("start-ns",))}
+        document = ElementTree.fromstring(instance)
+    except ElementTree.ParseError:
+        return {}
+    contexts = {}
+    for context in document.findall("{*}context"):
+        identifier = context.findtext("{*}entity/{*}identifier")
+        start = context.findtext("{*}period/{*}startDate")
+        end = context.findtext("{*}period/{*}endDate")
+        if (identifier and identifier.isdigit() and int(identifier) == int(issuer) and start and end
+                and context.find("{*}entity/{*}segment") is None and context.find("{*}scenario") is None):
+            contexts[context.get("id")] = (start, end)
+    usd_units = {unit.get("id") for unit in document.findall("{*}unit")
+                 if (unit.findtext("{*}measure") or "").split(":")[-1] == "USD"}
+    prefixes = {uri: prefix for prefix, uri in namespaces.items()}
+    result = defaultdict(set)
+    for item in document:
+        span = contexts.get(item.get("contextRef"))
+        if not span or item.get("unitRef") not in usd_units or not item.text or not item.tag.startswith("{"):
+            continue
+        uri, local = item.tag[1:].split("}", 1)
+        prefix = prefixes.get(uri)
+        if not prefix:
+            continue
+        try:
+            value = float(item.text)
+            decimals = item.get("decimals")
+            rounding = 0 if decimals == "INF" else 0.5 * 10 ** (-int(decimals or "0"))
+        except (ValueError, OverflowError):
+            continue
+        result[(prefix + "_" + local, span)].add((value, rounding))
+    return result
+
+
+def supported_recipes(calculation, instance=None, issuer=None, spans=()):
+    """Identify complete nonoperating terms in a sum verified against original reported facts."""
+    if not calculation or not instance or not issuer:
+        return {}
+    try:
+        document = ElementTree.fromstring(calculation)
+    except ElementTree.ParseError:
+        return {}
+    facts = reported_instance_facts(instance, issuer)
+    verified = defaultdict(set)
+
+    def unique_value(values):
+        if not values:
+            return None
+        value, rounding = min(values, key=lambda item: item[1])
+        if any(abs(value - other) > rounding + uncertainty for other, uncertainty in values):
+            return None
+        return value, rounding
+
+    for link in document.findall("{*}calculationLink"):
+        names = {loc.get(XLINK + "label"): loc.get(XLINK + "href", "").split("#")[-1]
+                 for loc in link.findall("{*}loc")}
+        children = defaultdict(list)
+        for arc in link.findall("{*}calculationArc"):
+            parent = names.get(arc.get(XLINK + "from"), "")
+            child = names.get(arc.get(XLINK + "to"), "")
+            try:
+                weight = float(arc.get("weight", ""))
+            except ValueError:
+                continue
+            if (child, weight) not in children[parent]:
+                children[parent].append((child, weight))
+        root = "us-gaap_" + PRETAX
+        if root not in children:
+            continue
+        terms = defaultdict(float)
+        invalid = [False]
+
+        def visit(label, multiplier, ancestors):
+            if label in ancestors:
+                invalid[0] = True
+                return
+            local = label.split("_", 1)[-1]
+            if label != root and NONOPERATING_NAME.search(local):
+                terms[label] += multiplier
+                return
+            for child, weight in children.get(label, []):
+                visit(child, multiplier * weight, ancestors | {label})
+
+        visit(root, 1, set())
+        if invalid[0]:
+            continue
+
+        def sums_correctly(label, span, ancestors):
+            if label in ancestors:
+                return False
+            selected = unique_value(facts.get((label, span), set()))
+            if selected is None:
+                return False
+            value, rounding = selected
+            local = label.split("_", 1)[-1]
+            if label != root and NONOPERATING_NAME.search(local):
+                return True
+            edges = children.get(label, [])
+            if not edges:
+                return True
+            components = []
+            for child, weight in edges:
+                selected = unique_value(facts.get((child, span), set()))
+                if selected is None or not sums_correctly(child, span, ancestors | {label}):
+                    return False
+                number, uncertainty = selected
+                components.append((weight * number, abs(weight) * uncertainty))
+            return abs(value - sum(v for v, _ in components)) <= rounding + sum(u for _, u in components) + 0.01
+
+        for method, recipe in RECIPES:
+            expected = {"us-gaap_" + tag: -weight for tag, weight in recipe if tag != PRETAX}
+            if dict(terms) == expected:
+                for span in spans:
+                    if sums_correctly(root, span, set()):
+                        verified[(method, recipe)].add(span)
+    return verified
 
 
 def reconcile_recipe(fact_tree, filing, terms):
-    """Return synthetic facts only for uniquely matched, same-filing periods."""
     by_tag = {}
     for tag, _ in terms:
         values = defaultdict(set)
@@ -44,12 +175,16 @@ def reconcile_recipe(fact_tree, filing, terms):
     return facts
 
 
-def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, day):
+def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, day, calculation=None, instance=None, issuer=None):
     periods, shares, net, exposure = current["filing_inputs"](fact_tree, filing, day)
     if periods is not None:
         return periods, shares, net, exposure, None
+    candidates = {(method, terms): reconcile_recipe(fact_tree, filing, terms) for method, terms in RECIPES}
+    spans = {(fact["start"], fact["end"]) for facts in candidates.values() for fact in facts}
+    supported = supported_recipes(calculation, instance, issuer, spans)
     for method, terms in RECIPES:
-        reconciled = reconcile_recipe(fact_tree, filing, terms)
+        verified_spans = supported.get((method, terms), set())
+        reconciled = [fact for fact in candidates[(method, terms)] if (fact["start"], fact["end"]) in verified_spans]
         if not reconciled:
             continue
         amended_tree = dict(fact_tree)

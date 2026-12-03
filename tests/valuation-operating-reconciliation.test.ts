@@ -36,9 +36,40 @@ components = tree([fact(5559000000)], [])
 components[m["OTHER_NONOPERATING"]] = {"units": {"USD": [fact(-27000000)]}}
 components[m["INTEREST_INCOME"]] = {"units": {"USD": [fact(52000000)]}}
 components[m["INTEREST_EXPENSE"]] = {"units": {"USD": [fact(546000000)]}}
-assert m["reconcile_recipe"](components, f, m["RECIPES"][1][1])[0]["val"] == 6080000000
+assert m["reconcile_recipe"](components, f, m["RECIPES"][2][1])[0]["val"] == 6080000000
 del components[m["INTEREST_INCOME"]]
-assert m["reconcile_recipe"](components, f, m["RECIPES"][1][1]) == []
+assert m["reconcile_recipe"](components, f, m["RECIPES"][2][1]) == []
+# Merck-style aggregate other expense already contains interest. Its child must not be subtracted twice.
+calculation = b'''<linkbase xmlns="http://www.xbrl.org/2003/linkbase" xmlns:xlink="http://www.w3.org/1999/xlink">
+<calculationLink>
+<loc xlink:label="p" xlink:href="#us-gaap_IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"/>
+<loc xlink:label="r" xlink:href="#us-gaap_Revenues"/>
+<loc xlink:label="c" xlink:href="#issuer_CostsAndOther"/>
+<loc xlink:label="e" xlink:href="#us-gaap_CostOfRevenue"/>
+<loc xlink:label="o" xlink:href="#us-gaap_OtherNonoperatingIncomeExpense"/>
+<loc xlink:label="i" xlink:href="#us-gaap_InterestExpenseNonoperating"/>
+<calculationArc xlink:from="p" xlink:to="r" weight="1"/>
+<calculationArc xlink:from="p" xlink:to="c" weight="-1"/>
+<calculationArc xlink:from="c" xlink:to="e" weight="1"/>
+<calculationArc xlink:from="c" xlink:to="o" weight="-1"/>
+<calculationArc xlink:from="o" xlink:to="i" weight="-1"/>
+</calculationLink></linkbase>'''
+instance = b'''<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:gaap="http://example/us-gaap" xmlns:us-gaap="http://example/us-gaap" xmlns:issuer="http://example/issuer">
+<context id="c"><entity><identifier scheme="x">123</identifier></entity><period><startDate>2026-07-01</startDate><endDate>2026-09-30</endDate></period></context>
+<unit id="usd"><measure>iso4217:USD</measure></unit>
+<us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest contextRef="c" unitRef="usd" decimals="INF">41</us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest>
+<us-gaap:Revenues contextRef="c" unitRef="usd" decimals="INF">100</us-gaap:Revenues>
+<issuer:CostsAndOther contextRef="c" unitRef="usd" decimals="INF">59</issuer:CostsAndOther>
+<us-gaap:CostOfRevenue contextRef="c" unitRef="usd" decimals="INF">56</us-gaap:CostOfRevenue>
+<us-gaap:OtherNonoperatingIncomeExpense contextRef="c" unitRef="usd" decimals="INF">-3</us-gaap:OtherNonoperatingIncomeExpense>
+</xbrl>'''
+span = {("2026-07-01", "2026-09-30")}
+supported = m["supported_recipes"](calculation, instance, "123", span)
+assert (m["RECIPES"][1][0], m["RECIPES"][1][1]) in supported
+assert (m["RECIPES"][2][0], m["RECIPES"][2][1]) not in supported
+assert not m["supported_recipes"](calculation, instance.replace(b">41<", b">42<"), "123", span)
+assert not m["supported_recipes"](calculation, instance, "456", span)
+assert not m["supported_recipes"](calculation, None, "123", span)
 print(json.dumps({"ok": True}))
 `;
   const result = execFileSync("python3", ["-c", source], { encoding: "utf8" });
