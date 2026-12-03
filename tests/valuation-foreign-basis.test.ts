@@ -14,6 +14,10 @@ assert ratio(cover('American Depositary Shares, each representing one Ordinary S
 assert ratio(cover('Ordinary shares ICLR Nasdaq Global Select Market'), 'ICLR', 'Nasdaq') == 1
 assert ratio(cover('Ordinary shares OTHER New York Stock Exchange Notes due 2030 GSK New York Stock Exchange'), 'GSK', 'NYSE') is None
 assert ratio(cover('American Depositary Shares BABA New York Stock Exchange'), 'BABA', 'NYSE') is None
+direct_listing = cover('Ordinary Shares of $0.25 New York Stock Exchange') + b'The ordinary shares are traded on the NYSE. The corresponding trading symbol is AZN in each of the principal markets for trading in the shares.'
+assert ratio(direct_listing, 'AZN', 'NYSE') == 1
+assert ratio(direct_listing, 'OTHER', 'NYSE') is None
+assert ratio(direct_listing.replace(b'ordinary shares are traded', b'notes are traded'), 'AZN', 'NYSE') is None
 stamp = lambda value: int(datetime.fromisoformat(value).replace(tzinfo=timezone.utc).timestamp())
 doc = {'chart': {'result': [{'meta': {'symbol': 'EURUSD=X', 'currency': 'USD', 'instrumentType': 'CURRENCY'},
     'timestamp': [stamp('2026-11-30'), stamp('2026-12-01'), stamp('2026-12-02')],

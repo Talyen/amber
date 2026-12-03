@@ -74,7 +74,17 @@ def cover_ratio(raw, ticker, exchange):
             ratios.add(NUMBERS[word] if word in NUMBERS else float(word))
         elif re.search(r'\b(?:ordinary|common)\s+shares?\b', description, re.I):
             ratios.add(1)
-    return ratios.pop() if len(ratios) == 1 else None
+    if len(ratios) == 1:
+        return ratios.pop()
+    if ratios or re.search(r'American\s+Depositar(?:y|ies)\s+(?:Shares?|Receipts?)', body, re.I):
+        return None
+    venue_name = r'(?:NASDAQ|Nasdaq Stock Market)' if exchange == 'Nasdaq' else r'(?:NYSE|New York Stock Exchange)'
+    unassigned = re.search(r'\bordinary\s+shares?\b.{0,120}\b' + venue_name + r'\b', body, re.I)
+    direct = re.search(r'\bordinary\s+shares?\s+(?:are|is)\s+(?:traded|listed)\s+on\s+(?:the\s+)?' +
+                       venue_name + r'\b', text, re.I)
+    symbol_text = re.search(r'\btrading\s+symbol\s+is\s+.{0,5}\b' + re.escape(ticker) +
+                            r'\b.{0,5}\bin\s+each\s+of\s+.{0,80}\bmarkets?\s+for\s+trading\b', text, re.I)
+    return 1 if unassigned and direct and symbol_text else None
 
 
 def checked(packet, manifest, name):
