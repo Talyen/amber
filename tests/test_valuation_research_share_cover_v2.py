@@ -26,6 +26,8 @@ class CoverTest(unittest.TestCase):
         rows = [("Common stock, par value $0.01", "EXM", "NYSE"), ("3.5% senior notes due 2028", "EXM28", "NYSE")]
         self.assertEqual(self.status(rows), "cover-needs-review")
         self.assertEqual(self.status(rows, allow_ancillary_debt=True), "verified-single-class-cover")
+        rows[1] = ("5.5% Senior Notes due March 2070", "EXM70", "NYSE")
+        self.assertEqual(self.status(rows, allow_ancillary_debt=True), "verified-single-class-cover")
 
     def test_other_equity_or_ambiguous_debt_stays_withheld(self):
         base = [("Common stock, par value $0.01", "EXM", "NYSE")]

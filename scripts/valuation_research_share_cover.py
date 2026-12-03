@@ -34,7 +34,10 @@ def one_common_class_with_debt(doc, issuer, ticker, exchange):
         title, symbol, venue = (next(iter(security[field])) for field in ("Security12bTitle", "TradingSymbol", "SecurityExchangeName"))
         if re.match(r"^common\s+(?:stock|shares)\b", title, re.I):
             common.append((symbol, venue))
-        elif not re.fullmatch(r"\s*(?:[0-9]+(?:\.[0-9]+)?%\s+)?(?:senior\s+)?(?:notes?|debentures?|bonds?)\s+due\s+[0-9]{4}\s*", title, re.I):
+        elif not re.fullmatch(
+                r"\s*(?:[0-9]+(?:\.[0-9]+)?%\s+)?(?:senior\s+)?(?:notes?|debentures?|bonds?)\s+due\s+"
+                r"(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+)?[0-9]{4}\s*",
+                title, re.I):
             return False
     return common == [(ticker, exchange)]
 
