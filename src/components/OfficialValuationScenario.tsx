@@ -1,17 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { valueBank } from "@/lib/bank-valuation/model";
 import type { OfficialValuation } from "@/lib/official-valuation";
 
 type Valued = Extract<OfficialValuation, { status: "valued" }>;
 
+const subscribeToHydration = () => () => {};
+
 export function OfficialValuationScenario({ valuation }: { valuation: Valued }) {
-  if (valuation.bank) return <BankScenario valuation={valuation} bank={valuation.bank} />;
-  if (valuation.operating?.annualizedOperatingEarningsPerShare) {
-    return <OperatingEarningsScenario valuation={valuation} earnings={valuation.operating.annualizedOperatingEarningsPerShare} />;
-  }
-  return <OperatingScenario valuation={valuation} />;
+  // Server-rendered inputs can receive keystrokes before React can retain the edit.
+  const interactive = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const earnings = valuation.operating?.annualizedOperatingEarningsPerShare;
+  return (
+    <fieldset disabled={!interactive} aria-label="Valuation assumptions">
+      {valuation.bank ? <BankScenario valuation={valuation} bank={valuation.bank} />
+        : earnings ? <OperatingEarningsScenario valuation={valuation} earnings={earnings} />
+        : <OperatingScenario valuation={valuation} />}
+    </fieldset>
+  );
 }
 
 /** An earnings sensitivity anchored to the published target and actual filed earnings. */
