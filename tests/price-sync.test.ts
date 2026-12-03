@@ -115,3 +115,14 @@ test("uses the actual filing date of outstanding shares when adjusting splits", 
   assert.equal(quoteShareBasis({ ...company, marketCapShares: 150, marketCapSharesAsOf: "2026-10-02" },
     "2026-12-02").shares, 1200);
 });
+
+test("a retained Sandisk cap uses outstanding shares across its split", () => {
+  const company = {
+    ...PILOT_TICKERS[0], ticker: "SNDK", cik: "0002023554", edgarFallback: true as const,
+    price: 90.07, priceAsOf: "2026-12-02", marketCap: 102528, marketCapShares: undefined,
+    annuals: [{ ...PILOT_TICKERS[0].annuals[0], fiscalYear: "TTM", dilutedShares: 1232 }],
+  };
+  assert.equal(quoteShareBasis(company, "2026-12-03").shares, 102528 / 90.07);
+  const beforeSplit = { ...company, price: 800, marketCap: 112000, priceAsOf: "2026-11-10" };
+  assert.equal(quoteShareBasis(beforeSplit, "2026-12-03").shares, 1120);
+});

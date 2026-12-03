@@ -85,14 +85,20 @@ export function closeAtPeriodEnd(closes: Close[], end: string): number | undefin
 export function quoteShareBasis(company: EdgarSnapshot, date: string): { shares: number; verified: boolean } {
   const latest = company.annuals.at(-1);
   const statementEnd = latest?.periodEndDate ?? (latest?.fiscalYear === "TTM" ? company.lastFiling?.periodEnd : undefined);
-  const reported = listedShareCount(company.ticker, company.marketCapShares ?? latest?.dilutedShares ?? 0);
+  // A retained cap carries the last outstanding share count. The income
+  // statement can contain a materially different diluted period average.
+  const priorCapShares = company.edgarFallback && company.price > 0 && company.marketCap > 0
+    ? company.marketCap / company.price : undefined;
+  const reported = listedShareCount(company.ticker, company.marketCapShares ?? priorCapShares ?? latest?.dilutedShares ?? 0);
+  const denominatorDate = company.marketCapShares != null ? company.marketCapSharesAsOf ?? statementEnd
+    : priorCapShares != null ? company.priceAsOf : statementEnd;
   const verified = verifiedOutstandingListedMillions(
     company.ticker, company.cik, date, company.marketCapSharesAsOf ?? statementEnd,
   );
   return {
     shares: verified ?? splitAdjustedValuationShares(
       { ticker: company.ticker, priceAsOf: date }, reported,
-      company.marketCapShares != null ? company.marketCapSharesAsOf ?? statementEnd : statementEnd,
+      denominatorDate,
     ),
     verified: verified !== undefined,
   };
