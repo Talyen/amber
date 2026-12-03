@@ -20,6 +20,11 @@ assert reconcile(tree([fact(8406000000), fact(1)], [fact(-202000000)]), f) == []
 assert reconcile(tree([fact(8406000000)], [fact(-202000000, accn="future")]), f) == []
 assert reconcile(tree([fact(8406000000)], [fact(-202000000, filed="2026-11-02")]), f) == []
 assert reconcile(tree([fact(8406000000)], []), f) == []
+# An issuer-supplied operating income must agree with the reconstructed value.
+base["OperatingIncomeLoss"] = {"units": {"USD": [fact(8608000000)]}}
+assert reconcile(base, f)[0]["val"] == 8608000000
+base["OperatingIncomeLoss"] = {"units": {"USD": [fact(1)]}}
+assert reconcile(base, f) == []
 # Matching quarter and year-to-date periods remain distinct.
 q = fact(8406000000)
 ytd = fact(26503000000, start="2026-01-01")

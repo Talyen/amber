@@ -25,11 +25,18 @@ def reconcile_recipe(fact_tree, filing, terms):
                     and fact.get("filed") == filing["filed"]):
                 values[(fact["start"], fact["end"])].add(fact["val"])
         by_tag[tag] = values
+    reported = defaultdict(set)
+    for fact in fact_tree.get("OperatingIncomeLoss", {}).get("units", {}).get("USD", []):
+        if (fact.get("accn") == filing["accession"] and fact.get("start")
+                and fact.get("filed") == filing["filed"]):
+            reported[(fact["start"], fact["end"])].add(fact["val"])
     facts = []
     for span in by_tag[PRETAX]:
         if any(len(by_tag[tag].get(span, set())) != 1 for tag, _ in terms):
             continue
         value = sum(multiplier * next(iter(by_tag[tag][span])) for tag, multiplier in terms)
+        if reported.get(span) and reported[span] != {value}:
+            continue
         facts.append({
             "start": span[0], "end": span[1], "accn": filing["accession"],
             "filed": filing["filed"], "val": value,
