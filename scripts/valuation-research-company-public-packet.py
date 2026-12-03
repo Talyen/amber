@@ -6,6 +6,7 @@ import gzip
 import hashlib
 from http.client import HTTPException
 import json
+import math
 from pathlib import Path
 import runpy
 from tempfile import TemporaryDirectory
@@ -14,6 +15,7 @@ from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 
 EDGAR = "https://data.sec.gov"
@@ -66,6 +68,41 @@ def quote_url(ticker, formation, filing_age):
     return MARKET + quote(ticker, safe="") + "?" + query
 
 
+def capture_chart(sources, url, ticker, formation):
+    """Retry an incomplete same-session close using Yahoo's alternate endpoint."""
+    alternate = url.replace("https://query1.finance.yahoo.com/", "https://query2.finance.yahoo.com/", 1)
+    last_valid = None
+    last_error = None
+    for candidate in (url, alternate, url, alternate):
+        try:
+            raw, document = sources.get(candidate, False)
+            chart, = document["chart"]["result"]
+            if chart["meta"]["symbol"] != ticker or chart["meta"]["currency"] != "USD":
+                raise ValueError("chart identity mismatch")
+            last_valid = (raw, document, candidate)
+            quote = chart["indicators"]["quote"][0]
+            timestamps = chart.get("timestamp", [])
+            closes = quote["close"]
+            volumes = quote.get("volume", [])
+            marks = {}
+            for index, timestamp in enumerate(timestamps):
+                if index < len(closes):
+                    day = datetime.fromtimestamp(timestamp, ZoneInfo("America/New_York")).date().isoformat()
+                    marks[day] = (closes[index], volumes[index] if index < len(volumes) else None)
+            close, volume = marks.get(formation, (None, None))
+            if (isinstance(close, (float, int)) and math.isfinite(close) and close > 0 and
+                    isinstance(volume, (float, int)) and math.isfinite(volume) and volume > 0):
+                return last_valid
+        except (HTTPError, URLError, TimeoutError, HTTPException, ConnectionError, ValueError, TypeError, KeyError) as error:
+            last_error = error
+        sleep(0.5)
+    if last_valid:
+        return last_valid
+    if last_error:
+        raise last_error
+    raise ValueError("market quote unavailable")
+
+
 def collect_session(directory, sponsor_holdings, exchange_close, calendar):
     with urlopen(Request(SPONSOR, headers={"User-Agent": "Mozilla/5.0", "Accept-Encoding": "identity"}), timeout=18) as response:
         workbook = response.read(2 * 1024 * 1024 + 1)
@@ -116,7 +153,10 @@ def capture(packet, roster, formation, cutoff, filing_age):
                 sec = kind != "chart"
                 evidence = {"url": url}
                 try:
-                    raw, document = sources.get(url, sec)
+                    if sec:
+                        raw, document = sources.get(url, sec)
+                    else:
+                        raw, document, evidence["url"] = capture_chart(sources, url, ticker, formation)
                     if sec:
                         if int(document["cik"]) != int(cik):
                             raise ValueError("CIK mismatch")
