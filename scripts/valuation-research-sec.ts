@@ -105,7 +105,8 @@ export function scopeCompanyFactsToFormation(bytes: Buffer, issuer: string, acce
   return gzipSync(JSON.stringify({ cik: stored.cik, facts } satisfies CompanyFacts));
 }
 
-export function companyFactsAtDecision(path: string, issuer: string, filings: readonly SecSubmission[], decision: ExchangeSession) {
+export function companyFactsAtDecision(path: string, issuer: string, filings: readonly SecSubmission[], decision: ExchangeSession,
+  fiscalDateRule: "legacy" | "fiscal-date-v2" = "legacy") {
   const stored = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8")) as CompanyFacts;
   if (String(stored.cik).padStart(10, "0") !== issuer) throw new Error(`Company Facts issuer mismatch: ${path}`);
   const byAccession = new Map(filings.filter((filing) => filingAvailableAt(filing, decision)).map((filing) => [filing.accession, filing]));
@@ -128,7 +129,7 @@ export function companyFactsAtDecision(path: string, issuer: string, filings: re
             monthEnd: reportedMonth(fact.end), start: fact.start, end: fact.end, quarters, value: fact.val,
           };
           facts.push(item);
-          if (reportedMonth(fact.end) === month(filing.periodEnd) &&
+          if (reportedMonth(fact.end) === (fiscalDateRule === "fiscal-date-v2" ? reportedMonth(filing.periodEnd) : month(filing.periodEnd)) &&
               (flowTags.revenue.includes(tag) || ["Assets", "NetIncomeLoss", "StockholdersEquity"].includes(tag))) {
             const candidates = endByAccession.get(fact.accn) ?? [];
             candidates.push(item);

@@ -82,7 +82,13 @@ function readCatalog(bytes: Buffer) {
   }).sort((a, b) => b.acceptedAt.localeCompare(a.acceptedAt) || b.accession.localeCompare(a.accession));
 }
 
-async function readFund(fund: FundIdentity, reportDate: string, cutoff: number, read: ReadSource) {
+export function verifyOriginalFundIdentity(xml: string, fund: FundIdentity, reportDate: string) {
+  assert.ok(xml.includes(`<regCik>${fund.cik.padStart(10, "0")}</regCik>`), `${fund.ticker} registrant differs.`);
+  if (fund.series) assert.ok(xml.includes(`<seriesId>${fund.series}</seriesId>`), `${fund.ticker} series differs.`);
+  assert.ok(xml.includes(`<repPdDate>${reportDate}</repPdDate>`), `${fund.ticker} reporting date differs.`);
+}
+
+export async function readOriginalFundFiling(fund: FundIdentity, reportDate: string, cutoff: number, read: ReadSource) {
   const prefix = fund.ticker.toLowerCase();
   const searchId = fund.series ?? fund.cik.padStart(10, "0");
   const catalogUrl = `${origin}/cgi-bin/browse-edgar?action=getcompany&CIK=${searchId}&type=NPORT-P&owner=exclude&count=20&output=atom`;
@@ -102,19 +108,23 @@ async function readFund(fund: FundIdentity, reportDate: string, cutoff: number, 
 
     const filingUrl = `${directory}primary_doc.xml`;
     assert.ok(index.includes(`href="${new URL(filingUrl).pathname}"`), `${fund.ticker} original XML link is missing.`);
-    const xml = (await read(`${prefix}-${accession}.xml`, filingUrl)).toString("utf8");
-    assert.ok(xml.includes(`<regCik>${fund.cik.padStart(10, "0")}</regCik>`), `${fund.ticker} registrant differs.`);
-    if (fund.series) assert.ok(xml.includes(`<seriesId>${fund.series}</seriesId>`), `${fund.ticker} series differs.`);
-    const data = readProspectiveEquityRoster(xml);
-    const { roster, excludedUnlistedZeroValueClaims } = data;
-    assert.equal(roster.period, reportDate);
-    return {
-      ...data,
-      metadata: { ...fund, accession, acceptedAt, allHoldings: roster.originalHoldings + excludedUnlistedZeroValueClaims,
-        longEquityClasses: roster.rows.length, excludedUnlistedZeroValueClaims },
-    };
+    const bytes = await read(`${prefix}-${accession}.xml`, filingUrl);
+    verifyOriginalFundIdentity(bytes.toString("utf8"), fund, reportDate);
+    return { bytes, filingUrl, accession, acceptedAt };
   }
   throw new FundRosterUnavailable(`${fund.ticker} has no original ${reportDate} report in its SEC catalog before the cutoff.`);
+}
+
+async function readFund(fund: FundIdentity, reportDate: string, cutoff: number, read: ReadSource) {
+  const { bytes, accession, acceptedAt } = await readOriginalFundFiling(fund, reportDate, cutoff, read);
+  const data = readProspectiveEquityRoster(bytes.toString("utf8"));
+  const { roster, excludedUnlistedZeroValueClaims } = data;
+  assert.equal(roster.period, reportDate);
+  return {
+    ...data,
+    metadata: { ...fund, accession, acceptedAt, allHoldings: roster.originalHoldings + excludedUnlistedZeroValueClaims,
+      longEquityClasses: roster.rows.length, excludedUnlistedZeroValueClaims },
+  };
 }
 
 function largeCapPolicy(quarter: string, cutoff: number) {

@@ -29,7 +29,20 @@
     "db:migrate:production": "pnpm db:migrate --production",
     "db:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/seed-neon.ts",
     "smoke:prod": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/smoke-prod.ts",
-    "release": "pnpm db:migrate:production && vercel --prod --project=amber --scope=talyen-s-projects --yes --non-interactive"
+    "release": "pnpm db:migrate:production && vercel --prod --project=amber --scope=talyen-s-projects --yes --non-interactive",
+    "valuation:company": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company.ts",
+    "valuation:operating-price-parity": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-operating-price-parity.ts",
+    "valuation:operating-shadow": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-operating-shadow.ts",
+    "valuation:entry-crossings": "python3 -B scripts/valuation-research-company-entry-crossings.py",
+    "valuation:company-outcomes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-outcomes.ts",
+    "valuation:company-outcome-checkpoint": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-market-checkpoint.ts",
+    "valuation:company-outcome-review": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-outcome-review.ts",
+    "valuation:company-review-handoff": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-review-handoff.ts",
+    "valuation:refresh": "python3 -B scripts/valuation-research-refresh-company.py",
+    "valuation:sweep:company": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-sweep.ts",
+    "valuation:sweep:three-year": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-three-year-cycle-sweep.ts",
+    "valuation:sweep:models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-model-sweep.ts",
+    "valuation:verify-models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-verify-models.ts"
   },
   "dependencies": {
     "@microsoft/focusgroup-polyfill": "^1.0.2",

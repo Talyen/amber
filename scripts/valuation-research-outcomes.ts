@@ -9,7 +9,7 @@ type ReturnForecast = {
   shareholderIrrPct: number | null;
   productReturnBasis: "Enterprise IRR" | "Equity IRR";
 };
-type Decision = {
+export type PilotDecision = {
   securityId: string;
   issuerId: string | null;
   route: string | null;
@@ -70,7 +70,7 @@ function evaluatePath(securityId: string, path: PathEvidence | undefined,
   });
 }
 
-function summarizeErrors(rows: readonly { forecast: number; actual: number }[]) {
+export function summarizeErrors(rows: readonly { forecast: number; actual: number }[]) {
   if (!rows.length) return null;
   const errors = rows.map(({ forecast, actual }) => forecast - actual).sort((a, b) => a - b);
   const middle = Math.floor(errors.length / 2);
@@ -82,6 +82,11 @@ function summarizeErrors(rows: readonly { forecast: number; actual: number }[]) 
   };
 }
 
+export function annualizePilotWealth(growth: number, from: string, through: string) {
+  const years = (Date.parse(through) - Date.parse(from)) / (365.2425 * 86_400_000);
+  return 100 * (growth ** (1 / years) - 1);
+}
+
 export function scoreFrozenPilot(directory: string, registrationFile: string, policyFile: string, outcomeFile: string) {
   const manifestBytes = readFileSync(join(directory, "manifest.json"));
   const manifest = readJson<{ schemaVersion: number; originalHoldings: number; registrationSha256: string;
@@ -90,7 +95,7 @@ export function scoreFrozenPilot(directory: string, registrationFile: string, po
   const { decisionAt, scheduledEntryAt, forecastExitAt, portfolioExitAt, fund } =
     readJson<Registration>(checked(registrationFile, manifest.registrationSha256));
   const { wealth: { entryBps, exitBps, reinvestmentBps } } = readJson<Policy>(checked(policyFile, manifest.policySha256));
-  const decisions = parseLine<Decision>(checked(join(directory, "decisions.jsonl"), manifest.artifacts["decisions.jsonl"]));
+  const decisions = parseLine<PilotDecision>(checked(join(directory, "decisions.jsonl"), manifest.artifacts["decisions.jsonl"]));
   const portfolios = readJson<Record<string, Portfolio>>(checked(join(directory, "portfolios.json"), manifest.artifacts["portfolios.json"]));
   const outcomeBytes = readFileSync(outcomeFile);
   const outcome = readJson<{ schemaVersion: number; decisionManifestSha256: string; rows: OutcomeRow[];
@@ -110,7 +115,14 @@ export function scoreFrozenPilot(directory: string, registrationFile: string, po
   const schedule = outcome.exchangeSchedule;
   const calendar = schedule?.source?.trim() ? new ResearchCalendar(schedule.sessions, schedule.from, schedule.through) : null;
   if (calendar) {
-    for (const at of [decisionAt, scheduledEntryAt, forecastExitAt, portfolioExitAt]) calendar.session(at.slice(0, 10));
+    const decision = calendar.session(decisionAt.slice(0, 10));
+    const entry = calendar.nextSession(decision.date);
+    const expected = [decision, entry, calendar.anniversaryClose(decision.date, 5),
+      calendar.anniversaryClose(entry.date, 5)];
+    const registered = [decisionAt, scheduledEntryAt, forecastExitAt, portfolioExitAt];
+    if (expected.some((close, index) => Date.parse(close.closeAt) !== Date.parse(registered[index]))) {
+      throw new Error("Registered return clocks disagree with the official session closes.");
+    }
   }
   const track = outcome.cashReinvestmentBenchmark;
   const cashBenchmark = track && new Map(track.levels.map((quote) => [quote.session, quote]));
@@ -137,13 +149,12 @@ export function scoreFrozenPilot(directory: string, registrationFile: string, po
   });
   const indexed = new Map(rows.map((row) => [row.securityId, row]));
   const execution = new Map(rows.map((row) => [row.securityId, row.fromExecution]));
-  const periodYears = (Date.parse(forecastExitAt) - Date.parse(decisionAt)) / (365.2425 * 86_400_000);
   const matchedForecastErrors = decisions.flatMap((row) => {
     const actual = indexed.get(row.securityId)?.fromDecision;
     if (actual?.status !== "observed" || row.forecast?.shareholderIrrPct == null ||
         row.normalizedCashYield === null) return [];
     return [{
-      actual: 100 * (actual.gross ** (1 / periodYears) - 1),
+      actual: annualizePilotWealth(actual.gross, decisionAt, forecastExitAt),
       shareholderForecast: row.forecast.shareholderIrrPct,
       cashYield: row.normalizedCashYield.expectedReturnPct,
       flat: row.flatTypicalReturnPct,
