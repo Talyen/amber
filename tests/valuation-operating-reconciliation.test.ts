@@ -11,7 +11,7 @@ def fact(value, accn="current", start="2026-07-01", end="2026-09-30", filed="202
     return {"accn": accn, "filed": filed, "start": start, "end": end, "val": value}
 def tree(pretax, nonoperating):
     return {m["PRETAX"]: {"units": {"USD": pretax}}, m["NONOPERATING"]: {"units": {"USD": nonoperating}}}
-reconcile = m["reconciled_operating_facts"]
+reconcile = lambda tree, filing: m["reconcile_recipe"](tree, filing, m["RECIPES"][0][1])
 # Lilly's quarter reports 8.406bn of pretax income and a 0.202bn net nonoperating loss.
 base = tree([fact(8406000000)], [fact(-202000000)])
 assert reconcile(base, f)[0]["val"] == 8608000000
@@ -26,6 +26,14 @@ ytd = fact(26503000000, start="2026-01-01")
 nq = fact(-202000000)
 nytd = fact(2000000, start="2026-01-01")
 assert sorted(r["val"] for r in reconcile(tree([q, ytd], [nq, nytd]), f)) == [8608000000, 26501000000]
+# Merck reports all three nonoperating components separately.
+components = tree([fact(5559000000)], [])
+components[m["OTHER_NONOPERATING"]] = {"units": {"USD": [fact(-27000000)]}}
+components[m["INTEREST_INCOME"]] = {"units": {"USD": [fact(52000000)]}}
+components[m["INTEREST_EXPENSE"]] = {"units": {"USD": [fact(546000000)]}}
+assert m["reconcile_recipe"](components, f, m["RECIPES"][1][1])[0]["val"] == 6080000000
+del components[m["INTEREST_INCOME"]]
+assert m["reconcile_recipe"](components, f, m["RECIPES"][1][1]) == []
 print(json.dumps({"ok": True}))
 `;
   const result = execFileSync("python3", ["-c", source], { encoding: "utf8" });
