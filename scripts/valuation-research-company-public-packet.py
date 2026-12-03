@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta, timezone
 import gzip
 import hashlib
+from http.client import HTTPException
 import json
 from pathlib import Path
 import runpy
@@ -28,7 +29,7 @@ class PublicSources:
         self.sec_next = 0.0
 
     def get_bytes(self, url, sec, accept="application/json"):
-        for attempt in range(2):
+        for attempt in range(4):
             if sec:
                 with self.sec_lock:
                     delay = self.sec_next - monotonic()
@@ -43,12 +44,12 @@ class PublicSources:
                     raise ValueError("invalid response size")
                 return raw
             except HTTPError as error:
-                if attempt or error.code not in (500, 502, 503, 504):
+                if attempt == 3 or error.code not in (429, 500, 502, 503, 504):
                     raise
-            except (URLError, TimeoutError):
-                if attempt:
+            except (URLError, TimeoutError, HTTPException, ConnectionError):
+                if attempt == 3:
                     raise
-            sleep(0.5)
+            sleep(0.5 * 2 ** attempt)
         raise AssertionError("No public request was attempted.")
 
     def get(self, url, sec):
@@ -128,7 +129,7 @@ def capture(packet, roster, formation, cutoff, filing_age):
                             raise ValueError("chart identity mismatch")
                 except HTTPError as error:
                     evidence["unavailable"] = f"http-{error.code}"
-                except (URLError, TimeoutError, ValueError, TypeError, KeyError) as error:
+                except (URLError, TimeoutError, HTTPException, ConnectionError, ValueError, TypeError, KeyError) as error:
                     evidence["unavailable"] = type(error).__name__
                 else:
                     evidence["sha256"] = hashlib.sha256(raw).hexdigest()
