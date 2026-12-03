@@ -20,8 +20,8 @@ test("repairs only known listed-share units and is safe to apply twice", { skip:
       "CREATE TABLE annual_financials(ticker text, fiscal_year text, period_end_date text, diluted_shares double precision)",
       "CREATE TABLE search_index_snapshots(id integer)",
       "INSERT INTO search_index_snapshots VALUES (1)",
-      "INSERT INTO companies VALUES ('GSK','0001131399',50.6,'2026-12-02',218362,'[]','old','2026-03-06',now()), ('SNDK','0002023554',90.07,'2026-12-02',102528,'[{\"fiscalYear\":\"26Q1\",\"dilutedShares\":156,\"revenue\":3025}]','0001628280-26-068601','2026-10-30',now()), ('TS','0000000000',58.37,'2026-12-02',62572,'[]','old','2026-03-01',now()), ('JD','0001549802',25.57,'2026-12-02',76147,'[]','newer','2026-12-03',now())",
-      "INSERT INTO annual_financials VALUES ('GSK','FY25','2025-12-31',4117), ('SNDK','FY26','2026-07-03',155), ('SNDK','TTM',NULL,154), ('TS','FY25','2025-12-31',1056), ('JD','FY25','2025-12-31',2978)",
+      "INSERT INTO companies VALUES ('GSK','0001131399',50.6,'2026-12-02',218362,'[]','old','2026-03-06',now()), ('EMBJ','0001355444',19.79,'2026-12-02',3622,'[]','annual','2026-03-30',now()), ('SNDK','0002023554',90.07,'2026-12-02',102528,'[{\"fiscalYear\":\"26Q1\",\"dilutedShares\":156,\"revenue\":3025}]','0001628280-26-068601','2026-10-30',now()), ('TS','0000000000',58.37,'2026-12-02',62572,'[]','old','2026-03-01',now()), ('JD','0001549802',25.57,'2026-12-02',76147,'[]','newer','2026-12-03',now())",
+      "INSERT INTO annual_financials VALUES ('GSK','FY25','2025-12-31',4117), ('EMBJ','FY25','2025-12-31',183), ('EMBJ','FY24','2024-12-31',184), ('SNDK','FY26','2026-07-03',155), ('SNDK','TTM',NULL,154), ('TS','FY25','2025-12-31',1056), ('JD','FY25','2025-12-31',2978)",
     ].join(";"));
     const migration = readFileSync(new URL("../drizzle/0042_repair_listed_share_units.sql", import.meta.url), "utf8");
     const read = async () => ({
@@ -32,18 +32,23 @@ test("repairs only known listed-share units and is safe to apply twice", { skip:
     await client.query(migration);
     const once = await read();
     assert.deepEqual(once.companies.map(row => [row.ticker, row.market_cap]), [
-      ["GSK", 102907], ["JD", 76147], ["SNDK", 102528], ["TS", 62572],
+      ["EMBJ", 14304], ["GSK", 102907], ["JD", 76147], ["SNDK", 102528], ["TS", 62572],
     ]);
     assert.deepEqual(once.annuals.map(row => [row.ticker, row.fiscal_year, row.diluted_shares]), [
-      ["GSK", "FY25", 2058.5], ["JD", "FY25", 1489],
+      ["EMBJ", "FY24", 736], ["EMBJ", "FY25", 732], ["GSK", "FY25", 2058.5], ["JD", "FY25", 1489],
       ["SNDK", "FY26", 1240], ["SNDK", "TTM", 1232], ["TS", "FY25", 1056],
     ]);
-    assert.deepEqual(once.companies[2].quarterly_financials, [
+    assert.deepEqual(once.companies[3].quarterly_financials, [
       { fiscalYear: "26Q1", dilutedShares: 1248, revenue: 3025 },
     ]);
     assert.equal(once.cache, 0);
     await client.query(migration);
     assert.deepEqual(await read(), once);
+    await client.query("UPDATE companies SET price_as_of = '2026-11-13', market_cap = 3622 WHERE ticker = 'EMBJ'");
+    await client.query("UPDATE annual_financials SET diluted_shares = 183 WHERE ticker = 'EMBJ' AND fiscal_year = 'FY25'");
+    await client.query(migration);
+    assert.equal((await client.query("SELECT market_cap FROM companies WHERE ticker = 'EMBJ'")).rows[0].market_cap, 3622);
+    assert.equal((await client.query("SELECT diluted_shares FROM annual_financials WHERE ticker = 'EMBJ' AND fiscal_year = 'FY25'")).rows[0].diluted_shares, 183);
   } finally {
     await client.query('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE');
     await client.end();

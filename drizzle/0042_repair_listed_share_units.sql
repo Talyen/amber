@@ -2,6 +2,8 @@
 -- Shares and prices use millions and USD, as in the product schema.
 -- Issuer reports and exact legacy values are recorded in src/data/verified-listed-shares.json.
 -- SNDK split filing: https://www.sec.gov/Archives/edgar/data/2023554/000162828026068243/sndk-20261029.htm
+-- EMBJ ADS ratio change: https://www.sec.gov/Archives/edgar/data/1355444/000129281426005066/embj20261029_6k.htm
+-- EMBJ shares outstanding at 2025-12-31: https://www.sec.gov/Archives/edgar/data/1355444/000162828026021824/erj-20251231.htm
 DO $migration$
 DECLARE
   evidence constant jsonb := $evidence$
@@ -75,6 +77,54 @@ BEGIN
       )
   ) THEN
     RAISE EXCEPTION 'Unable to verify the Sandisk split repair';
+  END IF;
+
+  -- EMBJ's 2025 financials use four ordinary shares per ADS. Its new
+  -- one-for-one ADS ratio became effective on 2026-11-16.
+  UPDATE annual_financials AS a
+  SET diluted_shares = a.diluted_shares * 4
+  FROM companies AS c
+  WHERE c.ticker = 'EMBJ' AND ltrim(c.cik, '0') = '1355444'
+    AND c.price_as_of >= '2026-11-16' AND a.ticker = c.ticker
+    AND (
+      (a.fiscal_year = 'FY21' AND a.period_end_date = '2021-12-31' AND a.diluted_shares = 184) OR
+      (a.fiscal_year = 'FY22' AND a.period_end_date = '2022-12-31' AND a.diluted_shares = 184) OR
+      (a.fiscal_year = 'FY23' AND a.period_end_date = '2023-12-31' AND a.diluted_shares = 184) OR
+      (a.fiscal_year = 'FY24' AND a.period_end_date = '2024-12-31' AND a.diluted_shares = 184) OR
+      (a.fiscal_year = 'FY25' AND a.period_end_date = '2025-12-31' AND a.diluted_shares = 183)
+    );
+  GET DIAGNOSTICS n = ROW_COUNT;
+  changed := changed + n;
+  IF EXISTS (
+    SELECT 1 FROM annual_financials a JOIN companies c ON c.ticker = a.ticker
+    WHERE c.ticker = 'EMBJ' AND ltrim(c.cik, '0') = '1355444'
+      AND c.price_as_of >= '2026-11-16' AND (
+        (a.fiscal_year = 'FY21' AND a.period_end_date = '2021-12-31' AND a.diluted_shares = 184) OR
+        (a.fiscal_year = 'FY22' AND a.period_end_date = '2022-12-31' AND a.diluted_shares = 184) OR
+        (a.fiscal_year = 'FY23' AND a.period_end_date = '2023-12-31' AND a.diluted_shares = 184) OR
+        (a.fiscal_year = 'FY24' AND a.period_end_date = '2024-12-31' AND a.diluted_shares = 184) OR
+        (a.fiscal_year = 'FY25' AND a.period_end_date = '2025-12-31' AND a.diluted_shares = 183)
+      )
+  ) THEN
+    RAISE EXCEPTION 'Unable to verify the EMBJ ADS ratio repair';
+  END IF;
+
+  -- The 2025 annual filing reports 722,766,139 ordinary shares outstanding.
+  -- Preserve a newer filing's count and any price quoted before the ADS change.
+  UPDATE companies AS c
+  SET market_cap = round(c.price * 722.766139), updated_at = statement_timestamp()
+  WHERE c.ticker = 'EMBJ' AND ltrim(c.cik, '0') = '1355444' AND c.price > 0
+    AND c.price_as_of >= '2026-11-16' AND c.last_filing_date <= '2026-11-10'
+    AND abs(c.market_cap - c.price * 183) <= 0.51;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  changed := changed + n;
+  IF EXISTS (
+    SELECT 1 FROM companies c
+    WHERE c.ticker = 'EMBJ' AND ltrim(c.cik, '0') = '1355444' AND c.price > 0
+      AND c.price_as_of >= '2026-11-16' AND c.last_filing_date <= '2026-11-10'
+      AND abs(c.market_cap - c.price * 183) <= 0.51
+  ) THEN
+    RAISE EXCEPTION 'Unable to verify the EMBJ market-cap repair';
   END IF;
 
   -- Update current outstanding-share capitalization only if the saved amount
