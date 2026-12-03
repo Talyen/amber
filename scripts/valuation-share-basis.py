@@ -7,7 +7,20 @@ from zoneinfo import ZoneInfo
 ZONE = ZoneInfo("America/New_York")
 
 
-def price_mark(document, ticker, exchange, day, report_end, splits=()):
+def previous_quote(previous, ticker, issuer, security, filing, report_end, splits):
+    """Match a quote to the exact security and filing from a prior publication."""
+    if not previous or (previous.get("ticker"), previous.get("issuerId"), previous.get("securityId")) != (
+            ticker, issuer, security):
+        return None
+    if previous.get("filing") != filing or previous.get("comparablePeriods", {}).get("current", {}).get("end") != report_end:
+        return None
+    if previous.get("dilutedShareEvidence", {}).get("splitEvidence", []) != list(splits):
+        return None
+    price = previous.get("priceUsdPerShare")
+    return float(price) if isinstance(price, (int, float)) and math.isfinite(price) and price > 0 else None
+
+
+def price_mark(document, ticker, exchange, day, report_end, splits=(), previous_price=None):
     if not document or not document.get("chart", {}).get("result"):
         return None, "matching-daily-price-unavailable"
     chart, = document["chart"]["result"]
@@ -26,7 +39,8 @@ def price_mark(document, ticker, exchange, day, report_end, splits=()):
         if i < len(closes):
             marks[session(timestamp)] = (closes[i], volumes[i] if i < len(volumes) else None)
     value, volume = marks.get(day, (None, None))
-    if not isinstance(value, (float, int)) or not math.isfinite(value) or value <= 0 or not isinstance(volume, (float, int)) or volume <= 0:
+    current_price = isinstance(value, (float, int)) and math.isfinite(value) and value > 0
+    if not current_price and previous_price is None:
         return None, "same-session-price-unavailable"
     observed = []
     for event in chart.get("events", {}).get("splits", {}).values():
@@ -38,6 +52,14 @@ def price_mark(document, ticker, exchange, day, report_end, splits=()):
     if (not marks or min(marks) > report_end
             or sorted(observed) != sorted((event["effective"], event["newPerOld"]) for event in splits)):
         return None, "filed-share-basis-needs-reconciliation"
+    if not current_price:
+        value = previous_price
+    elif not isinstance(volume, (float, int)) or not math.isfinite(volume) or volume <= 0:
+        if (previous_price is None or Decimal(str(value)).quantize(Decimal("0.01")) !=
+                Decimal(str(previous_price)).quantize(Decimal("0.01"))):
+            return None, "same-session-price-unavailable"
+    if not isinstance(value, (float, int)) or not math.isfinite(value) or value <= 0:
+        return None, "same-session-price-unavailable"
     return float(Decimal(str(value)).quantize(Decimal("0.01"))), None
 
 

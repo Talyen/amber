@@ -47,7 +47,33 @@ def source(packet, manifest, kind, identity):
     return json.loads(raw)
 
 
-def qualify(packets):
+def previous_inputs(path, snapshot_path):
+    raw = path.read_bytes()
+    if path.name.endswith(".gz"):
+        raw = gzip.decompress(raw)
+    digest = sha256(raw)
+    snapshot = read_json(snapshot_path)
+    if snapshot.get("operating", {}).get("inputSha256") != digest:
+        raise ValueError("Previous normalized inputs do not match the published snapshot.")
+    previous = json.loads(raw)
+    if previous.get("schemaVersion") != 1 or not isinstance(previous.get("companies"), list):
+        raise ValueError("Invalid previous normalized inputs.")
+    if (snapshot["operating"].get("formationSession") != previous.get("formation") or
+            snapshot["operating"].get("cutoffUtc") != previous.get("cutoffUtc")):
+        raise ValueError("Previous inputs and published snapshot have different valuation dates.")
+    rows = {row["ticker"]: row for row in previous["companies"]}
+    if len(rows) != len(previous["companies"]):
+        raise ValueError("Duplicate ticker in previous normalized inputs.")
+    published = snapshot.get("operating", {}).get("valued")
+    if not isinstance(published, list):
+        raise ValueError("Invalid previous published operating valuations.")
+    published_rows = {row["ticker"]: row for row in published}
+    if len(published_rows) != len(published):
+        raise ValueError("Duplicate ticker in previous published valuations.")
+    return {"sha256": digest, "data": previous, "rows": rows, "published": published_rows}
+
+
+def qualify(packets, previous=None):
     for name, expected in PINS.items():
         if sha256((MODEL / name).read_bytes()) != expected:
             raise ValueError(f"The registered operating input changed: {name}.")
@@ -150,6 +176,27 @@ def qualify(packets):
                 splits = [event for event in verified_splits if event["ticker"] == ticker and event["issuerId"] == cik
                           and report_end < event["effective"] <= formation]
                 price, reason = SHARE_BASIS["price_mark"](chart, ticker, row["exchange"], formation, report_end, splits)
+                price_source = None
+                if (reason == "same-session-price-unavailable" and previous and
+                        previous["data"].get("formation") == formation and previous["data"].get("cutoffUtc") == cutoff):
+                    prior = previous["rows"].get(ticker)
+                    published = previous["published"].get(ticker)
+                    prior_price = SHARE_BASIS["previous_quote"](
+                        prior, ticker, cik, row["securityId"], filing, report_end, splits)
+                    if (prior_price is not None and published and published.get("status") == "valued" and
+                            (published.get("issuerId"), published.get("securityId"), published.get("filingAccession"),
+                             published.get("filingAcceptedAt"), published.get("filingPeriodEnd"),
+                             published.get("formationPriceUsdPerShare")) ==
+                            (cik, row["securityId"], filing["accession"], filing["acceptedAt"],
+                             filing["periodEnd"], prior_price)):
+                        price, reason = SHARE_BASIS["price_mark"](
+                            chart, ticker, row["exchange"], formation, report_end, splits, prior_price)
+                        if not reason:
+                            price_source = {"previousInputSha256": previous["sha256"],
+                                            "formation": formation, "cutoffUtc": cutoff,
+                                            "captures": previous["data"].get("captures", []),
+                                            **({"original": prior["priceSource"].get("original", prior["priceSource"])}
+                                               if prior.get("priceSource") else {})}
                 if splits and not reason:
                     # A filing accepted after the split may already use the new share basis.
                     if any(filing["filed"] >= event["effective"] for event in splits):
@@ -184,6 +231,7 @@ def qualify(packets):
             qualified.append(base | {"filing": filing, "priceUsdPerShare": price,
                 "capitalizationUsd": price * shares["current"], "comparablePeriods": periods,
                 "dilutedShareEvidence": shares, "netIncomeUsd": net, "signals": signals, "health": health,
+                **({"priceSource": price_source} if price_source else {}),
                 **({"shareClassEvidence": cover} if cover else {}),
                 **({"operatingIncomeSource": operating_source} if operating_source else {}),
                 "forecastPeerContext": "periodic", "secSic": sic})
@@ -198,8 +246,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("packets", nargs="+", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--previous-inputs", type=Path)
+    parser.add_argument("--previous-snapshot", type=Path)
     args = parser.parse_args()
-    result = qualify(args.packets)
+    if bool(args.previous_inputs) != bool(args.previous_snapshot):
+        parser.error("--previous-inputs and --previous-snapshot must be supplied together")
+    previous = previous_inputs(args.previous_inputs, args.previous_snapshot) if args.previous_inputs else None
+    result = qualify(args.packets, previous)
     args.output.write_text(json.dumps(result, sort_keys=True) + "\n")
     print(json.dumps({"formation": result["formation"], "screened": result["screened"],
                       "qualifiedPeers": len(result["companies"]), "exclusions": result["exclusions"]}, sort_keys=True))
