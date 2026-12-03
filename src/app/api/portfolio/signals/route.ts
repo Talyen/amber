@@ -1,8 +1,5 @@
-import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { getDb } from "@/db";
-import { filingDiffs, insiderTrades } from "@/db/schema";
+import { getFilingDiffsForTickers, getInsiderTradesForTickers } from "@/data/repository";
 import { MAX_PORTFOLIO_HOLDINGS } from "@/lib/portfolio-link";
 
 const PORTFOLIO_SIGNALS_HEADERS = {
@@ -23,69 +20,14 @@ export async function GET(request: Request) {
     .slice(0, MAX_PORTFOLIO_HOLDINGS)
     .sort();
 
-  if (tickers.length === 0) {
-    return NextResponse.json(
-      { diffs: [], insiderBuys: [] },
-      { headers: PORTFOLIO_SIGNALS_HEADERS }
-    );
-  }
-
-  const db = getDb();
-  if (!db) {
-    return NextResponse.json(
-      { diffs: [], insiderBuys: [] },
-      { headers: PORTFOLIO_SIGNALS_HEADERS }
-    );
-  }
-
-  const cachedFetch = unstable_cache(
-    async () => {
-      const [diffs, insiderBuys] = await Promise.all([
-        db
-          .select({
-            id: filingDiffs.id,
-            ticker: filingDiffs.ticker,
-            filingType: filingDiffs.filingType,
-            filingDate: filingDiffs.filingDate,
-            section: filingDiffs.section,
-            materiality: filingDiffs.materiality,
-            headline: filingDiffs.headline,
-            summary: filingDiffs.summary,
-          })
-          .from(filingDiffs)
-          .where(inArray(filingDiffs.ticker, tickers))
-          .orderBy(desc(filingDiffs.filingDate))
-          .limit(12),
-        db
-          .select({
-            id: insiderTrades.id,
-            ticker: insiderTrades.ticker,
-            filingDate: insiderTrades.filingDate,
-            insiderName: insiderTrades.insiderName,
-            insiderTitle: insiderTrades.insiderTitle,
-            totalValue: insiderTrades.totalValue,
-          })
-          .from(insiderTrades)
-          .where(
-            and(
-              inArray(insiderTrades.ticker, tickers),
-              eq(insiderTrades.transactionType, "Buy")
-            )
-          )
-          .orderBy(desc(insiderTrades.filingDate))
-          .limit(8),
-      ]);
-
-      return { diffs, insiderBuys };
-    },
-    ["amber-portfolio-signals-v1", tickers.join(",")],
-    { revalidate: 86400, tags: ["filings", "insiders"] }
-  );
-
-  try {
-    const payload = await cachedFetch();
-    return NextResponse.json(payload, { headers: PORTFOLIO_SIGNALS_HEADERS });
-  } catch {
-    return NextResponse.json({ diffs: [], insiderBuys: [] });
-  }
+  const [diffs, insiderBuys] = await Promise.all([
+    getFilingDiffsForTickers(tickers, 12),
+    getInsiderTradesForTickers(tickers, 8, true),
+  ]);
+  return NextResponse.json({
+    diffs: diffs.map(({ id, ticker, filingType, filingDate, section, materiality, headline, summary }) =>
+      ({ id, ticker, filingType, filingDate, section, materiality, headline, summary })),
+    insiderBuys: insiderBuys.map(({ id, ticker, filingDate, insiderName, insiderTitle, totalValue }) =>
+      ({ id, ticker, filingDate, insiderName, insiderTitle, totalValue })),
+  }, { headers: PORTFOLIO_SIGNALS_HEADERS });
 }

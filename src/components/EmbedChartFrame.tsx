@@ -15,11 +15,12 @@ export type EmbedChartType = "valuation" | "sankey" | "true-fcf" | "reverse-dcf"
 interface EmbedChartFrameProps {
   company: CompanySnapshot;
   chart: EmbedChartType;
+  period?: string;
   valuation?: OfficialValuation;
   theme?: "dark" | "light";
 }
 
-export function EmbedChartFrame({ company, chart, theme, valuation }: EmbedChartFrameProps) {
+export function EmbedChartFrame({ company, chart, theme, valuation, period }: EmbedChartFrameProps) {
   useEffect(() => {
     if (theme === "dark" || theme === "light") {
       document.documentElement.dataset.theme = theme;
@@ -29,6 +30,7 @@ export function EmbedChartFrame({ company, chart, theme, valuation }: EmbedChart
   const { series, latest, reverseDcf, defaultDcf } = computeCompanyValuation(company);
   const fySeries = series.filter((s) => s.fiscalYear !== "TTM");
   const latestFy = fySeries[fySeries.length - 1] ?? latest;
+  const requestedPeriod = chart === "sankey" && period ? series.find(row => row.fiscalYear === period) : undefined;
   const unavailableChart = chart === "reverse-dcf" && !reverseDcf
     ? "Reverse DCF"
     : isFinancialInstitution(company) && chart !== "reverse-dcf"
@@ -60,6 +62,10 @@ export function EmbedChartFrame({ company, chart, theme, valuation }: EmbedChart
           <p className="rounded-xl border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
             {unavailableChart} is unavailable for {company.ticker}. See Amber for available valuation metrics.
           </p>
+        ) : chart === "sankey" && period && !requestedPeriod ? (
+          <p className="rounded-xl border border-[var(--border)] p-4 text-sm">
+            Revenue flow is unavailable for {company.ticker} in the requested period.
+          </p>
         ) : chart === "true-fcf" ? (
           <TrueFcfChart company={company} series={series} />
         ) : chart === "reverse-dcf" && reverseDcf ? (
@@ -69,7 +75,9 @@ export function EmbedChartFrame({ company, chart, theme, valuation }: EmbedChart
             ticker={company.ticker}
             companyName={company.name}
             period={latest}
-            fyPeriod={latestFy}
+            fyPeriod={requestedPeriod && requestedPeriod !== latest ? requestedPeriod : latestFy}
+            initialView={requestedPeriod ? (requestedPeriod === latest ? "latest" : "fy") : undefined}
+            key={period}
           />
         )}
 

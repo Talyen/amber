@@ -4,8 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useDialogLightDismiss } from "@/lib/dialog-light-dismiss";
 import { useRouter } from "next/navigation";
 import { Search, ArrowRight, X } from "lucide-react";
-import type { CommandSearchEntry } from "@/data/search-index";
-import { searchCompanies } from "@/lib/company-search";
+import { searchCompanies, type CommandSearchEntry } from "@/lib/company-search";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 
 let cachedSearchIndex: CommandSearchEntry[] | null = null;
@@ -254,12 +253,12 @@ export function CommandSearch({
                           </div>
                           <div
                             className={`font-mono-num text-xs font-medium ${
-                              item.trueFcf < 0
+                              item.trueFcf !== null && item.trueFcf < 0
                                 ? "text-[var(--negative)]"
                                 : "text-[var(--text-primary)]"
                             }`}
                           >
-                            {Number.isFinite(item.trueFcf) ? formatCurrencyCompact(item.trueFcf) : "—"}
+                            {item.trueFcf === null ? "—" : formatCurrencyCompact(item.trueFcf)}
                           </div>
                         </div>
                         <div className="hidden sm:block">

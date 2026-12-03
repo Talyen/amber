@@ -52,3 +52,15 @@ test("a report title mentioning symbols does not replace the table header", () =
   const symbolsOnly = parseBrokerageCsv("Portfolio by ticker\nDescription,Symbol\nApple Inc,AAPL", known);
   assert.deepEqual(symbolsOnly.holdings, [{ ticker: "AAPL", value: 10 }]);
 });
+
+test("a percentage of market value column supplies portfolio weights", () => {
+  const csv = "Symbol,% of Market Value\nAAPL,75%\nMSFT,25%";
+  const result = parseBrokerageCsv(csv, known);
+  assert.equal(result.mode, "weight");
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 75 }, { ticker: "MSFT", value: 25 }]);
+});
+
+test("small relative weights survive import without rounding to zero", () => {
+  const result = parseBrokerageCsv("Symbol,Weight\nAAPL,0.004\nMSFT,0.002", known);
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 0.004 }, { ticker: "MSFT", value: 0.002 }]);
+});

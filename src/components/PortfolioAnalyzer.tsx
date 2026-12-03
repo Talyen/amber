@@ -1108,9 +1108,15 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               onSubmit={applyQuickPaste}
               className="mb-3 flex flex-col gap-2 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] p-3.5 sm:flex-row sm:items-center"
             >
-              <input
-                type="text"
+              <textarea
+                rows={1}
                 value={pasteInput}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 onChange={(e) => setPasteInput(e.target.value)}
                 placeholder="Paste tickers & optional weights (e.g. NVDA 30%, MSFT 25%, PLTR 20%, COST 25%)"
                 aria-label="Quick paste portfolio tickers"

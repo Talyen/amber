@@ -38,6 +38,7 @@ import {
   type SavedScreen,
 } from "@/lib/saved-screens";
 import { TopNav } from "@/components/TopNav";
+import { toCommandSearchEntry } from "@/lib/company-search";
 import { CommandSearch } from "@/components/CommandSearch";
 import { ExploreSignalStrip } from "@/components/ExploreSignalStrip";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -313,6 +314,7 @@ export function SignalIndex({
     };
   }, [sessionUserId]);
 
+  const commandEntries = useMemo(() => entries.map(toCommandSearchEntry), [entries]);
   const sectors = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of entries) {
@@ -594,9 +596,9 @@ export function SignalIndex({
         const da = materialEventSummaries[a.ticker]?.filingDate ?? "";
         const db = materialEventSummaries[b.ticker]?.filingDate ?? "";
         diff = da.localeCompare(db) || a.marketCap - b.marketCap;
-      } else if (sortKey === "fairValueUpsidePct" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin") {
+      } else if (sortKey === "fairValueUpsidePct" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
         const metric = (row: ExploreEntry) => {
-          if (sortKey === "trueFcfMargin" && row.scenarioBasis.equityLensOnly) return null;
+          if ((sortKey === "trueFcfMargin" || sortKey === "trueFcf") && row.scenarioBasis.equityLensOnly) return null;
           if (sortKey === "fairValueUpsidePct" && activeLens?.id === "underpriced") {
             return underpricedUpside(row);
           }
@@ -832,7 +834,7 @@ export function SignalIndex({
                   : "text-[var(--negative)]"
               }`}
             >
-              {formatCurrencyCompact(c.trueFcf)}
+              {c.scenarioBasis.equityLensOnly ? "—" : formatCurrencyCompact(c.trueFcf)}
             </td>
           </>
         ) : isUnderpricedLens ? (
@@ -916,7 +918,7 @@ export function SignalIndex({
                   : "text-[var(--negative)]"
               }`}
             >
-              {formatCurrencyCompact(c.trueFcf)}
+              {c.scenarioBasis.equityLensOnly ? "—" : formatCurrencyCompact(c.trueFcf)}
             </td>
             <td data-label="True FCF %" className="font-mono-num">
               <div className="inline-flex flex-col items-end gap-1">
@@ -1009,7 +1011,7 @@ export function SignalIndex({
           </ul>
 
           <div ref={heroSearchRef} className="mt-4 flex flex-wrap items-center gap-2.5">
-            <CommandSearch variant="hero" initialEntries={entries} />
+            <CommandSearch variant="hero" initialEntries={commandEntries} />
             <nav aria-label="Example companies" className="flex items-center gap-1.5">
               <span className="mr-0.5 text-xs text-[var(--text-muted)]">Try</span>
               {(["NVDA", "MSFT", "COST"] as const).map((sym) => (

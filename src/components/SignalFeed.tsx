@@ -37,11 +37,10 @@ export interface FeedCompanyEntry {
   marketCap: number;
   lastFilingDate: string;
   lastFilingType?: PeriodicFilingType;
-  trueFcf: number;
-  trueFcfMargin: number;
+  trueFcf: number | null;
+  trueFcfMargin: number | null;
   sbcPctRevenue: number;
   impliedCagr: number | null;
-  equityLensOnly: boolean;
 }
 
 interface SignalFeedProps {
@@ -239,32 +238,14 @@ export function SignalFeed({
     };
   }, [newsQueryUrl, news?.url]);
 
-  const upcomingEarnings = useMemo(() => {
+  const nextFilingWindows = useMemo(() => {
     const base = selectedTicker
       ? entries.filter((e) => e.ticker === selectedTicker)
       : watchlistOnly
         ? entries.filter((e) => watchlist.has(e.ticker))
         : entries.slice(0, 20);
 
-    return base
-      .filter((e) => e.lastFilingDate)
-      .map((e) => {
-        const last = Date.parse(e.lastFilingDate);
-        const estNextMs = Number.isFinite(last)
-          ? last + 91 * 86400 * 1000
-          : nowMs;
-        const estDate = new Date(estNextMs).toISOString().slice(0, 10);
-        const daysAway = Math.round((estNextMs - nowMs) / 86400000);
-        return {
-          ticker: e.ticker,
-          name: cleanEntity(e.name),
-          estDate,
-          daysAway,
-        };
-      })
-      .filter((x) => x.daysAway >= -5 && x.daysAway <= 75)
-      .sort((a, b) => a.daysAway - b.daysAway)
-      .slice(0, 6);
+    return computeUpcomingFilings(base, nowMs, 75).slice(0, 6);
   }, [entries, watchlist, watchlistOnly, selectedTicker, nowMs]);
 
   const recentFilings = useMemo(
@@ -752,7 +733,7 @@ export function SignalFeed({
                               <span>
                                 True FCF %{" "}
                                 <strong className="font-mono-num text-[var(--text-primary)]">
-                                  {formatPct(heroCompany.equityLensOnly ? null : heroCompany.trueFcfMargin)}
+                                  {formatPct(heroCompany.trueFcfMargin)}
                                 </strong>
                               </span>
                               <span>
@@ -1214,7 +1195,7 @@ export function SignalFeed({
                     className={showInsiders ? "lg:col-span-7" : "lg:col-span-12"}
                   >
                     {/* Compact Upcoming Filing Window */}
-                    {filter === "all" && upcomingEarnings.length > 0 && (
+                    {filter === "all" && nextFilingWindows.length > 0 && (
                       <div className="mb-6">
                         <div className="mb-2.5 flex items-center justify-between gap-2">
                           <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-primary)]">
@@ -1225,7 +1206,7 @@ export function SignalFeed({
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                          {upcomingEarnings.map((item) => (
+                          {nextFilingWindows.map((item) => (
                             <Link
                               key={item.ticker}
                               href={`/t/${item.ticker}`}
@@ -1236,11 +1217,11 @@ export function SignalFeed({
                                   {item.ticker}
                                 </span>
                                 <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
-                                  {item.daysAway <= 0 ? "Soon" : `~${item.daysAway}d`}
+                                  {item.daysUntil <= 0 ? "Soon" : `~${item.daysUntil}d`}
                                 </span>
                               </div>
                               <div className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
-                                {item.name}
+                                {cleanEntity(item.name)}
                               </div>
                             </Link>
                           ))}
@@ -1286,13 +1267,12 @@ export function SignalFeed({
                                   True FCF:{" "}
                                   <strong
                                     className={`font-mono-num ${
-                                      c.trueFcf >= 0
+                                      c.trueFcf === null || c.trueFcf >= 0
                                         ? "text-[var(--text-primary)]"
                                         : "text-[var(--negative)]"
                                     }`}
                                   >
-                                    {formatCurrencyCompact(c.trueFcf)} (
-                                    {formatPct(c.equityLensOnly ? null : c.trueFcfMargin)})
+                                    {c.trueFcf === null ? "—" : `${formatCurrencyCompact(c.trueFcf)} (${formatPct(c.trueFcfMargin)})`}
                                   </strong>
                                 </span>
                                 <span>

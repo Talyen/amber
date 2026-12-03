@@ -123,7 +123,7 @@ export function UpcomingFilingsPanel({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
-            {items.slice(0, 60).map((item) => (
+            {items.map((item) => (
               <tr
                 key={item.ticker}
                 className="cv-row transition-colors hover:bg-[var(--surface-subtle)]/60"

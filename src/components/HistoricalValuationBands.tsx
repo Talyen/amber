@@ -37,7 +37,6 @@ export function HistoricalValuationBands({
       }
     }
 
-    const fallbackNetDebt = company.totalDebt - company.cashAndEquiv;
     const positiveFcfCount = series.filter((s) => s.trueFcf > 0).length;
     const useFcf = positiveFcfCount >= Math.max(3, Math.ceil(series.length * 0.6));
     const metricLabel = useFcf ? "EV / True FCF" : "EV / Revenue";
@@ -50,10 +49,8 @@ export function HistoricalValuationBands({
       const price = priceByFy.get(fyKey);
       if (!price || price <= 0) continue;
 
-      const rowNetDebt =
-        typeof row.totalDebt === "number" && typeof row.cashAndEquiv === "number"
-          ? row.totalDebt - row.cashAndEquiv
-          : fallbackNetDebt;
+      if (row.totalDebt == null || row.cashAndEquiv == null) continue;
+      const rowNetDebt = row.totalDebt - row.cashAndEquiv;
       const ev = Math.max(1, price * row.dilutedShares + rowNetDebt);
       const denom = useFcf ? row.trueFcf : row.revenue;
       if (denom <= 0) continue;

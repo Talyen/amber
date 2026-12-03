@@ -19,6 +19,10 @@ test("the real portfolio route isolates accounts and saves an empty portfolio", 
     .toMatchObject({ authenticated: true, portfolio: null });
   expect((await request.put(portfolio, { data: { holdings } })).status()).toBe(401);
 
+  const weighted = { inputMode: "weight", holdings: [{ ticker: "NVDA", value: 0.004 }] };
+  expect((await request.put(portfolio, { headers, data: weighted })).ok()).toBe(true);
+  expect(await (await request.get(portfolio, { headers })).json()).toMatchObject({ portfolio: weighted });
+
   const cleared = await request.put(portfolio, { headers, data: { inputMode: "dollars", holdings: [] } });
   expect(cleared.ok()).toBe(true);
   expect(await (await request.get(portfolio, { headers })).json())

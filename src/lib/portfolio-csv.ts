@@ -84,7 +84,10 @@ const VALUE_PATTERNS = [
   /\bvalue\b/,
 ];
 
+const MARKET_VALUE_PERCENT = /^(?:(?:%|percent(?:age)?) (?:of )?(?:(?:total|portfolio) )?market value|market value (?:%|percent(?:age)?))$/;
+
 const WEIGHT_PATTERNS = [
+  MARKET_VALUE_PERCENT,
   /^(weight|allocation|% of account|percent of account|portfolio weight|weight %|allocation %)$/,
   /\b(weight|allocation|% of account|percent of account)\b/,
 ];
@@ -127,7 +130,7 @@ export function parseBrokerageCsv(
     const symbol = findColumnIndex(cells, SYMBOL_PATTERNS);
     if (symbol < 0) continue;
 
-    const valueHeaders = cells.map((cell) => NON_POSITION_VALUES.test(cell) ? "" : cell);
+    const valueHeaders = cells.map((cell) => NON_POSITION_VALUES.test(cell) || MARKET_VALUE_PERCENT.test(cell) ? "" : cell);
     const value = findColumnIndex(valueHeaders, VALUE_PATTERNS);
     const weight = findColumnIndex(cells, WEIGHT_PATTERNS);
     const shares = findColumnIndex(cells, SHARES_PATTERNS);
@@ -193,7 +196,7 @@ export function parseBrokerageCsv(
 
   return {
     mode,
-    holdings: Array.from(totals, ([ticker, total]) => ({ ticker, value: Number(total.toFixed(2)) })),
+    holdings: Array.from(totals, ([ticker, total]) => ({ ticker, value: mode === "dollars" ? Number(total.toFixed(2)) : total })),
     skippedTickers: [...skippedTickers],
     negativeTickers: [...negativeTickers],
     missingAllocationTickers: [...missingAllocationTickers],

@@ -5,7 +5,7 @@ import { userPortfolios, type UserPortfolioHoldingJson } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { MAX_PORTFOLIO_HOLDINGS, PORTFOLIO_HOLDING_LIMIT_MESSAGE } from "@/lib/portfolio-link";
 
-function normalizeHoldings(raw: unknown): UserPortfolioHoldingJson[] | null {
+function normalizeHoldings(raw: unknown, inputMode: "dollars" | "weight"): UserPortfolioHoldingJson[] | null {
   if (!Array.isArray(raw)) return null;
   const seen = new Set<string>();
   const out: UserPortfolioHoldingJson[] = [];
@@ -18,7 +18,7 @@ function normalizeHoldings(raw: unknown): UserPortfolioHoldingJson[] | null {
     if (!/^[A-Z0-9.-]{1,10}$/.test(ticker) || seen.has(ticker)) return null;
     if (!Number.isFinite(value) || value < 0 || value > 1e9) return null;
     seen.add(ticker);
-    out.push({ ticker, value: Number(value.toFixed(2)) });
+    out.push({ ticker, value: inputMode === "dollars" ? Number(value.toFixed(2)) : value });
   }
   return out;
 }
@@ -78,7 +78,7 @@ export async function PUT(request: Request) {
   if (Array.isArray(raw.holdings) && raw.holdings.length > MAX_PORTFOLIO_HOLDINGS) {
     return NextResponse.json({ error: PORTFOLIO_HOLDING_LIMIT_MESSAGE }, { status: 400 });
   }
-  const holdings = normalizeHoldings(raw.holdings);
+  const holdings = normalizeHoldings(raw.holdings, inputMode);
   if (!holdings) {
     return NextResponse.json({ error: "Invalid portfolio holdings." }, { status: 400 });
   }

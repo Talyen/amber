@@ -25,7 +25,7 @@ export default async function EmbedTickerPage({
   searchParams,
 }: {
   params: Promise<{ ticker: string }>;
-  searchParams: Promise<{ chart?: string; theme?: string }>;
+  searchParams: Promise<{ chart?: string; theme?: string; period?: string }>;
 }) {
   const [{ ticker }, sp] = await Promise.all([params, searchParams]);
   const company = await getCompanySnapshot(ticker);
@@ -34,5 +34,5 @@ export default async function EmbedTickerPage({
   const chart = parseChart(sp.chart);
   const theme = sp.theme === "dark" || sp.theme === "light" ? sp.theme : undefined;
 
-  return <EmbedChartFrame company={company} chart={chart} theme={theme} valuation={chart === "valuation" ? await getOfficialValuation(company.ticker, company.cik) : undefined} />;
+  return <EmbedChartFrame company={company} chart={chart} theme={theme} period={typeof sp.period === "string" ? sp.period : undefined} valuation={chart === "valuation" ? await getOfficialValuation(company.ticker, company.cik) : undefined} />;
 }

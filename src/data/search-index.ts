@@ -94,14 +94,6 @@ export function toSearchIndexEntry({ baseScenario: _baseScenario, sourceCik: _so
   return entry;
 }
 
-export function toCommandSearchEntry({
-  ticker, name, sector, marketCap, trueFcf, sbcPctRevenue,
-}: SearchIndexEntry) {
-  return { ticker, name, sector, marketCap, trueFcf, sbcPctRevenue };
-}
-
-export type CommandSearchEntry = ReturnType<typeof toCommandSearchEntry>;
-
 export function toExploreEntry({
   ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
   sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,

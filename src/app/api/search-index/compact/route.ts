@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSearchIndex } from "@/data/repository";
-import { toCommandSearchEntry } from "@/data/search-index";
+import { toCommandSearchEntry } from "@/lib/company-search";
 
 export const revalidate = 86400;
 

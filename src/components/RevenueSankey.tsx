@@ -15,6 +15,7 @@ interface RevenueSankeyProps {
   companyName: string;
   period: ComputedAnnual;
   fyPeriod?: ComputedAnnual | null;
+  initialView?: "latest" | "fy";
 }
 
 function hasFullIncomeBreakdown(p: ComputedAnnual | null | undefined): boolean {
@@ -51,6 +52,7 @@ export function RevenueSankey({
   companyName,
   period: latestPeriod,
   fyPeriod = null,
+  initialView,
 }: RevenueSankeyProps) {
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -62,7 +64,7 @@ export function RevenueSankey({
     hasFullIncomeBreakdown(fyPeriod);
 
   const [viewMode, setViewMode] = useState<"latest" | "fy">(
-    defaultToFy ? "fy" : "latest"
+    initialView ?? (defaultToFy ? "fy" : "latest")
   );
 
   const period =
@@ -87,12 +89,8 @@ export function RevenueSankey({
 
   const trueFcf = Math.max(0, period.trueFcf);
   const sbc = Math.max(0, period.sbc);
-  const netInc = hasIncomeBreakdown
-    ? Math.max(0, period.netIncome ?? opInc * 0.8)
-    : trueFcf;
-  const taxAndOther = hasIncomeBreakdown
-    ? Math.max(0, opInc - netInc)
-    : Math.max(0, opInc - trueFcf);
+  const netInc = typeof period.netIncome === "number" ? Math.max(0, period.netIncome) : null;
+  const taxAndOther = netInc === null ? 0 : Math.max(0, opInc - netInc);
 
   // SVG layout coordinates (generous right margin so col 3 labels never clip)
   const W = 880;
@@ -156,7 +154,7 @@ export function RevenueSankey({
   const opNode = col2Nodes[0];
   const col3Items = hasIncomeBreakdown
     ? [
-        { label: "Net Income", val: netInc, color: "var(--positive)" },
+        ...(netInc === null ? [] : [{ label: "Net Income", val: netInc, color: "var(--positive)" }]),
         ...(taxAndOther > rev * 0.005
           ? [{ label: "Tax & Other", val: taxAndOther, color: "var(--border-strong)" }]
           : []),
@@ -286,7 +284,9 @@ export function RevenueSankey({
           </h3>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             {hasIncomeBreakdown
-              ? "Automated SEC income statement flow from top-line Revenue to Net Income."
+              ? netInc === null
+                ? "SEC income statement through operating income. Net income is unavailable for this period."
+                : "Automated SEC income statement flow from top-line Revenue to Net Income."
               : "Automated SEC cash flow breakdown from Revenue to Operating Cash Flow and True FCF."}
           </p>
         </div>
@@ -320,7 +320,7 @@ export function RevenueSankey({
           )}
           <ChartShareBar
             onDeliverCard={(mode) => exportSvgAsPng(mode)}
-            embedPath={`/embed/${ticker}?chart=sankey`}
+            embedPath={`/embed/${ticker}?chart=sankey&period=${encodeURIComponent(period.fiscalYear)}`}
             pagePath={`/t/${ticker}`}
             embedTitle={`${ticker} (${period.fiscalYear}) Revenue Flow on Amber`}
           />

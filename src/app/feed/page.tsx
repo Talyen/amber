@@ -29,11 +29,10 @@ export default async function FeedPage() {
     marketCap: e.marketCap,
     lastFilingDate: e.lastFilingDate,
     lastFilingType: e.lastFilingType,
-    trueFcf: e.trueFcf,
-    trueFcfMargin: e.trueFcfMargin,
+    trueFcf: e.scenarioBasis.equityLensOnly ? null : e.trueFcf,
+    trueFcfMargin: e.scenarioBasis.equityLensOnly ? null : e.trueFcfMargin,
     sbcPctRevenue: e.sbcPctRevenue,
     impliedCagr: e.impliedCagr,
-    equityLensOnly: Boolean(e.scenarioBasis?.equityLensOnly),
   }));
   return (
     <SignalFeed

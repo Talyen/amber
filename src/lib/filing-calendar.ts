@@ -7,7 +7,7 @@ export interface FilingCalendarInput {
   sector: string;
   marketCap: number;
   lastFilingDate: string;
-  trueFcfMargin: number;
+  trueFcfMargin: number | null;
   impliedCagr: number | null;
 }
 
@@ -20,7 +20,7 @@ export interface UpcomingFilingItem {
   expectedFilingDate: string;
   daysUntil: number;
   bucket: "imminent" | "two-weeks" | "month";
-  trueFcfMargin: number;
+  trueFcfMargin: number | null;
   impliedCagr: number | null;
 }
 
