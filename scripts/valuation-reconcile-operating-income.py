@@ -12,6 +12,8 @@ INTEREST_INCOME = "InvestmentIncomeInterest"
 INTEREST_EXPENSE = "InterestExpenseNonoperating"
 INTEREST_INCOME_OTHER = "InterestIncomeOther"
 EXPENSE = "InterestExpense"
+NET_INTEREST = "InterestIncomeExpenseNonoperatingNet"
+NET_INTEREST_REVENUE = "InterestRevenueExpenseNet"
 RECIPES = (
     ("pretax-less-net-nonoperating", ((PRETAX, 1), (NONOPERATING, -1))),
     ("pretax-less-other-nonoperating", ((PRETAX, 1), (OTHER_NONOPERATING, -1))),
@@ -21,6 +23,13 @@ RECIPES = (
     ("pretax-less-other-and-interest", (
         (PRETAX, 1), (OTHER_NONOPERATING, -1), (INTEREST_INCOME_OTHER, -1), (EXPENSE, 1),
     )),
+    ("pretax-less-other-and-interest-expense", (
+        (PRETAX, 1), (OTHER_NONOPERATING, -1), (INTEREST_EXPENSE, 1),
+    )),
+    ("pretax-less-other-and-net-interest", (
+        (PRETAX, 1), (OTHER_NONOPERATING, -1), (NET_INTEREST, -1),
+    )),
+    ("pretax-less-net-interest", ((PRETAX, 1), (NET_INTEREST_REVENUE, -1))),
 )
 XLINK = "{http://www.w3.org/1999/xlink}"
 NONOPERATING_NAME = re.compile(r"nonoperat|interest|investment|equitymethod|equityin|pension|postretirement|financ|debt|foreignexchange|foreigncurrency|fairvalue|unrealized|securities", re.IGNORECASE)

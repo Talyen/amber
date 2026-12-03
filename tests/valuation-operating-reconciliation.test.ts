@@ -70,6 +70,17 @@ assert (m["RECIPES"][2][0], m["RECIPES"][2][1]) not in supported
 assert not m["supported_recipes"](calculation, instance.replace(b">41<", b">42<"), "123", span)
 assert not m["supported_recipes"](calculation, instance, "456", span)
 assert not m["supported_recipes"](calculation, None, "123", span)
+# A separately reported expense is part of the equation only when the filing shows it.
+separate = calculation.replace(
+    b'<calculationArc xlink:from="o" xlink:to="i" weight="-1"/>',
+    b'<calculationArc xlink:from="p" xlink:to="i" weight="-1"/>',
+)
+instance_with_interest = instance.replace(
+    b'</xbrl>', b'<us-gaap:InterestExpenseNonoperating contextRef="c" unitRef="usd" decimals="INF">2</us-gaap:InterestExpenseNonoperating></xbrl>',
+).replace(b">41<", b">39<")
+support_separate = m["supported_recipes"](separate, instance_with_interest, "123", span)
+assert (m["RECIPES"][4][0], m["RECIPES"][4][1]) in support_separate
+assert (m["RECIPES"][1][0], m["RECIPES"][1][1]) not in support_separate
 print(json.dumps({"ok": True}))
 `;
   const result = execFileSync("python3", ["-c", source], { encoding: "utf8" });

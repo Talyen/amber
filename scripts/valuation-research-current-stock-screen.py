@@ -26,7 +26,8 @@ POWER = EARLIER["POWER"]
 READ, HASH = INCUMBENT["READ"], INCUMBENT["HASH"]
 ZONE = ZoneInfo("America/New_York")
 REVENUE = ("RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet", "Revenues",
-           "RegulatedAndUnregulatedOperatingRevenue", "OperatingRevenue")
+           "RegulatedAndUnregulatedOperatingRevenue", "OperatingRevenue",
+           "RevenueFromContractWithCustomerIncludingAssessedTax")
 EARNINGS = ("NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic")
 
 
