@@ -1,14 +1,14 @@
 # Amber company valuation research
 
-Status as of December 2, 2026. Amber uses the five-year operating-company model for covered issuers. Its development results are reproducible. Independent long-term accuracy remains under evaluation.
+Research closed December 3, 2026 using the historical evidence available at closeout. Amber selected the five-year operating earnings and growth blend for covered issuers and released it in production. It had lower historical price error than the fixed-growth controls on the modern development sample. The evidence for identifying future winners was mixed, and independent outperformance remains unverified.
 
 ## Objective
 
 Estimate future fair value per share for large, profitable operating companies, with emphasis on the most widely followed businesses. Identify companies trading at least 20% below estimated current fair value when the evidence supports it. Assess price accuracy and individual company calls separately. Banks, holding companies, and other specialized structures fall outside the primary research group. Portfolio results are secondary and one-year outcomes carry no model-selection weight.
 
-A qualifying independent result for any one of the three-, five-, or seven-year horizons can support that horizon. Five years is the primary candidate, three years is an alternative, and seven years is exploratory.
+The production decision uses five years. Three years remains an alternative for future research, and seven years remains exploratory.
 
-## Working model
+## Production model
 
 The primary five-year estimate combines an operating earnings forecast with a growth-at-a-reasonable-price forecast. The growth estimate can move the operating estimate by at most 40% of the initial share price. Amber discounts the future estimate at its stated annual reference rate to express an estimate at the snapshot date. It applies the 20% discount separately to produce an entry ceiling.
 
@@ -20,9 +20,9 @@ In eight overlapping modern formation windows, the five-year candidate produced 
 
 Stock discovery results were mixed. In 16 same-size large-company picks, the capped blend found five major winners, while growth alternatives and the capitalization control found six each. Read [the evidence summary](VALUATION_RESEARCH_EVIDENCE.md) before changing model selection.
 
-## Independent evaluation
+## Archived independent evaluation protocol
 
-Freeze forecasts and inputs before opening an outcome. Compare original share classes using verified prices and corporate actions. Measure absolute price error on matched companies, weighted by formation capitalization and equally across dates. Report missing observations, overlapping windows, repeated issuers and sensitivity to the largest businesses. Separately compare the 20% discount calls and equal-size selection against the large-company baseline.
+The registered future comparisons are retained for follow-up. Their results were unavailable at closeout. Freeze forecasts and inputs before opening an outcome. Compare original share classes using verified prices and corporate actions. Measure absolute price error on matched companies, weighted by formation capitalization and equally across dates. Report missing observations, overlapping windows, repeated issuers and sensitivity to the largest businesses. Separately compare the 20% discount calls and equal-size selection against the large-company baseline.
 
 | Closing date in UTC | Horizon | Cohort |
 | --- | --- | --- |

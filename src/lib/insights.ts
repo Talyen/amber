@@ -333,8 +333,15 @@ export interface LensFilterContext {
 
 type LensEntry = Pick<SearchIndexEntry,
   "ticker" | "sector" | "marketCap" | "revenue" | "revenueCagr" | "trueFcf" | "trueFcfMargin" |
-  "sbcPctRevenue" | "netDilutionCagr" | "fairValueUpsidePct"
+  "sbcPctRevenue" | "netDilutionCagr" | "fairValueUpsidePct" | "operatingValuation"
 >;
+
+export function operatingFormationUpside(entry: Pick<SearchIndexEntry, "operatingValuation">): number | undefined {
+  const valuation = entry.operatingValuation;
+  if (valuation?.status !== "valued") return undefined;
+  const target = valuation.targets.find((item) => item.years === 5);
+  return target ? (target.currentEquivalentUsdPerShare / valuation.formationPriceUsdPerShare - 1) * 100 : undefined;
+}
 
 export interface DiscoveryLens {
   id: string;
@@ -385,20 +392,27 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
   {
     id: "underpriced",
     title: "Underpriced",
-    subtitle: "Trading below Amber's 5-year Base Case DCF fair value",
-    criteriaSummary: "Base Case DCF upside 15% to 150%, True FCF >= 8%, revenue >= $1B",
+    subtitle: "Companies below their estimated five-year value",
+    criteriaSummary: "Operating model: at least 20% below estimated value at its dated close, market cap >= $100B, positive revenue growth. Other companies: Base Case upside >= 15%, True FCF >= 8%, revenue >= $1B.",
     whyItMatters:
-      "Cash-generative businesses trading at a discount to our 5-year Base Case valuation (anchored to historical growth and margins at a 10% hurdle rate).",
+      "The operating model compares its estimate with the price at the valuation close. Other companies use the Base Case scenario.",
     defaultSortKey: "fairValueUpsidePct",
     defaultSortDir: "desc",
-    filter: (c) =>
-      !isFinancialInstitution(c) &&
-      c.revenue >= 1000 &&
-      c.trueFcfMargin >= 8 &&
-      c.trueFcfMargin <= 75 &&
-      typeof c.fairValueUpsidePct === "number" &&
-      c.fairValueUpsidePct >= 15,
-    sort: (a, b) => (b.fairValueUpsidePct ?? -999) - (a.fairValueUpsidePct ?? -999),
+    filter: (c) => {
+      const valuation = c.operatingValuation;
+      if (valuation) {
+        if (valuation.status !== "valued") return false;
+        const target = valuation.targets.find((item) => item.years === 5);
+        return valuation.capitalizationUsd >= 100_000_000_000 &&
+          typeof c.revenueCagr === "number" && c.revenueCagr > 0 &&
+          Boolean(target && target.discountAtSnapshot >= 0.2);
+      }
+      return !isFinancialInstitution(c) && c.revenue >= 1000 &&
+        c.trueFcfMargin >= 8 && c.trueFcfMargin <= 75 &&
+        typeof c.fairValueUpsidePct === "number" && c.fairValueUpsidePct >= 15;
+    },
+    sort: (a, b) => (operatingFormationUpside(b) ?? b.fairValueUpsidePct ?? -999) -
+      (operatingFormationUpside(a) ?? a.fairValueUpsidePct ?? -999),
   },
   {
     id: "rule-of-40",

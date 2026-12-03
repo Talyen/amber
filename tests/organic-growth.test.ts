@@ -4,10 +4,11 @@ import { applyOperatingCompanyValuation, buildSearchIndexEntry } from "../src/da
 import {
   buildPublicCompanyPayload,
   formatCompanyMarkdown,
+  screenCompaniesForAgent,
   sectorSlug,
 } from "../src/lib/agentic-data.ts";
 import { computeCompanyValuation, reverseDcfTargetMargin, type CompanySnapshot } from "../src/lib/finance.ts";
-import { buildCompanyBriefing } from "../src/lib/insights.ts";
+import { buildCompanyBriefing, DISCOVERY_LENSES } from "../src/lib/insights.ts";
 import { extractSiteHost } from "../src/lib/site.ts";
 
 test("extractSiteHost cleanly derives bare host for watermarks and embeds", () => {
@@ -136,6 +137,22 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.match(laterClose.fairValueIssue!, /2026-12-01/);
   const differentPrice = applyOperatingCompanyValuation({ ...entry, price: 70 }, shadow);
   assert.equal(differentPrice.fairValueUpsidePct, undefined);
+  const underpriced = DISCOVERY_LENSES.find((lens) => lens.id === "underpriced")!;
+  assert.ok(laterClose.revenueCagr! > 0);
+  assert.equal(underpriced.filter(laterClose), true);
+  assert.equal(underpriced.filter({ ...laterClose, revenueCagr: -1 }), false);
+  assert.equal(underpriced.filter({ ...laterClose, operatingValuation: { ...shadow, capitalizationUsd: 99_000_000_000 } }), false);
+  const narrowDiscount = { ...shadow, targets: shadow.targets.map((target) =>
+    target.years === 5 ? { ...target, discountAtSnapshot: 0.19 } : target) };
+  assert.equal(underpriced.filter({ ...laterClose, operatingValuation: narrowDiscount }), false);
+  const legacy = { ...entry, operatingValuation: undefined, fairValueUpsidePct: 20, trueFcfMargin: 15 };
+  assert.equal(underpriced.filter(legacy), true);
+  const screened = screenCompaniesForAgent([laterClose], { lens: "underpriced" });
+  assert.equal(screened.total_matches, 1);
+  assert.equal(screened.companies[0].fair_value_upside_pct, null);
+  assert.deepEqual(screened.companies[0].underpriced_valuation_basis, {
+    as_of: shadow.formationSession, price_usd: 140, upside_pct: (200 / 140 - 1) * 100,
+  });
   assert.match(formatCompanyMarkdown(withShadow), /3 years \| \$200.00 \| \$120.00/);
   assert.match(formatCompanyMarkdown(withShadow), /provisional earnings-release data/);
   assert.match(formatCompanyMarkdown(withShadow), /Five-year estimate of value at the formation close: \$200.00 per share/);

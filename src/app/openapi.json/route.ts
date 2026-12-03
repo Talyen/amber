@@ -105,6 +105,10 @@ const schemas = {
       return { ...schema, properties: {
         ...schema.properties, operatingValuation,
         operatingValuationShadow: { ...operatingValuation, deprecated: true },
+        underpriced_valuation_basis: {
+          ...fields({ as_of: date, price_usd: number, upside_pct: number }),
+          description: "Price and upside at the operating valuation close used by the underpriced lens.",
+        },
       } };
     })()),
     explore_url: uri, attribution: string,

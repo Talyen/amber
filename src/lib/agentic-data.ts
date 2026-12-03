@@ -11,7 +11,7 @@ import {
 } from "./finance.ts";
 import { formatReverseDcfGrowth } from "./reverse-dcf-display.ts";
 import { formatInsiderName, formatInsiderTitle } from "./insider-format.ts";
-import { DISCOVERY_LENSES, type LensFilterContext } from "./insights.ts";
+import { DISCOVERY_LENSES, operatingFormationUpside, type LensFilterContext } from "./insights.ts";
 import { SITE_NAME, SITE_URL } from "./site.ts";
 import type { OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
 
@@ -380,6 +380,13 @@ export function screenCompaniesForAgent(
       name: c.name,
       ...(c.operatingValuation ? { operatingValuation: c.operatingValuation } : {}),
       ...(c.operatingValuationShadow ? { operatingValuationShadow: c.operatingValuationShadow } : {}),
+      ...(filters.lens === "underpriced" && c.operatingValuation?.status === "valued" ? {
+        underpriced_valuation_basis: {
+          as_of: c.operatingValuation.formationSession,
+          price_usd: c.operatingValuation.formationPriceUsdPerShare,
+          upside_pct: operatingFormationUpside(c),
+        },
+      } : {}),
       fair_value_usd: c.fairValue ?? null,
       fair_value_upside_pct: c.fairValueUpsidePct ?? null,
       sector: c.sector,
