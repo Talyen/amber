@@ -189,7 +189,7 @@ export function normalizeSndkQuoteShares<T extends {
     ...company,
     annuals,
     ...(correctedInputs ? { valuationInputs: correctedInputs } : {}),
-    ...(company.quarterlyFinancials ? {
+    ...(Array.isArray(company.quarterlyFinancials) ? {
       quarterlyFinancials: company.quarterlyFinancials.map(row => normalizeRow(row, true)),
     } : {}),
     ...(marketCapShares === undefined ? {} : { marketCapShares }),
