@@ -39,3 +39,16 @@ test("quoted delimiters and newlines preserve records and cost basis does not st
     { ticker: "NVDA", value: 10 }, { ticker: "MSFT", value: 10 },
   ]);
 });
+
+test("a market value change is not the current holding value", () => {
+  const result = parseBrokerageCsv("Symbol,Market Value Change,Quantity\nNVDA,$5,2", known, prices);
+  assert.deepEqual(result.holdings, [{ ticker: "NVDA", value: 200 }]);
+});
+
+test("a report title mentioning symbols does not replace the table header", () => {
+  const result = parseBrokerageCsv("Portfolio by ticker\nDescription,Symbol,Current Value\nApple Inc,AAPL,125", known);
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 125 }]);
+  assert.equal(result.mode, "dollars");
+  const symbolsOnly = parseBrokerageCsv("Portfolio by ticker\nDescription,Symbol\nApple Inc,AAPL", known);
+  assert.deepEqual(symbolsOnly.holdings, [{ ticker: "AAPL", value: 10 }]);
+});

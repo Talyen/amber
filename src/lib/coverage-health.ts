@@ -20,12 +20,13 @@ export interface CoverageRowLike {
   lastFilingDate?: string;
 }
 
-const NINETY_DAYS_MS = 90 * 86_400_000;
+const DAY_MS = 86_400_000;
 
 export function summarizeSearchIndexCoverage(
   rows: ReadonlyArray<CoverageRowLike>,
   nowMs = Date.now()
 ): CoverageSummary {
+  const todayUtc = Math.floor(nowMs / DAY_MS) * DAY_MS;
   let freshQuotes = 0;
   let dividendPayers = 0;
   let banksWithTbv = 0;
@@ -45,7 +46,7 @@ export function summarizeSearchIndexCoverage(
     }
     if (typeof row.lastFilingDate === "string") {
       const filingMs = Date.parse(`${row.lastFilingDate}T00:00:00Z`);
-      if (Number.isFinite(filingMs) && nowMs - filingMs <= NINETY_DAYS_MS && nowMs - filingMs >= -86_400_000) {
+      if (filingMs >= todayUtc - 90 * DAY_MS && filingMs <= todayUtc) {
         recentFilings90d++;
       }
     }

@@ -1,4 +1,7 @@
+import type { PeriodicFilingType } from "./finance.ts";
+
 export interface FilingCalendarInput {
+  lastFilingType?: PeriodicFilingType;
   ticker: string;
   name: string;
   sector: string;
@@ -53,10 +56,11 @@ export function computeUpcomingFilings(
   const items: UpcomingFilingItem[] = [];
 
   for (const entry of entries) {
+    if (entry.lastFilingType === "20-F" || entry.lastFilingType === "40-F") continue;
     const lastMs = parseIsoDateUtc(entry.lastFilingDate);
     if (lastMs === null) continue;
 
-    // Ignore very stale records (> 220 days old, e.g. annual-only 20-F filers where 91d cadence doesn't apply)
+    // Ignore stale records and future filing dates.
     const daysSinceLast = Math.round((todayUtcMs - lastMs) / DAY_MS);
     if (daysSinceLast < 0 || daysSinceLast > 220) continue;
 

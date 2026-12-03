@@ -76,10 +76,12 @@ const SYMBOL_PATTERNS = [
   /\b(symbol|ticker)\b/,
 ];
 
+const NON_POSITION_VALUES = /\b(?:cost|basis|book|purchase|original|prior|previous|gain|loss|change)\b/;
+
 const VALUE_PATTERNS = [
   /^(current value|market value|position value|total value|equity|value|amount)$/,
   /\b(current value|market value|position value|total value)\b/,
-  /^(?!.*\b(?:cost|basis|book|purchase|original|prior|previous|gain|loss|change)\b).*\bvalue\b/,
+  /\bvalue\b/,
 ];
 
 const WEIGHT_PATTERNS = [
@@ -114,6 +116,7 @@ export function parseBrokerageCsv(
   const text = rawText.replace(/^\uFEFF/, "");
   const rows = parseRows(text, detectDelimiter(text));
   let headerRow = -1;
+  let headerPriority = 0;
   let symbolCol = 0;
   let valueCol = -1;
   let weightCol = -1;
@@ -124,12 +127,21 @@ export function parseBrokerageCsv(
     const symbol = findColumnIndex(cells, SYMBOL_PATTERNS);
     if (symbol < 0) continue;
 
+    const valueHeaders = cells.map((cell) => NON_POSITION_VALUES.test(cell) ? "" : cell);
+    const value = findColumnIndex(valueHeaders, VALUE_PATTERNS);
+    const weight = findColumnIndex(cells, WEIGHT_PATTERNS);
+    const shares = findColumnIndex(cells, SHARES_PATTERNS);
+    const hasAllocation = value >= 0 || weight >= 0 || shares >= 0;
+    // Prefer a positions table over a report title such as "Portfolio by ticker".
+    const priority = hasAllocation ? 3 : SYMBOL_PATTERNS[0].test(cells[symbol]) ? 2 : 1;
+    if (priority <= headerPriority) continue;
+    headerPriority = priority;
     headerRow = i;
     symbolCol = symbol;
-    valueCol = findColumnIndex(cells, VALUE_PATTERNS);
-    weightCol = findColumnIndex(cells, WEIGHT_PATTERNS);
-    sharesCol = findColumnIndex(cells, SHARES_PATTERNS);
-    break;
+    valueCol = value;
+    weightCol = weight;
+    sharesCol = shares;
+    if (hasAllocation) break;
   }
 
   // Headerless two-column files use dollars unless the first allocation has a percent sign.

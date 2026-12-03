@@ -27,7 +27,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { RssFeedBanner } from "@/components/RssFeedBanner";
 import { UpcomingFilingsPanel } from "@/components/UpcomingFilingsPanel";
 import { computeUpcomingFilings } from "@/lib/filing-calendar";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatPct, type PeriodicFilingType } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 
 export interface FeedCompanyEntry {
@@ -36,6 +36,7 @@ export interface FeedCompanyEntry {
   sector: string;
   marketCap: number;
   lastFilingDate: string;
+  lastFilingType?: PeriodicFilingType;
   trueFcf: number;
   trueFcfMargin: number;
   sbcPctRevenue: number;

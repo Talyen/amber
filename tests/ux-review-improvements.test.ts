@@ -221,3 +221,12 @@ test("Portfolio Stress uses the same Base Case as Studio and applies the top hol
     assert.ok(shocked.modelIrrDeltaPct != null && shocked.modelIrrDeltaPct < 0);
   }
 });
+
+test("dotted legal suffixes preserve organizational owner names", () => {
+  assert.equal(formatInsiderName("Silver Lake Technology Investors V, L.P."), "Silver Lake Technology Investors V, L.P.");
+});
+
+test("suffixes filed directly after a surname follow the full display name", () => {
+  assert.equal(formatInsiderName("Ferguson III Mark E"), "Mark E Ferguson III");
+  assert.equal(formatInsiderName("Ferguson, Mark E, III"), "Mark E Ferguson III");
+});
