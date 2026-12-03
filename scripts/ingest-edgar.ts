@@ -18,6 +18,8 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { FILING_SUPPLEMENTS } from "../src/data/filing-supplements.ts";
+import { ADR_SHARE_RATIO, normalizeStoredListedShares, verifiedOutstandingListedMillions } from "../src/data/listed-share-basis.ts";
+export { ADR_SHARE_RATIO } from "../src/data/listed-share-basis.ts";
 import { writeCompanyData } from "./write-company-data.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
 import { readValuationBusinessFacts } from "./sec-business-facts.ts";
@@ -53,6 +55,7 @@ let nextSecRequestAt = 0;
 export type EdgarSnapshot = CompanySnapshot & {
   edgarFallback?: true;
   marketCapShares?: number; // Listed-share equivalents, in millions
+  marketCapSharesAsOf?: string;
   sic?: number;
 };
 type PeriodicFiling = CompanySnapshot["lastFiling"];
@@ -61,7 +64,7 @@ function fallbackSnapshot(existing?: EdgarSnapshot, curated?: CompanySnapshot): 
   const snapshot = existing && (!curated || existing.lastFiling.date >= curated.lastFiling.date)
     ? existing
     : curated;
-  return snapshot ? { ...snapshot, edgarFallback: true } : null;
+  return snapshot ? { ...normalizeStoredListedShares(snapshot), edgarFallback: true } : null;
 }
 
 interface CuratedMeta {
@@ -106,42 +109,6 @@ const CURATED_META: Record<string, CuratedMeta> = {
   BX: { ticker: "BX", sector: "Fintech & Data", tagline: "Fee-related earnings compounder across private credit, real estate, and infrastructure" },
   KKR: { ticker: "KKR", sector: "Fintech & Data", tagline: "Alternative asset management scale paired with insurance float compounding" },
   XOM: { ticker: "XOM", sector: "Energy & Utilities", tagline: "Permian and Guyana upstream scale funding $30B+ annual shareholder distributions" },
-};
-
-// Explicit ordinary-shares-per-ADR multipliers for 20-F foreign ADR issuers
-export const ADR_SHARE_RATIO: Record<string, number> = {
-  TSM: 5,
-  ASML: 1,
-  NVO: 1,
-  SAP: 1,
-  SONY: 1,
-  // AZN has traded ordinary shares directly on NYSE since February 2026.
-  SNY: 0.5, // Sanofi: each U.S. depositary share represents half an ordinary share.
-  NVS: 1,
-  TM: 10,
-  MFG: 0.2,
-  HMC: 3,
-  BP: 6,
-  TTE: 1,
-  UL: 1,
-  BUD: 1,
-  INFY: 1,
-  LTM: 2000,
-  BABA: 8,
-  AMX: 20,
-  ONC: 13,
-  SHEL: 2,
-  PDD: 4,
-  CX: 10,
-  CHT: 10,
-  BHP: 2,
-  NTES: 5,
-  DEO: 4,
-  HTHT: 10,
-  UMC: 5,
-  ASX: 2,
-  EMBJ: 4,
-  GMAB: 0.1,
 };
 
 // Multi-class or ADR fallback diluted shares (in millions) when standard single-class XBRL tags omit converted share classes
@@ -1404,10 +1371,17 @@ export async function ingestCandidate(
 
     // New companies require a successful price sync before seeding.
     const price = existing?.price ?? 0;
-    const marketCapShares = supplements?.[latestAnnualEnd]?.marketCapShares ?? (latestReportedShares
+    const reportedMarketCapShares = supplements?.[latestAnnualEnd]?.marketCapShares ?? (latestReportedShares
       ? normalizeShareCountToMillions(latestReportedShares.val, candidate.ticker, 3)
       : undefined);
-    const marketCap = price > 0 ? Math.round(price * (marketCapShares ?? latestComputed.dilutedShares)) : 0;
+    const marketCapSharesAsOf = supplements?.[latestAnnualEnd]?.marketCapShares
+      ? latestAnnualEnd
+      : latestReportedShares?.end;
+    const marketCapShares = reportedMarketCapShares;
+    const verifiedShares = verifiedOutstandingListedMillions(
+      candidate.ticker, candidate.cik, existing?.priceAsOf, marketCapSharesAsOf,
+    );
+    const marketCap = price > 0 ? Math.round(price * (verifiedShares ?? marketCapShares ?? latestComputed.dilutedShares)) : 0;
 
     const defaultDcf = computeGroundedDefaultDcf(normalizedAnnuals);
 
@@ -1446,6 +1420,7 @@ export async function ingestCandidate(
       price,
       marketCap,
       marketCapShares,
+      marketCapSharesAsOf,
       sic,
       businessFacts,
       cashAndEquiv: balanceSupplement?.cashAndEquiv ?? balance.cashAndEquiv ?? 0,

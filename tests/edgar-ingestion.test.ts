@@ -253,7 +253,7 @@ test("converts the issuer's common shares into current U.S. listing units", asyn
       units: { shares: [fact(undefined, "2025-12-31", 1000, "20-F", "2026-02-15", annualAccession)] },
     },
   });
-  for (const [ticker, expectedShares] of [["SNY", 2000], ["AZN", 1000], ["TSM", 200]] as const) {
+  for (const [ticker, expectedShares] of [["SNY", 2000], ["AZN", 1000], ["TSM", 200], ["GSK", 500]] as const) {
     const listing = { ...candidate, ticker };
     const previous = { ...PILOT_TICKERS[0], ...listing, price: 50 };
     const result = await ingestCandidate(listing, new Map(), new Map([[ticker, previous]]));

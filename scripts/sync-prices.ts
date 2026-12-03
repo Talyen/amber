@@ -19,6 +19,7 @@ import { publishProductQuoteBatch } from "./valuation-research-live-source.ts";
 import { isProspectiveQuoteSession, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { isFreshPriceDate, meetsQuoteCoverage, MIN_QUOTE_COVERAGE } from "../src/lib/market-price.ts";
 import { listedShareCount, splitAdjustedValuationShares } from "../src/data/filing-supplements.ts";
+import { normalizeStoredListedShares, verifiedOutstandingListedMillions } from "../src/data/listed-share-basis.ts";
 import type { EdgarSnapshot } from "./ingest-edgar.ts";
 
 interface YahooChartResponse {
@@ -81,6 +82,25 @@ export function closeAtPeriodEnd(closes: Close[], end: string): number | undefin
   if (close && Date.parse(end) - Date.parse(close.date) <= 7 * 86_400_000) return close.price;
 }
 
+export function quoteShareBasis(company: EdgarSnapshot, date: string): { shares: number; verified: boolean } {
+  const latest = company.annuals.at(-1);
+  const reported = listedShareCount(company.ticker, company.marketCapShares ?? latest?.dilutedShares ?? 0);
+  const verified = verifiedOutstandingListedMillions(
+    company.ticker, company.cik, date, company.marketCapSharesAsOf ?? latest?.periodEndDate,
+  );
+  return {
+    shares: verified ?? splitAdjustedValuationShares(
+      { ticker: company.ticker, priceAsOf: date }, reported,
+      company.marketCapShares != null ? company.marketCapSharesAsOf ?? latest?.periodEndDate : latest?.periodEndDate,
+    ),
+    verified: verified !== undefined,
+  };
+}
+
+export function usePriorMarketCapForQuote(company: EdgarSnapshot, date: string): boolean {
+  return Boolean(company.edgarFallback && company.ticker !== "SNDK" && !quoteShareBasis(company, date).verified);
+}
+
 async function fetchPriceAndHistory(
   ticker: string,
   retries = 2
@@ -130,6 +150,9 @@ async function run() {
   const snapshots = JSON.parse(
     fs.readFileSync(companiesPath, "utf8")
   ) as EdgarSnapshot[];
+  for (const [index, company] of snapshots.entries()) {
+    snapshots[index] = normalizeStoredListedShares(company);
+  }
 
   console.log(
     `[amber-prices] Syncing latest EOD prices for ${snapshots.length} companies...`
@@ -183,11 +206,7 @@ async function run() {
 
   for (const { company, closes } of refreshed) {
     const last = closes.at(-1)!;
-    const latest = company.annuals.at(-1);
-    const shares = listedShareCount(company.ticker, company.marketCapShares ?? latest?.dilutedShares ?? 0);
-    const latestShares = splitAdjustedValuationShares(
-      { ticker: company.ticker, priceAsOf: last.date }, shares, latest?.periodEndDate,
-    );
+    const { shares: latestShares } = quoteShareBasis(company, last.date);
 
     company.price = last.price;
     company.priceAsOf = last.date;
@@ -219,7 +238,7 @@ async function run() {
       ticker: c.ticker, exchange: c.exchange, cik: c.cik, price: c.price, marketCap: c.marketCap,
       volume: closes.at(-1)!.volume ?? null,
       // Fallback shares may be stale. Reprice the last persisted market cap.
-      usePriorMarketCap: Boolean(c.edgarFallback && c.ticker !== "SNDK"),
+      usePriorMarketCap: usePriorMarketCapForQuote(c, latestDate),
       retainPriorPriceHistory: Boolean(c.edgarFallback),
       priceHistory: c.priceHistory ?? null,
     })), archive);
