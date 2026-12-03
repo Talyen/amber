@@ -50,7 +50,7 @@ export async function GET(
     const title = formatInsiderTitle(t.insiderTitle);
     items.push({
       title: `Form 4 ${t.transactionType}: ${formatCurrencyCompact(t.totalValue)} by ${name}`,
-      link: `${SITE_URL}/t/${company.ticker}/filings`,
+      link: `${SITE_URL}/t/${company.ticker}?tab=insiders`,
       guid: `${SITE_URL}/t/${company.ticker}/filings#${encodeURIComponent(t.id)}`,
       pubDate: Number.isFinite(pub.getTime()) ? pub.toUTCString() : new Date().toUTCString(),
       description: `${name} (${title}) ${t.transactionType === "Buy" ? "bought" : "sold"} ${Math.round(t.shares).toLocaleString()} shares at $${t.pricePerShare.toFixed(2)}.`,

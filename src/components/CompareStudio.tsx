@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { searchCompanies } from "@/lib/company-search";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, Download, FileSpreadsheet, Link2, Plus, Share2, X } from "lucide-react";
@@ -118,14 +119,8 @@ export function CompareStudio({
   const suggestions = useMemo(() => {
     const q = addQuery.trim().toLowerCase();
     if (!q) return [];
-    return entries
-      .filter(
-        (e) =>
-          !selectedTickers.includes(e.ticker) &&
-          (e.ticker.toLowerCase().includes(q) ||
-            e.name.toLowerCase().includes(q))
-      )
-      .slice(0, 6);
+    const available = entries.filter((entry) => !selectedTickers.includes(entry.ticker));
+    return searchCompanies(available, q, 6, { includeSector: false });
   }, [addQuery, entries, selectedTickers]);
 
   function addTicker(ticker: string) {

@@ -3,8 +3,10 @@ import type { CompanySnapshot, ComputedAnnual } from "./finance.ts";
 export function indexPriceAndFundamentals(
   company: Pick<CompanySnapshot, "price" | "priceHistory">,
   series: readonly Pick<ComputedAnnual, "fiscalYear" | "dilutedShares" | "trueFcf" | "revenue">[],
+  allowTrueFcf = true,
 ) {
   const prices = new Map(company.priceHistory?.map(({ fiscalYear, price }) => [fiscalYear, price]));
+  if (Number.isFinite(company.price) && company.price > 0) prices.set("TTM", company.price);
   const aligned = series.flatMap((row, index) => {
     const price = prices.get(row.fiscalYear) ?? (index === series.length - 1 ? company.price : undefined);
     if (price === undefined || !Number.isFinite(price) || price <= 0 ||
@@ -18,7 +20,7 @@ export function indexPriceAndFundamentals(
   });
   if (aligned.length < 2) return null;
 
-  const useFcf = aligned[0].trueFcfPerShare > 0 && aligned[aligned.length - 1].trueFcfPerShare > 0;
+  const useFcf = allowTrueFcf && aligned[0].trueFcfPerShare > 0 && aligned[aligned.length - 1].trueFcfPerShare > 0;
   const metric = useFcf ? "trueFcfPerShare" : "revenuePerShare";
   const first = aligned.findIndex((point) => Number.isFinite(point[metric]) && point[metric] > 0);
   if (first === -1) return null;

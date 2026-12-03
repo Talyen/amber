@@ -1028,7 +1028,7 @@ export function computeFinancialSectorMetrics(
 ): FinancialSectorMetrics {
   const fyOnly = company.annuals.filter((a) => a.fiscalYear !== "TTM");
   const latestWithEquity =
-    [...company.annuals].reverse().find((a) => typeof a.stockholdersEquity === "number" && a.stockholdersEquity > 0) ??
+    company.annuals.findLast((a) => typeof a.stockholdersEquity === "number") ??
     null;
   const latestWithNetIncome =
     [...company.annuals].reverse().find((a) => typeof a.netIncome === "number") ??
@@ -1082,7 +1082,7 @@ export function computeFinancialSectorMetrics(
   const ffoFiscalYear = reportedFfo ? annualFfoPeriod?.fiscalYear ?? null : null;
 
   const equityFy = fyOnly.filter(
-    (a) => typeof a.stockholdersEquity === "number" && a.stockholdersEquity > 0
+    (a) => typeof a.stockholdersEquity === "number"
   );
   let equityCagrPct: number | null = null;
   if (equityFy.length >= 2) {
@@ -1208,7 +1208,10 @@ export function computeQuarterlyMomentum(
       prior && prior.revenue > 0
         ? ((q.revenue - prior.revenue) / prior.revenue) * 100
         : null;
-    return { ...q, yoyRevenueGrowthPct };
+    const yoyShareChangePct = prior && prior.dilutedShares > 0 && q.dilutedShares > 0
+      ? ((q.dilutedShares - prior.dilutedShares) / prior.dilutedShares) * 100
+      : null;
+    return { ...q, yoyRevenueGrowthPct, yoyShareChangePct };
   });
 
   const latest = quarters[quarters.length - 1];
@@ -1295,8 +1298,8 @@ export function computeBalanceSheetHealth(
   const isNetCash = netDebt <= 0;
 
   let netDebtToEbitda: number | null = null;
-  if (!isNetCash && typeof latest.operatingIncome === "number") {
-    const da = Math.max(0, latest.depreciationAmortization ?? 0);
+  const da = latest.depreciationAmortization;
+  if (!isNetCash && typeof latest.operatingIncome === "number" && typeof da === "number" && da >= 0) {
     const ebitda = latest.operatingIncome + da;
     if (ebitda > 0) {
       netDebtToEbitda = netDebt / ebitda;

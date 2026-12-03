@@ -27,7 +27,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
 
   const trendPoints: MoatTrendPoint[] = fyOnly.map((s) => {
     const grossMargin =
-      typeof s.grossProfit === "number" && s.grossProfit > 0 && s.revenue > 0
+      typeof s.grossProfit === "number" && s.revenue > 0
         ? (s.grossProfit / s.revenue) * 100
         : null;
     const opMargin =

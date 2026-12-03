@@ -5,6 +5,7 @@ import {
   type CompanySnapshot,
   type ComputedAnnual,
   formatPct,
+  isFinancialInstitution,
 } from "@/lib/finance";
 import { indexPriceAndFundamentals } from "@/lib/price-fundamentals";
 
@@ -17,7 +18,7 @@ export function PriceVsFundamentalsChart({
   company,
   series,
 }: PriceVsFundamentalsChartProps) {
-  const chart = useMemo(() => indexPriceAndFundamentals(company, series), [company, series]);
+  const chart = useMemo(() => indexPriceAndFundamentals(company, series, !isFinancialInstitution(company)), [company, series]);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   if (!chart) return null;
 

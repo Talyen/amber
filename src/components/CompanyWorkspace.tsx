@@ -1155,7 +1155,7 @@ export function CompanyWorkspace({
                   )}
 
                   <PriceVsFundamentalsChart company={company} series={series} />
-                  <HistoricalValuationBands company={company} series={series} />
+                  {!isFinancialInstitution && <HistoricalValuationBands company={company} series={series} />}
                 </div>
               )}
             </div>

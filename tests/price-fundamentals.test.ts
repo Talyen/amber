@@ -38,3 +38,13 @@ test("returns no chart when only one period can be indexed", () => {
     { fiscalYear: "FY24", revenue: 20, dilutedShares: 10, trueFcf: 20 },
   ]), null);
 });
+
+test("TTM uses the current stock quote when the stored TTM point predates a refresh", () => {
+  const result = indexPriceAndFundamentals({
+    ...company,
+    priceHistory: [...company.priceHistory, { fiscalYear: "TTM", price: 90 }],
+  }, ["FY22", "FY23", "TTM"].map(fiscalYear => ({
+    fiscalYear, revenue: 20, dilutedShares: 10, trueFcf: 5,
+  })));
+  assert.deepEqual(result?.indexed.map(point => point.price), [50, 100, 125]);
+});

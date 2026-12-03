@@ -87,3 +87,19 @@ describe("Sector-specific financial metrics", () => {
     })).priceToFfo, null);
   });
 });
+
+it("uses the latest reported equity even after equity turns negative", () => {
+  const financials = { revenue: 200, operatingCashFlow: 20, capex: 2, sbc: 1, buybacks: 3, dilutedShares: 10, netIncome: 12 };
+  const metrics = computeFinancialSectorMetrics({
+    sector: "Financials", marketCap: 500, annuals: [
+      { ...financials, fiscalYear: "FY22", stockholdersEquity: 80 },
+      { ...financials, fiscalYear: "FY23", stockholdersEquity: 100 },
+      { ...financials, fiscalYear: "FY24", stockholdersEquity: -20 },
+      { ...financials, fiscalYear: "TTM" },
+    ],
+  });
+  assert.equal(metrics.stockholdersEquity, -20);
+  assert.equal(metrics.priceToBook, null);
+  assert.equal(metrics.roePct, null);
+  assert.equal(metrics.equityCagrPct, null);
+});

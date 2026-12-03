@@ -1,11 +1,12 @@
 import type { SearchIndexEntry } from "../data/search-index.ts";
 
-type SearchableCompany = Pick<SearchIndexEntry, "ticker" | "name" | "sector" | "marketCap">;
+type SearchableCompany = Pick<SearchIndexEntry, "ticker" | "name" | "sector"> & { marketCap?: number };
 
 export function searchCompanies<T extends SearchableCompany>(
   entries: readonly T[],
   query: string,
   limit: number,
+  { includeSector = true }: { includeSector?: boolean } = {},
 ): T[] {
   const term = query.trim().toLowerCase();
   const matches: Array<{ entry: T; rank: number }> = [];
@@ -16,12 +17,12 @@ export function searchCompanies<T extends SearchableCompany>(
     else if (
       ticker.includes(term) ||
       entry.name.toLowerCase().includes(term) ||
-      entry.sector.toLowerCase().includes(term)
+      (includeSector && entry.sector.toLowerCase().includes(term))
     ) matches.push({ entry, rank: 0 });
   }
 
   return matches
-    .sort((a, b) => b.rank - a.rank || b.entry.marketCap - a.entry.marketCap)
+    .sort((a, b) => b.rank - a.rank || (b.entry.marketCap ?? 0) - (a.entry.marketCap ?? 0))
     .slice(0, limit)
     .map(({ entry }) => entry);
 }

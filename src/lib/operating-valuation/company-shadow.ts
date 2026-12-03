@@ -1,8 +1,8 @@
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import publishedBook from "../../data/generated/operating-valuation.json" with { type: "json" };
+import type PublishedBook from "../../data/generated/operating-valuation.json";
 import universeBook from "../../data/generated/operating-valuation-universe.json" with { type: "json" };
 import { loadOperatingValuationPreview } from "./operating-preview.ts";
 import type { ValuationSnapshot } from "../valuation-snapshot.ts";
@@ -40,7 +40,7 @@ function lookupForBook(book: Pick<Preview, "formationSession" | "cutoffUtc" | "b
   };
 }
 
-export function validatePublishedOperatingBook(book: typeof publishedBook) {
+export function validatePublishedOperatingBook(book: typeof PublishedBook) {
   assert.equal(book.schemaVersion, 1);
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(book.formationSession));
   assert.ok(book.cutoffUtc.startsWith(book.formationSession) && Number.isFinite(Date.parse(book.cutoffUtc)));
@@ -66,8 +66,11 @@ export function validatePublishedOperatingBook(book: typeof publishedBook) {
 }
 
 function publishedLookup(): Lookup {
-  assert.equal(createHash("sha256").update(JSON.stringify(publishedBook)).digest("hex"), publishedDigest,
+  // Verify the published bytes before a JSON loader can reserialize numeric values.
+  const json = readFileSync(join(process.cwd(), "src/data/generated/operating-valuation.json"), "utf8").trimEnd();
+  assert.equal(createHash("sha256").update(json).digest("hex"), publishedDigest,
     "The published operating valuation snapshot does not match its verified digest.");
+  const publishedBook = JSON.parse(json) as typeof PublishedBook;
   validatePublishedOperatingBook(publishedBook);
   const book = { ...publishedBook, withheld: [] } as unknown as Pick<Preview,
     "formationSession" | "cutoffUtc" | "benchmarkRate" | "minimumDiscount" | "valued" | "withheld">;

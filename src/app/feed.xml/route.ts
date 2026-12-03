@@ -47,7 +47,7 @@ export async function GET() {
     const title = formatInsiderTitle(b.insiderTitle);
     items.push({
       title: `[${b.ticker}] Insider Buy: ${formatCurrencyCompact(b.totalValue)} by ${name}`,
-      link: `${SITE_URL}/t/${b.ticker}/filings`,
+      link: `${SITE_URL}/t/${b.ticker}?tab=insiders`,
       guid: `${SITE_URL}/t/${b.ticker}/filings#${encodeURIComponent(b.id)}`,
       pubDate: Number.isFinite(pub.getTime()) ? pub.toUTCString() : new Date().toUTCString(),
       description: `${name} (${title}) purchased ${Math.round(b.shares).toLocaleString()} shares of ${b.ticker} at $${b.pricePerShare.toFixed(2)} (${formatCurrencyCompact(b.totalValue)}) via SEC Form 4.`,

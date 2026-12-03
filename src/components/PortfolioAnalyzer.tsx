@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { searchCompanies } from "@/lib/company-search";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -502,14 +503,8 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   const suggestions = useMemo(() => {
     const q = addQuery.trim().toLowerCase();
     if (!q) return [];
-    return entries
-      .filter(
-        (e) =>
-          !activeTickers.includes(e.ticker) &&
-          (e.ticker.toLowerCase().includes(q) ||
-            e.name.toLowerCase().includes(q))
-      )
-      .slice(0, 6);
+    const available = entries.filter((entry) => !activeTickers.includes(entry.ticker));
+    return searchCompanies(available, q, 6, { includeSector: false });
   }, [addQuery, entries, activeTickers]);
 
   function addToPortfolio(ticker: string) {

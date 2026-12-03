@@ -322,7 +322,6 @@ export function SignalIndex({
       "All",
       ...[...counts.entries()]
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 7)
         .map(([sector]) => sector),
     ];
   }, [entries]);

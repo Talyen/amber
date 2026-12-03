@@ -232,3 +232,21 @@ describe("Phase 5: DEF 14A Proxy Extraction", () => {
     assert.match(result.headline, /25,000,000/);
   });
 });
+
+it("omits net debt / EBITDA if depreciation and amortization were not reported", () => {
+  const [latest] = computeAnnualMetrics([{
+    fiscalYear: "FY25", revenue: 100, operatingIncome: 25, operatingCashFlow: 20,
+    capex: 2, sbc: 1, buybacks: 0, dilutedShares: 10,
+  }]);
+  const balance = { totalDebt: 75, cashAndEquiv: 25 };
+  assert.equal(computeBalanceSheetHealth(balance, latest, null, 10).netDebtToEbitda, null);
+  assert.equal(computeBalanceSheetHealth(balance, { ...latest, depreciationAmortization: 0 }, null, 10).netDebtToEbitda, 2);
+});
+
+it("compares quarterly diluted shares with the same quarter of the previous year", () => {
+  const points = [["24Q1", 100], ["24Q4", 108], ["25Q1", 110], ["25Q2", 115]] as const;
+  const { quarters } = computeQuarterlyMomentum(points.map(([fiscalYear, dilutedShares]) => ({
+    fiscalYear, dilutedShares, revenue: 100, operatingCashFlow: 20, capex: 2, sbc: 1, buybacks: 0,
+  })));
+  assert.deepEqual(quarters.map(row => row.yoyShareChangePct), [null, null, 10, null]);
+});

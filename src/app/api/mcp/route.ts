@@ -311,7 +311,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
                     insider_name: formatInsiderName(i.insiderName),
                     insider_title: formatInsiderTitle(i.insiderTitle),
                     total_value_m: Number(i.totalValue.toFixed(2)),
-                    url: `${SITE_URL}/t/${i.ticker}/filings`,
+                    url: `${SITE_URL}/t/${i.ticker}?tab=insiders`,
                   })),
               },
               null,
