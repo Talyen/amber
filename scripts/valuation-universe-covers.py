@@ -12,9 +12,8 @@ from urllib.error import HTTPError, URLError
 from http.client import HTTPException
 from xml.etree.ElementTree import ParseError
 
-from valuation_research_share_cover import verify_share_cover
-
 SCRIPTS = Path(__file__).resolve().parent
+verify_share_cover = runpy.run_path(str(SCRIPTS / "valuation_research_share_cover.py"))["verify_share_cover"]
 PUBLIC = runpy.run_path(str(SCRIPTS / "valuation-research-company-public-packet.py"))
 CURRENT = runpy.run_path(str(SCRIPTS / "valuation-research-current-stock-screen.py"))
 
