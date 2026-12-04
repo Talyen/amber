@@ -60,7 +60,7 @@ export async function buildTickerMetadata(
       ? `At $${company.price.toFixed(2)}, Reverse DCF implies ${impliedGrowth}/yr 10-year revenue growth for ${company.name}.`
       : `Explore a 5-year valuation scenario for ${company.name} using SEC ${company.lastFiling.type} filings.`;
   } else if (view === "filings") {
-    title = `${company.ticker} SEC 10-K/10-Q Filing Changes & Insider Trades | ${company.name}`;
+    title = `${company.ticker} SEC ${company.lastFiling.type === "20-F" || company.lastFiling.type === "40-F" ? company.lastFiling.type : "10-K/10-Q"} Filing Changes & Insider Trades | ${company.name}`;
     description = `Track ${company.name} (${company.ticker}) SEC ${company.lastFiling.type} prose diffs, Form 8-K material events, and Form 4 open-market insider purchases (latest filing ${company.lastFiling.date}).`;
   }
 

@@ -43,6 +43,7 @@ export default async function EmbedTickerPage({
 
   return (
     <EmbedChartFrame
+      key={`${company.ticker}-${chart}-${sp.cadence ?? "annual"}`}
       company={company}
       chart={chart}
       theme={theme}

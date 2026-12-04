@@ -21,6 +21,7 @@ import {
 interface CompanyBriefingProps {
   ticker: string;
   companyName: string;
+  annualForm: string;
   briefing: CompanyBriefingData;
   series: ComputedAnnual[];
   cashAndEquiv?: number;
@@ -54,6 +55,7 @@ function badgeClass(tone: PillarTone): string {
 
 export function CompanyBriefing({
   briefing,
+  annualForm,
   series,
   cashAndEquiv,
   totalDebt,
@@ -295,7 +297,7 @@ export function CompanyBriefing({
                 Revenue Trajectory
               </h3>
               <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                {series.some((s) => s.fiscalYear === "TTM") ? "10-K + TTM" : "10-K"}
+                {series.some((s) => s.fiscalYear === "TTM") ? `${annualForm} + TTM` : annualForm}
               </span>
             </div>
 

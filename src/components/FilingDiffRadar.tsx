@@ -42,13 +42,14 @@ export function FilingDiffRadar({ company }: FilingDiffRadarProps) {
   );
   const showFormFilter = [hasPeriodic, has8k, hasProxy].filter(Boolean).length >= 2;
 
-  const visibleDiffs = company.filingDiffs.filter((d) => {
-    if (selectedCategory !== "All" && d.category !== selectedCategory) return false;
+  const formDiffs = company.filingDiffs.filter((d) => {
     if (selectedForm === "8-K") return d.filingType === "8-K";
     if (selectedForm === "DEF 14A") return d.filingType === "DEF 14A";
     if (selectedForm === "periodic") return d.filingType !== "8-K" && d.filingType !== "DEF 14A";
     return true;
   });
+
+  const visibleDiffs = formDiffs.filter(d => selectedCategory === "All" || d.category === selectedCategory);
 
   // Deterministic 3-bullet executive summary (High materiality prioritized)
   const topTakeaways = [...company.filingDiffs]
@@ -97,7 +98,7 @@ export function FilingDiffRadar({ company }: FilingDiffRadarProps) {
               {(
                 [
                   { id: "All", label: "All Forms", show: true },
-                  { id: "periodic", label: "10-K / 10-Q", show: hasPeriodic },
+                  { id: "periodic", label: "Periodic filings", show: hasPeriodic },
                   { id: "8-K", label: "8-K", show: has8k },
                   { id: "DEF 14A", label: "DEF 14A", show: hasProxy },
                 ] as const
@@ -125,10 +126,10 @@ export function FilingDiffRadar({ company }: FilingDiffRadarProps) {
             const active = selectedCategory === cat;
             const count =
               cat === "All"
-                ? company.filingDiffs.length
-                : company.filingDiffs.filter((d) => d.category === cat).length;
+                ? formDiffs.length
+                : formDiffs.filter((d) => d.category === cat).length;
 
-            if (cat !== "All" && count === 0) return null;
+            if (cat !== "All" && !active && count === 0) return null;
 
             return (
               <button
@@ -159,7 +160,7 @@ export function FilingDiffRadar({ company }: FilingDiffRadarProps) {
             No filing diffs in this category yet for {company.ticker}
           </div>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Material SEC 10-K and 10-Q disclosure changes will appear here as new filings are processed.
+            Material SEC disclosure changes will appear here as new filings are processed.
           </p>
         </div>
       ) : (

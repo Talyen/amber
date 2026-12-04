@@ -9,12 +9,16 @@ import {
   formatPct,
 } from "@/lib/finance";
 import { exportTrueFcfCard } from "@/lib/export-card";
+import { TrueFcfWaterfall } from "@/components/TrueFcfWaterfall";
 import { ChartShareBar } from "@/components/ChartShareBar";
+
+import { FilingCadenceSelector } from "@/components/FilingCadenceSelector";
 
 interface TrueFcfChartProps {
   company: CompanySnapshot;
   series: ComputedAnnual[];
   cadence?: "annual" | "quarterly";
+  showBridge?: boolean;
   initialCadence?: "annual" | "quarterly";
   onCadenceChange?: (next: "annual" | "quarterly") => void;
 }
@@ -23,6 +27,7 @@ export function TrueFcfChart({
   company,
   series,
   cadence: controlledCadence,
+  showBridge = false,
   initialCadence = "annual",
   onCadenceChange,
 }: TrueFcfChartProps) {
@@ -35,6 +40,7 @@ export function TrueFcfChart({
   const [internalCadence, setInternalCadence] = useState(initialCadence);
   const cadence = quarterlySeries.length >= 4 ? controlledCadence ?? internalCadence : "annual";
   const setCadence = (next: "annual" | "quarterly") => {
+    setHoveredIdx(null);
     setInternalCadence(next);
     onCadenceChange?.(next);
   };
@@ -93,6 +99,7 @@ export function TrueFcfChart({
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => minCash + cashRange * t);
 
   return (
+    <>
     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -106,36 +113,7 @@ export function TrueFcfChart({
 
         <div className="flex items-center gap-2">
           {quarterlySeries.length >= 4 && (
-            <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setCadence("annual");
-                  setHoveredIdx(null);
-                }}
-                className={`rounded px-2.5 py-1 font-medium transition-colors cursor-pointer ${
-                  cadence === "annual"
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                Annual
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCadence("quarterly");
-                  setHoveredIdx(null);
-                }}
-                className={`rounded px-2.5 py-1 font-medium transition-colors cursor-pointer ${
-                  cadence === "quarterly"
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                Quarterly ({quarterlySeries.length}Q)
-              </button>
-            </div>
+            <FilingCadenceSelector cadence={cadence} quarters={quarterlySeries.length} onChange={setCadence} />
           )}
 
           <ChartShareBar
@@ -437,5 +415,7 @@ export function TrueFcfChart({
         </svg>
       </div>
     </section>
+    {showBridge && <TrueFcfWaterfall period={active} />}
+    </>
   );
 }

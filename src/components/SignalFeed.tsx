@@ -1223,7 +1223,7 @@ export function SignalFeed({
                         Recent SEC Filings
                       </h2>
                       <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                        10-K / 10-Q
+                        Periodic reports
                       </span>
                     </div>
 
@@ -1248,7 +1248,7 @@ export function SignalFeed({
                                   {cleanEntity(c.name)}
                                 </span>
                                 <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                                  {c.lastFilingDate}
+                                  {c.lastFilingType} {c.lastFilingDate}
                                 </span>
                               </div>
                               <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">

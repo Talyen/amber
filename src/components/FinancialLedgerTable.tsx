@@ -3,6 +3,7 @@
 import { FileSpreadsheet } from "lucide-react";
 import {
   type ComputedAnnual,
+  type PeriodicFilingType,
   formatCurrencyCompact,
   formatPct,
 } from "@/lib/finance";
@@ -10,6 +11,7 @@ import { exportFinancialLedgerCsv } from "@/lib/export-csv";
 
 interface FinancialLedgerTableProps {
   ticker: string;
+  filingType: PeriodicFilingType;
   series: ComputedAnnual[];
   showFcf?: boolean;
   cadence?: "annual" | "quarterly";
@@ -18,6 +20,7 @@ interface FinancialLedgerTableProps {
 
 export function FinancialLedgerTable({
   ticker,
+  filingType,
   series,
   showFcf = true,
   cadence = "annual",
@@ -31,7 +34,7 @@ export function FinancialLedgerTable({
           id="ledger-caption"
           className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]"
         >
-          {ticker} {isQuarterly ? "Quarterly " : ""}{showFcf ? "Cash Flow & Dilution" : "SBC & Dilution"} Ledger (SEC 10-K / 10-Q)
+          {ticker} {isQuarterly ? "Quarterly " : ""}{showFcf ? "Cash Flow & Dilution" : "SBC & Dilution"} Ledger (SEC {filingType === "20-F" || filingType === "40-F" ? filingType : "10-K / 10-Q"})
         </h3>
         <div className="flex items-center gap-3">
           <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">

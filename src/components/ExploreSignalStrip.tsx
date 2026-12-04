@@ -60,6 +60,7 @@ export function ExploreSignalStrip({
                   type="button"
                   onClick={() => onToggleWatchlist(diff.ticker)}
                   aria-label={`Follow ${diff.ticker}`}
+                  aria-pressed={hasInWatchlist(diff.ticker)}
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
                     hasInWatchlist(diff.ticker)
                       ? "bg-[var(--amber-soft)] text-[var(--amber)]"
@@ -74,7 +75,7 @@ export function ExploreSignalStrip({
                 </button>
               </div>
               <Link
-                href={`/t/${diff.ticker}?tab=diffs`}
+                href={`/filings/${encodeURIComponent(diff.id)}`}
                 className="mt-2 block group"
               >
                 <div className="flex items-center gap-2 text-xs">
@@ -112,6 +113,7 @@ export function ExploreSignalStrip({
                   type="button"
                   onClick={() => onToggleWatchlist(featuredInsiderBuy.ticker)}
                   aria-label={`Follow ${featuredInsiderBuy.ticker}`}
+                  aria-pressed={hasInWatchlist(featuredInsiderBuy.ticker)}
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
                     hasInWatchlist(featuredInsiderBuy.ticker)
                       ? "bg-[var(--amber-soft)] text-[var(--amber)]"

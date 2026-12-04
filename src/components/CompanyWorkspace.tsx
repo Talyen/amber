@@ -41,6 +41,7 @@ import { useWatchlist } from "@/lib/watchlist";
 import type { SearchIndexEntry } from "@/data/search-index";
 import type { SectorBenchmark } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
+import { FilingCadenceSelector } from "@/components/FilingCadenceSelector";
 import { CompanyBriefing } from "@/components/CompanyBriefing";
 import { MoatQualityCard } from "@/components/MoatQualityCard";
 import { RevenueSankey } from "@/components/RevenueSankey";
@@ -58,7 +59,6 @@ import { OfficialValuationScenario } from "@/components/OfficialValuationScenari
 const usdPerShare = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 const TrueFcfChart = dynamic(() => import("@/components/TrueFcfChart").then((m) => m.TrueFcfChart));
-const TrueFcfWaterfall = dynamic(() => import("@/components/TrueFcfWaterfall").then((m) => m.TrueFcfWaterfall));
 const BuybackRealityCard = dynamic(() => import("@/components/BuybackRealityCard").then((m) => m.BuybackRealityCard));
 const FinancialLedgerTable = dynamic(() => import("@/components/FinancialLedgerTable").then((m) => m.FinancialLedgerTable));
 const ReverseDcfStudio = dynamic(() => import("@/components/ReverseDcfStudio").then((m) => m.ReverseDcfStudio));
@@ -222,6 +222,7 @@ export function CompanyWorkspace({
     return fy[fy.length - 1] ?? latest;
   }, [series, latest]);
   const isFinancialInstitution = checkFinancialInstitution(company);
+  const annualForm = company.lastFiling.type === "10-Q" ? "10-K" : company.lastFiling.type;
   const isReitCompany = checkIsReit(company);
   const valuationBusiness = getValuationBusiness(company);
   const financialMetrics = useMemo(
@@ -947,6 +948,7 @@ export function CompanyWorkspace({
                   <CompanyBriefing
                     ticker={company.ticker}
                     companyName={company.name}
+                    annualForm={annualForm}
                     briefing={briefing}
                     series={series}
                     cashAndEquiv={company.cashAndEquiv}
@@ -998,22 +1000,26 @@ export function CompanyWorkspace({
                       True FCF is unavailable for {company.ticker}. Use sector-specific valuation metrics.
                     </p>
                   ) : (
-                    <>
                       <TrueFcfChart
                         company={company}
                         series={series}
+                        showBridge
                         cadence={fcfCadence}
                         onCadenceChange={setFcfCadence}
                       />
-                      <TrueFcfWaterfall period={quarterlyLedger?.at(-1) ?? latest} />
-                    </>
                   )}
                   <BuybackRealityCard
                     series={series}
                     marketCap={company.marketCap}
                     showFcf={!isFinancialInstitution}
                   />
+                  {isFinancialInstitution && quarterlyMomentum.quarters.length >= 4 && (
+                    <div className="mt-5 flex justify-end">
+                      <FilingCadenceSelector cadence={fcfCadence} quarters={quarterlyMomentum.quarters.length} onChange={setFcfCadence} />
+                    </div>
+                  )}
                   <FinancialLedgerTable
+                    filingType={company.lastFiling.type}
                     ticker={company.ticker}
                     showFcf={!isFinancialInstitution}
                     series={quarterlyLedger ?? series}

@@ -23,6 +23,9 @@ interface EmbedChartFrameProps {
 }
 
 export function EmbedChartFrame({ company, chart, theme, valuation, period, cadence, reverseQuery }: EmbedChartFrameProps) {
+  const [activeCadence, setActiveCadence] = useState(
+    cadence === "quarterly" && (company.quarterlyFinancials?.length ?? 0) >= 4 ? "quarterly" : "annual"
+  );
   const [workspaceQuery, setWorkspaceQuery] = useState(reverseQuery ?? "");
   useEffect(() => {
     if (theme === "dark" || theme === "light") {
@@ -43,7 +46,7 @@ export function EmbedChartFrame({ company, chart, theme, valuation, period, cade
   const targetPath = chart === "valuation" || unavailableChart
     ? `/t/${company.ticker}/valuation`
     : chart === "true-fcf"
-      ? `/t/${company.ticker}/sbc`
+      ? `/t/${company.ticker}/sbc${activeCadence === "quarterly" ? "?cadence=quarterly" : ""}`
       : chart === "reverse-dcf"
         ? `/t/${company.ticker}/valuation?model=reverse${workspaceQuery ? `&${workspaceQuery}` : ""}`
         : `/t/${company.ticker}`;
@@ -70,7 +73,7 @@ export function EmbedChartFrame({ company, chart, theme, valuation, period, cade
             Revenue flow is unavailable for {company.ticker} in the requested period.
           </p>
         ) : chart === "true-fcf" ? (
-          <TrueFcfChart company={company} series={series} initialCadence={cadence} key={cadence} />
+          <TrueFcfChart company={company} series={series} initialCadence={cadence} onCadenceChange={setActiveCadence} />
         ) : chart === "reverse-dcf" && reverseDcf ? (
           <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} initialQuery={reverseQuery} onQueryChange={setWorkspaceQuery} key={reverseQuery} />
         ) : (

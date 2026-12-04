@@ -23,7 +23,6 @@ interface MoatTrendPoint {
 
 export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps) {
   const fyOnly = series.filter((s) => s.fiscalYear !== "TTM");
-  const netDebt = company.totalDebt - company.cashAndEquiv;
 
   const trendPoints: MoatTrendPoint[] = fyOnly.map((s) => {
     const grossMargin =
@@ -37,12 +36,10 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
     let roic: number | null = null;
     if (
       typeof s.operatingIncome === "number" &&
-      typeof s.stockholdersEquity === "number"
+      typeof s.stockholdersEquity === "number" &&
+      typeof s.totalDebt === "number" && typeof s.cashAndEquiv === "number"
     ) {
-      const rowNetDebt =
-        typeof s.totalDebt === "number" && typeof s.cashAndEquiv === "number"
-          ? s.totalDebt - s.cashAndEquiv
-          : netDebt;
+      const rowNetDebt = s.totalDebt - s.cashAndEquiv;
       const investedCapital = s.stockholdersEquity + rowNetDebt;
       if (investedCapital > 50) {
         const calc = ((s.operatingIncome * 0.79) / investedCapital) * 100;

@@ -546,7 +546,7 @@ export async function getInsiderTrades(
 export interface SectorBenchmark {
   sector: string;
   count: number;
-  medianTrueFcfMargin: number;
+  medianTrueFcfMargin: number | null;
   medianSbcPctRevenue: number;
 }
 
@@ -563,15 +563,14 @@ export function getSectorBenchmark(
   sector: string,
   index: SearchIndexEntry[]
 ): SectorBenchmark | null {
-  const peers = index.filter((c) => c.sector === sector && !c.scenarioBasis.equityLensOnly);
+  const peers = index.filter(c => c.sector === sector);
+  const operating = peers.filter(c => !c.scenarioBasis.equityLensOnly);
   if (peers.length < 3) return null;
 
   return {
     sector,
     count: peers.length,
-    medianTrueFcfMargin: Number(
-      median(peers.map((p) => p.trueFcfMargin)).toFixed(1)
-    ),
+    medianTrueFcfMargin: operating.length >= 3 ? Number(median(operating.map(p => p.trueFcfMargin)).toFixed(1)) : null,
     medianSbcPctRevenue: Number(
       median(peers.map((p) => p.sbcPctRevenue)).toFixed(1)
     ),

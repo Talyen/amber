@@ -47,6 +47,14 @@ export function CompareStudio({
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exportFeedback, setExportFeedback] = useState<string | null>(null);
+  const [manualCopy, setManualCopy] = useState("");
+  const copyField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (manualCopy) {
+      copyField.current?.focus();
+      copyField.current?.select();
+    }
+  }, [manualCopy]);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const [restoredSelection, setRestoredSelection] = useState(false);
 
@@ -123,6 +131,18 @@ export function CompareStudio({
     return searchCompanies(available, q, 6, { includeSector: false });
   }, [addQuery, entries, selectedTickers]);
 
+  async function copyExport(text: string, feedback: string) {
+    setExportMenuOpen(false);
+    try {
+      await navigator.clipboard.writeText(text);
+      setManualCopy("");
+      setExportFeedback(feedback);
+      window.setTimeout(() => setExportFeedback(null), 1800);
+    } catch {
+      setManualCopy(text);
+    }
+  }
+
   function addTicker(ticker: string) {
     if (selectedTickers.length >= MAX_COMPARE_TICKERS || selectedTickers.includes(ticker)) return;
     setSelectedTickers((prev) => [...prev, ticker]);
@@ -195,16 +215,7 @@ export function CompareStudio({
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(window.location.href);
-                      setExportFeedback("Link Copied");
-                      setExportMenuOpen(false);
-                      window.setTimeout(() => setExportFeedback(null), 1800);
-                    } catch {
-                      // Ignore clipboard errors
-                    }
-                  }}
+                  onClick={() => copyExport(window.location.href, "Link Copied")}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
                 >
                   <Link2 className="h-3.5 w-3.5 text-[var(--amber)]" />
@@ -214,17 +225,8 @@ export function CompareStudio({
                   type="button"
                   role="menuitem"
                   onClick={async () => {
-                    try {
-                      const { buildComparisonMarkdown } = await import("@/lib/export-markdown");
-                      await navigator.clipboard.writeText(
-                        buildComparisonMarkdown(selectedItems, window.location.origin)
-                      );
-                      setExportFeedback("Copied MD");
-                      setExportMenuOpen(false);
-                      window.setTimeout(() => setExportFeedback(null), 1800);
-                    } catch {
-                      // Ignore clipboard errors
-                    }
+                    const { buildComparisonMarkdown } = await import("@/lib/export-markdown");
+                    await copyExport(buildComparisonMarkdown(selectedItems, window.location.origin), "Copied MD");
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
                 >
@@ -261,6 +263,23 @@ export function CompareStudio({
             )}
           </div>
         </section>
+
+        {manualCopy && (
+          <div className="mt-3 rounded-lg border border-[var(--border)] p-3">
+            <label className="text-xs" htmlFor="comparison-manual-copy">
+              Clipboard unavailable. Copy the selected text manually.
+            </label>
+            <textarea
+              id="comparison-manual-copy"
+              aria-label="Copy manually"
+              ref={copyField}
+              readOnly
+              value={manualCopy}
+              className="mt-2 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2 text-xs"
+            />
+            <button type="button" className="mt-2 text-xs" onClick={() => setManualCopy("")}>Done</button>
+          </div>
+        )}
 
         {/* Presets & Active Ticker Slots */}
         <section className="mt-5 flex flex-wrap items-center justify-between gap-3">
