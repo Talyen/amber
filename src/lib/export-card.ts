@@ -1,4 +1,4 @@
-import type { ComparisonEntry } from "@/lib/compare";
+import { canonicalComparisonSlug, type ComparisonEntry } from "@/lib/compare";
 import {
   type CompanySnapshot,
   type ComputedAnnual,
@@ -579,7 +579,7 @@ export function exportComparisonCard(
     `Source: SEC EDGAR 10-K XBRL | Amber Comparison Studio`,
     items.length === 1
       ? `/compare?t=${encodeURIComponent(items[0].ticker)}`
-      : `/compare/${items.map(item => item.ticker).join("-vs-")}`
+      : `/compare/${canonicalComparisonSlug(items.map(item => item.ticker))}`
   );
 
   return deliverCanvasCard(

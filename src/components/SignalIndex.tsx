@@ -626,7 +626,7 @@ export function SignalIndex({
     const href = isInsiderLens
       ? `/t/${c.ticker}?tab=insiders`
       : isEventLens
-        ? `/t/${c.ticker}?tab=diffs`
+        ? `/t/${c.ticker}/filings`
         : isUnderpricedLens
           ? `/t/${c.ticker}?tab=dcf`
           : `/t/${c.ticker}`;

@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getCompareHistory, getFundamentalsIndex, getComparisonEntries } from "@/data/repository";
 import { CompareStudio } from "@/components/CompareStudio";
-import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
+import { canonicalComparisonSlug, POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
+
+const getComparisonTickers = cache(async (slug: string) => {
+  const entries = await getFundamentalsIndex();
+  const tickers = resolveComparisonTickers(slug, new Set(entries.map((entry) => entry.ticker)));
+  if (tickers.length === 0) notFound();
+  return tickers;
+});
 
 export async function generateStaticParams() {
   const entries = await getFundamentalsIndex();
@@ -22,13 +30,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const entries = await getFundamentalsIndex();
-  const tickers = resolveComparisonTickers(slug, new Set(entries.map((entry) => entry.ticker)));
-  if (tickers.length === 0) notFound();
-
+  const tickers = await getComparisonTickers(slug);
   const title = `${tickers.join(" vs. ")}: True FCF, SBC & Valuation`;
   const description = `Compare ${tickers.join(" and ")} side-by-side on SBC-adjusted True Free Cash Flow, net share dilution, and Reverse DCF implied growth.`;
-  const canonicalUrl = `${SITE_URL}/compare/${tickers.join("-vs-")}`;
+  const canonicalUrl = `${SITE_URL}/compare/${canonicalComparisonSlug(tickers)}`;
   return {
     title,
     description,
@@ -43,11 +48,12 @@ export default async function HeadToHeadComparePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const entries = await getComparisonEntries();
-  const initialTickers = resolveComparisonTickers(slug, new Set(entries.map((entry) => entry.ticker)));
-  if (initialTickers.length === 0) notFound();
+  const initialTickers = await getComparisonTickers(slug);
 
-  const initialHistory = await getCompareHistory(initialTickers);
+  const [entries, initialHistory] = await Promise.all([
+    getComparisonEntries(),
+    getCompareHistory(initialTickers),
+  ]);
 
   return (
     <CompareStudio

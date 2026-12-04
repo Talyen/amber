@@ -1,4 +1,5 @@
 import type { SearchIndexEntry } from "../data/search-index.ts";
+import { ESTABLISHED_COMPARISON_SLUGS } from "./established-comparison-slugs.ts";
 
 function toComparisonValuation(value: NonNullable<SearchIndexEntry["officialValuation"]>) {
   if (value.status === "unavailable") return { status: value.status, reason: value.reason };
@@ -45,6 +46,19 @@ export const POPULAR_COMPARE_SLUGS = [
   "ADBE-vs-INTU",
   "KO-vs-PEP",
 ];
+
+const preferredPairSlugs = new Map(
+  [...ESTABLISHED_COMPARISON_SLUGS, ...POPULAR_COMPARE_SLUGS].map((slug) => [
+    slug.split("-vs-").sort().join("-vs-"),
+    slug,
+  ])
+);
+
+export function canonicalComparisonSlug(tickers: readonly string[]): string {
+  if (tickers.length !== 2) return tickers.join("-vs-");
+  const alphabetical = [...tickers].sort().join("-vs-");
+  return preferredPairSlugs.get(alphabetical) ?? alphabetical;
+}
 
 export function resolveComparisonTickers(
   slug: string,

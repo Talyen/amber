@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { createCompanySearch } from "@/lib/company-search";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, Download, FileSpreadsheet, Link2, Plus, Share2, X } from "lucide-react";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -26,12 +26,14 @@ interface CompareStudioProps {
   entries: ComparisonEntry[];
   initialTickers?: string[];
   initialHistory?: CompareCompanyHistory[];
+  children?: ReactNode;
 }
 
 export function CompareStudio({
   entries,
   initialTickers,
   initialHistory = [],
+  children,
 }: CompareStudioProps) {
   const byTicker = useMemo(
     () => new Map(entries.map((e) => [e.ticker, e])),
@@ -666,6 +668,7 @@ export function CompareStudio({
           initialHistory={initialHistory}
         />
 
+        {children}
         <SiteFooter />
       </main>
     </div>

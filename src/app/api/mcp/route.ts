@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCompanySnapshot, getFundamentalsIndex, getInsiderTradesForTickers } from "@/data/repository";
 import { getPublicScreener, getPublicSignals, isPublicSignalType } from "@/data/public-market";
-import { MAX_COMPARE_TICKERS, toComparisonEntry } from "@/lib/compare";
+import { canonicalComparisonSlug, MAX_COMPARE_TICKERS, toComparisonEntry } from "@/lib/compare";
 import { mediaTypeQuality } from "@/lib/http-accept";
 import {
   buildPublicCompanyPayload,
@@ -250,7 +250,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       const missing = tickers.filter((ticker) => !byTicker.has(ticker));
       if (missing.length) return rpcError(id, -32602, `Ticker coverage unavailable for ${missing.join(", ")}.`);
       const matched = tickers.map((ticker) => toComparisonEntry(byTicker.get(ticker)!));
-      const compareUrl = `${SITE_URL}/compare/${tickers.join("-vs-")}`;
+      const compareUrl = `${SITE_URL}/compare/${canonicalComparisonSlug(tickers)}`;
 
       return rpcOk(id, {
         content: [

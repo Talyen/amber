@@ -981,7 +981,7 @@ export function SignalFeed({
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <Link
-                                href={`/t/${d.ticker}?tab=diffs`}
+                                href={`/t/${d.ticker}/filings`}
                                 className="font-mono-num text-xs font-bold text-[var(--amber)] hover:underline"
                               >
                                 {d.ticker}

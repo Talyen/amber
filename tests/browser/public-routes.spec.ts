@@ -98,6 +98,24 @@ test("five-company comparison links display and share all five tickers", async (
   expect((await image.body()).length).toBeGreaterThan(1000);
 });
 
+test("popular comparisons link to the canonical pair and reversed links retain their query", async ({ page, request }) => {
+  await page.goto("/compare");
+  const pair = page.getByRole("link", { name: "AAPL vs. MSFT" });
+  await expect(pair).toHaveAttribute("href", "/compare/AAPL-vs-MSFT");
+
+  const redirect = await request.get("/compare/MSFT-vs-AAPL?t=AAPL,MSFT&tag=one&tag=two", { maxRedirects: 0 });
+  expect(redirect.status()).toBe(308);
+  const destination = new URL(redirect.headers().location, "https://amberstocks.com");
+  expect(destination.pathname).toBe("/compare/AAPL-vs-MSFT");
+  expect(destination.searchParams.get("t")).toBe("AAPL,MSFT");
+  expect(destination.searchParams.getAll("tag")).toEqual(["one", "two"]);
+  expect((await request.get("/compare/ZZZZ-vs-AAPL", { maxRedirects: 0 })).status()).toBe(404);
+
+  await pair.click();
+  await expect(page).toHaveURL(/\/compare\/AAPL-vs-MSFT$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/compare\/AAPL-vs-MSFT$/);
+});
+
 test("MCP uses an empty notification response and refuses an unsupported SSE stream", async ({ request }) => {
   const path = "/api/mcp";
   const headers = { Accept: "application/json, text/event-stream" };

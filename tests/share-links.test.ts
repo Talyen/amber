@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveComparisonTickers } from "../src/lib/compare.ts";
+import { canonicalComparisonSlug, resolveComparisonTickers } from "../src/lib/compare.ts";
 import { readExploreLink, writeExploreLink } from "../src/lib/explore-link.ts";
 import { valuationModelFromUrl } from "../src/lib/valuation-link.ts";
 
@@ -76,4 +76,13 @@ test("rejects comparison slugs with missing, unknown, or repeated companies", ()
   ]) {
     assert.deepEqual(resolveComparisonTickers(slug, available), [], slug);
   }
+});
+
+test("comparison pairs prefer curated and published orders before alphabetical order", () => {
+  assert.equal(canonicalComparisonSlug(["MSFT", "AAPL"]), "AAPL-vs-MSFT");
+  assert.equal(canonicalComparisonSlug(["AMD", "NVDA"]), "NVDA-vs-AMD");
+  assert.equal(canonicalComparisonSlug(["AMZN", "AAPL"]), "AAPL-vs-AMZN");
+  assert.equal(canonicalComparisonSlug(["AMAT", "AMD"]), "AMD-vs-AMAT");
+  assert.equal(canonicalComparisonSlug(["ZZZ", "AAA"]), "AAA-vs-ZZZ");
+  assert.equal(canonicalComparisonSlug(["NVDA", "MSFT", "AAPL"]), "NVDA-vs-MSFT-vs-AAPL");
 });

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getFundamentalsIndex } from "@/data/repository";
-import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
+import { canonicalComparisonSlug, POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 import { sectorSlug } from "@/lib/agentic-data";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { SITE_URL } from "@/lib/site";
@@ -51,7 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .slice(0, 12);
     for (let i = 0; i < top.length; i++) {
       for (let j = i + 1; j < Math.min(top.length, i + 4); j++) {
-        const slug = `${top[i].ticker}-vs-${top[j].ticker}`;
+        const slug = canonicalComparisonSlug([top[i].ticker, top[j].ticker]);
         compareSlugSet.add(slug);
       }
     }

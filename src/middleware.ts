@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AGENT_DISCOVERY_LINKS, AMBER_HOME_MARKDOWN } from "@/lib/agent-readiness";
+import { canonicalComparisonSlug } from "@/lib/compare";
 import { prefersMarkdown } from "@/lib/http-accept";
 
 const TICKER_PATH_RE = /^\/t\/([A-Za-z0-9.-]{1,10})(?:\/(sbc|valuation|filings))?\/?$/;
+const COMPARE_PATH_RE = /^\/compare\/([^/]+)\/?$/;
+const TICKER_SEGMENT_RE = /^[A-Za-z0-9.-]{1,10}$/;
 const DISCOVERY_SECTIONS = new Set(["t", "sectors", "lenses", "compare", "feed", "docs", "developers", "mcp"]);
 
 export function middleware(request: NextRequest) {
@@ -19,6 +22,17 @@ export function middleware(request: NextRequest) {
         Link: AGENT_DISCOVERY_LINKS,
       },
     });
+  }
+
+  const comparisonSlug = isRead ? pathname.match(COMPARE_PATH_RE)?.[1] : undefined;
+  if (comparisonSlug) {
+    const tickers = comparisonSlug.toUpperCase().split("-VS-");
+    if (tickers.length === 2 && tickers.every((ticker) => TICKER_SEGMENT_RE.test(ticker)) &&
+        tickers[0] !== tickers[1] && comparisonSlug !== canonicalComparisonSlug(tickers)) {
+      const alias = request.nextUrl.clone();
+      alias.pathname = `/api/comparison-redirect/${comparisonSlug}`;
+      return NextResponse.rewrite(alias, { headers: { Link: AGENT_DISCOVERY_LINKS } });
+    }
   }
 
   // Unmatched document URLs can fall back to a Markdown 404 after Next.js has

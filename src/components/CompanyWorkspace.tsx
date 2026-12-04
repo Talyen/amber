@@ -182,7 +182,9 @@ export function CompanyWorkspace({
   useLayoutEffect(() => {
     if (!restoredLocation) return;
     const url = new URL(window.location.href);
-    if (activeTab === "overview" && initialTab === "overview" && !valuationModelFromUrl(url.searchParams)) {
+    const isDefaultFilingTab = activeTab === "diffs" && initialTab === "diffs";
+    const isDefaultOverview = activeTab === "overview" && initialTab === "overview" && !valuationModelFromUrl(url.searchParams);
+    if (isDefaultFilingTab || isDefaultOverview) {
       url.searchParams.delete("tab");
     } else {
       url.searchParams.set("tab", activeTab);

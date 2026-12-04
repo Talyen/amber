@@ -8,7 +8,7 @@ import {
   formatPct,
   isFinancialInstitution,
 } from "@/lib/finance";
-import type { ComparisonEntry } from "@/lib/compare";
+import { canonicalComparisonSlug, type ComparisonEntry } from "@/lib/compare";
 import { SITE_URL } from "@/lib/site";
 
 function valuationLine(value?: ComparisonEntry["officialValuation"]) {
@@ -141,7 +141,7 @@ export function buildComparisonMarkdown(
   const title = items.map((i) => i.ticker).join(" vs. ");
   const slug =
     items.length === 2
-      ? `${siteOrigin}/compare/${items[0].ticker}-vs-${items[1].ticker}`
+      ? `${siteOrigin}/compare/${canonicalComparisonSlug(items.map(({ ticker }) => ticker))}`
       : `${siteOrigin}/compare?t=${items.map((i) => i.ticker).join(",")}`;
 
   const lines = [
