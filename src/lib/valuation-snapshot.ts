@@ -3,11 +3,15 @@ import bundledOperating from "../data/generated/operating-valuation-universe.jso
 import bundledBanks from "../data/generated/bank-valuations.json" with { type: "json" };
 import { valueBank } from "./bank-valuation/model.ts";
 
+import { shocks, type SensitivityEffect } from "./operating-valuation/sensitivities.ts";
+
 const snapshotUrl = "https://raw.githubusercontent.com/Talyen/amber/valuation-data/latest.json";
 
 export type ValuationSnapshot = {
   schemaVersion: 1;
-  operating: typeof bundledOperating;
+  operating: Omit<typeof bundledOperating, "valued"> & {
+    valued: (typeof bundledOperating.valued[number] & { sensitivityEffects?: SensitivityEffect[] })[];
+  };
   bank: typeof bundledBanks;
 };
 
@@ -47,6 +51,13 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
         Date.parse(row.filingAcceptedAt) > Date.parse(book.cutoffUtc) ||
         !Array.isArray(row.targets) || row.targets.map((target) => target.years).join(",") !== "3,5,7") {
       throw new Error("Invalid valuation inputs.");
+    }
+    const effects = row.sensitivityEffects;
+    if (effects !== undefined && (!Array.isArray(effects) || !effects.length || effects.length > shocks.length ||
+        new Set(effects.map(effect => effect.assumption)).size !== effects.length ||
+        effects.some((effect, i) => !shocks.some(name => name === effect.assumption) ||
+          !Number.isFinite(effect.changeUsdPerShare) || (i > 0 && Math.abs(effect.changeUsdPerShare) > Math.abs(effects[i-1].changeUsdPerShare))))) {
+      throw new Error("Invalid operating valuation sensitivity.");
     }
     for (const target of row.targets) {
       const current = target.futureUsdPerShare / (1 + book.benchmarkRate) ** target.years;

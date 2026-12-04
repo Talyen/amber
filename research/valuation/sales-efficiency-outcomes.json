@@ -1,0 +1,76 @@
+{
+  "terminalSession": "2024-06-28",
+  "cashAcquisitions": {
+    "CSOD": [
+      "2021-10-15",
+      57.5,
+      "https://www.cornerstoneondemand.com/company/news-room/press-releases/clearlake-capital-completes-acquisition-of-cornerstone-ondemand/"
+    ],
+    "PFPT": [
+      "2021-08-31",
+      176,
+      "https://www.proofpoint.com/us/newsroom/press-releases/thoma-bravo-completes-acquisition-proofpoint"
+    ],
+    "NEWR": [
+      "2023-11-08",
+      87,
+      "https://newrelic.com/press-release/20231108"
+    ],
+    "ZEN": [
+      "2022-11-22",
+      77.5,
+      "https://www.sec.gov/Archives/edgar/data/1463172/000114036122042681/brhc10044488_8k.htm"
+    ]
+  },
+  "observedCloses": [
+    {
+      "act_symbol": "BOX",
+      "date": "2024-06-28",
+      "close": "26.4400",
+      "volume": "2052540"
+    },
+    {
+      "act_symbol": "FIVN",
+      "date": "2024-06-28",
+      "close": "44.1000",
+      "volume": "1619302"
+    },
+    {
+      "act_symbol": "HUBS",
+      "date": "2024-06-28",
+      "close": "589.7900",
+      "volume": "802993"
+    },
+    {
+      "act_symbol": "LPSN",
+      "date": "2024-06-28",
+      "close": "0.5805",
+      "volume": "12976248"
+    },
+    {
+      "act_symbol": "NOW",
+      "date": "2024-06-28",
+      "close": "786.6700",
+      "volume": "1618709"
+    },
+    {
+      "act_symbol": "QTWO",
+      "date": "2024-06-28",
+      "close": "60.3300",
+      "volume": "1428368"
+    },
+    {
+      "act_symbol": "RNG",
+      "date": "2024-06-28",
+      "close": "28.2000",
+      "volume": "2886127"
+    },
+    {
+      "act_symbol": "WDAY",
+      "date": "2024-06-28",
+      "close": "223.5600",
+      "volume": "2547401"
+    }
+  ],
+  "quoteQuery": "SELECT act_symbol,date,close,volume FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BOX','CSOD','FIVN','HUBS','LPSN','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2024-06-28' AND volume>0 ORDER BY act_symbol"
+}

@@ -1,0 +1,49 @@
+{
+  "ticker": "ANT",
+  "issuerId": "0002130357",
+  "status": "research",
+  "asOf": "2026-12-03",
+  "targetDate": "2031-09-30",
+  "currency": "USD",
+  "scenarios": [
+    {
+      "name": "stress",
+      "fairValue": 0.0,
+      "target": 0.0,
+      "yearFiveRevenueUsdBillions": 108.94916112102918
+    },
+    {
+      "name": "base",
+      "fairValue": 106.07624200516683,
+      "target": 179.33971959481718,
+      "yearFiveRevenueUsdBillions": 432.01983202204593
+    },
+    {
+      "name": "upside",
+      "fairValue": 380.4162208274225,
+      "target": 615.804265022889,
+      "yearFiveRevenueUsdBillions": 754.3558087094605
+    }
+  ],
+  "sensitivities": [
+    {
+      "assumption": "Existing customers’ paid usage growth",
+      "shiftPercentagePoints": 10,
+      "lowerFairValue": 52.49574620608426,
+      "higherFairValue": 185.3292648248754
+    },
+    {
+      "assumption": "Annual change in realized unit price",
+      "shiftPercentagePoints": 5,
+      "lowerFairValue": 56.94736004057722,
+      "higherFairValue": 172.86638677241717
+    },
+    {
+      "assumption": "Growth in research and other non-serving compute costs",
+      "shiftPercentagePoints": 10,
+      "lowerFairValue": 128.69349168980264,
+      "higherFairValue": 69.65222810556
+    }
+  ],
+  "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm"
+}

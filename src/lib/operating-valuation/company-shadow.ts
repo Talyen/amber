@@ -2,6 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
+import type { SensitivityEffect } from "./sensitivities.ts";
 import type PublishedBook from "../../data/generated/operating-valuation.json";
 import universeBook from "../../data/generated/operating-valuation-universe.json" with { type: "json" };
 import { loadOperatingValuationPreview } from "./operating-preview.ts";
@@ -11,6 +12,7 @@ type Preview = ReturnType<typeof loadOperatingValuationPreview>;
 type Dated = Pick<Preview, "formationSession" | "cutoffUtc" | "benchmarkRate" | "minimumDiscount">;
 export type OperatingCompanyShadow = Dated & (Preview["valued"][number] | Preview["withheld"][number]) & {
   filingAccession?: string;
+  sensitivityEffects?: SensitivityEffect[];
   modelVersion?: string;
   scenarioOperatingEarningsPerShare?: number | null;
   withinResearchUniverse?: boolean;

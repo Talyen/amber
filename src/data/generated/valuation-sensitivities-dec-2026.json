@@ -1,0 +1,252 @@
+[
+  {
+    "ticker": "NVDA",
+    "issuerId": "0001045810",
+    "asOf": "2026-12-01",
+    "fairValue": 343.8974006226514,
+    "target": 553.8502026767865,
+    "effects": [
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -213.11123112705124
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -24.268754944686037
+      },
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -3.6174251573464558
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": -0.7773482267867481
+      }
+    ]
+  },
+  {
+    "ticker": "GOOGL",
+    "issuerId": "0001652044",
+    "asOf": "2026-12-01",
+    "fairValue": 324.5261847580949,
+    "target": 522.6526658147596,
+    "effects": [
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -92.23421600276286
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -23.432860253114033
+      },
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -20.594480063042408
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": 8.371531418263876
+      }
+    ]
+  },
+  {
+    "ticker": "META",
+    "issuerId": "0001326801",
+    "asOf": "2026-12-01",
+    "fairValue": 540.80785533841,
+    "target": 870.976459101063,
+    "effects": [
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": 216.26192773032284
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -50.48493010661701
+      },
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -41.77254571372157
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": 0.13214339152123986
+      }
+    ]
+  },
+  {
+    "ticker": "MU",
+    "issuerId": "0000723125",
+    "asOf": "2026-12-02",
+    "fairValue": 1600.8956555350849,
+    "target": 2578.2584621958104,
+    "effects": [
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -799.533796383708
+      },
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -217.36567200707586
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -119.02220875435862
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": 5.930596528346054
+      }
+    ]
+  },
+  {
+    "ticker": "SNDK",
+    "issuerId": "0002023554",
+    "asOf": "2026-12-02",
+    "fairValue": 217.93473253900774,
+    "target": 350.98606610139745,
+    "effects": [
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -115.71183352424661
+      },
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -67.78347777987054
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -21.75444536605904
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": 0
+      }
+    ]
+  },
+  {
+    "ticker": "TSM",
+    "issuerId": "0001046179",
+    "asOf": "2026-12-02",
+    "fairValue": 558.5441515914242,
+    "target": 899.5409415795049,
+    "effects": [
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -250.70775915426313
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -55.14592570646368
+      },
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -26.78354440134164
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": 0
+      }
+    ]
+  },
+  {
+    "ticker": "AVGO",
+    "issuerId": "0001730168",
+    "asOf": "2026-12-02",
+    "fairValue": 553.2198311265796,
+    "target": 890.966070227668,
+    "effects": [
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -237.9980266023678
+      },
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -70.87313828988596
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -31.530099983890818
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": 0.49816989137661366
+      }
+    ]
+  },
+  {
+    "ticker": "AMZN",
+    "issuerId": "0001018724",
+    "asOf": "2026-12-02",
+    "fairValue": 312.0235439052962,
+    "target": 502.51703769491877,
+    "effects": [
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -113.09926091097755
+      },
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -36.822005253413955
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -30.28314896411644
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": 0.9242131863378533
+      }
+    ]
+  },
+  {
+    "ticker": "MSFT",
+    "issuerId": "0000789019",
+    "asOf": "2026-12-02",
+    "fairValue": 468.02910106519727,
+    "target": 753.7655475565111,
+    "effects": [
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -105.10850372662773
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -34.85850798854214
+      },
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -11.891532704037743
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": -1.9624498149976928
+      }
+    ]
+  },
+  {
+    "ticker": "AAPL",
+    "issuerId": "0000320193",
+    "asOf": "2026-12-02",
+    "fairValue": 301.42104556766463,
+    "target": 485.4416080971797,
+    "effects": [
+      {
+        "assumption": "Flat sales per day",
+        "changeUsdPerShare": -51.83265646971815
+      },
+      {
+        "assumption": "10% lower closing price",
+        "changeUsdPerShare": -23.21326688635932
+      },
+      {
+        "assumption": "Flat operating margin",
+        "changeUsdPerShare": -11.721454995210529
+      },
+      {
+        "assumption": "Flat diluted share count",
+        "changeUsdPerShare": -8.722356255140156
+      }
+    ]
+  }
+]

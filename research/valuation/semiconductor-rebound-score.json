@@ -1,0 +1,704 @@
+{
+  "summary": {
+    "development-3": {
+      "baseline": 63.21617286758747,
+      "candidate": 63.508790722793904,
+      "benchmark": 61.64197487619718
+    },
+    "reserved-3": {
+      "baseline": 47.573397408895765,
+      "candidate": 47.88772108430776,
+      "benchmark": 45.029975068311245
+    },
+    "development-5": {
+      "baseline": 136.1142827397545,
+      "candidate": 137.84721724459115,
+      "benchmark": 118.96031114277076
+    },
+    "reserved-5": {
+      "baseline": 59.11264239169872,
+      "candidate": 64.55955369043721,
+      "benchmark": 49.80140876698954
+    },
+    "reserved-7": {
+      "baseline": 164.67617693623782,
+      "candidate": 170.08782388454415,
+      "benchmark": 152.03738195575255
+    }
+  },
+  "windows": [
+    {
+      "date": "2020-06-30",
+      "role": "development",
+      "horizon": 3,
+      "end": "2023-06-30",
+      "matched": 8,
+      "improved": 0,
+      "worsened": 1,
+      "mae": {
+        "baseline": 62.46697872813528,
+        "candidate": 62.914085072666516,
+        "benchmark": 59.94882371598595
+      },
+      "median": {
+        "baseline": 68.65028623313438,
+        "candidate": 68.65028623313438,
+        "benchmark": 67.90833850953153
+      },
+      "largestImprovement": "INTC",
+      "maeWithoutLargestImprovement": {
+        "baseline": 59.62306285726134,
+        "candidate": 60.134041536725604,
+        "benchmark": 57.48318326548916
+      },
+      "companies": [
+        {
+          "ticker": "INTC",
+          "originalShareValue": 33.44,
+          "errors": {
+            "baseline": 82.37438982425289,
+            "candidate": 82.37438982425289,
+            "benchmark": 77.20830686946354
+          }
+        },
+        {
+          "ticker": "XLNX",
+          "originalShareValue": 196.312494,
+          "errors": {
+            "baseline": 65.88462982483118,
+            "candidate": 65.88462982483118,
+            "benchmark": 66.42484398821011
+          }
+        },
+        {
+          "ticker": "MXIM",
+          "originalShareValue": 122.7303,
+          "errors": {
+            "baseline": 71.41594264143757,
+            "candidate": 71.41594264143757,
+            "benchmark": 69.39183303085295
+          }
+        },
+        {
+          "ticker": "AMAT",
+          "originalShareValue": 144.54,
+          "errors": {
+            "baseline": 104.2664528201641,
+            "candidate": 104.2664528201641,
+            "benchmark": 106.00669975186096
+          }
+        },
+        {
+          "ticker": "ADI",
+          "originalShareValue": 194.81,
+          "errors": {
+            "baseline": 28.45750652277257,
+            "candidate": 28.45750652277257,
+            "benchmark": 25.747031963470285
+          }
+        },
+        {
+          "ticker": "MU",
+          "originalShareValue": 63.11,
+          "errors": {
+            "baseline": 15.750862741113917,
+            "candidate": 15.750862741113917,
+            "benchmark": 10.6038819875777
+          }
+        },
+        {
+          "ticker": "AMD",
+          "originalShareValue": 113.91,
+          "errors": {
+            "baseline": 98.38671727120199,
+            "candidate": 98.38671727120199,
+            "benchmark": 83.4177722866375
+          }
+        },
+        {
+          "ticker": "QRVO",
+          "originalShareValue": 102.03,
+          "errors": {
+            "baseline": 33.199328179308026,
+            "candidate": 36.77617893555792,
+            "benchmark": 40.790219849814584
+          }
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "date": "2020-06-30",
+      "role": "development",
+      "horizon": 5,
+      "end": "2025-06-30",
+      "matched": 8,
+      "improved": 1,
+      "worsened": 0,
+      "mae": {
+        "baseline": 117.98835974782891,
+        "candidate": 116.60961222710333,
+        "benchmark": 92.92091317404662
+      },
+      "median": {
+        "baseline": 121.77876105691908,
+        "candidate": 121.77876105691908,
+        "benchmark": 86.92792911881955
+      },
+      "largestImprovement": "QRVO",
+      "maeWithoutLargestImprovement": {
+        "baseline": 118.77755630564118,
+        "candidate": 118.77755630564118,
+        "benchmark": 94.16243971904069
+      },
+      "companies": [
+        {
+          "ticker": "INTC",
+          "originalShareValue": 22.4,
+          "errors": {
+            "baseline": 129.30964678689423,
+            "candidate": 129.30964678689423,
+            "benchmark": 123.61158833361193
+          }
+        },
+        {
+          "ticker": "XLNX",
+          "originalShareValue": 244.55046000000002,
+          "errors": {
+            "baseline": 127.13122468119867,
+            "candidate": 127.13122468119867,
+            "benchmark": 87.50114960870002
+          }
+        },
+        {
+          "ticker": "MXIM",
+          "originalShareValue": 149.95260000000002,
+          "errors": {
+            "baseline": 116.42629743263947,
+            "candidate": 116.42629743263947,
+            "benchmark": 86.3547086289391
+          }
+        },
+        {
+          "ticker": "AMAT",
+          "originalShareValue": 183.07,
+          "errors": {
+            "baseline": 174.45951688085003,
+            "candidate": 174.45951688085003,
+            "benchmark": 141.7943267162944
+          }
+        },
+        {
+          "ticker": "ADI",
+          "originalShareValue": 238.02,
+          "errors": {
+            "baseline": 69.56017459019927,
+            "candidate": 69.56017459019927,
+            "benchmark": 33.02923483365945
+          }
+        },
+        {
+          "ticker": "MU",
+          "originalShareValue": 123.25,
+          "errors": {
+            "baseline": 77.21075916012872,
+            "candidate": 77.21075916012872,
+            "benchmark": 78.17648447204961
+          }
+        },
+        {
+          "ticker": "AMD",
+          "originalShareValue": 141.9,
+          "errors": {
+            "baseline": 137.3452746075779,
+            "candidate": 137.3452746075779,
+            "benchmark": 108.66958544003037
+          }
+        },
+        {
+          "ticker": "QRVO",
+          "originalShareValue": 84.91,
+          "errors": {
+            "baseline": 112.46398384314298,
+            "candidate": 101.43400367733835,
+            "benchmark": 84.23022735908809
+          }
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "date": "2021-03-31",
+      "role": "development",
+      "horizon": 3,
+      "end": "2024-03-28",
+      "matched": 11,
+      "improved": 3,
+      "worsened": 2,
+      "mae": {
+        "baseline": 63.96536700703965,
+        "candidate": 64.1034963729213,
+        "benchmark": 63.33512603640842
+      },
+      "median": {
+        "baseline": 71.84905293159493,
+        "candidate": 69.8885906933769,
+        "benchmark": 70.2483305966065
+      },
+      "largestImprovement": "MU",
+      "maeWithoutLargestImprovement": {
+        "baseline": 70.04737324410691,
+        "candidate": 70.48318315455977,
+        "benchmark": 69.61394075999031
+      },
+      "companies": [
+        {
+          "ticker": "MU",
+          "originalShareValue": 117.89,
+          "errors": {
+            "baseline": 3.14530463636715,
+            "candidate": 0.3066285565366037,
+            "benchmark": 0.5469788005894685
+          }
+        },
+        {
+          "ticker": "QRVO",
+          "originalShareValue": 114.83,
+          "errors": {
+            "baseline": 61.24526516335536,
+            "candidate": 64.78035207320306,
+            "benchmark": 70.2483305966065
+          }
+        },
+        {
+          "ticker": "AMD",
+          "originalShareValue": 180.49,
+          "errors": {
+            "baseline": 109.5939971884614,
+            "candidate": 108.65818720540061,
+            "benchmark": 96.82356687898087
+          }
+        },
+        {
+          "ticker": "AMAT",
+          "originalShareValue": 206.23,
+          "errors": {
+            "baseline": 20.669560652851697,
+            "candidate": 24.38884506881142,
+            "benchmark": 21.26377245508978
+          }
+        },
+        {
+          "ticker": "MXIM",
+          "originalShareValue": 124.6077,
+          "errors": {
+            "baseline": 7.079906688227579,
+            "candidate": 7.079906688227579,
+            "benchmark": 3.277038415234699
+          }
+        },
+        {
+          "ticker": "AVGO",
+          "originalShareValue": 1325.41,
+          "errors": {
+            "baseline": 157.95708778212799,
+            "candidate": 157.95708778212799,
+            "benchmark": 152.75817193633264
+          }
+        },
+        {
+          "ticker": "IPGP",
+          "originalShareValue": 90.69,
+          "errors": {
+            "baseline": 82.22714601037717,
+            "candidate": 82.22714601037717,
+            "benchmark": 90.10673177206793
+          }
+        },
+        {
+          "ticker": "INTC",
+          "originalShareValue": 44.17,
+          "errors": {
+            "baseline": 71.85432583505519,
+            "candidate": 71.85432583505519,
+            "benchmark": 64.08437500000004
+          }
+        },
+        {
+          "ticker": "ADI",
+          "originalShareValue": 197.79,
+          "errors": {
+            "baseline": 0.31550835957244827,
+            "candidate": 0.31550835957244827,
+            "benchmark": 5.559375806035644
+          }
+        },
+        {
+          "ticker": "SWKS",
+          "originalShareValue": 108.32,
+          "errors": {
+            "baseline": 71.84905293159493,
+            "candidate": 69.8885906933769,
+            "benchmark": 74.06359276215396
+          }
+        },
+        {
+          "ticker": "XLNX",
+          "originalShareValue": 311.056466,
+          "errors": {
+            "baseline": 117.68188182944526,
+            "candidate": 117.68188182944526,
+            "benchmark": 117.95445197740108
+          }
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "date": "2021-03-31",
+      "role": "development",
+      "horizon": 5,
+      "end": "2026-03-31",
+      "matched": 11,
+      "improved": 2,
+      "worsened": 3,
+      "mae": {
+        "baseline": 154.24020573168005,
+        "candidate": 159.08482226207897,
+        "benchmark": 144.9997091114949
+      },
+      "median": {
+        "baseline": 96.83300855571488,
+        "candidate": 117.98811545258282,
+        "benchmark": 106.72749568597709
+      },
+      "largestImprovement": "QRVO",
+      "maeWithoutLargestImprovement": {
+        "baseline": 156.58379634082968,
+        "candidate": 162.8469249254993,
+        "benchmark": 147.6310332246148
+      },
+      "companies": [
+        {
+          "ticker": "MU",
+          "originalShareValue": 337.84,
+          "errors": {
+            "baseline": 254.22225603144926,
+            "candidate": 256.70850470523266,
+            "benchmark": 221.94412526924376
+          }
+        },
+        {
+          "ticker": "QRVO",
+          "originalShareValue": 77.4,
+          "errors": {
+            "baseline": 130.80429964018373,
+            "candidate": 121.46379562787551,
+            "benchmark": 118.68646798029562
+          }
+        },
+        {
+          "ticker": "AMD",
+          "originalShareValue": 203.43,
+          "errors": {
+            "baseline": 91.42204719610191,
+            "candidate": 117.98811545258282,
+            "benchmark": 98.0954968152866
+          }
+        },
+        {
+          "ticker": "AMAT",
+          "originalShareValue": 341.79,
+          "errors": {
+            "baseline": 53.78055062583432,
+            "candidate": 96.03637486781057,
+            "benchmark": 94.77983832335326
+          }
+        },
+        {
+          "ticker": "MXIM",
+          "originalShareValue": 200.4282,
+          "errors": {
+            "baseline": 95.12310765053729,
+            "candidate": 95.12310765053729,
+            "benchmark": 58.307870526430946
+          }
+        },
+        {
+          "ticker": "AVGO",
+          "originalShareValue": 3095.1,
+          "errors": {
+            "baseline": 522.3973921550178,
+            "candidate": 522.3973921550178,
+            "benchmark": 506.4855569598412
+          }
+        },
+        {
+          "ticker": "IPGP",
+          "originalShareValue": 114.59,
+          "errors": {
+            "baseline": 55.15074682875817,
+            "candidate": 55.15074682875817,
+            "benchmark": 106.72749568597709
+          }
+        },
+        {
+          "ticker": "INTC",
+          "originalShareValue": 44.13,
+          "errors": {
+            "baseline": 144.28596169571946,
+            "candidate": 144.28596169571946,
+            "benchmark": 92.09787500000004
+          }
+        },
+        {
+          "ticker": "ADI",
+          "originalShareValue": 318.14,
+          "errors": {
+            "baseline": 90.67594452524803,
+            "candidate": 90.67594452524803,
+            "benchmark": 44.09473123549128
+          }
+        },
+        {
+          "ticker": "SWKS",
+          "originalShareValue": 53.55,
+          "errors": {
+            "baseline": 96.83300855571488,
+            "candidate": 88.15615323017072,
+            "benchmark": 131.8652576847613
+          }
+        },
+        {
+          "ticker": "XLNX",
+          "originalShareValue": 350.59126200000003,
+          "errors": {
+            "baseline": 161.9469481439157,
+            "candidate": 161.9469481439157,
+            "benchmark": 121.91208474576268
+          }
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "date": "2014-09-30",
+      "role": "reserved",
+      "horizon": 3,
+      "end": "2017-09-29",
+      "matched": 5,
+      "improved": 1,
+      "worsened": 2,
+      "mae": {
+        "baseline": 47.573397408895765,
+        "candidate": 47.88772108430776,
+        "benchmark": 45.029975068311245
+      },
+      "median": {
+        "baseline": 40.74462410886202,
+        "candidate": 42.03968274375855,
+        "benchmark": 34.149114521841746
+      },
+      "largestImprovement": "MU",
+      "maeWithoutLargestImprovement": {
+        "baseline": 58.0305850499349,
+        "candidate": 58.85304361782336,
+        "benchmark": 51.71211857269202
+      },
+      "companies": [
+        {
+          "ticker": "ADI",
+          "originalShareValue": 86.17,
+          "errors": {
+            "baseline": 46.507361840348,
+            "candidate": 48.502137477005306,
+            "benchmark": 41.01598302687407
+          }
+        },
+        {
+          "ticker": "AMAT",
+          "originalShareValue": 52.09,
+          "errors": {
+            "baseline": 121.41637428148681,
+            "candidate": 121.41637428148681,
+            "benchmark": 107.94581212401663
+          }
+        },
+        {
+          "ticker": "INTC",
+          "originalShareValue": 38.08,
+          "errors": {
+            "baseline": 23.453979969042773,
+            "candidate": 23.453979969042773,
+            "benchmark": 23.73756461803565
+          }
+        },
+        {
+          "ticker": "MU",
+          "originalShareValue": 39.33,
+          "errors": {
+            "baseline": 5.7446468447392265,
+            "candidate": 4.026430950245387,
+            "benchmark": 18.301401050788133
+          }
+        },
+        {
+          "ticker": "XLNX",
+          "originalShareValue": 70.83,
+          "errors": {
+            "baseline": 40.74462410886202,
+            "candidate": 42.03968274375855,
+            "benchmark": 34.149114521841746
+          }
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "date": "2014-09-30",
+      "role": "reserved",
+      "horizon": 5,
+      "end": "2019-09-30",
+      "matched": 5,
+      "improved": 1,
+      "worsened": 2,
+      "mae": {
+        "baseline": 59.11264239169872,
+        "candidate": 64.55955369043721,
+        "benchmark": 49.80140876698954
+      },
+      "median": {
+        "baseline": 38.44447208243632,
+        "candidate": 59.23653693968776,
+        "benchmark": 64.71178035966857
+      },
+      "largestImprovement": "MU",
+      "maeWithoutLargestImprovement": {
+        "baseline": 69.694123338262,
+        "candidate": 77.1038997033914,
+        "benchmark": 53.257253807540174
+      },
+      "companies": [
+        {
+          "ticker": "ADI",
+          "originalShareValue": 111.73,
+          "errors": {
+            "baseline": 102.97679020943578,
+            "candidate": 111.82383081270193,
+            "benchmark": 64.71178035966857
+          }
+        },
+        {
+          "ticker": "AMAT",
+          "originalShareValue": 49.9,
+          "errors": {
+            "baseline": 116.40050060277171,
+            "candidate": 116.40050060277171,
+            "benchmark": 69.8606149930587
+          }
+        },
+        {
+          "ticker": "INTC",
+          "originalShareValue": 51.53,
+          "errors": {
+            "baseline": 20.954730458404207,
+            "candidate": 20.954730458404207,
+            "benchmark": 13.061338885697925
+          }
+        },
+        {
+          "ticker": "MU",
+          "originalShareValue": 42.85,
+          "errors": {
+            "baseline": 16.78671860544558,
+            "candidate": 14.382169638620443,
+            "benchmark": 35.97802860478698
+          }
+        },
+        {
+          "ticker": "XLNX",
+          "originalShareValue": 95.9,
+          "errors": {
+            "baseline": 38.44447208243632,
+            "candidate": 59.23653693968776,
+            "benchmark": 65.3952809917355
+          }
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "date": "2014-09-30",
+      "role": "reserved",
+      "horizon": 7,
+      "end": "2021-09-30",
+      "matched": 5,
+      "improved": 0,
+      "worsened": 3,
+      "mae": {
+        "baseline": 164.67617693623782,
+        "candidate": 170.08782388454415,
+        "benchmark": 152.03738195575255
+      },
+      "median": {
+        "baseline": 132.77845727647826,
+        "candidate": 152.20503472913896,
+        "benchmark": 143.5400903637097
+      },
+      "largestImprovement": "AMAT",
+      "maeWithoutLargestImprovement": {
+        "baseline": 91.33874567341284,
+        "candidate": 98.10330435879573,
+        "benchmark": 89.84054573599107
+      },
+      "companies": [
+        {
+          "ticker": "ADI",
+          "originalShareValue": 167.48,
+          "errors": {
+            "baseline": 193.01375538751532,
+            "candidate": 197.5608808597117,
+            "benchmark": 143.5400903637097
+          }
+        },
+        {
+          "ticker": "AMAT",
+          "originalShareValue": 128.73,
+          "errors": {
+            "baseline": 458.0259019875378,
+            "candidate": 458.0259019875378,
+            "benchmark": 400.82472683479847
+          }
+        },
+        {
+          "ticker": "INTC",
+          "originalShareValue": 53.28,
+          "errors": {
+            "baseline": 1.2578067645040136,
+            "candidate": 1.2578067645040136,
+            "benchmark": 41.85620167145333
+          }
+        },
+        {
+          "ticker": "MU",
+          "originalShareValue": 70.98,
+          "errors": {
+            "baseline": 38.304963265153795,
+            "candidate": 41.389495081828265,
+            "benchmark": 12.308675288966636
+          }
+        },
+        {
+          "ticker": "XLNX",
+          "originalShareValue": 150.99,
+          "errors": {
+            "baseline": 132.77845727647826,
+            "candidate": 152.20503472913896,
+            "benchmark": 161.6572156198346
+          }
+        }
+      ],
+      "unresolved": []
+    }
+  ]
+}

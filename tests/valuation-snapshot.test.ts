@@ -61,3 +61,16 @@ test("identical hosted bytes reuse the verified snapshot and same-date correctio
   const refreshed = await getRefreshedValuationSnapshot();
   assert.equal(refreshed?.bank.unavailable[0].reason, corrected.bank.unavailable[0].reason);
 });
+
+test("rejects duplicate, nonfinite and out-of-order operating effects before publication", () => {
+  const copy = structuredClone(validateValuationSnapshot(snapshot));
+  const row = copy.operating.valued[0];
+  const price = { assumption: "10% lower closing price", changeUsdPerShare: -20 };
+  row.sensitivityEffects = [price];
+  assert.doesNotThrow(() => validateValuationSnapshot(copy));
+  for (const effects of [[price, price], [{ ...price, changeUsdPerShare: NaN }],
+    [{ assumption: "Flat operating margin", changeUsdPerShare: 1 }, price]]) {
+    row.sensitivityEffects = effects;
+    assert.throws(() => validateValuationSnapshot(copy), /sensitivity/);
+  }
+});

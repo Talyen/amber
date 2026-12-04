@@ -54,6 +54,8 @@ import { describeOperatingCheck } from "@/lib/operating-valuation/five-year-oper
 import { operatingWithheldReason } from "@/lib/operating-valuation/withheld-reason";
 import type { OperatingCompanyShadow } from "@/lib/operating-valuation/company-shadow";
 import type { OfficialValuation } from "@/lib/official-valuation";
+import { CompanyValuationEvidence } from "@/components/CompanyValuationEvidence";
+import { companyValuationEvidence } from "@/lib/valuation-evidence";
 import { OfficialValuationScenario } from "@/components/OfficialValuationScenario";
 
 const usdPerShare = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -121,6 +123,7 @@ export function CompanyWorkspace({
   }, [manualCopy]);
   const copyMenuRef = useRef<HTMLDivElement>(null);
   const watchlist = useWatchlist();
+  const evidence = companyValuationEvidence(company.ticker, company.cik, officialValuation);
   const isStarred = watchlist.has(company.ticker);
   const fiveYearResearchTarget = operatingPreview?.status === "valued"
     ? operatingPreview.targets.find((target) => target.years === 5)
@@ -918,6 +921,7 @@ export function CompanyWorkspace({
             >
               {activeTab === "overview" && (
                 <div className="space-y-6">
+                  <CompanyValuationEvidence {...evidence} />
                   <CompanyBriefing
                     ticker={company.ticker}
                     companyName={company.name}
@@ -1010,6 +1014,7 @@ export function CompanyWorkspace({
             >
               {activeTab === "dcf" && (
                 <div className="space-y-4">
+                  <CompanyValuationEvidence {...evidence} />
                   {operatingPreview?.status === "valued" && officialValuation.status === "valued" && (
                     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="operating-valuation-title">
                       <h2 id="operating-valuation-title" className="text-lg font-semibold">Five-year operating valuation</h2>

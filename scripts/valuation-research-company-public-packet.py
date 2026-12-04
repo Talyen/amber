@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import parse_qs, quote, urlencode, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -73,7 +73,16 @@ def capture_chart(sources, url, ticker, formation):
     alternate = url.replace("https://query1.finance.yahoo.com/", "https://query2.finance.yahoo.com/", 1)
     last_valid = None
     last_error = None
-    for candidate in (url, alternate, url, alternate):
+    # A cached date range can lack the final bar on both hosts. Ask again with
+    # one extra week of history, preserving the close cutoff and split events.
+    parts = urlsplit(url)
+    query = parse_qs(parts.query)
+    wider = url
+    if "period1" in query:
+        query["period1"] = [str(int(query["period1"][0]) - 7 * 86400)]
+        wider = urlunsplit(parts._replace(query=urlencode(query, doseq=True)))
+    wider_alternate = wider.replace("https://query1.finance.yahoo.com/", "https://query2.finance.yahoo.com/", 1)
+    for candidate in (url, alternate, wider, wider_alternate):
         try:
             raw, document = sources.get(candidate, False)
             chart, = document["chart"]["result"]

@@ -4,7 +4,9 @@ from datetime import date, datetime
 import gzip
 import hashlib
 import json
+from http.client import HTTPException
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 import re
 import runpy
 from lxml import html
@@ -88,10 +90,17 @@ def capture(packet):
             if hashlib.sha256(gzip.decompress((public / name).read_bytes())).hexdigest() == entry["sha256"]:
                 return name, entry
         # Store the SEC text of the filing and exhibits; heavy image attachments do not enter the forecast.
+        raw = None
         if size <= 5_000_000:
-            raw = source.get_bytes(url, True, accept="text/plain")
-        else:
-            # Large submissions often consist mostly of pictures. Fetch the original report and exhibits separately.
+            try:
+                raw = source.get_bytes(url, True, accept="text/plain")
+            except HTTPError as error:
+                if error.code not in (429, 500, 502, 503, 504):
+                    raise
+            except (URLError, TimeoutError, HTTPException, ConnectionError):
+                pass
+        if raw is None:
+            # The accession index serves the original filing and exhibits even when the bulk text times out.
             index_url = url[:-4] + "-index.htm"
             index = html.fromstring(source.get_bytes(index_url, True, accept="text/html"))
             pieces = []

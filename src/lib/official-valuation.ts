@@ -1,4 +1,5 @@
 import { operatingWithheldReason } from "./operating-valuation/withheld-reason.ts";
+import type { SensitivityEffect } from "./operating-valuation/sensitivities.ts";
 import type { OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
 import type { BankValuationEstimate } from "./bank-valuation/model.ts";
 
@@ -19,6 +20,7 @@ export type OfficialValuation = Identity & (
       filingPeriodEnd: string;
       filingAcceptedAt: string;
       filingAccession?: string;
+      sensitivityEffects?: SensitivityEffect[];
       provisional: boolean;
       withinResearchUniverse?: boolean;
       formationMarketCapUsd?: number;
@@ -60,6 +62,7 @@ export function officialValuation(
       discount: 1 - operating.formationPriceUsdPerShare / target.currentEquivalentUsdPerShare,
       upside: target.currentEquivalentUsdPerShare / operating.formationPriceUsdPerShare - 1,
     },
+    ...(operating.sensitivityEffects ? { sensitivityEffects: operating.sensitivityEffects } : {}),
     filingPeriodEnd: operating.filingPeriodEnd,
     filingAcceptedAt: operating.filingAcceptedAt,
     ...(operating.filingAccession ? { filingAccession: operating.filingAccession } : {}),

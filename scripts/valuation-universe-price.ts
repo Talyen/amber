@@ -6,9 +6,11 @@ import { gunzipSync } from "node:zlib";
 import { parseArgs } from "node:util";
 import { readOperatingPriceSettings } from "../src/lib/operating-valuation/dated-operating-book.ts";
 import { horizonEvidence } from "../src/lib/operating-valuation/horizon-evidence.ts";
-import { operatingPriceForecasts, type FormationPriceInputs } from "../src/lib/operating-valuation/valuation-research-operating-price.ts";
+import { operatingPricePeerGroups, operatingPriceForecasts, type FormationPriceInputs } from "../src/lib/operating-valuation/valuation-research-operating-price.ts";
 
-type InputCompany = FormationPriceInputs["companies"][number] & {
+import { operatingSensitivityEffects, type SensitivityCompany } from "../src/lib/operating-valuation/sensitivities.ts";
+
+type InputCompany = SensitivityCompany & {
   ticker: string; issuerId: string; name: string; netIncomeUsd: number;
   filing: { accession: string; acceptedAt: string; periodEnd: string };
   secSic: number; health: { pass: boolean; status: string };
@@ -46,6 +48,8 @@ const horizons = [3, 5, 7] as const;
 const rate = 0.10;
 const minimumDiscount = 0.20;
 const prices = operatingPriceForecasts(input, horizons, settings);
+const terms = JSON.parse(readFileSync(resolve(definitions, "fair-value-earnings-power-registration.json"), "utf8")).model;
+const peersByContext = new Map(operatingPricePeerGroups(input).map(group => [group.context, group.peers]));
 const valued = [];
 const withheld = input.excluded.map((row) => ({
   status: "withheld" as const,
@@ -72,6 +76,8 @@ for (const company of input.companies) {
   const five = targets[1];
   valued.push({ ticker: company.ticker, issuerId: company.issuerId, securityId: company.securityId, name: company.name,
     status: "valued", targets,
+    sensitivityEffects: operatingSensitivityEffects(company, peersByContext.get(company.forecastPeerContext)!,
+      five.futureUsdPerShare, (1 + rate) ** 5, settings, terms),
     scenarioOperatingEarningsPerShare: company.comparablePeriods && company.dilutedShareEvidence
       ? company.comparablePeriods.current.operatingIncome / company.comparablePeriods.current.days * 365.2425 / company.dilutedShareEvidence.current
       : null,
@@ -79,7 +85,7 @@ for (const company of input.companies) {
     fiveYearOperatingCheck: null, formationPriceUsdPerShare: company.priceUsdPerShare, capitalizationUsd: company.capitalizationUsd,
     filingAcceptedAt: company.filing.acceptedAt, filingPeriodEnd: company.filing.periodEnd, filingAccession: company.filing.accession,
     secSic: company.secSic, withinResearchUniverse, healthStatus: company.health.status,
-    modelVersion: "operating-peer-universe-v1", provisional: false });
+    modelVersion: "operating-peer-universe-v1", provisional: company.forecastPeerContext === "includingProvisional" });
 }
 valued.sort((a, b) => b.capitalizationUsd - a.capitalizationUsd || a.securityId.localeCompare(b.securityId));
 const inputSha256 = sha256(bytes);

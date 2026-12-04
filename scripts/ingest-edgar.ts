@@ -1400,6 +1400,14 @@ export async function ingestCandidate(
       defaultDcf: defaultDcfFromMetrics(computed),
     };
 
+    // Company Facts can lag an IPO prospectus or an untagged foreign interim.
+    // Preserve the full filing-backed record until structured financials catch up.
+    const retained = existing?.cik === candidate.cik ? existing : undefined;
+    if (retained && (retained.lastFiling.type === "6-K" || retained.lastFiling.type === "424B4") &&
+        financialFiling.periodEnd <= retained.lastFiling.periodEnd) {
+      return fallbackSnapshot(retained, curated);
+    }
+
     const normalizedSnapshot = normalizeSndkQuoteShares(baseSnapshot);
     const normalizedCapShares = normalizedSnapshot.marketCapShares ?? normalizedSnapshot.annuals.at(-1)?.dilutedShares;
     const originalCapShares = marketCapShares ?? latestComputed.dilutedShares;
