@@ -115,6 +115,15 @@ def cover_ratio(raw, ticker, exchange):
             ratios.add(NUMBERS[word] if word in NUMBERS else float(word))
         elif re.search(r'\b(?:ordinary|common)\s+shares?\b', description, re.I):
             ratios.add(1)
+    # Some covers list the underlying common stock and explain in a footnote
+    # that only its American depositary shares trade on the exchange.
+    footnote = r'not for trading.{0,160}listing on the New York Stock Exchange.{0,60}American Depositary Shares'
+    if ratios == {1} and re.search(footnote, text[match.end():match.end() + 12000], re.I):
+        declared = re.findall(r'each ADS represents (\w+)\s*\((\d+)\) common shares', text, re.I)
+        if exchange != 'NYSE' or not declared or any(NUMBERS.get(word.lower()) != int(n) for word, n in declared):
+            return None
+        verified = {int(n) for _, n in declared}
+        return verified.pop() if len(verified) == 1 else None
     if len(ratios) == 1:
         return ratios.pop()
     if ratios or re.search(r'American\s+Depositar(?:y|ies)\s+(?:Shares?|Receipts?)', body, re.I):

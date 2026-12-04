@@ -35,11 +35,11 @@ export interface AnnualPricePoint {
   price: number; // $
 }
 
-export type PeriodicFilingType = "10-K" | "10-Q" | "20-F" | "40-F";
+export type PeriodicFilingType = "10-K" | "10-Q" | "20-F" | "40-F" | "6-K" | "424B4";
 
 export function periodicFilingType(form: string): PeriodicFilingType {
   const type = form.replace(/\/A$/, "");
-  return type === "10-Q" || type === "20-F" || type === "40-F" ? type : "10-K";
+  return type === "10-Q" || type === "20-F" || type === "40-F" || type === "6-K" || type === "424B4" ? type : "10-K";
 }
 
 export interface FilingDiffItem {

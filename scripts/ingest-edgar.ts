@@ -144,7 +144,7 @@ const PRIORITY_TICKERS = [
   "SNAP", "ESTC", "BILL", "MNDY", "CELH", "LULU", "DECK", "PODD", "DXCM", "REGN",
   "VRTX", "CRSP", "FISV", "FIS", "GPN", "XYZ", "ROST", "TGT", "DG", "DLTR",
   "PWR", "EMR", "GLW", "ITW", "COR", "GWW", "MPWR", "PCAR", "ETR", "BKR", "CARR",
-  "TSM", "ASML", "NVO", "SAP", "SONY", "NVS", "AZN", "TM", "SE", "BN", "CNI",
+  "ANT", "TSM", "ASML", "NVO", "SAP", "SONY", "NVS", "AZN", "TM", "SE", "BN", "CNI",
 ];
 
 interface SecDirectoryResponse {
@@ -1444,6 +1444,14 @@ export async function ingestCandidate(
       ),
       defaultDcf,
     };
+
+    // Company Facts can lag an IPO prospectus or an untagged foreign interim.
+    // Preserve the full filing-backed record until structured financials catch up.
+    const retained = existing?.cik === candidate.cik ? existing : undefined;
+    if (retained && (retained.lastFiling.type === "6-K" || retained.lastFiling.type === "424B4") &&
+        financialFiling.periodEnd <= retained.lastFiling.periodEnd) {
+      return fallbackSnapshot(retained, curated);
+    }
 
     const normalizedSnapshot = normalizeSndkQuoteShares(baseSnapshot);
     const normalizedCapShares = normalizedSnapshot.marketCapShares ?? normalizedSnapshot.annuals.at(-1)?.dilutedShares;

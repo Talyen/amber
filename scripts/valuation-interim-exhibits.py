@@ -11,7 +11,7 @@ from lxml import html
 
 CURRENT = runpy.run_path(str(Path(__file__).with_name("valuation-research-current-stock-screen.py")))
 PUBLIC = runpy.run_path(str(Path(__file__).with_name("valuation-research-company-public-packet.py")))
-REPORT = re.compile(r"quarterlyfilings|(?:quarter|interim|half.year|full.year|financial|9m|q[1-4])\s*(?:financial\s*)?(?:results|report)|earnings release", re.I)
+REPORT = re.compile(r"[-_]fsx\d{8}x6k\.htm|quarterlyfilings|(?:quarter|interim|half.year|full.year|financial|9m|q[1-4])\s*(?:financial\s*)?(?:results|report)|earnings release", re.I)
 
 
 def candidates(catalog, cutoff, formation):

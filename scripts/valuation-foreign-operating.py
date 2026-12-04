@@ -9,6 +9,7 @@ STRUCTURED = runpy.run_path(str(HERE / "valuation-foreign-statements.py"))
 EXHIBITS = runpy.run_path(str(HERE / "valuation-interim-exhibits.py"))
 TABLES = runpy.run_path(str(HERE / "valuation-foreign-exhibit-tables.py"))
 COMPARATIVE = runpy.run_path(str(HERE / "valuation-foreign-comparative-tables.py"))
+TWD = runpy.run_path(str(HERE / "valuation-twd-quarter.py"))
 INCOME = runpy.run_path(str(HERE / "valuation-interim-income.py"))
 BASIS = runpy.run_path(str(HERE / "valuation-foreign-basis.py"))
 
@@ -24,6 +25,7 @@ def foreign_inputs(packet, manifest, row, catalog, facts, cutoff_at, formation):
         statement = statement or INCOME["reported_quarter"](filing, docs, formation, catalog)
         statement = statement or TABLES["foreign_exhibit"](filing, docs, formation)
         statement = statement or TABLES["foreign_multicurrency_exhibit"](filing, docs, formation)
+        statement = statement or TWD["twd_quarter"](filing, docs, formation)
         recent = catalog["filings"]["recent"]
         position = recent["accessionNumber"].index(filing["accession"])
         if EXHIBITS["REPORT"].search(filing["document"] + " " + recent["primaryDocDescription"][position]):

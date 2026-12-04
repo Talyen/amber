@@ -15,6 +15,7 @@ import { formatInsiderName, formatInsiderTitle } from "./insider-format.ts";
 import { DISCOVERY_LENSES, type LensFilterContext } from "./insights.ts";
 import { SITE_NAME, SITE_URL } from "./site.ts";
 import type { OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
+import { companyValuationEvidence } from "./valuation-evidence.ts";
 import { officialValuation, type OfficialValuation } from "./official-valuation.ts";
 
 export function sectorSlug(sector: string): string {
@@ -94,6 +95,8 @@ export interface PublicCompanyPayload {
     embed_true_fcf: string | null;
   };
   attribution: string;
+  researchValuation?: ReturnType<typeof companyValuationEvidence>["researchValuation"];
+  valuationSensitivity?: ReturnType<typeof companyValuationEvidence>["valuationSensitivity"];
   officialValuation: OfficialValuation;
   operatingValuation?: OperatingCompanyShadow;
   operatingValuationShadow?: OperatingCompanyShadow;
@@ -107,6 +110,7 @@ export function buildPublicCompanyPayload(
 ): PublicCompanyPayload {
   const { latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
     computeCompanyValuation(company);
+  const resolvedValuation = official ?? officialValuation(company.ticker, company.cik, operatingValuationShadow);
   const netCash = company.cashAndEquiv - company.totalDebt;
   const equityLensOnly = isFinancialInstitution(company);
 
@@ -189,7 +193,8 @@ export function buildPublicCompanyPayload(
       embed_true_fcf: equityLensOnly ? null : `${SITE_URL}/embed/${company.ticker}?chart=true-fcf`,
     },
     attribution: `SEC EDGAR verified data via ${SITE_NAME} (${SITE_URL}/t/${company.ticker})`,
-    officialValuation: official ?? officialValuation(company.ticker, company.cik, operatingValuationShadow),
+    officialValuation: resolvedValuation,
+    ...companyValuationEvidence(company.ticker, company.cik, resolvedValuation),
     ...(operatingValuationShadow ? { operatingValuation: operatingValuationShadow, operatingValuationShadow } : {}),
   };
 }
@@ -225,6 +230,21 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
     "",
   ];
 
+  if (payload.researchValuation) {
+    const r = payload.researchValuation;
+    lines.push("## Research valuation", `As of ${r.asOf}. Targets are for ${r.targetDate}.`, "");
+    for (const s of r.scenarios) {
+      lines.push(`- ${s.name} case, $${s.fairValue.toFixed(2)} per share today, $${s.target.toFixed(2)} at the target date, $${s.yearFiveRevenueUsdBillions.toFixed(0)}B in year-five revenue.`);
+    }
+    lines.push("", `[Source filing](${r.sourceUrl})`, "");
+  }
+  if (payload.valuationSensitivity) {
+    lines.push("## Changes in fair value per share", "Each assumption is rerun independently against the dated estimate.", "");
+    for (const item of payload.valuationSensitivity.effects) {
+      lines.push(`- ${item.assumption}: ${item.changeUsdPerShare >= 0 ? "+" : "−"}$${Math.abs(item.changeUsdPerShare).toFixed(2)}`);
+    }
+    lines.push("");
+  }
   const shadow = payload.operatingValuationShadow;
   if (payload.officialValuation.status === "unavailable") {
     lines.push("## Amber valuation", `Unavailable: ${payload.officialValuation.reason}`, "");

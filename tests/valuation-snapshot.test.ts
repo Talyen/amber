@@ -9,8 +9,10 @@ const snapshot = { schemaVersion: 1 as const, operating, bank };
 
 test("complete valuation snapshot covers the live universe and retains verified earlier values", () => {
   const verified = validateValuationSnapshot(snapshot);
-  assert.equal(verified.operating.valued.length + verified.operating.withheld.length, 745);
+  assert.equal(verified.operating.valued.length + verified.operating.withheld.length, 747);
   const lookup = getRefreshedOperatingCompanyShadowLookup(verified);
+  assert.equal(lookup("TSM", "1046179")?.status, "valued");
+  assert.equal(lookup("ANT", "2130357")?.status, "withheld");
   assert.equal(lookup("AAPL", "320193")?.status, "valued");
   assert.equal(lookup("GOOGL", "1652044")?.status, "valued");
   assert.equal(lookup("GOOGL", "1652044")?.formationSession, "2026-12-01");

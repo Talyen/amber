@@ -15,6 +15,10 @@ assert ratio(cover('American Depositary Shares, each representing one Ordinary S
 assert ratio(cover('Ordinary shares ICLR Nasdaq Global Select Market'), 'ICLR', 'Nasdaq') == 1
 assert ratio(cover('Ordinary shares OTHER New York Stock Exchange Notes due 2030 GSK New York Stock Exchange'), 'GSK', 'NYSE') is None
 assert ratio(cover('American Depositary Shares BABA New York Stock Exchange'), 'BABA', 'NYSE') is None
+underlying = cover('Common Shares, par value NT$10.00 each* TSM New York Stock Exchange') + b' * Not for trading, but only in connection with the listing on the New York Stock Exchange, Inc. of American Depositary Shares.'
+assert ratio(underlying + b' Each ADS represents five (5) common shares.', 'TSM', 'NYSE') == 5
+assert ratio(underlying, 'TSM', 'NYSE') is None
+assert ratio(underlying + b' Each ADS represents five (2) common shares.', 'TSM', 'NYSE') is None
 direct_listing = cover('Ordinary Shares of $0.25 New York Stock Exchange') + b'The ordinary shares are traded on the NYSE. The corresponding trading symbol is AZN in each of the principal markets for trading in the shares.'
 assert ratio(direct_listing, 'AZN', 'NYSE') == 1
 assert ratio(direct_listing, 'OTHER', 'NYSE') is None
