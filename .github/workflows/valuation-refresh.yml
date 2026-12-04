@@ -53,14 +53,14 @@ jobs:
       - name: Validate and atomically publish
         id: publish
         run: |
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-publish-snapshot.ts "$RUNNER_TEMP/operating.json" "$RUNNER_TEMP/bank.json" "$RUNNER_TEMP/latest.json" valuation-data/latest.json "$RUNNER_TEMP/universe.json"
+          publication=$(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-publish-snapshot.ts "$RUNNER_TEMP/operating.json" "$RUNNER_TEMP/bank.json" "$RUNNER_TEMP/latest.json" valuation-data/latest.json "$RUNNER_TEMP/universe.json")
+          echo "$publication"
+          content_changed=$(jq -r 'if (.contentChanged | type) == "boolean" then .contentChanged else error("Missing publication change flag") end' <<< "$publication")
+          echo "content_changed=$content_changed" >> "$GITHUB_OUTPUT"
           python -c 'import gzip,pathlib,sys; [(pathlib.Path(out).write_bytes(gzip.compress(pathlib.Path(src).read_bytes(),compresslevel=9,mtime=0))) for src,out in zip(sys.argv[1::2],sys.argv[2::2])]' "$RUNNER_TEMP/operating-input.json" valuation-data/operating-inputs.json.gz "$RUNNER_TEMP/bank-input.json" valuation-data/bank-inputs.json.gz
-          if cmp -s "$RUNNER_TEMP/latest.json" valuation-data/latest.json; then
-            echo "snapshot_changed=false" >> "$GITHUB_OUTPUT"
-          else
+          if ! cmp -s "$RUNNER_TEMP/latest.json" valuation-data/latest.json; then
             cp valuation-data/latest.json valuation-data/previous.json
             cp "$RUNNER_TEMP/latest.json" valuation-data/latest.json
-            echo "snapshot_changed=true" >> "$GITHUB_OUTPUT"
           fi
           cd valuation-data
           git config user.name 'github-actions[bot]'
@@ -83,7 +83,7 @@ jobs:
           exit 1
       - name: Refresh product caches
         env:
-          SNAPSHOT_CHANGED: ${{ steps.publish.outputs.snapshot_changed }}
+          CONTENT_CHANGED: ${{ steps.publish.outputs.content_changed }}
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
           AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
         run: |
@@ -92,7 +92,7 @@ jobs:
             curl -fsS --max-time 30 "${AMBER_PROD_URL%/}/api/search-index" -o "$RUNNER_TEMP/published-index.json" &&
               node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-verify-publication.ts "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/published-index.json" "$AMBER_PROD_URL"
           }
-          if [ "$SNAPSHOT_CHANGED" = false ] && verify_publication; then
+          if [ "$CONTENT_CHANGED" = false ] && verify_publication; then
             exit 0
           fi
           curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \

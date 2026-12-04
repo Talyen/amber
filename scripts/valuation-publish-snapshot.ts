@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
+import { valuationContentChanged } from "./valuation-verify-publication.ts";
 
 const [operatingFile, bankFile, outputFile, previousFile, universeFile] = process.argv.slice(2);
 assert.ok(operatingFile && bankFile && outputFile, "Usage: valuation-publish-snapshot <operating.json> <banks.json> <output.json> [previous.json] [universe.json]");
@@ -20,8 +21,8 @@ if (universeFile) {
   assert.ok([...snapshot.bank.valuations, ...snapshot.bank.unavailable].every((row) => universe!.has(row.ticker)),
     "The bank snapshot includes an unexpected security.");
 }
-if (previousFile) {
-  const previous = validateValuationSnapshot(read(previousFile));
+const previous = previousFile ? validateValuationSnapshot(read(previousFile)) : null;
+if (previous) {
   assert.ok(operating.formationSession >= previous.operating.formationSession, "The snapshot would move backwards in time.");
   assert.ok(operating.valued.length >= previous.operating.valued.length * 0.9, "The operating coverage fell by more than 10 percent.");
   const currentBanks = new Set([...snapshot.bank.valuations, ...snapshot.bank.unavailable]
@@ -40,4 +41,5 @@ assert.ok(Buffer.byteLength(serialized) <= 1_500_000, "The snapshot exceeds the 
 writeFileSync(outputFile, serialized, { flag: "wx" });
 console.log(JSON.stringify({ formationSession: operating.formationSession, operatingValued: operating.valued.length,
   operatingWithheld: operating.withheld.length, bankValued: snapshot.bank.valuations.length,
-  bankUnavailable: snapshot.bank.unavailable.length, bytes: Buffer.byteLength(serialized) }));
+  bankUnavailable: snapshot.bank.unavailable.length, bytes: Buffer.byteLength(serialized),
+  contentChanged: previous === null || valuationContentChanged(snapshot, previous) }));

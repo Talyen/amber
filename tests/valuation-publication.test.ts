@@ -4,7 +4,7 @@ import operating from "../src/data/generated/operating-valuation-universe.json" 
 import bank from "../src/data/generated/bank-valuations.json" with { type: "json" };
 import { valuationLookupsForSnapshot } from "../src/lib/official-valuation-reader.ts";
 import { validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
-import { publicationErrors } from "../scripts/valuation-verify-publication.ts";
+import { publicationErrors, valuationContentChanged } from "../scripts/valuation-verify-publication.ts";
 
 test("publication verifies all securities using bank precedence and earlier operating values", () => {
   const snapshot = validateValuationSnapshot({ schemaVersion: 1, operating, bank });
@@ -26,4 +26,16 @@ test("publication verifies all securities using bank precedence and earlier oper
   assert.ok(publicationErrors(snapshot, stale).some((error) => error.includes("ZION")));
   assert.ok(publicationErrors(snapshot, rows.slice(1)).some((error) => error.includes("Expected")));
   assert.ok(publicationErrors(snapshot, [...rows, rows[0]]).some((error) => error.includes("duplicate")));
+});
+
+test("publication skips provenance-only changes and refreshes changed valuation data", () => {
+  const previous = validateValuationSnapshot({ schemaVersion: 1, operating, bank });
+  const current = structuredClone(previous);
+  current.operating.inputSha256 = "a".repeat(64);
+  current.operating.snapshotSha256 = "b".repeat(64);
+  current.bank.sourceSha256 = "c".repeat(64);
+  assert.equal(valuationContentChanged(current, previous), false);
+
+  current.operating.valued[0].formationPriceUsdPerShare += 1;
+  assert.equal(valuationContentChanged(current, previous), true);
 });

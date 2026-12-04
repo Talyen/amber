@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { valuationLookupsForSnapshot } from "../src/lib/official-valuation-reader.ts";
 import { validateValuationSnapshot, type ValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
 
@@ -23,6 +24,16 @@ function sameValue(expected: unknown, actual: unknown): boolean {
       keys.every((key) => sameValue(expectedObject[key], actualObject[key]));
   }
   return expected === actual;
+}
+
+/** The digests track research inputs and are never exposed by the product reader. */
+export function valuationContentChanged(current: ValuationSnapshot, previous: ValuationSnapshot): boolean {
+  const content = (snapshot: ValuationSnapshot) => ({
+    ...snapshot,
+    operating: { ...snapshot.operating, inputSha256: null, snapshotSha256: null },
+    bank: { ...snapshot.bank, sourceSha256: null },
+  });
+  return !isDeepStrictEqual(content(current), content(previous));
 }
 
 export function publicationErrors(snapshot: ValuationSnapshot, payload: unknown): string[] {
