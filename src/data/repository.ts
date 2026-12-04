@@ -464,8 +464,8 @@ export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
   return rows.map(withValuation);
 });
 
-export async function getComparisonEntries(slug?: string) {
-  const [rows, lookups] = await Promise.all([getCurrentIndex(), getValuationLookups()]);
+export async function getComparisonEntries(slug?: string, options?: { forSocialImage?: boolean }) {
+  const [rows, lookups] = await Promise.all([getCurrentIndex(), getValuationLookups(options)]);
   let selected = rows;
   if (slug !== undefined) {
     const byTicker = new Map(rows.map(row => [row.ticker, row]));

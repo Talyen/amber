@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
-import { connection } from "next/server";
 import { getPortfolioEntries } from "@/data/repository";
 import { PortfolioAnalyzer } from "@/components/PortfolioAnalyzer";
+
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/portfolio` },
@@ -12,7 +13,6 @@ export const metadata: Metadata = {
 };
 
 export default async function PortfolioPage() {
-  await connection();
   const { entries, valuationAsOf } = await getPortfolioEntries();
   return <PortfolioAnalyzer entries={entries} valuationAsOf={valuationAsOf} />;
 }

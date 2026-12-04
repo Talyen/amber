@@ -125,7 +125,7 @@ async function computeTrendingTickers(entries?: readonly SearchIndexEntry[]): Pr
 const getCachedTrendingTickers = unstable_cache(
   () => computeTrendingTickers(),
   ["amber-trending-tickers-v2"],
-  { revalidate: 900, tags: ["trending", "companies"] }
+  { revalidate: 21600, tags: ["trending", "companies"] }
 );
 
 export async function getTrendingTickers(

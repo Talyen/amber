@@ -13,7 +13,7 @@ import {
   isReit,
 } from "@/lib/finance";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const size = openGraphSize;
 
@@ -31,7 +31,7 @@ export default async function OpenGraphImage({
     return fallbackImage("Amber: High-Signal Fundamental Analysis", { fontSize: 48, fontWeight: 600 });
   }
 
-  const official = await getOfficialValuation(company.ticker, company.cik);
+  const official = await getOfficialValuation(company.ticker, company.cik, { forSocialImage: true });
   const latest = computeAnnualMetrics(company.annuals.slice(-2)).at(-1)!;
   const netDilutionCagr = computeNetDilutionCagr(company.annuals);
   const sectorNative = isFinancialInstitution(company);
@@ -200,6 +200,11 @@ export default async function OpenGraphImage({
         </div>
       </OpenGraphFrame>
     ),
-    size
+    {
+      ...size,
+      headers: {
+        "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000",
+      },
+    }
   );
 }

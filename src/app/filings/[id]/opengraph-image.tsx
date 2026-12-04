@@ -3,6 +3,8 @@ import { OpenGraphFrame, openGraphSize, fallbackImage } from "@/components/OpenG
 import { getFilingDiffById } from "@/data/repository";
 import { SITE_HOST } from "@/lib/site";
 
+export const revalidate = 604800;
+
 export const size = openGraphSize;
 
 export const contentType = "image/png";
@@ -90,6 +92,11 @@ export default async function FilingDiffOpenGraphImage({
         </div>
       </OpenGraphFrame>
     ),
-    size
+    {
+      ...size,
+      headers: {
+        "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000",
+      },
+    }
   );
 }

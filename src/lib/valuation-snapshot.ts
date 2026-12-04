@@ -104,16 +104,22 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
 }
 
 /** All surfaces use the same atomic hosted snapshot, with bundled recovery data. */
-export async function getRefreshedValuationPublication(): Promise<ValuationPublication | null> {
+export async function getRefreshedValuationPublication(options?: {
+  forSocialImage?: boolean;
+}): Promise<ValuationPublication | null> {
   if (process.env.NODE_ENV !== "production") return null;
   if (Date.now() < nextAttempt) return lastVerified ?? null;
   if (pending) return pending;
+  const forSocialImage = options?.forSocialImage === true;
   pending = (async () => {
     const read = async (url: string) => {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(8000),
-        // Publication invalidates the tag. This interval is a fallback if the webhook fails.
-        next: { revalidate: 21600, tags: ["valuation-snapshot"] },
+        // Social images stay decoupled from daily valuation-snapshot tag purges
+        // so crawlers do not regenerate thousands of PNGs on every publication.
+        next: forSocialImage
+          ? { revalidate: 604800 }
+          : { revalidate: 86400, tags: ["valuation-snapshot"] },
       });
       if (!response.ok) throw new Error(`Valuation snapshot request failed (${response.status}).`);
       const body = await response.text();
@@ -145,6 +151,8 @@ export async function getRefreshedValuationPublication(): Promise<ValuationPubli
   }
 }
 
-export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot | null> {
-  return (await getRefreshedValuationPublication())?.snapshot ?? null;
+export async function getRefreshedValuationSnapshot(options?: {
+  forSocialImage?: boolean;
+}): Promise<ValuationSnapshot | null> {
+  return (await getRefreshedValuationPublication(options))?.snapshot ?? null;
 }

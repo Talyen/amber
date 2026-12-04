@@ -3,10 +3,8 @@ import { AGENT_DISCOVERY_LINKS, AMBER_HOME_MARKDOWN } from "@/lib/agent-readines
 import { canonicalComparisonSlug } from "@/lib/compare";
 import { prefersMarkdown } from "@/lib/http-accept";
 
-const TICKER_PATH_RE = /^\/t\/([A-Za-z0-9.-]{1,10})(?:\/(sbc|valuation|filings))?\/?$/;
 const COMPARE_PATH_RE = /^\/compare\/([^/]+)\/?$/;
 const TICKER_SEGMENT_RE = /^[A-Za-z0-9.-]{1,10}$/;
-const DISCOVERY_SECTIONS = new Set(["t", "sectors", "lenses", "compare", "feed", "docs", "developers", "mcp"]);
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -40,21 +38,15 @@ export function middleware(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.delete("x-amber-markdown-fallback");
   if (wantsMarkdown) headers.set("x-amber-markdown-fallback", "1");
-  const response = NextResponse.next({ request: { headers } });
-  const firstSegment = pathname.split("/")[1] ?? "";
-  if (pathname === "/" || DISCOVERY_SECTIONS.has(firstSegment)) {
-    response.headers.set("Link", AGENT_DISCOVERY_LINKS);
-    const tickerPath = pathname.match(TICKER_PATH_RE);
-    if (tickerPath) {
-      response.headers.append(
-        "Link",
-        `</api/public/t/${tickerPath[1].toUpperCase()}?format=markdown>; rel="alternate"; type="text/markdown"`,
-      );
-    }
-  }
-  return response;
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpg|jpeg|gif|webp|ico|woff2?|css|js|map)$).*)"],
+  matcher: [
+    "/compare/:slug",
+    {
+      source: "/((?!api(?:/|$)|_next/static|_next/image|_vercel|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|openapi\\.json|feed\\.xml|.*/opengraph-image|.*\\.(?:png|jpg|jpeg|gif|webp|ico|svg|xml|json|txt|woff2?|css|js|map)$).*)",
+      has: [{ type: "header", key: "accept", value: "(?i).*text/markdown.*" }],
+    },
+  ],
 };

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { AGENT_DISCOVERY_LINKS } from "./src/lib/agent-readiness";
 
 const browserFixture = process.env.AMBER_BROWSER_TEST_DATABASE_URL;
 
@@ -19,6 +20,36 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value: "frame-ancestors *",
+          },
+        ],
+      },
+      {
+        source: "/",
+        headers: [{ key: "Link", value: AGENT_DISCOVERY_LINKS }],
+      },
+      {
+        source: "/:section(sectors|lenses|compare|feed|docs|developers|mcp)",
+        headers: [{ key: "Link", value: AGENT_DISCOVERY_LINKS }],
+      },
+      {
+        source: "/:section(sectors|lenses|compare|feed|docs|developers|mcp)/:path*",
+        headers: [{ key: "Link", value: AGENT_DISCOVERY_LINKS }],
+      },
+      {
+        source: "/t/:ticker([A-Za-z0-9.-]{1,10})",
+        headers: [
+          {
+            key: "Link",
+            value: `${AGENT_DISCOVERY_LINKS}, </api/public/t/:ticker?format=markdown>; rel="alternate"; type="text/markdown"`,
+          },
+        ],
+      },
+      {
+        source: "/t/:ticker([A-Za-z0-9.-]{1,10})/:view(sbc|valuation|filings)",
+        headers: [
+          {
+            key: "Link",
+            value: `${AGENT_DISCOVERY_LINKS}, </api/public/t/:ticker?format=markdown>; rel="alternate"; type="text/markdown"`,
           },
         ],
       },

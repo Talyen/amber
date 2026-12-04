@@ -27,9 +27,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown revalidation scope." }, { status: 400 });
   }
 
-  // The snapshot tag reaches all consumers, including the ticker routes and
-  // social images. Valuation publication does not change quote or SEC caches.
-  if (scope !== "filings") revalidateTag("valuation-snapshot");
+  // The snapshot tag reaches all consumers, including the ticker routes.
+  // Valuation publication does not change quote or SEC caches.
+  if (scope !== "filings") {
+    revalidateTag("valuation-snapshot");
+    revalidatePath("/portfolio");
+    revalidatePath("/api/search-index");
+  }
 
   if (scope !== "valuations") {
     revalidateTag("companies");
@@ -42,6 +46,7 @@ export async function POST(request: Request) {
     revalidatePath("/arena");
     revalidatePath("/portfolio");
     revalidatePath("/compare");
+    revalidatePath("/api/search-index");
     revalidatePath("/api/search-index/compact");
     revalidatePath("/api/compare-history");
   }

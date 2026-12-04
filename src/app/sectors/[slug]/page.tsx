@@ -11,7 +11,7 @@ import { sectorSlug } from "@/lib/agentic-data";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 21600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {

@@ -23,18 +23,22 @@ export function valuationLookupsForSnapshot(snapshot: ValuationSnapshot | null) 
 
 let indexed: { snapshot: ValuationSnapshot | null; lookups: ReturnType<typeof valuationLookupsForSnapshot> } | undefined;
 
-export async function getValuationLookups() {
-  const snapshot = await getRefreshedValuationSnapshot();
+export async function getValuationLookups(options?: { forSocialImage?: boolean }) {
+  const snapshot = await getRefreshedValuationSnapshot(options);
   // Development preview files can change independently of the published snapshot.
   if (isOperatingShadowEnabled()) return valuationLookupsForSnapshot(snapshot);
   if (indexed?.snapshot !== snapshot) indexed = { snapshot, lookups: valuationLookupsForSnapshot(snapshot) };
   return indexed.lookups;
 }
 
-export async function getOfficialValuationLookup() {
-  return (await getValuationLookups()).official;
+export async function getOfficialValuationLookup(options?: { forSocialImage?: boolean }) {
+  return (await getValuationLookups(options)).official;
 }
 
-export async function getOfficialValuation(ticker: string, issuer: string | number | null | undefined) {
-  return (await getOfficialValuationLookup())(ticker, issuer);
+export async function getOfficialValuation(
+  ticker: string,
+  issuer: string | number | null | undefined,
+  options?: { forSocialImage?: boolean },
+) {
+  return (await getOfficialValuationLookup(options))(ticker, issuer);
 }

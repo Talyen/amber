@@ -16,7 +16,7 @@ import { selectFeaturedSignals } from "@/lib/featured-signals";
 import { toExploreEntry } from "@/data/search-index";
 import { getTrendingTickers } from "@/lib/trending";
 
-export const revalidate = 21600;
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: { absolute: AMBER_HOME_TITLE },

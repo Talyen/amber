@@ -11,7 +11,7 @@ import { LensReportHeader } from "@/components/LensReportHeader";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 21600;
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return DISCOVERY_LENSES.map((lens) => ({ slug: lens.id }));
