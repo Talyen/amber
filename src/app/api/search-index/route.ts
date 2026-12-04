@@ -3,14 +3,14 @@ import { isOperatingShadowEnabled } from "@/lib/operating-valuation/company-shad
 import { getSearchIndex } from "@/data/repository";
 
 /**
- * Full edge-cached search index across all Neon-backed companies.
+ * Allow daily valuation publications to reach every edge within the refresh verification window.
  */
 export async function GET() {
   await connection();
   const index = await getSearchIndex();
   return NextResponse.json(index, {
     headers: {
-      "Cache-Control": isOperatingShadowEnabled() ? "private, no-store" : "public, s-maxage=86400, stale-while-revalidate=86400",
+      "Cache-Control": isOperatingShadowEnabled() ? "private, no-store" : "public, max-age=0, s-maxage=60, must-revalidate",
     },
   });
 }
