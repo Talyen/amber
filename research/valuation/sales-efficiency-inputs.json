@@ -1,0 +1,1345 @@
+{
+  "formation": "2019-06-28",
+  "rosterSource": "https://www.scalevp.com/blog/the-current-state-of-saas/",
+  "prices": {
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "sql": "SELECT act_symbol,date,close,volume FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE date='2019-06-28' AND act_symbol IN ('BNFT','BOX','BCOV','CSLT','ECOM','CSOD','FIVN','HUBS','LPSN','LOGM','MRIN','MDSO','MOBL','NEWR','PFPT','QTWO','RP','RNG','CRM','NOW','SPSC','ULTI','UPLD','VEEV','WDAY','ZEN') AND volume>0 ORDER BY act_symbol"
+  },
+  "companies": [
+    {
+      "cik": "0001576169",
+      "end": "2018-12-31",
+      "filed": "2019-02-26",
+      "accepted": "2019-02-26 16:05:00.0",
+      "accession": "0001564590-19-004453",
+      "source": "https://www.sec.gov/Archives/edgar/data/1576169/000156459019004453/0001564590-19-004453-index.html",
+      "ticker": "BNFT",
+      "date": "2019-06-28",
+      "priorGross": 109.46000000000001,
+      "priorSM": 70.583,
+      "price": 27.15,
+      "sales": 258.721,
+      "priorSales": 236.842,
+      "earlierSales": 236.523,
+      "growth": 0.09237804105690706,
+      "gross": 129.44400000000002,
+      "ebit": -39.699,
+      "net": -52.627,
+      "shares": 31.756415,
+      "cash": 190.928,
+      "debt": 238.29399999999998,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            190.928
+          ]
+        ],
+        "debt": [
+          [
+            "Revolving line of credit, current portion",
+            0.0
+          ],
+          [
+            "Financing and capital lease obligations, current portion",
+            4.486
+          ],
+          [
+            "Convertible senior notes",
+            176.692
+          ],
+          [
+            "Revolving line of credit, net of current portion",
+            0.0
+          ],
+          [
+            "Financing and capital lease obligations, net of current portion",
+            57.116
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          8.290000000000001
+        ]
+      ],
+      "cfo": 8.981,
+      "sbc": 28.868,
+      "workbookSha256": "b9ceb608251226da7ce78d5d0a4ee6f8d87bc3e00e4d2b211bc5874540d7dec8"
+    },
+    {
+      "cik": "0001372612",
+      "end": "2019-01-31",
+      "filed": "2019-03-20",
+      "accepted": "2019-03-20 17:17:00.0",
+      "accession": "0001564590-19-008669",
+      "source": "https://www.sec.gov/Archives/edgar/data/1372612/000156459019008669/0001564590-19-008669-index.html",
+      "ticker": "BOX",
+      "date": "2019-06-28",
+      "priorGross": 370.894,
+      "priorSM": 303.319,
+      "price": 17.61,
+      "sales": 608.386,
+      "priorSales": 506.142,
+      "earlierSales": 398.605,
+      "growth": 0.20200655152111446,
+      "gross": 434.79200000000003,
+      "ebit": -134.237,
+      "net": -134.612,
+      "shares": 141.351,
+      "cash": 217.518,
+      "debt": 112.91400000000002,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            217.518
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations",
+            28.317
+          ],
+          [
+            "Debt, non-current",
+            40.0
+          ],
+          [
+            "Capital lease obligations, non-current",
+            44.597
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          14.808
+        ],
+        [
+          "Capitalized internal-use software costs",
+          2.761
+        ]
+      ],
+      "cfo": 55.321,
+      "sbc": 119.296,
+      "workbookSha256": "ddc58f065c97dca0f3031c4c4f5a4bb425dd6997d4a278d235d2925263c82fc5"
+    },
+    {
+      "cik": "0001313275",
+      "end": "2018-12-31",
+      "filed": "2019-02-21",
+      "accepted": "2019-02-21 16:23:00.0",
+      "accession": "0001193125-19-047023",
+      "source": "https://www.sec.gov/Archives/edgar/data/1313275/000119312519047023/0001193125-19-047023-index.html",
+      "ticker": "BCOV",
+      "date": "2019-06-28",
+      "priorGross": 91.295,
+      "priorSM": 57.294000000000004,
+      "price": 10.33,
+      "sales": 164.833,
+      "priorSales": 155.913,
+      "earlierSales": 150.266,
+      "growth": 0.057211393533573185,
+      "gross": 98.209,
+      "ebit": -13.101,
+      "net": -14.028,
+      "shares": 35.808,
+      "cash": 29.306,
+      "debt": 0.23600000000000002,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            29.306
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease liability",
+            0.23600000000000002
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment, net of returns (Note 2)",
+          1.538
+        ],
+        [
+          "Capitalized internal-use software costs",
+          2.993
+        ]
+      ],
+      "cfo": 2.55,
+      "sbc": 6.649,
+      "workbookSha256": "593435825ce62842b58b18ff5982080ffdf0ebf0ddf0a6ebd9a09c014c5b716f"
+    },
+    {
+      "cik": "0001433714",
+      "end": "2018-12-31",
+      "filed": "2019-03-01",
+      "accepted": "2019-03-01 16:25:00.0",
+      "accession": "0001433714-19-000009",
+      "source": "https://www.sec.gov/Archives/edgar/data/1433714/000143371419000009/0001433714-19-000009-index.html",
+      "ticker": "CSLT",
+      "date": "2019-06-28",
+      "priorGross": 85.368,
+      "priorSM": 59.767,
+      "price": 3.23,
+      "sales": 156.404,
+      "priorSales": 132.02,
+      "earlierSales": 98.708,
+      "growth": 0.18469928798666846,
+      "gross": 96.215,
+      "ebit": -39.894,
+      "net": -39.706,
+      "shares": 137.686,
+      "cash": 77.332,
+      "debt": 3.254,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            66.005
+          ],
+          [
+            "Marketable securities",
+            11.327
+          ]
+        ],
+        "debt": [
+          [
+            "Debt, non-current",
+            3.254
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchase of property and equipment, net",
+          2.0140000000000002
+        ]
+      ],
+      "cfo": -18.551,
+      "sbc": 18.132,
+      "workbookSha256": "a5663eca41a54b85d866301f97e006ead51a919e7175c2832fcec766922740be"
+    },
+    {
+      "cik": "0001169652",
+      "end": "2018-12-31",
+      "filed": "2019-02-13",
+      "accepted": "2019-02-13 06:47:00.0",
+      "accession": "0001169652-19-000008",
+      "source": "https://www.sec.gov/Archives/edgar/data/1169652/000116965219000008/0001169652-19-000008-index.html",
+      "ticker": "ECOM",
+      "date": "2019-06-28",
+      "priorGross": 93.433,
+      "priorSM": 60.343,
+      "price": 8.76,
+      "sales": 131.218,
+      "priorSales": 122.535,
+      "earlierSales": 113.2,
+      "growth": 0.07086138654262042,
+      "gross": 101.717,
+      "ebit": -7.506,
+      "net": -7.601,
+      "shares": 27.138274,
+      "cash": 47.185,
+      "debt": 1.4040000000000001,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            47.185
+          ]
+        ],
+        "debt": [
+          [
+            "Long-term capital leases, net of current portion",
+            1.4040000000000001
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          2.045
+        ]
+      ],
+      "cfo": 1.23,
+      "sbc": 10.598,
+      "workbookSha256": "fcd98d525386a35c3bdfefb49e81bcbf9620d6e5bc2d2ddffeef77d12c186c09"
+    },
+    {
+      "cik": "0001401680",
+      "end": "2018-12-31",
+      "filed": "2019-02-26",
+      "accepted": "2019-02-26 16:41:00.0",
+      "accession": "0001401680-19-000006",
+      "source": "https://www.sec.gov/Archives/edgar/data/1401680/000140168019000006/0001401680-19-000006-index.html",
+      "ticker": "CSOD",
+      "date": "2019-06-28",
+      "priorGross": 339.118,
+      "priorSM": 240.27100000000002,
+      "price": 57.93,
+      "sales": 537.891,
+      "priorSales": 481.985,
+      "earlierSales": 423.124,
+      "growth": 0.11599116155067057,
+      "gross": 393.54200000000003,
+      "ebit": -7.769,
+      "net": -33.842,
+      "shares": 58.159,
+      "cash": 388.328,
+      "debt": 288.967,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            183.596
+          ],
+          [
+            "Short-term investments",
+            204.732
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible notes, net",
+            0.0
+          ],
+          [
+            "Convertible notes, net",
+            288.967
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Capital expenditures",
+          14.895
+        ],
+        [
+          "Capitalized software costs",
+          25.515
+        ]
+      ],
+      "cfo": 90.253,
+      "sbc": 66.557,
+      "workbookSha256": "51b7cb53ff7ccf0fc2c9d2f59168ac4a6144fd2c366c460ec214d88aa1023db1"
+    },
+    {
+      "cik": "0001288847",
+      "end": "2018-12-31",
+      "filed": "2019-02-25",
+      "accepted": "2019-02-25 16:15:00.0",
+      "accession": "0001288847-19-000021",
+      "source": "https://www.sec.gov/Archives/edgar/data/1288847/000128884719000021/0001288847-19-000021-index.html",
+      "ticker": "FIVN",
+      "date": "2019-06-28",
+      "priorGross": 117.12100000000001,
+      "priorSM": 66.57000000000001,
+      "price": 51.29,
+      "sales": 257.664,
+      "priorSales": 200.225,
+      "earlierSales": 162.09,
+      "growth": 0.286872268697715,
+      "gross": 153.63,
+      "ebit": 7.009,
+      "net": -0.221,
+      "shares": 58.076,
+      "cash": 291.819,
+      "debt": 207.91899999999998,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            81.912
+          ],
+          [
+            "Marketable investments",
+            209.907
+          ]
+        ],
+        "debt": [
+          [
+            "Notes payable",
+            0.0
+          ],
+          [
+            "Capital leases",
+            6.647
+          ],
+          [
+            "Convertible senior notes",
+            196.763
+          ],
+          [
+            "Revolving line of credit",
+            0.0
+          ],
+          [
+            "Capital leases \u2014 less current portion",
+            4.509
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          9.261000000000001
+        ]
+      ],
+      "cfo": 38.622,
+      "sbc": 28.484,
+      "workbookSha256": "6e21b620f5b9529f1025be61a45072383aff5a56864af306b238373899907301"
+    },
+    {
+      "cik": "0001404655",
+      "end": "2018-12-31",
+      "filed": "2019-02-12",
+      "accepted": "2019-02-12 16:52:00.0",
+      "accession": "0001564590-19-002699",
+      "source": "https://www.sec.gov/Archives/edgar/data/1404655/000156459019002699/0001564590-19-002699-index.html",
+      "ticker": "HUBS",
+      "date": "2019-06-28",
+      "priorGross": 299.883,
+      "priorSM": 212.859,
+      "price": 170.52,
+      "sales": 512.98,
+      "priorSales": 375.612,
+      "earlierSales": 270.967,
+      "growth": 0.36571781519227287,
+      "gross": 412.623,
+      "ebit": -48.258,
+      "net": -63.828,
+      "shares": 38.529,
+      "cash": 592.25,
+      "debt": 318.782,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            111.489
+          ],
+          [
+            "Short-term investments",
+            480.761
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible senior notes",
+            318.782
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          22.305
+        ],
+        [
+          "Capitalization of software development costs",
+          11.168000000000001
+        ]
+      ],
+      "cfo": 84.851,
+      "sbc": 76.261,
+      "workbookSha256": "9d9f1c1c52f33cc70796b936c4f58a4a780ec0d192170409621ae4f76de1d5e8"
+    },
+    {
+      "cik": "0001102993",
+      "end": "2018-12-31",
+      "filed": "2019-02-25",
+      "accepted": "2019-02-25 07:19:00.0",
+      "accession": "0001102993-19-000016",
+      "source": "https://www.sec.gov/Archives/edgar/data/1102993/000110299319000016/0001102993-19-000016-index.html",
+      "ticker": "LPSN",
+      "date": "2019-06-28",
+      "priorGross": 160.671,
+      "priorSM": 90.905,
+      "price": 28.04,
+      "sales": 249.838,
+      "priorSales": 218.876,
+      "earlierSales": 222.779,
+      "growth": 0.1414590909921598,
+      "gross": 187.35899999999998,
+      "ebit": -23.703,
+      "net": -25.032,
+      "shares": 59.2034,
+      "cash": 66.449,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            66.449
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment, including capitalized software",
+          21.938
+        ]
+      ],
+      "cfo": 4.779,
+      "sbc": 14.841,
+      "workbookSha256": "8e684ace61dfd5ca28efe87112f1bfe3d74a18c5486733026b5f88969d5a78d4"
+    },
+    {
+      "cik": "0001420302",
+      "end": "2018-12-31",
+      "filed": "2019-02-21",
+      "accepted": "2019-02-21 16:10:00.0",
+      "accession": "0001564590-19-003676",
+      "source": "https://www.sec.gov/Archives/edgar/data/1420302/000156459019003676/0001564590-19-003676-index.html",
+      "ticker": "LOGM",
+      "date": "2019-06-28",
+      "priorGross": 786.583,
+      "priorSM": 346.961,
+      "price": 73.68,
+      "sales": 1203.992,
+      "priorSales": 989.7860000000001,
+      "earlierSales": 336.068,
+      "growth": 0.2164164779053248,
+      "gross": 922.511,
+      "ebit": 86.023,
+      "net": 74.371,
+      "shares": 51.814,
+      "cash": 148.65200000000002,
+      "debt": 200.0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            148.65200000000002
+          ]
+        ],
+        "debt": [
+          [
+            "Long-term debt",
+            200.0
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          30.965
+        ]
+      ],
+      "cfo": 404.039,
+      "sbc": 65.734,
+      "workbookSha256": "3a711d6beb20fbe49751738f64c84b16b584175ccb9d7cd587c165752a81a9c7"
+    },
+    {
+      "cik": "0001389002",
+      "end": "2018-12-31",
+      "filed": "2019-03-14",
+      "accepted": "2019-03-14 16:09:00.0",
+      "accession": "0001437749-19-004926",
+      "source": "https://www.sec.gov/Archives/edgar/data/1389002/000143774919004926/0001437749-19-004926-index.html",
+      "ticker": "MRIN",
+      "date": "2019-06-28",
+      "priorGross": 42.471000000000004,
+      "priorSM": 26.936,
+      "price": 2.46,
+      "sales": 58.631,
+      "priorSales": 74.991,
+      "earlierSales": 99.878,
+      "growth": -0.21815951247483034,
+      "gross": 31.477,
+      "ebit": -42.251,
+      "net": -41.244,
+      "shares": 5.783,
+      "cash": 10.209999999999999,
+      "debt": 1.7979999999999998,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            10.209999999999999
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations",
+            1.2489999999999999
+          ],
+          [
+            "Capital lease obligations, non-current",
+            0.5489999999999999
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          0.586
+        ],
+        [
+          "Capitalization of internally developed software",
+          2.129
+        ]
+      ],
+      "cfo": -12.98,
+      "sbc": 3.971,
+      "workbookSha256": "5b286cec95bd77eb2f2ef65fbf0c5dac615fa18907ebf6351bf6925f3dc5d7e4"
+    },
+    {
+      "cik": "0001453814",
+      "end": "2018-12-31",
+      "filed": "2019-03-01",
+      "accepted": "2019-03-01 17:18:00.0",
+      "accession": "0001453814-19-000061",
+      "source": "https://www.sec.gov/Archives/edgar/data/1453814/000145381419000061/0001453814-19-000061-index.html",
+      "ticker": "MDSO",
+      "date": "2019-06-28",
+      "priorGross": 417.41200000000003,
+      "priorSM": 124.138,
+      "price": 90.51,
+      "sales": 635.696,
+      "priorSales": 544.205,
+      "earlierSales": 458.493,
+      "growth": 0.16811863176560293,
+      "gross": 476.53700000000003,
+      "ebit": 51.317,
+      "net": 51.921,
+      "shares": 58.125,
+      "cash": 240.545,
+      "debt": 88.366,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            105.44
+          ],
+          [
+            "Marketable securities",
+            135.105
+          ]
+        ],
+        "debt": [
+          [
+            "1.00% convertible senior notes, net",
+            0.0
+          ],
+          [
+            "Term loan. net",
+            88.366
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of furniture, fixtures and equipment",
+          40.083
+        ]
+      ],
+      "cfo": 89.176,
+      "sbc": 61.138,
+      "workbookSha256": "5be5b0ba4fcd4a7360ee963221dee28f58c61e4fa6f1d46c2ff663a613c0757d"
+    },
+    {
+      "cik": "0001470099",
+      "end": "2018-12-31",
+      "filed": "2019-02-22",
+      "accepted": "2019-02-22 16:22:00.0",
+      "accession": "0001558370-19-000918",
+      "source": "https://www.sec.gov/Archives/edgar/data/1470099/000155837019000918/0001558370-19-000918-index.html",
+      "ticker": "MOBL",
+      "date": "2019-06-28",
+      "priorGross": 149.221,
+      "priorSM": 96.807,
+      "price": 6.2,
+      "sales": 193.192,
+      "priorSales": 179.758,
+      "earlierSales": 166.18200000000002,
+      "growth": 0.07473380878736968,
+      "gross": 158.27,
+      "ebit": -42.861,
+      "net": -43.084,
+      "shares": 102.527,
+      "cash": 105.613,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            104.613
+          ],
+          [
+            "Short-term investments",
+            1.0
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchase of property and equipment",
+          1.956
+        ]
+      ],
+      "cfo": 14.157,
+      "sbc": 38.436,
+      "workbookSha256": "4b42403d001545c9d709b8b44af55c40d649753d993e818c55eaa50ab6c6cac7"
+    },
+    {
+      "cik": "0001448056",
+      "end": "2019-03-31",
+      "filed": "2019-05-15",
+      "accepted": "2019-05-14 18:34:00.0",
+      "accession": "0001448056-19-000020",
+      "source": "https://www.sec.gov/Archives/edgar/data/1448056/000144805619000020/0001448056-19-000020-index.html",
+      "ticker": "NEWR",
+      "date": "2019-06-28",
+      "priorGross": 292.333,
+      "priorSM": 207.02100000000002,
+      "price": 86.51,
+      "sales": 479.225,
+      "priorSales": 355.058,
+      "earlierSales": 263.479,
+      "growth": 0.349709061618102,
+      "gross": 401.826,
+      "ebit": -33.106,
+      "net": -40.893,
+      "shares": 56.884,
+      "cash": 744.7280000000001,
+      "debt": 405.937,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            234.356
+          ],
+          [
+            "Short-term investments",
+            510.372
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible senior notes, net",
+            405.937
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          43.303000000000004
+        ],
+        [
+          "Capitalized software development costs",
+          5.162
+        ]
+      ],
+      "cfo": 115.517,
+      "sbc": 56.198,
+      "workbookSha256": "c5dbaa3c0f935c3e596be1f149279535f5e4eb110df7c86578510ff68ca4a755"
+    },
+    {
+      "cik": "0001212458",
+      "end": "2018-12-31",
+      "filed": "2019-02-21",
+      "accepted": "2019-02-21 16:33:00.0",
+      "accession": "0001564590-19-003699",
+      "source": "https://www.sec.gov/Archives/edgar/data/1212458/000156459019003699/0001564590-19-003699-index.html",
+      "ticker": "PFPT",
+      "date": "2019-06-28",
+      "priorGross": 376.303,
+      "priorSM": 248.69400000000002,
+      "price": 120.25,
+      "sales": 716.994,
+      "priorSales": 519.681,
+      "earlierSales": 378.337,
+      "growth": 0.37968099661138277,
+      "gross": 515.2330000000001,
+      "ebit": -101.711,
+      "net": -103.749,
+      "shares": 52.111,
+      "cash": 231.699,
+      "debt": 197.947,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            185.392
+          ],
+          [
+            "Short-term investments",
+            46.307
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations",
+            0.034
+          ],
+          [
+            "Convertible senior notes",
+            197.858
+          ],
+          [
+            "Long-term capital lease obligations",
+            0.055
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchase of property and equipment",
+          29.522000000000002
+        ]
+      ],
+      "cfo": 184.744,
+      "sbc": 142.708,
+      "workbookSha256": "1b610490bac28ca77ee45b14770f465efe604078ea427f81e86fc29dab3b4885"
+    },
+    {
+      "cik": "0001410384",
+      "end": "2018-12-31",
+      "filed": "2019-02-19",
+      "accepted": "2019-02-19 07:31:00.0",
+      "accession": "0001410384-19-000015",
+      "source": "https://www.sec.gov/Archives/edgar/data/1410384/000141038419000015/0001410384-19-000015-index.html",
+      "ticker": "QTWO",
+      "date": "2019-06-28",
+      "priorGross": 94.493,
+      "priorSM": 41.17,
+      "price": 76.36,
+      "sales": 241.1,
+      "priorSales": 193.978,
+      "earlierSales": 150.224,
+      "growth": 0.2429244553506067,
+      "gross": 119.245,
+      "ebit": -31.85,
+      "net": -35.397,
+      "shares": 42.797,
+      "cash": 177.32,
+      "debt": 182.723,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            108.34100000000001
+          ],
+          [
+            "Investments",
+            68.979
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible notes, net of current portion",
+            182.723
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          13.285
+        ]
+      ],
+      "cfo": 4.595,
+      "sbc": 29.545,
+      "workbookSha256": "0fbdd5bc8c66eccf092f44b04000bdc1ef006410a6d4c168b2bb098ddece8dd1"
+    },
+    {
+      "cik": "0001286225",
+      "end": "2018-12-31",
+      "filed": "2019-02-27",
+      "accepted": "2019-02-27 17:17:00.0",
+      "accession": "0001286225-19-000007",
+      "source": "https://www.sec.gov/Archives/edgar/data/1286225/000128622519000007/0001286225-19-000007-index.html",
+      "ticker": "RP",
+      "date": "2019-06-28",
+      "priorGross": 390.665,
+      "priorSM": 140.473,
+      "price": 58.85,
+      "sales": 869.48,
+      "priorSales": 670.963,
+      "earlierSales": 568.128,
+      "growth": 0.29586877368796793,
+      "gross": 505.301,
+      "ebit": 66.05,
+      "net": 34.725,
+      "shares": 87.29,
+      "cash": 228.159,
+      "debt": 596.558,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            228.159
+          ]
+        ],
+        "debt": [
+          [
+            "Current portion of term loans",
+            16.133
+          ],
+          [
+            "Term loans, net",
+            287.582
+          ],
+          [
+            "Convertible notes, net",
+            292.843
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property, equipment, and software",
+          50.933
+        ]
+      ],
+      "cfo": 244.807,
+      "sbc": 50.641,
+      "workbookSha256": "da3e7c3aef976604d272c0827f46e81eca4cfded61b9808f8a64615bcc45b800"
+    },
+    {
+      "cik": "0001384905",
+      "end": "2018-12-31",
+      "filed": "2019-02-27",
+      "accepted": "2019-02-26 21:41:00.0",
+      "accession": "0001564590-19-004630",
+      "source": "https://www.sec.gov/Archives/edgar/data/1384905/000156459019004630/0001564590-19-004630-index.html",
+      "ticker": "RNG",
+      "date": "2019-06-28",
+      "priorGross": 382.346,
+      "priorSM": 240.223,
+      "price": 114.92,
+      "sales": 673.624,
+      "priorSales": 503.617,
+      "earlierSales": 380.43600000000004,
+      "growth": 0.33757200412218014,
+      "gross": 516.495,
+      "ebit": -16.436,
+      "net": -26.203,
+      "shares": 79.5,
+      "cash": 566.3290000000001,
+      "debt": 366.552,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            566.3290000000001
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible senior notes, net",
+            366.552
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          27.123
+        ],
+        [
+          "Capitalized internal-use software",
+          11.421
+        ]
+      ],
+      "cfo": 72.13,
+      "sbc": 68.088,
+      "workbookSha256": "c2e730de3d32a96bea0188bf35b165ab935f0b68c6d78b572458f5e5f23653d0"
+    },
+    {
+      "cik": "0001108524",
+      "end": "2019-01-31",
+      "filed": "2019-03-08",
+      "accepted": "2019-03-08 08:05:00.0",
+      "accession": "0001108524-19-000009",
+      "source": "https://www.sec.gov/Archives/edgar/data/1108524/000110852419000009/0001108524-19-000009-index.html",
+      "ticker": "CRM",
+      "date": "2019-06-28",
+      "priorGross": 7767,
+      "priorSM": 4671,
+      "price": 151.73,
+      "sales": 13282,
+      "priorSales": 10540,
+      "earlierSales": 8437,
+      "growth": 0.2601518026565466,
+      "gross": 9831,
+      "ebit": 535.0,
+      "net": 1110.0,
+      "shares": 751.0,
+      "cash": 4342,
+      "debt": 3176,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            2669
+          ],
+          [
+            "Marketable securities",
+            1673
+          ]
+        ],
+        "debt": [
+          [
+            "Current portion of debt",
+            3
+          ],
+          [
+            "Noncurrent debt",
+            3173
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Capital expenditures",
+          595
+        ]
+      ],
+      "cfo": 3398.0,
+      "sbc": 1283.0,
+      "workbookSha256": "f32d0588cf45c676cfda12e7d2ab9c3e175255746f27aa63196c30d3c347f2d9"
+    },
+    {
+      "cik": "0001373715",
+      "end": "2018-12-31",
+      "filed": "2019-02-27",
+      "accepted": "2019-02-27 08:10:00.0",
+      "accession": "0001373715-19-000070",
+      "source": "https://www.sec.gov/Archives/edgar/data/1373715/000137371519000070/0001373715-19-000070-index.html",
+      "ticker": "NOW",
+      "date": "2019-06-28",
+      "priorGross": 1418.632,
+      "priorSM": 894.977,
+      "price": 274.57,
+      "sales": 2608.8160000000003,
+      "priorSales": 1918.4940000000001,
+      "earlierSales": 1390.9850000000001,
+      "growth": 0.35982494602537196,
+      "gross": 1986.1580000000001,
+      "ebit": -42.426,
+      "net": -26.704,
+      "shares": 177.846023,
+      "cash": 1497.922,
+      "debt": 661.707,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            566.2040000000001
+          ],
+          [
+            "Short-term investments",
+            931.7180000000001
+          ]
+        ],
+        "debt": [
+          [
+            "Current portion of convertible senior notes, net",
+            0.0
+          ],
+          [
+            "Convertible senior notes, net",
+            661.707
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          224.46200000000002
+        ]
+      ],
+      "cfo": 811.089,
+      "sbc": 543.953,
+      "workbookSha256": "2eb4fec93a73cf1b57d1024973f846182ce88ec77ef2debf47af5223fee1fd49"
+    },
+    {
+      "cik": "0001092699",
+      "end": "2018-12-31",
+      "filed": "2019-02-22",
+      "accepted": "2019-02-22 16:37:00.0",
+      "accession": "0001564590-19-003903",
+      "source": "https://www.sec.gov/Archives/edgar/data/1092699/000156459019003903/0001564590-19-003903-index.html",
+      "ticker": "SPSC",
+      "date": "2019-06-28",
+      "priorGross": 146.46,
+      "priorSM": 71.261,
+      "price": 102.21,
+      "sales": 248.24,
+      "priorSales": 220.085,
+      "earlierSales": 193.153,
+      "growth": 0.12792784605947705,
+      "gross": 166.492,
+      "ebit": 26.731,
+      "net": 23.872,
+      "shares": 17.196,
+      "cash": 178.39600000000002,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            133.859
+          ],
+          [
+            "Short-term investments",
+            44.537
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          13.75
+        ]
+      ],
+      "cfo": 55.015,
+      "sbc": 12.51,
+      "workbookSha256": "510643c88e19d978bfb53094bbb1d37a423e7ad0f45453025a8f1a56701bf76d"
+    },
+    {
+      "cik": "0001505155",
+      "end": "2018-12-31",
+      "filed": "2019-03-15",
+      "accepted": "2019-03-15 09:25:00.0",
+      "accession": "0001505155-19-000017",
+      "source": "https://www.sec.gov/Archives/edgar/data/1505155/000150515519000017/0001505155-19-000017-index.html",
+      "ticker": "UPLD",
+      "date": "2019-06-28",
+      "priorGross": 64.305,
+      "priorSM": 15.307,
+      "price": 45.53,
+      "sales": 149.885,
+      "priorSales": 97.952,
+      "earlierSales": 74.767,
+      "growth": 0.5301882554720678,
+      "gross": 101.296,
+      "ebit": -5.594,
+      "net": -10.839,
+      "shares": 19.985528,
+      "cash": 16.738,
+      "debt": 279.728,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            16.738
+          ]
+        ],
+        "debt": [
+          [
+            "Current maturities of notes payable (includes unamortized discount of $1,109 and $699 at December 31, 2018 and December 31, 2017, respectively)",
+            6.015000000000001
+          ],
+          [
+            "Notes payable, less current maturities (includes unamortized discount of $2,381 and $1,969 at December 31, 2018 and December 31, 2017, respectively)",
+            273.713
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchase of property and equipment",
+          0.935
+        ]
+      ],
+      "cfo": 7.347,
+      "sbc": 14.13,
+      "workbookSha256": "bf3469717122df4a879c155269091303883ddc014c3fc939ef5926e925884307"
+    },
+    {
+      "cik": "0001393052",
+      "end": "2019-01-31",
+      "filed": "2019-03-28",
+      "accepted": "2019-03-28 16:31:00.0",
+      "accession": "0001564590-19-009853",
+      "source": "https://www.sec.gov/Archives/edgar/data/1393052/000156459019009853/0001564590-19-009853-index.html",
+      "ticker": "VEEV",
+      "date": "2019-06-28",
+      "priorGross": 479.137,
+      "priorSM": 128.781,
+      "price": 162.11,
+      "sales": 862.21,
+      "priorSales": 690.559,
+      "earlierSales": 550.542,
+      "growth": 0.2485681889599587,
+      "gross": 616.929,
+      "ebit": 222.866,
+      "net": 229.832,
+      "shares": 144.244,
+      "cash": 1090.161,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            550.971
+          ],
+          [
+            "Short-term investments",
+            539.19
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          8.44
+        ],
+        [
+          "Capitalized internal-use software development costs",
+          1.379
+        ]
+      ],
+      "cfo": 310.827,
+      "sbc": 76.425,
+      "workbookSha256": "1598948dcea39573adf6ba8221f12ca67a4d11e2380c7d895eba7a3705912053"
+    },
+    {
+      "cik": "0001327811",
+      "end": "2019-01-31",
+      "filed": "2019-03-18",
+      "accepted": "2019-03-18 16:11:00.0",
+      "accession": "0001327811-19-000038",
+      "source": "https://www.sec.gov/Archives/edgar/data/1327811/000132781119000038/0001327811-19-000038-index.html",
+      "ticker": "WDAY",
+      "date": "2019-06-28",
+      "priorGross": 1513.6370000000002,
+      "priorSM": 683.367,
+      "price": 205.58,
+      "sales": 2822.18,
+      "priorSales": 2143.05,
+      "earlierSales": 1574.44,
+      "growth": 0.31689881244021345,
+      "gross": 1987.2299999999998,
+      "ebit": -463.284,
+      "net": -418.258,
+      "shares": 216.789,
+      "cash": 1778.4180000000001,
+      "debt": 1204.778,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            638.554
+          ],
+          [
+            "Marketable securities",
+            1139.864
+          ]
+        ],
+        "debt": [
+          [
+            "Current portion of convertible senior notes, net",
+            232.514
+          ],
+          [
+            "Convertible senior notes, net",
+            972.264
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Owned real estate projects",
+          181.18
+        ],
+        [
+          "Capital expenditures, excluding owned real estate projects",
+          202.507
+        ]
+      ],
+      "cfo": 606.658,
+      "sbc": 652.465,
+      "workbookSha256": "203e1b7848bbbb476cf66c1c19c7da6f6e294327d8b95145f0b6828113039017"
+    },
+    {
+      "cik": "0001463172",
+      "end": "2018-12-31",
+      "filed": "2019-02-14",
+      "accepted": "2019-02-14 16:58:00.0",
+      "accession": "0001463172-19-000065",
+      "source": "https://www.sec.gov/Archives/edgar/data/1463172/000146317219000065/0001463172-19-000065-index.html",
+      "ticker": "ZEN",
+      "date": "2019-06-28",
+      "priorGross": 302.743,
+      "priorSM": 211.918,
+      "price": 89.03,
+      "sales": 598.746,
+      "priorSales": 430.165,
+      "earlierSales": 312.844,
+      "growth": 0.3918984575686073,
+      "gross": 417.491,
+      "ebit": -137.928,
+      "net": -131.084,
+      "shares": 105.567,
+      "cash": 426.731,
+      "debt": 458.176,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            126.518
+          ],
+          [
+            "Marketable securities",
+            300.213
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible senior notes, net",
+            458.176
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          35.323
+        ],
+        [
+          "Internal-use software development costs",
+          7.005
+        ]
+      ],
+      "cfo": 78.62,
+      "sbc": 119.483,
+      "workbookSha256": "030f988a2b03c51e6cb6cdd0bfbfc6baf96821554d06681ca2a30bbd80369910"
+    }
+  ],
+  "excluded": {
+    "ULTI": "no verified entry quote",
+    "ATHN": "no recent domestic annual filing at formation",
+    "BV": "no recent domestic annual filing at formation",
+    "CTCT": "no recent domestic annual filing at formation",
+    "CVT": "no recent domestic annual filing at formation",
+    "TRAK": "no recent domestic annual filing at formation",
+    "DWRE": "no recent domestic annual filing at formation",
+    "FLTX": "outside US domestic scope",
+    "IL": "no recent domestic annual filing at formation",
+    "JIVE": "no recent domestic annual filing at formation",
+    "MKTO": "no recent domestic annual filing at formation",
+    "N": "no recent domestic annual filing at formation",
+    "OPWR": "no recent domestic annual filing at formation",
+    "RALY": "no recent domestic annual filing at formation",
+    "SQI": "no recent domestic annual filing at formation",
+    "TXTR": "no recent domestic annual filing at formation",
+    "WIX": "outside US domestic scope",
+    "XRO": "outside US domestic scope",
+    "YDLE": "no recent domestic annual filing at formation"
+  }
+}
