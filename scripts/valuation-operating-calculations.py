@@ -4,12 +4,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import gzip
 import hashlib
+from http.client import HTTPException
 import json
 from pathlib import Path
 import re
 import runpy
 import zlib
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from xml.etree import ElementTree as XML
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -77,6 +78,20 @@ def matching_cover(public, files, cik, accession, url):
         return raw, compressed
 
 
+def fetch_calculation_xml(sources, url):
+    """Classify optional filing documents after the public client's retries."""
+    try:
+        return sources.get_bytes(url, True, accept="application/xml"), None
+    except HTTPError as error:
+        if error.code in (404, 410):
+            return None, "filing-document-missing"
+        if error.code in (429, 500, 502, 503, 504):
+            return None, f"http-{error.code}"
+        raise
+    except (URLError, TimeoutError, HTTPException, ConnectionError) as error:
+        return None, type(error).__name__
+
+
 def capture_calculations(packet):
     packet = Path(packet)
     public = packet / "public"
@@ -122,14 +137,13 @@ def capture_calculations(packet):
         instance = None
 
         def fetch(url):
-            try:
-                return sources.get_bytes(url, True, accept="application/xml")
-            except HTTPError as error:
-                if error.code not in (404, 410):
-                    raise
-                return None
+            raw, reason = fetch_calculation_xml(sources, url)
+            if reason and reason != "filing-document-missing":
+                failures.append({"url": url, "unavailable": reason})
+            return raw
 
         for kind, suffix in (("calculation-instances", "_htm.xml"), ("calculations", "_cal.xml")):
+            failures = []
             name = f"{kind}/{cik}.xml.gz"
             entry = manifest["files"].get(name)
             if entry and entry.get("sha256") and entry.get("accession") == filing["accession"] and (public / name).is_file():
@@ -148,7 +162,10 @@ def capture_calculations(packet):
                 if alternate:
                     url, raw = alternate
             if raw is None:
-                entries.append((name, {"url": url, "accession": filing["accession"], "unavailable": "filing-document-missing"}))
+                receipt = {"url": url, "accession": filing["accession"], "unavailable": "filing-document-missing"}
+                if failures:
+                    receipt.update(failures[-1])
+                entries.append((name, receipt))
                 continue
             if kind == "calculation-instances":
                 instance = raw
