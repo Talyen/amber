@@ -1,15 +1,13 @@
 import { ImageResponse } from "next/og";
+import { OpenGraphFrame, openGraphSize } from "@/components/OpenGraphFrame";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { SITE_HOST } from "@/lib/site";
-import {
-  getInsiderBuyTickers,
-  getMaterialEventTickers,
-  getSearchIndex,
-} from "@/data/repository";
+import { getPublicLensContext } from "@/data/public-market";
+import { getFundamentalsIndex, getSearchIndex } from "@/data/repository";
 
 export const revalidate = 86400;
 
-export const size = { width: 1200, height: 630 };
+export const size = openGraphSize;
 export const contentType = "image/png";
 
 export default async function LensOgImage({
@@ -19,33 +17,16 @@ export default async function LensOgImage({
 }) {
   const { slug } = await params;
   const lens = DISCOVERY_LENSES.find((l) => l.id === slug);
-  const [entries, insiderBuyTickers, materialEventTickers] = await Promise.all([
-    getSearchIndex(),
-    getInsiderBuyTickers(),
-    getMaterialEventTickers(),
-  ]);
-  const ctx = {
-    insiderBuyTickers: new Set(insiderBuyTickers),
-    materialEventTickers: new Set(materialEventTickers),
-  };
-  const matches = lens ? entries.filter((e) => lens.filter(e, ctx)).sort(lens.sort) : [];
+  const [entries, ctx] = lens ? await Promise.all([
+    lens.id === "underpriced" ? getSearchIndex() : getFundamentalsIndex(),
+    getPublicLensContext(lens.id),
+  ]) : [[], undefined];
+  const matches = lens ? entries.filter((e) => lens.filter(e, ctx)).sort((a, b) => lens.sort(a, b, ctx)) : [];
   const topTickers = matches.slice(0, 6).map((m) => m.ticker);
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#111317",
-          color: "#F2F2F3",
-          padding: "56px 64px",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
+      <OpenGraphFrame style={{ backgroundColor: "#111317", fontFamily: "system-ui, sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ fontSize: 18, fontWeight: 700, color: "#E5A03C", letterSpacing: 1.5 }}>
             AMBER  ·  SEC DISCOVERY LENS
@@ -87,8 +68,8 @@ export default async function LensOgImage({
             {`${SITE_HOST}/lenses/${slug}`}
           </div>
         </div>
-      </div>
+      </OpenGraphFrame>
     ),
-    { ...size }
+    size
   );
 }

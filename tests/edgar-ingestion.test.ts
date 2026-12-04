@@ -259,7 +259,8 @@ test("converts the issuer's common shares into current U.S. listing units", asyn
     },
   });
   for (const [ticker, expectedShares] of [["SNY", 2000], ["AZN", 1000], ["TSM", 200], ["GSK", 500], ["HLN", 500]] as const) {
-    const cik = ticker === "GSK" ? "0001131399" : ticker === "HLN" ? "0001900304" : candidate.cik;
+    const listedIssuers: Record<string, string> = { TSM: "0001046179", GSK: "0001131399", HLN: "0001900304" };
+    const cik = listedIssuers[ticker] ?? candidate.cik;
     const listing = { ...candidate, ticker, cik };
     const previous = { ...PILOT_TICKERS[0], ...listing, price: 50 };
     const result = await ingestCandidate(listing, new Map(), new Map([[ticker, previous]]));

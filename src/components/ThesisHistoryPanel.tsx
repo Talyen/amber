@@ -6,6 +6,7 @@ import type { ThesisHistoryEntry } from "@/lib/valuation-presets";
 
 interface ThesisHistoryPanelProps {
   entries: ThesisHistoryEntry[];
+  availableLenses: ThesisHistoryEntry["lens"][];
   onRestore: (entry: ThesisHistoryEntry) => void;
 }
 
@@ -21,6 +22,7 @@ function formatShortDate(iso: string): string {
 
 export function ThesisHistoryPanel({
   entries,
+  availableLenses,
   onRestore,
 }: ThesisHistoryPanelProps) {
   const [open, setOpen] = useState(false);
@@ -90,7 +92,7 @@ export function ThesisHistoryPanel({
                 )}
               </div>
 
-              {idx > 0 && (
+              {availableLenses.includes(item.lens) ? (
                 <button
                   type="button"
                   onClick={() => onRestore(item)}
@@ -99,6 +101,8 @@ export function ThesisHistoryPanel({
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   Restore
                 </button>
+              ) : (
+                <span className="text-[11px] text-[var(--text-muted)]">Model unavailable</span>
               )}
             </li>
           ))}

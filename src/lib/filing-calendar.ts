@@ -27,10 +27,10 @@ export interface UpcomingFilingItem {
 const DAY_MS = 86_400_000;
 const QUARTERLY_CADENCE_DAYS = 91;
 
-function parseIsoDateUtc(iso: string): number | null {
+export function parseFilingDateUtc(iso: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
   const ms = Date.parse(`${iso}T00:00:00Z`);
-  return Number.isFinite(ms) ? ms : null;
+  return Number.isFinite(ms) && formatUtcIsoDate(ms) === iso ? ms : null;
 }
 
 function formatUtcIsoDate(ms: number): string {
@@ -56,8 +56,8 @@ export function computeUpcomingFilings(
   const items: UpcomingFilingItem[] = [];
 
   for (const entry of entries) {
-    if (entry.lastFilingType === "20-F" || entry.lastFilingType === "40-F") continue;
-    const lastMs = parseIsoDateUtc(entry.lastFilingDate);
+    if (entry.lastFilingType && entry.lastFilingType !== "10-Q" && entry.lastFilingType !== "10-K") continue;
+    const lastMs = parseFilingDateUtc(entry.lastFilingDate);
     if (lastMs === null) continue;
 
     // Ignore stale records and future filing dates.

@@ -5,11 +5,10 @@ import { getDb } from "@/db";
 import { userSavedScreens } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import {
+  MAX_SAVED_SCREENS,
   normalizeSavedScreenFilters,
   normalizeSavedScreenName,
 } from "@/lib/saved-screens";
-
-const MAX_SAVED_SCREENS = 15;
 
 export async function GET(request: Request) {
   const db = getDb();

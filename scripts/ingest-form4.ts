@@ -48,7 +48,7 @@ function aggregateInsiderFills(fills: InsiderFill[]): InsiderTrade[] {
 
   return [...byId.values()].map(({ shares, price, valueUsd, ...filing }) => ({
     ...filing,
-    shares: Math.round(shares),
+    shares,
     pricePerShare: Number(price.toFixed(2)),
     totalValue: Number((valueUsd / 1e6).toFixed(3)),
   }));
@@ -59,7 +59,8 @@ function normalizeInsiderTitle(raw: string): string {
     .replace(/&amp;/gi, "&")
     .replace(/See Remarks below\.?/i, "Executive Officer")
     .trim();
-  if (!t || t === "Dir") return "Director";
+  if (!t) return "Reporting Owner";
+  if (t === "Dir") return "Director";
   if (t === "10%") return "10% Owner";
   if (t === "Pres") return "President";
   return t
@@ -111,9 +112,9 @@ export function parseOpenInsiderHtml(
     const rawTitle = cellText(rawTds[6]);
     const insiderTitle = normalizeInsiderTitle(rawTitle);
 
-    const price = parseFloat(rawTds[8].replace(/[^0-9.]/g, ""));
+    const price = parseFloat(cellText(rawTds[8]).replace(/[^0-9.]/g, ""));
     const shares = Math.abs(Number(cellText(rawTds[9]).replace(/,/g, "")));
-    const valUsd = parseFloat(rawTds[12].replace(/[^0-9.]/g, ""));
+    const valUsd = parseFloat(cellText(rawTds[12]).replace(/[^0-9.]/g, ""));
 
     if (
       !Number.isFinite(price) ||
@@ -375,20 +376,22 @@ async function run() {
     b.filingDate.localeCompare(a.filingDate)
   );
   const sellCountByTicker = new Map<string, number>();
-  const allTrades: Array<InsiderTradeItem & { ticker: string }> = [];
+  const byTickerObj: Record<string, InsiderTradeItem[]> = {};
+  const rows: InsiderTrade[] = [];
+  const buyTickers = new Set<string>();
+  let buyCount = 0;
+  let sellCount = 0;
   for (const t of sortedRaw) {
     if (t.transactionType === "Sell") {
       const cnt = sellCountByTicker.get(t.ticker) ?? 0;
       if (cnt >= 12) continue;
       sellCountByTicker.set(t.ticker, cnt + 1);
+      sellCount++;
+    } else if (t.transactionType === "Buy") {
+      buyCount++;
+      buyTickers.add(t.ticker);
     }
-    allTrades.push(t);
-  }
-
-  const byTickerObj: Record<string, InsiderTradeItem[]> = {};
-  for (const t of allTrades) {
-    const list = byTickerObj[t.ticker] ?? [];
-    list.push({
+    const item: InsiderTradeItem = {
       id: t.id,
       filingDate: t.filingDate,
       insiderName: t.insiderName,
@@ -398,34 +401,16 @@ async function run() {
       pricePerShare: t.pricePerShare,
       totalValue: t.totalValue,
       accessionNumber: t.accessionNumber,
-    });
-    byTickerObj[t.ticker] = list;
+    };
+    (byTickerObj[t.ticker] ??= []).push(item);
+    if (dbUrl) rows.push({ ticker: t.ticker, ...item });
   }
 
   fs.mkdirSync(outDir, { recursive: true });
   writeRecordJson(tradesPath, byTickerObj);
 
-  const buyCount = allTrades.filter((t) => t.transactionType === "Buy").length;
-  const sellCount = allTrades.filter((t) => t.transactionType === "Sell").length;
-  const buyTickers = new Set(
-    allTrades.filter((t) => t.transactionType === "Buy").map((t) => t.ticker)
-  ).size;
-
   if (dbUrl) {
     const db = drizzle(neon(dbUrl));
-    const rows = allTrades.map((t) => ({
-      id: t.id,
-      ticker: t.ticker,
-      filingDate: t.filingDate,
-      insiderName: t.insiderName,
-      insiderTitle: t.insiderTitle,
-      transactionType: t.transactionType,
-      shares: t.shares,
-      pricePerShare: t.pricePerShare,
-      totalValue: t.totalValue,
-      accessionNumber: t.accessionNumber,
-    }));
-
     for (let i = 0; i < rows.length; i += 100) {
       await db
         .insert(insiderTrades)
@@ -447,7 +432,7 @@ async function run() {
         });
     }
     console.log(
-      `[amber-form4] ✓ Upserted ${rows.length} Form 4 trades into Neon (${buyCount} Buys across ${buyTickers} companies, ${sellCount} Sells).`
+      `[amber-form4] ✓ Upserted ${rows.length} Form 4 trades into Neon (${buyCount} Buys across ${buyTickers.size} companies, ${sellCount} Sells).`
     );
   }
 }

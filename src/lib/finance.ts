@@ -35,11 +35,11 @@ export interface AnnualPricePoint {
   price: number; // $
 }
 
-export type PeriodicFilingType = "10-K" | "10-Q" | "20-F" | "40-F";
+export type PeriodicFilingType = "10-K" | "10-Q" | "20-F" | "40-F" | "6-K" | "424B4";
 
 export function periodicFilingType(form: string): PeriodicFilingType {
   const type = form.replace(/\/A$/, "");
-  return type === "10-Q" || type === "20-F" || type === "40-F" ? type : "10-K";
+  return type === "10-Q" || type === "20-F" || type === "40-F" || type === "6-K" || type === "424B4" ? type : "10-K";
 }
 
 export interface FilingDiffItem {
@@ -149,10 +149,16 @@ export function computeEnterpriseValue(company: EnterpriseValueInputs): number {
   return company.marketCap + company.totalDebt - company.cashAndEquiv;
 }
 
-function fiscalYearNumber(label: string) {
+export function fiscalYearNumber(label: string) {
   const year = /^FY(\d{2}|\d{4})$/i.exec(label)?.[1];
   if (!year) return undefined;
   return Number(year) + (year.length === 2 ? 2000 : 0);
+}
+
+export function fiscalPeriodKey(label: string) {
+  const normalized = label.trim().toUpperCase();
+  const year = fiscalYearNumber(normalized);
+  return year === undefined ? normalized : `FY${year}`;
 }
 
 function fiscalYearsBetween(first: AnnualFinancials, last: AnnualFinancials) {
@@ -203,10 +209,12 @@ export function computeLatestRevenueGrowth(annuals: AnnualFinancials[]): number 
 export function computeGroundedDefaultDcf(
   annuals: AnnualFinancials[]
 ): CompanySnapshot["defaultDcf"] {
-  const computed = computeAnnualMetrics(annuals);
-  const latest = computed[computed.length - 1];
+  return defaultDcfFromMetrics(computeAnnualMetrics(annuals));
+}
 
-  const revCagr = computeFiscalCagr(annuals, "revenue") ?? 6;
+export function defaultDcfFromMetrics(computed: ComputedAnnual[]): CompanySnapshot["defaultDcf"] {
+  const latest = computed[computed.length - 1];
+  const revCagr = computeFiscalCagr(computed, "revenue") ?? 6;
 
   const repMargins = computed
     .map((c) => c.reportedFcfMargin)
@@ -312,7 +320,9 @@ export interface FiveYearScenarioResult {
 }
 
 function discountedCashFlows(cashFlows: number[], discountFactor: number) {
-  return cashFlows.reduceRight((value, cashFlow) => (value + cashFlow) * discountFactor, 0);
+  let value = 0;
+  for (let i = cashFlows.length - 1; i >= 0; i--) value = (value + cashFlows[i]) * discountFactor;
+  return value;
 }
 
 function solveScenarioIrr(cashFlows: number[], investment: number): number | null {
@@ -325,6 +335,7 @@ function solveScenarioIrr(cashFlows: number[], investment: number): number | nul
   while (discountedCashFlows(cashFlows, high) < investment && high < 1e64) high *= 2;
   for (let i = 0; i < 100; i++) {
     const middle = (low + high) / 2;
+    if (middle === low || middle === high) break;
     if (discountedCashFlows(cashFlows, middle) < investment) low = middle;
     else high = middle;
   }
@@ -332,10 +343,10 @@ function solveScenarioIrr(cashFlows: number[], investment: number): number | nul
   return Number.isFinite(result) ? result : null;
 }
 
-/** Discount interim cash flows and terminal value on the same schedule used for IRR. */
-export function computeFiveYearScenario(
-  inputs: FiveYearScenarioInputs
-): FiveYearScenarioResult {
+function projectFiveYearCashFlows(
+  inputs: FiveYearScenarioInputs,
+  annualForecasts?: FiveYearScenarioResult["annualForecasts"],
+) {
   const years = 5;
   const r = (inputs.hurdleRatePct ?? 10) / 100;
   const growth = inputs.revGrowthPct / 100;
@@ -346,7 +357,6 @@ export function computeFiveYearScenario(
   let rev = inputs.baseRevenue;
   let yr5TrueFcf = 0;
   const cashFlows: number[] = [];
-  const annualForecasts: NonNullable<FiveYearScenarioResult["annualForecasts"]> = [];
   const shares = inputs.dilutedShares > 0 ? inputs.dilutedShares : 1;
   const interest = inputs.annualAfterTaxInterest;
   const afterTaxInterest = interest !== undefined && Number.isFinite(interest) && interest >= 0 ? interest : null;
@@ -358,31 +368,48 @@ export function computeFiveYearScenario(
     yr5TrueFcf = rev * margin;
     const recurringCashFlow = inputs.interimCashFlow?.(yr5TrueFcf, revenueIncrease, yearGrowth) ?? yr5TrueFcf;
     cashFlows.push(recurringCashFlow);
-    annualForecasts.push({ year: t, revenueBase: rev, lensMetric: yr5TrueFcf, recurringCashFlow, afterTaxInterest, dilutedShares: shares });
+    annualForecasts?.push({ year: t, revenueBase: rev, lensMetric: yr5TrueFcf, recurringCashFlow, afterTaxInterest, dilutedShares: shares });
   }
 
   const yr5RecurringCashFlow = cashFlows[years - 1];
   const terminalValue = Math.max(0, yr5TrueFcf * inputs.exitMultiple);
-  const terminalEquityValue = Math.max(0, terminalValue + inputs.netCash);
-  let shareholderIrrPct: number | null = null;
-  if (inputs.currentPrice > 0 && afterTaxInterest !== null) {
-    // Hold debt and cash constant. Common shareholders fund the equity purchase,
-    // receive cash after interest, and receive the residual equity at exit.
-    const equityCashFlows = cashFlows.map((cashFlow) => cashFlow - afterTaxInterest);
-    equityCashFlows[years - 1] += terminalEquityValue;
-    shareholderIrrPct = solveScenarioIrr(equityCashFlows, inputs.currentPrice * shares);
-  }
   cashFlows[years - 1] += terminalValue;
   const equityValueBeforeFloor = discountedCashFlows(cashFlows, 1 / (1 + r)) + inputs.netCash;
   const fairValueToday = Math.max(0, equityValueBeforeFloor) / shares;
   const upsidePct = ((fairValueToday - inputs.currentPrice) / Math.max(0.01, inputs.currentPrice)) * 100;
-  const yr5TargetPrice = terminalEquityValue / shares;
+  return { cashFlows, shares, r, terminalGrowth, rev, yr5TrueFcf, yr5RecurringCashFlow,
+    terminalValue, afterTaxInterest, equityValueBeforeFloor, fairValueToday, upsidePct };
+}
+
+function fiveYearReturn(inputs: FiveYearScenarioInputs, forecast: ReturnType<typeof projectFiveYearCashFlows>) {
+  const terminalEquityValue = Math.max(0, forecast.terminalValue + inputs.netCash);
+  // The net cash/debt adjustment is at purchase in both the valuation and the IRR.
+  const netInvestment = inputs.currentPrice * forecast.shares - inputs.netCash;
+  const irrPct = inputs.currentPrice > 0 ? solveScenarioIrr(forecast.cashFlows, netInvestment) : null;
+  return { terminalEquityValue, yr5TargetPrice: terminalEquityValue / forecast.shares, irrPct };
+}
+
+/** Discount interim cash flows and terminal value on the same schedule used for IRR. */
+export function computeFiveYearScenario(inputs: FiveYearScenarioInputs): FiveYearScenarioResult {
+  const annualForecasts: NonNullable<FiveYearScenarioResult["annualForecasts"]> = [];
+  const forecast = projectFiveYearCashFlows(inputs, annualForecasts);
+  const { cashFlows, shares, r, terminalGrowth, rev, yr5TrueFcf, yr5RecurringCashFlow,
+    terminalValue, afterTaxInterest, equityValueBeforeFloor, fairValueToday, upsidePct } = forecast;
+  const years = cashFlows.length;
+  const { terminalEquityValue, yr5TargetPrice, irrPct } = fiveYearReturn(inputs, forecast);
   const totalMultiple = (discountedCashFlows(cashFlows, 1) + inputs.netCash) / (shares * Math.max(0.01, inputs.currentPrice));
 
-  // The net cash/debt adjustment is at purchase in both calculations.
-  // Require a single cash-flow sign change before solving for one IRR.
-  const netInvestment = inputs.currentPrice * shares - inputs.netCash;
-  const irrPct = inputs.currentPrice > 0 ? solveScenarioIrr(cashFlows, netInvestment) : null;
+  let shareholderIrrPct: number | null = null;
+  if (inputs.currentPrice > 0 && afterTaxInterest !== null) {
+    if (inputs.netCash === 0 && afterTaxInterest === 0) {
+      shareholderIrrPct = irrPct;
+    } else {
+      // Shareholders receive recurring cash after interest and the residual equity at exit.
+      const equityCashFlows = annualForecasts.map(({ recurringCashFlow }) => recurringCashFlow - afterTaxInterest);
+      equityCashFlows[years - 1] += terminalEquityValue;
+      shareholderIrrPct = solveScenarioIrr(equityCashFlows, inputs.currentPrice * shares);
+    }
+  }
 
   return {
     yr5Rev: rev,
@@ -430,37 +457,31 @@ export interface ReverseDcfResult {
  * Computes Present Value of Enterprise given a candidate 10-year Revenue CAGR.
  * Margin glides linearly from currentTrueFcfMarginPct toward targetTrueFcfMarginPct over horizonYears.
  */
-function presentValueForGrowth(
-  cagr: number,
-  inputs: ReverseDcfInputs
-): { pv: number; yrNRev: number; yrNFcf: number; tvPv: number; cfPv: number } {
+function prepareGrowthProjection(inputs: ReverseDcfInputs) {
   const n = inputs.horizonYears ?? 10;
   const r = inputs.waccPct / 100;
   const startMargin = Math.max(-0.35, Math.min(0.6, inputs.currentTrueFcfMarginPct / 100));
   const endMargin = clampReverseDcfTargetMargin(inputs.targetTrueFcfMarginPct) / 100;
-
-  let cfPv = 0;
-  let rev = inputs.baseRevenue;
-  let lastFcf = 0;
-
+  const schedule: { margin: number; discount: number }[] = [];
   for (let t = 1; t <= n; t++) {
-    rev = rev * (1 + cagr);
-    const weight = t / n;
-    const margin = startMargin + (endMargin - startMargin) * weight;
-    const fcf = rev * margin;
-    cfPv += fcf / Math.pow(1 + r, t);
-    lastFcf = fcf;
+    schedule.push({
+      margin: startMargin + (endMargin - startMargin) * (t / n),
+      discount: Math.pow(1 + r, t),
+    });
   }
+  const terminalDiscount = Math.pow(1 + r, n);
 
-  const terminalValue = Math.max(0, lastFcf * inputs.terminalMultiple);
-  const tvPv = terminalValue / Math.pow(1 + r, n);
-
-  return {
-    pv: cfPv + tvPv,
-    yrNRev: rev,
-    yrNFcf: lastFcf,
-    tvPv,
-    cfPv,
+  return function presentValueForGrowth(cagr: number) {
+    let cfPv = 0;
+    let rev = inputs.baseRevenue;
+    let lastFcf = 0;
+    for (const { margin, discount } of schedule) {
+      rev = rev * (1 + cagr);
+      lastFcf = rev * margin;
+      cfPv += lastFcf / discount;
+    }
+    const tvPv = Math.max(0, lastFcf * inputs.terminalMultiple) / terminalDiscount;
+    return { pv: cfPv + tvPv, yrNRev: rev, yrNFcf: lastFcf, tvPv, cfPv };
   };
 }
 
@@ -469,8 +490,9 @@ function presentValueForGrowth(
  * that equates the discounted True FCF stream + Terminal Value to current Enterprise Value.
  */
 export function solveReverseDcf(inputs: ReverseDcfInputs): ReverseDcfResult {
+  const presentValueForGrowth = prepareGrowthProjection(inputs);
   if (inputs.enterpriseValue <= 0 || inputs.baseRevenue <= 0) {
-    const baseline = presentValueForGrowth(0, inputs);
+    const baseline = presentValueForGrowth(0);
     return {
       impliedRevenueCagrPct: 0,
       year10Revenue: baseline.yrNRev,
@@ -487,7 +509,7 @@ export function solveReverseDcf(inputs: ReverseDcfInputs): ReverseDcfResult {
 
   for (let iter = 0; iter < 56; iter++) {
     const mid = (lo + hi) / 2;
-    const { pv } = presentValueForGrowth(mid, inputs);
+    const { pv } = presentValueForGrowth(mid);
     if (pv < inputs.enterpriseValue) {
       lo = mid;
     } else {
@@ -496,10 +518,10 @@ export function solveReverseDcf(inputs: ReverseDcfInputs): ReverseDcfResult {
   }
 
   const solvedCagr = (lo + hi) / 2;
-  const final = presentValueForGrowth(solvedCagr, inputs);
+  const final = presentValueForGrowth(solvedCagr);
   const clamped: ReverseDcfResult["clamped"] =
-    inputs.enterpriseValue < presentValueForGrowth(-0.25, inputs).pv ? "low"
-      : inputs.enterpriseValue > presentValueForGrowth(0.85, inputs).pv ? "high"
+    inputs.enterpriseValue < presentValueForGrowth(-0.25).pv ? "low"
+      : inputs.enterpriseValue > presentValueForGrowth(0.85).pv ? "high"
       : null;
 
   return {
@@ -763,10 +785,10 @@ export function scenarioInputIssue(basis: ScenarioBasis, lens: ScenarioLens): st
   return model?.inputIssue ?? (lens === "fcf" || lens === "ebit" ? model?.enterpriseIssue : null) ?? null;
 }
 
-export function computeScenarioProjection(
+function scenarioProjectionInputs(
   basis: ScenarioBasis,
   { lens, revGrowth, targetMargin, exitMultiple }: ScenarioAssumptions,
-): FiveYearScenarioResult | null {
+): FiveYearScenarioInputs | null {
   const currentMargin = scenarioStartingMargin(basis, lens);
   const model = basis.model;
   if (scenarioInputIssue(basis, lens) || !scenarioLensAvailable(basis, lens) || currentMargin === null ||
@@ -787,7 +809,7 @@ export function computeScenarioProjection(
     return metric;
   });
 
-  return computeFiveYearScenario({
+  return {
     currentPrice: basis.price,
     dilutedShares: lens === "pe" ? basis.earningsShares ?? basis.dilutedShares : basis.dilutedShares,
     baseRevenue: basis.revenue,
@@ -800,7 +822,25 @@ export function computeScenarioProjection(
     terminalGrowthPct: model ? Math.min(revGrowth, 0) * 0.25 + model.steadyGrowth : undefined,
     annualAfterTaxInterest: isEquity ? 0 : model && basis.revenue * model.interestMargin / 100,
     interimCashFlow,
-  });
+  };
+}
+
+export function computeScenarioProjection(basis: ScenarioBasis, assumptions: ScenarioAssumptions): FiveYearScenarioResult | null {
+  const inputs = scenarioProjectionInputs(basis, assumptions);
+  return inputs && computeFiveYearScenario(inputs);
+}
+
+export function computeScenarioFairValue(basis: ScenarioBasis, assumptions: ScenarioAssumptions): number | null {
+  const inputs = scenarioProjectionInputs(basis, assumptions);
+  return inputs && projectFiveYearCashFlows(inputs).fairValueToday;
+}
+
+export function computeScenarioReturn(basis: ScenarioBasis, assumptions: ScenarioAssumptions) {
+  const inputs = scenarioProjectionInputs(basis, assumptions);
+  if (!inputs) return null;
+  const forecast = projectFiveYearCashFlows(inputs);
+  const { yr5TargetPrice, irrPct } = fiveYearReturn(inputs, forecast);
+  return { fairValueToday: forecast.fairValueToday, upsidePct: forecast.upsidePct, yr5TargetPrice, irrPct };
 }
 
 export function getScenarioDefaults(
@@ -858,10 +898,10 @@ export function scenarioPresetAssumptions(
   };
 }
 
-export function evaluateBaseCaseValuation(
-  company: Pick<CompanySnapshot, "annuals">,
+function priceBaseCase<T extends Pick<FiveYearScenarioResult, "fairValueToday" | "equityValueBeforeFloor" | "upsidePct">>(
   basis: ScenarioBasis,
-  defaults = getScenarioDefaults(company, basis),
+  defaults: ReturnType<typeof getScenarioDefaults>,
+  project: (inputs: FiveYearScenarioInputs) => T,
 ) {
   const assumptions = scenarioPresetAssumptions(defaults.defaultLens, defaults, "base");
   const { lens, revGrowth, targetMargin, exitMultiple } = assumptions;
@@ -872,15 +912,18 @@ export function evaluateBaseCaseValuation(
     (lens === "pe" && model && model.sustainableNetMargin <= 0 ? "Reported earnings do not establish a profitable base case." : null);
   if (issue) return { valuation: null, projection: null, issue };
 
-  const projection = computeScenarioProjection(basis, assumptions);
+  const inputs = scenarioProjectionInputs(basis, assumptions);
+  const projection = inputs && project(inputs);
   if (!projection || !Number.isFinite(projection.fairValueToday)) {
     return { valuation: null, projection: null, issue: "The available fundamentals do not support a base-case valuation." };
   }
   if (projection.equityValueBeforeFloor <= 0) {
     return { valuation: null, projection: null, issue: "The base-case cash flows do not cover the claims ahead of common equity." };
   }
-  const sensitivities = (["bear", "bull"] as const).map((kind) =>
-    computeScenarioProjection(basis, scenarioPresetAssumptions(lens, defaults, kind))?.fairValueToday ?? projection.fairValueToday);
+  const sensitivities = (["bear", "bull"] as const).map((kind) => {
+    const inputs = scenarioProjectionInputs(basis, scenarioPresetAssumptions(lens, defaults, kind));
+    return inputs ? projectFiveYearCashFlows(inputs).fairValueToday : projection.fairValueToday;
+  });
   return {
     issue: null,
     projection,
@@ -895,6 +938,22 @@ export function evaluateBaseCaseValuation(
       exitMultiple,
     },
   };
+}
+
+export function evaluateBaseCaseValuation(
+  company: Pick<CompanySnapshot, "annuals">,
+  basis: ScenarioBasis,
+  defaults = getScenarioDefaults(company, basis),
+) {
+  return priceBaseCase(basis, defaults, computeFiveYearScenario);
+}
+
+/** The search index needs fair values and ranges, so it can skip both IRR solves. */
+export function evaluateLiveValuationSummary(company: ScenarioCompany, now: number) {
+  const route = getValuationBusiness(company);
+  const basis = buildScenarioBasis(company, now, { business: route });
+  const { valuation, issue } = priceBaseCase(basis, getScenarioDefaults(company, basis), projectFiveYearCashFlows);
+  return { route, basis, valuation, issue };
 }
 
 export function evaluateValuationSnapshot(
@@ -924,7 +983,11 @@ export function computeBaseCaseValuation(
   company: ScenarioCompany,
   now: number,
 ) {
-  return evaluateValuationSnapshot(company, now).base.valuation;
+  return evaluateLiveValuationSummary(company, now).valuation;
+}
+
+export function supportsReverseDcf(company: ValuationBusinessCompany): boolean {
+  return !isFinancialInstitution(company) && getValuationBusiness(company) !== "financing-exposed";
 }
 
 export function computeCompanyValuation(
@@ -933,7 +996,7 @@ export function computeCompanyValuation(
   const series = computeAnnualMetrics(company.annuals);
   const latest = series[series.length - 1];
   const enterpriseValue = computeEnterpriseValue(company);
-  const defaultDcf = computeGroundedDefaultDcf(company.annuals);
+  const defaultDcf = defaultDcfFromMetrics(series);
   const { wacc, terminalMultiple, targetFcfMargin, sbcDragPct } = defaultDcf;
 
   return {
@@ -942,16 +1005,18 @@ export function computeCompanyValuation(
     enterpriseValue,
     defaultDcf,
     netDilutionCagr: computeNetDilutionCagr(company.annuals),
-    reverseDcf: isFinancialInstitution(company) || getValuationBusiness(company) === "financing-exposed" ? null : solveReverseDcf({
+    reverseDcf: supportsReverseDcf(company) ? solveReverseDcf({
       enterpriseValue,
       baseRevenue: latest.revenue,
       waccPct: wacc,
       terminalMultiple,
       targetTrueFcfMarginPct: reverseDcfTargetMargin(targetFcfMargin, sbcDragPct),
       currentTrueFcfMarginPct: latest.trueFcfMargin,
-    }),
+    }) : null,
   };
 }
+
+const smallDollarAmount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 export function formatCurrencyCompact(millions: number): string {
   const abs = Math.abs(millions);
@@ -961,6 +1026,11 @@ export function formatCurrencyCompact(millions: number): string {
   }
   if (abs >= 1_000) {
     return `${sign}$${(abs / 1_000).toFixed(abs >= 100_000 ? 0 : 1)}B`;
+  }
+  if (abs > 0 && abs < 0.001) {
+    const dollars = abs * 1_000_000;
+    if (dollars < 0.01) return millions < 0 ? ">-$0.01" : "<$0.01";
+    return `${sign}$${smallDollarAmount.format(dollars)}`;
   }
   if (abs > 0 && abs < 1) {
     return `${sign}$${Math.round(abs * 1_000)}K`;
@@ -1037,9 +1107,7 @@ export function computeFinancialSectorMetrics(
   const latestWithEquity =
     company.annuals.findLast((a) => typeof a.stockholdersEquity === "number") ??
     null;
-  const latestWithNetIncome =
-    [...company.annuals].reverse().find((a) => typeof a.netIncome === "number") ??
-    null;
+  const latestWithNetIncome = company.annuals.findLast((a) => typeof a.netIncome === "number") ?? null;
   const equity = latestWithEquity?.stockholdersEquity ?? null;
   const netIncome = latestWithNetIncome?.netIncome ?? null;
   const shares = latestWithEquity?.dilutedShares ?? company.annuals.at(-1)?.dilutedShares ?? 0;
@@ -1135,8 +1203,7 @@ export function computeShareholderYieldMetrics(
   company: Pick<CompanySnapshot, "marketCap" | "annuals" | "sector"> &
     Partial<Pick<CompanySnapshot, "cik" | "sic" | "businessFacts" | "valuationInputs">>
 ): ShareholderYieldMetrics {
-  const computed = computeAnnualMetrics(company.annuals);
-  const latest = computed[computed.length - 1];
+  const latest = company.annuals.at(-1);
   const dividendsPaid = Math.max(0, latest?.dividendsPaid ?? 0);
   const buybacks = Math.max(0, latest?.buybacks ?? 0);
   const sbc = Math.max(0, latest?.sbc ?? 0);
@@ -1149,9 +1216,10 @@ export function computeShareholderYieldMetrics(
   const totalShareholderYieldPct =
     mcap > 0 ? ((buybacks + dividendsPaid - sbc) / mcap) * 100 : 0;
 
+  const trueFcf = latest ? latest.operatingCashFlow - latest.capex - latest.sbc : 0;
   const dividendPayoutTrueFcfPct =
-    dividendsPaid > 0 && latest && latest.trueFcf > 0
-      ? (dividendsPaid / latest.trueFcf) * 100
+    dividendsPaid > 0 && trueFcf > 0
+      ? (dividendsPaid / trueFcf) * 100
       : null;
 
   const annual = company.annuals.findLast((row) => row.fiscalYear !== "TTM");

@@ -38,7 +38,7 @@ import { isFreshPriceDate } from "@/lib/market-price";
 import { formatReverseDcfGrowth, solvedReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { valuationModelFromUrl } from "@/lib/valuation-link";
 import { useWatchlist } from "@/lib/watchlist";
-import type { SearchIndexEntry } from "@/data/search-index";
+import type { SectorPeer } from "@/data/search-index";
 import type { SectorBenchmark } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { FilingCadenceSelector } from "@/components/FilingCadenceSelector";
@@ -76,7 +76,7 @@ interface CompanyWorkspaceProps {
   valuationAsOf: number;
   insiderTrades?: InsiderTradeItem[];
   sectorBenchmark?: SectorBenchmark | null;
-  sectorPeers?: SearchIndexEntry[];
+  sectorPeers?: SectorPeer[];
   initialTab?: ActiveTab;
   operatingPreview?: OperatingCompanyShadow;
   officialValuation: OfficialValuation;
@@ -111,6 +111,14 @@ export function CompanyWorkspace({
   const [restoredLocation, setRestoredLocation] = useState(false);
   const [copyMenuOpen, setCopyMenuOpen] = useState(false);
   const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
+  const [manualCopy, setManualCopy] = useState("");
+  const copyField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (manualCopy) {
+      copyField.current?.focus();
+      copyField.current?.select();
+    }
+  }, [manualCopy]);
   const copyMenuRef = useRef<HTMLDivElement>(null);
   const watchlist = useWatchlist();
   const isStarred = watchlist.has(company.ticker);
@@ -182,7 +190,7 @@ export function CompanyWorkspace({
   // Keyboard shortcuts: 1–5 switch analysis tabs when not focused in an input
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "1") setActiveTab("overview");
@@ -222,7 +230,7 @@ export function CompanyWorkspace({
     return fy[fy.length - 1] ?? latest;
   }, [series, latest]);
   const isFinancialInstitution = checkFinancialInstitution(company);
-  const annualForm = company.lastFiling.type === "10-Q" ? "10-K" : company.lastFiling.type;
+  const annualForm = company.lastFiling.type === "6-K" ? "20-F" : company.lastFiling.type === "10-Q" ? "10-K" : company.lastFiling.type;
   const isReitCompany = checkIsReit(company);
   const valuationBusiness = getValuationBusiness(company);
   const financialMetrics = useMemo(
@@ -267,6 +275,25 @@ export function CompanyWorkspace({
     [company, series, impliedGrowth, insiderTrades]
   );
 
+  async function copyCompanyExport(kind: "link" | "text" | "markdown" | "ai") {
+    let content = window.location.href;
+    if (kind !== "link") {
+      const { buildTickerPlainText, buildTickerMarkdown, buildTickerAiContext } = await import("@/lib/export-markdown");
+      const build = { text: buildTickerPlainText, markdown: buildTickerMarkdown, ai: buildTickerAiContext }[kind];
+      content = build(company, series, impliedGrowth, window.location.origin, officialValuation);
+    }
+    setCopyMenuOpen(false);
+    try {
+      await navigator.clipboard.writeText(content);
+      setManualCopy("");
+      setCopiedLabel({ link: "Link Copied", text: "Copied Text", markdown: "Copied Markdown", ai: "Copied for AI" }[kind]);
+      window.setTimeout(() => setCopiedLabel(null), 1800);
+    } catch {
+      setManualCopy(content);
+      copyField.current?.select();
+    }
+  }
+
   const tabs: Array<{
     id: ActiveTab;
     label: string;
@@ -306,7 +333,7 @@ export function CompanyWorkspace({
               <span>{company.exchange}</span>
               <span aria-hidden="true">/</span>
               <span>{company.sector}</span>
-              {(company.lastFiling.type === "20-F" || company.lastFiling.type === "40-F") && (
+              {(company.lastFiling.type === "20-F" || company.lastFiling.type === "40-F" || company.lastFiling.type === "6-K") && (
                 <>
                   <span aria-hidden="true">/</span>
                   <span
@@ -400,16 +427,7 @@ export function CompanyWorkspace({
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(window.location.href);
-                          setCopiedLabel("Link Copied");
-                          setCopyMenuOpen(false);
-                          window.setTimeout(() => setCopiedLabel(null), 1800);
-                        } catch {
-                          // Ignore clipboard errors
-                        }
-                      }}
+                      onClick={() => copyCompanyExport("link")}
                       className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
                     >
                       <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--amber)]" />
@@ -428,25 +446,7 @@ export function CompanyWorkspace({
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={async () => {
-                        try {
-                          const { buildTickerPlainText } = await import("@/lib/export-markdown");
-                          await navigator.clipboard.writeText(
-                            buildTickerPlainText(
-                              company,
-                              series,
-                              impliedGrowth,
-                              window.location.origin,
-                              officialValuation
-                            )
-                          );
-                          setCopiedLabel("Copied Text");
-                          setCopyMenuOpen(false);
-                          window.setTimeout(() => setCopiedLabel(null), 1800);
-                        } catch {
-                          // Ignore clipboard errors
-                        }
-                      }}
+                      onClick={() => copyCompanyExport("text")}
                       className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
                     >
                       <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
@@ -463,25 +463,7 @@ export function CompanyWorkspace({
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={async () => {
-                        try {
-                          const { buildTickerMarkdown } = await import("@/lib/export-markdown");
-                          await navigator.clipboard.writeText(
-                            buildTickerMarkdown(
-                              company,
-                              series,
-                              impliedGrowth,
-                              window.location.origin,
-                              officialValuation
-                            )
-                          );
-                          setCopiedLabel("Copied Markdown");
-                          setCopyMenuOpen(false);
-                          window.setTimeout(() => setCopiedLabel(null), 1800);
-                        } catch {
-                          // Ignore clipboard errors
-                        }
-                      }}
+                      onClick={() => copyCompanyExport("markdown")}
                       className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
                     >
                       <Table2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
@@ -498,25 +480,7 @@ export function CompanyWorkspace({
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={async () => {
-                        try {
-                          const { buildTickerAiContext } = await import("@/lib/export-markdown");
-                          await navigator.clipboard.writeText(
-                            buildTickerAiContext(
-                              company,
-                              series,
-                              impliedGrowth,
-                              window.location.origin,
-                              officialValuation
-                            )
-                          );
-                          setCopiedLabel("Copied for AI");
-                          setCopyMenuOpen(false);
-                          window.setTimeout(() => setCopiedLabel(null), 1800);
-                        } catch {
-                          // Ignore clipboard errors
-                        }
-                      }}
+                      onClick={() => copyCompanyExport("ai")}
                       className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
                     >
                       <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--amber)]" />
@@ -530,32 +494,41 @@ export function CompanyWorkspace({
                       </div>
                     </button>
 
-                    <div className="my-1 border-t border-[var(--border)]" />
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={async () => {
-                        const { exportTrueFcfCard } = await import("@/lib/export-card");
-                        exportTrueFcfCard(company, series);
-                        setCopyMenuOpen(false);
-                      }}
-                      className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
-                    >
-                      <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
-                      <div>
-                        <div className="text-xs font-medium text-[var(--text-primary)]">
-                          Download PNG card
+                    {!isFinancialInstitution && <>
+                      <div className="my-1 border-t border-[var(--border)]" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={async () => {
+                          const { exportTrueFcfCard } = await import("@/lib/export-card");
+                          exportTrueFcfCard(company, series);
+                          setCopyMenuOpen(false);
+                        }}
+                        className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
+                      >
+                        <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
+                        <div>
+                          <div className="text-xs font-medium text-[var(--text-primary)]">
+                            Download PNG card
+                          </div>
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            2× retina image snapshot
+                          </div>
                         </div>
-                        <div className="text-[11px] text-[var(--text-muted)]">
-                          2× retina image snapshot
-                        </div>
-                      </div>
-                    </button>
+                      </button>
+                    </>}
                   </div>
                 )}
               </div>
             </div>
+            {manualCopy && (
+              <div className="mt-3 rounded-lg border border-[var(--border)] p-3">
+                <label htmlFor="company-manual-copy" className="text-xs">Clipboard unavailable. Copy the selected text manually.</label>
+                <textarea id="company-manual-copy" ref={copyField} readOnly value={manualCopy}
+                  className="mt-2 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2 text-xs" />
+                <button type="button" className="mt-2 text-xs" onClick={() => setManualCopy("")}>Done</button>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-baseline gap-6 sm:text-right">

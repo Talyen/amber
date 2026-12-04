@@ -28,26 +28,32 @@ export function PriceVsFundamentalsChart({
   const last = indexed[indexed.length - 1];
   const priceChangePct = last.priceIdx - 100;
   const fundChangePct = last.fundIdx - 100;
-  const spread = priceChangePct - fundChangePct;
+  const multipleRatio = last.fundIdx > 0 ? last.priceIdx / last.fundIdx : null;
 
   const verdict =
-    spread > 25
+    multipleRatio === null
       ? {
-          badge: "Multiple Expanded",
-          detail: `Share price (${formatPct(priceChangePct, true, 0)}) outran ${fundLabel} (${formatPct(fundChangePct, true, 0)}). Investors are paying a richer multiple than in ${indexed[0].fiscalYear}.`,
-          tone: "text-[var(--amber)] bg-[var(--amber-soft)] ring-[var(--amber-border)]",
+          badge: "Multiple Unavailable",
+          detail: `The latest ${fundLabel} is zero or negative, so a valuation multiple cannot be compared with ${indexed[0].fiscalYear}.`,
+          tone: "text-[var(--text-primary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
         }
-      : spread < -20
+      : multipleRatio > 1.25
         ? {
-            badge: "Multiple Compressed",
-            detail: `${fundLabel} (${formatPct(fundChangePct, true, 0)}) grew faster than the stock (${formatPct(priceChangePct, true, 0)}). Valuation has gotten cheaper relative to fundamentals.`,
-            tone: "text-[var(--positive)] bg-[var(--surface-subtle)] ring-[var(--border-strong)]",
+            badge: "Multiple Expanded",
+            detail: `The price multiple for ${fundLabel} is ${formatPct((multipleRatio - 1) * 100, false, 0)} higher than in ${indexed[0].fiscalYear}.`,
+            tone: "text-[var(--amber)] bg-[var(--amber-soft)] ring-[var(--amber-border)]",
           }
-        : {
-            badge: "Tracking Fundamentals",
-            detail: `Share price (${formatPct(priceChangePct, true, 0)}) has largely tracked ${fundLabel} (${formatPct(fundChangePct, true, 0)}) since ${indexed[0].fiscalYear}.`,
-            tone: "text-[var(--text-primary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
-          };
+        : multipleRatio < 0.8
+          ? {
+              badge: "Multiple Compressed",
+              detail: `The price multiple for ${fundLabel} is ${formatPct((1 - multipleRatio) * 100, false, 0)} lower than in ${indexed[0].fiscalYear}.`,
+              tone: "text-[var(--positive)] bg-[var(--surface-subtle)] ring-[var(--border-strong)]",
+            }
+          : {
+              badge: "Tracking Fundamentals",
+              detail: `Share price (${formatPct(priceChangePct, true, 0)}) has largely tracked ${fundLabel} (${formatPct(fundChangePct, true, 0)}) since ${indexed[0].fiscalYear}.`,
+              tone: "text-[var(--text-primary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
+            };
 
   // Precision SVG coordinates
   const W = 760;

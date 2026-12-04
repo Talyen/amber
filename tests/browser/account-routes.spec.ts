@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { Client } from "pg";
 
 test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires disposable local Postgres.");
 
@@ -86,7 +87,11 @@ test("unpublishing removes a note from fresh ticker and profile reads after warm
     expect(await (await request.get(path)).json()).toEqual([]);
   }
   expect(await (await request.get(tickerPage)).text()).not.toContain(thesis.thesisNote);
-  expect(await (await request.get(profilePage)).text()).not.toContain(thesis.thesisNote);
+  await page.goto(profilePage);
+  await expect(page.getByRole("heading", { name: "FixtureOwner", exact: true })).toBeVisible();
+  await expect(page.getByText("0 published valuation theses")).toBeVisible();
+  await expect(page.getByText(thesis.thesisNote)).toHaveCount(0);
+  await page.goto(`${tickerPage}?tab=dcf&model=scenario`);
   await community.click();
   await expect(page.getByText("No published theses for this company.")).toBeVisible();
   await expect(page.getByText(thesis.thesisNote, { exact: true })).toHaveCount(0);
@@ -188,4 +193,98 @@ test("database comparisons use the latest five fiscal periods and the filed shar
       { fiscalYear: "FY26", dilutedShares: 1907 },
     ],
   }]);
+});
+
+test("profile and Arena reject overlong handles and preserve the existing public name", async ({ request }) => {
+  const headers = accountHeaders("owner");
+  const profile = "/api/account/profile";
+  const before = await (await request.get(profile, { headers })).json();
+  const data = { handle: "A".repeat(29), title: "Fixture portfolio" };
+  for (const response of [
+    await request.patch(profile, { headers, data }),
+    await request.post("/api/arena/lock", { headers, data }),
+  ]) {
+    expect(response.status()).toBe(400);
+    expect((await response.json()).error).toContain("2–28");
+  }
+  expect((await (await request.get(profile, { headers })).json()).user.handle).toBe(before.user.handle);
+});
+
+test("a rebalance preserves an omitted thesis and clears an explicitly deleted public thesis", async ({ request }) => {
+  const db = new Client({ connectionString: process.env.AMBER_BROWSER_TEST_DATABASE_URL });
+  await db.connect();
+  try {
+    await db.query("UPDATE companies SET price_as_of = (now() AT TIME ZONE 'America/New_York')::date WHERE ticker = 'V'");
+  } finally {
+    await db.end();
+  }
+  const headers = accountHeaders("reader");
+  const data = {
+    handle: "FixtureReader", title: "Cash flow thesis",
+    positions: ["NVDA", "AAPL", "V"].map(ticker => ({ ticker, weight: 1 })),
+  };
+  const write = (fields: { thesis?: string }) => request.post("/api/arena/lock", { headers, data: { ...data, ...fields } });
+  const original = "Public thesis to remove";
+  const published = await write({ thesis: original });
+  expect(published.ok(), await published.text()).toBe(true);
+  const { url } = await published.json();
+  expect((await write({})).ok()).toBe(true);
+  expect((await (await request.get("/api/arena/me", { headers })).json()).portfolio.thesis).toBe(original);
+  expect((await write({ thesis: "" })).ok()).toBe(true);
+  expect((await (await request.get("/api/arena/me", { headers })).json()).portfolio.thesis).toBe("");
+  expect(await (await request.get(url)).text()).not.toContain(original);
+});
+
+test("Arena archive profiles and leaderboards agree on periods, holdings and final scores", async ({ page, request }) => {
+  const db = new Client({ connectionString: process.env.AMBER_BROWSER_TEST_DATABASE_URL });
+  await db.connect();
+  try {
+    await db.query(`
+      INSERT INTO arena_portfolios (id, handle, title, thesis, period_key, locked_at, final_return_pct)
+      VALUES ('archive-old', 'ArchiveOwner', 'Older high return', '', '2021-01', '2021-01-01', 80),
+             ('archive-recent', 'ArchiveOwner', 'Most recent finish', '', '2022-02', '2022-02-01', 9),
+             ('archive-open', 'PendingOwner', 'Prior unscored result', '', '2021-01', '2021-01-01', NULL);
+      INSERT INTO arena_positions (id, portfolio_id, ticker, weight_pct, entry_price)
+      SELECT portfolio || ticker, portfolio, ticker, 100.0/3, 100
+        FROM unnest(ARRAY['archive-old','archive-recent','archive-open']) portfolio
+        CROSS JOIN unnest(ARRAY['AAPL','MSFT','NVDA']) ticker;
+      INSERT INTO arena_portfolios (id, user_id, handle, title, thesis, period_key)
+      VALUES ('invalidate-archive', 'owner', 'FixtureOwner', 'Temporary entry', '', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM'));
+    `);
+    await db.query(`INSERT INTO arena_portfolios (id, handle, title, thesis, period_key, locked_at)
+      VALUES ('active-current', 'PendingOwner', 'Current monthly strategy', '', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM'), now()),
+             ('pending-only', 'PendingOnly', 'Unsettled old portfolio', '', '2021-01', '2021-01-01');
+      INSERT INTO arena_positions (id, portfolio_id, ticker, weight_pct, entry_price)
+      SELECT portfolio || 'AAPL', portfolio, 'AAPL', 100, 100 FROM unnest(ARRAY['active-current','pending-only']) portfolio`);
+    const withdraw = await request.delete("/api/account/profile?id=invalidate-archive", { headers: accountHeaders("owner") });
+    expect(withdraw.ok(), await withdraw.text()).toBe(true);
+    await page.goto("/u/PendingOwner");
+    await expect(page.getByRole("link", { name: "View Active Portfolio" })).toHaveAttribute("href", "/arena/active-current");
+    await expect(page.getByRole("link", { name: /Prior unscored result/ })).toContainText("Awaiting final score");
+    await page.goto("/u/PendingOnly");
+    await expect(page.getByRole("link", { name: /View Portfolio Awaiting Final Score/ })).toHaveAttribute("href", "/arena/pending-only");
+    await page.goto("/u/ArchiveOwner");
+    await expect(page.getByRole("link", { name: "View Archived Portfolio" })).toHaveAttribute("href", "/arena/archive-recent");
+    const summary = page.locator("section").filter({ has: page.getByRole("heading", { name: "Most recent finish" }) });
+    await expect(summary).toContainText("Archived Portfolio (2022-02)");
+    const allocations = await summary.locator('a[href^="/t/"]').allTextContents();
+    expect(allocations.map(text => Number(text.match(/(\d+)%/)?.[1])).sort()).toEqual([33, 33, 34]);
+
+    await page.goto("/arena");
+    await page.getByRole("button", { name: /^Feb 2022/ }).click();
+    await expect(page.getByRole("button", { name: "Feb 2022", exact: true })).toBeVisible();
+    await expect(page.getByText("Period Winner")).toBeVisible();
+    await expect(page.getByText("Prior unscored result")).toHaveCount(0);
+    await page.getByRole("button", { name: "Yearly", exact: true }).click();
+    await page.getByRole("button", { name: /^2022/ }).click();
+    await expect(page.getByText("Most recent finish")).toBeVisible();
+    await expect(page.getByText("Prior unscored result")).toHaveCount(0);
+    await page.getByRole("button", { name: "All-Time", exact: true }).click();
+    await expect(page.getByText("Most recent finish")).toBeVisible();
+    await expect(page.getByText("Older high return")).toHaveCount(0);
+    await expect(page.locator('a[href="/arena/archive-recent"]')).toContainText("+4.0% vs SPY");
+  } finally {
+    await db.query("DELETE FROM arena_portfolios WHERE id IN ('archive-old','archive-recent','archive-open','invalidate-archive','active-current','pending-only')");
+    await db.end();
+  }
 });

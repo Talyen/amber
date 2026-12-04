@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { searchCompanies } from "@/lib/company-search";
+import { createCompanySearch } from "@/lib/company-search";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -32,6 +32,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { MetricHint } from "@/components/MetricHint";
 import { formatAllocationPct, formatPct, scenarioIrrLabel } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
+
+import type { ExistingArenaPortfolio } from "@/components/LockPortfolioModal";
 
 const LockPortfolioModal = dynamic(
   () => import("@/components/LockPortfolioModal").then((m) => m.LockPortfolioModal),
@@ -80,24 +82,15 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   const [pasteInput, setPasteInput] = useState("");
   const [pasteOpen, setPasteOpen] = useState(false);
   const [holdingsMessage, setHoldingsMessage] = useState<string | null>(null);
+  const importAttempt = useRef(0);
   const csvInputRef = useRef<HTMLInputElement>(null);
   const [inputMode, setInputMode] = useState<"weight" | "dollars">("weight");
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [dollars, setDollars] = useState<Record<string, number>>({});
   const [sharedTickers, setSharedTickers] = useState<string[] | null>(null);
-  const [myArenaState, setMyArenaState] = useState<{
-    userId: string;
-    portfolio: {
-      id: string;
-      title: string;
-      handle: string;
-      nav: number;
-    } | null;
-  } | null>(null);
-  const myArena =
-    sessionUserId && myArenaState?.userId === sessionUserId
-      ? myArenaState.portfolio
-      : null;
+  const [myArena, setMyArena] = useState<ExistingArenaPortfolio | null | undefined>(undefined);
+  const [arenaReadFailed, setArenaReadFailed] = useState(false);
+  const [arenaReadAttempt, setArenaReadAttempt] = useState(0);
   const [initialLocation, setInitialLocation] = useState<{
     addTicker?: string;
     hasDraft?: boolean;
@@ -115,8 +108,10 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   const savedPresets = useSavedValuationPresets(sessionUserId);
   const [portfolioSaveStatus, setPortfolioSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [portfolioSaveError, setPortfolioSaveError] = useState<string | null>(null);
+  const [signalAttempt, setSignalAttempt] = useState(0);
   const [signalsState, setSignalsState] = useState<{
     key: string;
+    failed?: boolean;
     diffs: Array<{
       id: string;
       ticker: string;
@@ -142,24 +137,26 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     if (!sessionUserId) {
       return;
     }
-    let active = true;
-    fetch("/api/arena/me")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { portfolio?: { id: string; title: string; handle: string; nav: number } | null } | null) => {
-        if (active) setMyArenaState({ userId: sessionUserId, portfolio: data?.portfolio ?? null });
+    const controller = new AbortController();
+    fetch("/api/arena/me", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Arena entry unavailable");
+        const data: { portfolio?: ExistingArenaPortfolio | null } = await res.json();
+        if (data.portfolio === undefined) throw new Error("Missing Arena entry");
+        if (!controller.signal.aborted) setMyArena(data.portfolio);
       })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [sessionUserId]);
+      .catch(() => {
+        if (!controller.signal.aborted) setArenaReadFailed(true);
+      });
+    return () => controller.abort();
+  }, [sessionUserId, arenaReadAttempt]);
 
   const applyPortfolio = useCallback((portfolio: PortfolioDraft) => {
     setSharedTickers(portfolio.holdings.map((item) => item.ticker));
     setInputMode(portfolio.inputMode);
     const values = Object.fromEntries(portfolio.holdings.map((item) => [item.ticker, item.value]));
-    if (portfolio.inputMode === "dollars") setDollars(values);
-    else setWeights(values);
+    setDollars(portfolio.inputMode === "dollars" ? values : {});
+    setWeights(portfolio.inputMode === "weight" ? values : {});
   }, []);
 
   useEffect(() => {
@@ -181,12 +178,13 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           applyPortfolio(draft);
         } else if (raw !== null) {
           const parsed = parsePortfolioHoldings(raw, byTicker);
-          if (parsed.size > 0 || raw === "") {
-            applyPortfolio({
-              inputMode: "weight",
-              holdings: [...parsed].map(([ticker, value]) => ({ ticker, value })),
-            });
-          }
+          applyPortfolio({
+            inputMode: "weight",
+            holdings: [...parsed].map(([ticker, value]) => ({ ticker, value })),
+          });
+          const unavailable = [...new Set(raw.split(",").map(pair => pair.split(":")[0].trim().toUpperCase())
+            .filter(ticker => ticker && !byTicker.has(ticker)))];
+          if (unavailable.length) setHoldingsMessage(`Unavailable shared holdings: ${unavailable.join(", ")}.`);
         }
       }
 
@@ -252,26 +250,30 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   );
 
   const holdingsKey = holdings.map((h) => h.ticker).join(",");
-  const holdingSignals = signalsState.key === holdingsKey ? signalsState : { diffs: [], insiderBuys: [] };
+  const holdingSignals = signalsState.key === holdingsKey ? signalsState : { failed: false, diffs: [], insiderBuys: [] };
   useEffect(() => {
     if (!holdingsKey || waitingForAccount) return;
     const controller = new AbortController();
     fetch(`/api/portfolio/signals?tickers=${encodeURIComponent(holdingsKey)}`, {
-      signal: controller.signal,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
     })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: Omit<typeof signalsState, "key"> | null) => {
-        if (!controller.signal.aborted && data) {
+      .then(async res => {
+        if (!res.ok) throw new Error("Holdings Radar unavailable");
+        const data: Pick<typeof signalsState, "diffs" | "insiderBuys"> = await res.json();
+        if (!Array.isArray(data.diffs) || !Array.isArray(data.insiderBuys)) throw new Error("Missing signals");
+        if (!controller.signal.aborted) {
           setSignalsState({
             key: holdingsKey,
-            diffs: Array.isArray(data.diffs) ? data.diffs : [],
-            insiderBuys: Array.isArray(data.insiderBuys) ? data.insiderBuys : [],
+            diffs: data.diffs,
+            insiderBuys: data.insiderBuys,
           });
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setSignalsState({ key: holdingsKey, failed: true, diffs: [], insiderBuys: [] });
+      });
     return () => controller.abort();
-  }, [holdingsKey, waitingForAccount]);
+  }, [holdingsKey, waitingForAccount, signalAttempt]);
 
   const draft = useMemo<PortfolioDraft>(() => ({
     inputMode,
@@ -290,7 +292,14 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     }
   }, [draft, initialLocation]);
 
+  useEffect(() => {
+    if (portfolioSaveStatus !== "saved") return;
+    const timer = window.setTimeout(() => setPortfolioSaveStatus("idle"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [portfolioSaveStatus]);
+
   function markPortfolioEdited() {
+    setPortfolioSaveStatus(status => status === "saved" ? "idle" : status);
     editedVersion.current++;
     setLinkStatus("idle");
     setPortfolioSaveError(null);
@@ -333,8 +342,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           // The account save succeeded even if browser storage is unavailable.
         }
       }
-      setPortfolioSaveStatus("saved");
-      window.setTimeout(() => setPortfolioSaveStatus("idle"), 2000);
+      setPortfolioSaveStatus(savedVersion === editedVersion.current ? "saved" : "idle");
     } catch (error) {
       setPortfolioSaveStatus("idle");
       setPortfolioSaveError(error instanceof Error ? error.message : "Could not save your portfolio.");
@@ -488,24 +496,22 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   const allFlags = useMemo(() => {
     if (thesisSummary.trailingCount <= 0) return metrics.flags;
     const trailingTickers = Object.values(thesisSummary.driftByTicker)
-      .filter((d) => d.status === "trailing")
+      .filter((d) => d.status === "trailing" && (normalizedWeights.get(d.ticker) ?? 0) > 0)
       .map((d) => d.ticker)
       .slice(0, 4);
     return [
       {
         tone: "warn" as const,
-        text: `Thesis drift detected: ${thesisSummary.trailingCount} holding${thesisSummary.trailingCount === 1 ? "" : "s"} (${trailingTickers.join(", ")}) currently trail your saved growth or margin assumptions.`,
+        text: `Thesis drift detected: ${thesisSummary.trailingCount} holding${thesisSummary.trailingCount === 1 ? "" : "s"} (${trailingTickers.join(", ")}) currently ${thesisSummary.trailingCount === 1 ? "trails" : "trail"} your saved growth or margin assumptions.`,
       },
       ...metrics.flags,
     ];
-  }, [metrics.flags, thesisSummary]);
+  }, [metrics.flags, thesisSummary, normalizedWeights]);
 
-  const suggestions = useMemo(() => {
-    const q = addQuery.trim().toLowerCase();
-    if (!q) return [];
-    const available = entries.filter((entry) => !activeTickers.includes(entry.ticker));
-    return searchCompanies(available, q, 6, { includeSector: false });
-  }, [addQuery, entries, activeTickers]);
+  const search = useMemo(() => createCompanySearch(entries, { includeSector: false }), [entries]);
+  const suggestions = useMemo(() => (
+    addQuery.trim() ? search(addQuery, 6, new Set(activeTickers)) : []
+  ), [addQuery, search, activeTickers]);
 
   function addToPortfolio(ticker: string) {
     if (activeTickers.length >= MAX_PORTFOLIO_HOLDINGS) {
@@ -545,6 +551,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         setHoldingsMessage("Dollar allocations are scaled to $100. Enter your actual position values to set the portfolio total.");
       }
     } else {
+      setDollars(Object.fromEntries(draft.holdings.map(({ ticker, value }) => [ticker, value])));
       setWeights(values);
       setHoldingsMessage(null);
     }
@@ -588,9 +595,10 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     }
     if (parsedTickers.length > 0) {
       markPortfolioEdited();
-      setSharedTickers(parsedTickers);
-      setWeights(parsedWeights);
-      setInputMode("weight");
+      applyPortfolio({
+        inputMode: "weight",
+        holdings: parsedTickers.map(ticker => ({ ticker, value: parsedWeights[ticker] })),
+      });
       setPasteOpen(false);
       setPasteInput("");
       setHoldingsMessage(null);
@@ -601,8 +609,15 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const attempt = ++importAttempt.current;
+    const startedAtVersion = editedVersion.current;
     try {
       const text = await file.text();
+      if (attempt !== importAttempt.current) return;
+      if (startedAtVersion !== editedVersion.current) {
+        setHoldingsMessage("The portfolio changed while the file was loading. Select the file again to replace your holdings.");
+        return;
+      }
       const known = new Set(entries.map((item) => item.ticker));
       const priceMap = new Map<string, number>();
       for (const item of entries) {
@@ -629,24 +644,14 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           : "Could not find recognizable ticker columns in that CSV.");
         return;
       }
-      const nextTickers = parsed.holdings.map((h) => h.ticker);
-      const nextValues: Record<string, number> = {};
-      for (const h of parsed.holdings) nextValues[h.ticker] = h.value;
-
       markPortfolioEdited();
-      setSharedTickers(nextTickers);
-      if (parsed.mode === "dollars") {
-        setDollars(nextValues);
-        setInputMode("dollars");
-      } else {
-        setWeights(nextValues);
-        setInputMode("weight");
-      }
+      applyPortfolio({ inputMode: parsed.mode, holdings: parsed.holdings });
       setPasteOpen(false);
       setHoldingsMessage(
         `Imported ${parsed.holdings.length} holding${parsed.holdings.length === 1 ? "" : "s"} from ${file.name}.${skippedNote}`
       );
     } catch {
+      if (attempt !== importAttempt.current || startedAtVersion !== editedVersion.current) return;
       setHoldingsMessage("Could not read that file. Try a standard UTF-8 CSV export.");
     }
   }
@@ -793,11 +798,23 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               PNG
             </button>
 
-            <LockPortfolioModal
+            {sessionUserId && myArena === undefined ? (
+              <span role="status" className="self-center text-xs text-[var(--text-secondary)]">
+                {arenaReadFailed ? (
+                  <>Could not load your Arena entry.{" "}
+                    <button type="button" className="text-[var(--amber)] underline" onClick={() => {
+                      setArenaReadFailed(false);
+                      setArenaReadAttempt((attempt) => attempt + 1);
+                    }}>Try again</button>
+                  </>
+                ) : "Loading Arena entry…"}
+              </span>
+            ) : <LockPortfolioModal
+              existing={myArena ?? null}
               positions={[...normalizedWeights]
                 .filter(([, weight]) => weight > 0)
                 .map(([ticker, weight]) => ({ ticker, weight: weight * 100 }))}
-            />
+            />}
           </div>
         </section>
 
@@ -845,7 +862,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               {hasAllocation ? formatPct(metrics.wImplied) : "—"}
             </div>
             <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-              {formatPct(metrics.growthWeight * 100, false, 0)} of allocated weight covered
+              {formatAllocationPct(metrics.growthWeight * 100)} of allocated weight covered
             </div>
           </div>
 
@@ -861,7 +878,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               {hasAllocation ? formatPct(metrics.wTrueMargin) : "—"}
             </div>
             <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-              {formatPct(metrics.cashWeight * 100, false, 0)} of allocated weight covered
+              {formatAllocationPct(metrics.cashWeight * 100)} of allocated weight covered
             </div>
           </div>
 
@@ -935,7 +952,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               )}
             </div>
             <span className="text-[11px] text-[var(--text-secondary)]">
-              Averages each thesis’s enterprise or equity IRR across {thesisSummary.coveredCount} of {thesisSummary.totalAllocatedCount} holdings ({thesisSummary.coveredWeightPct}% of weight)
+              Averages each thesis’s enterprise or equity IRR across {thesisSummary.coveredCount} of {thesisSummary.totalAllocatedCount} holdings ({formatAllocationPct(thesisSummary.coveredWeightPct)} of weight)
             </span>
           </section>
         )}
@@ -1011,6 +1028,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                     value={addQuery}
                     onChange={(e) => setAddQuery(e.target.value)}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                       if (e.key === "Enter" && suggestions[0]) {
                         e.preventDefault();
                         addToPortfolio(suggestions[0].ticker);
@@ -1164,7 +1182,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
           {holdings.length > 0 && (
             <p className="mb-2 text-xs text-[var(--text-secondary)]">
-              Amber valuations cover {(officialSummary.coveredWeight * 100).toFixed(0)}% of portfolio weight.
+              Amber valuations cover {formatAllocationPct(officialSummary.coveredWeight * 100)} of portfolio weight.
               {officialSummary.coveredWeight > 0 && ` For that covered portion, weighted fair value is ${Math.abs(officialSummary.weightedUpside / officialSummary.coveredWeight * 100).toFixed(1)}% ${officialSummary.weightedUpside >= 0 ? "above" : "below"} the corresponding published closing prices.`}
               {" "}Each estimate and comparison uses its stated valuation date.
             </p>
@@ -1361,7 +1379,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           </div>
         </section>
         {/* Holdings Radar: Live SEC Filing Diffs, 8-Ks & Insider Buys for Portfolio Positions */}
-        {(holdingSignals.diffs.length > 0 || holdingSignals.insiderBuys.length > 0) && (
+        {(holdingSignals.failed || holdingSignals.diffs.length > 0 || holdingSignals.insiderBuys.length > 0) && (
           <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1381,6 +1399,15 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               </Link>
             </div>
 
+            {holdingSignals.failed && (
+              <p role="alert" className="mt-4 text-sm text-[var(--text-secondary)]">
+                Could not load signals for these holdings.{" "}
+                <button type="button" className="text-[var(--amber)] underline" onClick={() => {
+                  setSignalsState({ key: "", diffs: [], insiderBuys: [] });
+                  setSignalAttempt(attempt => attempt + 1);
+                }}>Retry Holdings Radar</button>
+              </p>
+            )}
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               {holdingSignals.diffs.length > 0 && (
                 <div className="space-y-2.5">
@@ -1392,7 +1419,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                     {holdingSignals.diffs.slice(0, 5).map((d) => (
                       <Link
                         key={d.id}
-                        href={`/t/${d.ticker}?tab=diffs`}
+                        href={`/filings/${encodeURIComponent(d.id)}`}
                         className="block px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">

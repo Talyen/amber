@@ -2,6 +2,24 @@ export function arenaMonth(date: Date) {
   return date.toISOString().slice(0, 7);
 }
 
+interface PeriodEntry {
+  periodKey: string;
+  lockedAt: string;
+  isFinalized: boolean;
+}
+
+export function isCurrentArenaEntry(entry: PeriodEntry, month: string) {
+  return !entry.isFinalized && (entry.periodKey === month || entry.periodKey === month.slice(0, 4));
+}
+
+// Prefer a current portfolio, keeping the longest-running one if both monthly and annual entries are active.
+export function compareProfileEntries(a: PeriodEntry, b: PeriodEntry, month: string) {
+  const aCurrent = isCurrentArenaEntry(a, month);
+  const bCurrent = isCurrentArenaEntry(b, month);
+  if (aCurrent !== bCurrent) return aCurrent ? -1 : 1;
+  return aCurrent ? a.lockedAt.localeCompare(b.lockedAt) : b.lockedAt.localeCompare(a.lockedAt);
+}
+
 export function arenaPeriodBounds(periodKey: string) {
   if (!/^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/.test(periodKey)) return null;
 

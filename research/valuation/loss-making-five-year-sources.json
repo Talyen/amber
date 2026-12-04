@@ -1,0 +1,1480 @@
+{
+  "cloudRoster": [
+    {
+      "name": "Crowdstrike Holdings Inc",
+      "ticker": "CRWD",
+      "isin": "US22788C1053",
+      "septPrice": 137.32,
+      "cik": "0001535527",
+      "accession": "0001535527-21-000007",
+      "sic": 7372,
+      "accepted": "2021-03-18 17:02:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1535527/000153552721000007/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 1918.608
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 0.0
+          },
+          {
+            "kind": "debt",
+            "label": "Long-term debt",
+            "millions": 738.029
+          }
+        ]
+      }
+    },
+    {
+      "name": "Fastly Inc",
+      "ticker": "FSLY",
+      "isin": "US31188V1008",
+      "septPrice": 93.67999999999999,
+      "cik": "0001517413",
+      "accession": "0001517413-21-000030",
+      "sic": 7372,
+      "accepted": "2021-03-01 17:00:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1517413/000151741321000030/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 62.9
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 131.283
+          },
+          {
+            "kind": "debt",
+            "label": "Long-term debt, less current portion",
+            "millions": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Five9 Inc",
+      "ticker": "FIVN",
+      "isin": "US3383071012",
+      "septPrice": 129.68,
+      "cik": "0001288847",
+      "accession": "0001288847-21-000029",
+      "sic": 7374,
+      "accepted": "2021-02-26 21:25:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1288847/000128884721000029/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 220.372
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable investments",
+            "millions": 383.171
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes",
+            "millions": 643.316
+          }
+        ]
+      }
+    },
+    {
+      "name": "ServiceNow Inc",
+      "ticker": "NOW",
+      "isin": "US81762P1021",
+      "septPrice": 485.0,
+      "cik": "0001373715",
+      "accession": "0001373715-21-000061",
+      "sic": 7372,
+      "accepted": "2021-02-11 19:18:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1373715/000137371521000061/R4.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 1676.794
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 1415.242
+          },
+          {
+            "kind": "debt",
+            "label": "Long-term debt",
+            "millions": 1640.153
+          }
+        ]
+      }
+    },
+    {
+      "name": "2U Inc",
+      "ticker": "TWOU",
+      "isin": "US90214J1016",
+      "septPrice": 33.86,
+      "cik": "0001459417",
+      "accession": "0001459417-21-000003",
+      "sic": 7372,
+      "accepted": "2021-02-25 17:25:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1459417/000145941721000003/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 500.629
+          },
+          {
+            "kind": "debt",
+            "label": "Long-term debt",
+            "millions": 273.173
+          }
+        ]
+      }
+    },
+    {
+      "name": "Anaplan Inc",
+      "ticker": "PLAN",
+      "isin": "US03272L1089",
+      "septPrice": 62.58,
+      "cik": "0001540755",
+      "accession": "0001564590-21-012868",
+      "sic": 7372,
+      "accepted": "2021-03-12 16:06:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1540755/000156459021012868/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 320.99
+          }
+        ]
+      }
+    },
+    {
+      "name": "RealPage Inc",
+      "ticker": "RP",
+      "isin": "US75606N1090",
+      "septPrice": 57.64,
+      "cik": "0001286225",
+      "accession": "0001286225-21-000007",
+      "sic": 7372,
+      "accepted": "2021-03-01 06:58:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1286225/000128622521000007/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 594.734
+          },
+          {
+            "kind": "debt",
+            "label": "Current portion of term loans",
+            "millions": 30.0
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible notes, net",
+            "millions": 318.281
+          },
+          {
+            "kind": "debt",
+            "label": "Term loans, net",
+            "millions": 545.83
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible notes, net",
+            "millions": 288.283
+          }
+        ]
+      }
+    },
+    {
+      "name": "Zendesk Inc",
+      "ticker": "ZEN",
+      "isin": "US98936J1016",
+      "septPrice": 102.91999999999999,
+      "cik": "0001463172",
+      "accession": "0001463172-21-000054",
+      "sic": 7374,
+      "accepted": "2021-02-12 17:13:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1463172/000146317221000054/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 405.43
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 565.593
+          },
+          {
+            "kind": "debt",
+            "label": "Current portion of convertible senior notes, net",
+            "millions": 132.388
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 935.576
+          }
+        ]
+      }
+    },
+    {
+      "name": "Twilio Inc",
+      "ticker": "TWLO",
+      "isin": "US90138F1021",
+      "septPrice": 247.09,
+      "cik": "0001447669",
+      "accession": "0001447669-21-000070",
+      "sic": 7372,
+      "accepted": "2021-02-25 20:37:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1447669/000144766921000070/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 933.885
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term marketable securities",
+            "millions": 2105.906
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 302.068
+          }
+        ]
+      }
+    },
+    {
+      "name": "Zoom Video Communications Inc",
+      "ticker": "ZM",
+      "isin": "US98980L1017",
+      "septPrice": 470.11,
+      "cik": "0001585521",
+      "accession": "0001585521-21-000048",
+      "sic": 7370,
+      "accepted": "2021-03-18 16:04:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1585521/000158552121000048/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 2240.303
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 2004.41
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pagerduty Inc",
+      "ticker": "PD",
+      "isin": "US69553P1003",
+      "septPrice": 27.11,
+      "cik": "0001568100",
+      "accession": "0001568100-21-000011",
+      "sic": 7372,
+      "accepted": "2021-03-19 16:14:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1568100/000156810021000011/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 339.166
+          },
+          {
+            "kind": "cash",
+            "label": "Investments",
+            "millions": 221.112
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 217.528
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bill.Com Holdings Inc",
+      "ticker": "BILL",
+      "isin": "US0900431000",
+      "septPrice": 100.31,
+      "cik": "0001786352",
+      "accession": "0001564590-20-041865",
+      "sic": 7372,
+      "accepted": "2020-08-28 20:20:00.0",
+      "period": "20200630"
+    },
+    {
+      "name": "Q2 Holdings Inc",
+      "ticker": "QTWO",
+      "isin": "US74736L1098",
+      "septPrice": 91.25999999999999,
+      "cik": "0001410384",
+      "accession": "0001410384-21-000022",
+      "sic": 7372,
+      "accepted": "2021-02-19 16:35:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1410384/000141038421000022/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 407.703
+          },
+          {
+            "kind": "cash",
+            "label": "Investments",
+            "millions": 131.352
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible notes, net of current portion",
+            "millions": 557.468
+          }
+        ]
+      }
+    },
+    {
+      "name": "Veeva Systems Inc",
+      "ticker": "VEEV",
+      "isin": "US9224751084",
+      "septPrice": 281.19,
+      "cik": "0001393052",
+      "accession": "0001393052-21-000015",
+      "sic": 7372,
+      "accepted": "2021-03-30 16:54:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1393052/000139305221000015/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 730.504
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 933.122
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sprout Social Inc",
+      "ticker": "SPT",
+      "isin": "US85209W1099",
+      "septPrice": 38.5,
+      "cik": "0001517375",
+      "accession": "0001517375-21-000009",
+      "sic": 7372,
+      "accepted": "2021-02-24 16:03:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1517375/000151737521000009/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 114.515
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term Investments",
+            "millions": 49.364
+          }
+        ]
+      }
+    },
+    {
+      "name": "Adobe Inc",
+      "ticker": "ADBE",
+      "isin": "US00724F1012",
+      "septPrice": 490.43,
+      "cik": "0000796343",
+      "accession": "0000796343-21-000004",
+      "sic": 7372,
+      "accepted": "2021-01-15 16:04:00.0",
+      "period": "20201130",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634321000004/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 4478.0
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 1514.0
+          },
+          {
+            "kind": "debt",
+            "label": "Debt, Current",
+            "millions": 0.0
+          },
+          {
+            "kind": "debt",
+            "label": "Debt",
+            "millions": 4117.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cloudflare Inc",
+      "ticker": "NET",
+      "isin": "US18915M1071",
+      "septPrice": 41.06,
+      "cik": "0001477333",
+      "accession": "0001477333-21-000009",
+      "sic": 7372,
+      "accepted": "2021-02-25 16:27:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1477333/000147733321000009/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 108.895
+          },
+          {
+            "kind": "cash",
+            "label": "Available-for-sale securities",
+            "millions": 923.201
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 383.275
+          }
+        ]
+      }
+    },
+    {
+      "name": "DOMO INC",
+      "ticker": "DOMO",
+      "isin": "US2575541055",
+      "septPrice": 38.33,
+      "cik": "0001505952",
+      "accession": "0001505952-20-000018",
+      "sic": 7372,
+      "accepted": "2020-04-10 19:12:00.0",
+      "period": "20200131"
+    },
+    {
+      "name": "Everbridge Inc",
+      "ticker": "EVBG",
+      "isin": "US29978A1043",
+      "septPrice": 125.73,
+      "cik": "0001437352",
+      "accession": "0001564590-21-009422",
+      "sic": 7372,
+      "accepted": "2021-02-26 16:09:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1437352/000156459021009422/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 467.171
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes",
+            "millions": 441.514
+          }
+        ]
+      }
+    },
+    {
+      "name": "Shopify Inc",
+      "ticker": "SHOP",
+      "isin": "CA82509L1076",
+      "septPrice": 1022.97
+    },
+    {
+      "name": "Atlassian Corp PLC",
+      "ticker": "TEAM",
+      "isin": "GB00BZ09BD16",
+      "septPrice": 181.79000000000002
+    },
+    {
+      "name": "Zuora Inc",
+      "ticker": "ZUO",
+      "isin": "US98983V1061",
+      "septPrice": 10.34,
+      "cik": "0001423774",
+      "accession": "0001423774-20-000036",
+      "sic": 7372,
+      "accepted": "2020-03-31 17:05:00.0",
+      "period": "20200131"
+    },
+    {
+      "name": "Workiva Inc",
+      "ticker": "WK",
+      "isin": "US98139A1051",
+      "septPrice": 55.76,
+      "cik": "0001445305",
+      "accession": "0001445305-21-000035",
+      "sic": 7372,
+      "accepted": "2021-02-17 16:29:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1445305/000144530521000035/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 322.831
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 207.207
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 289.49
+          }
+        ]
+      }
+    },
+    {
+      "name": "Elastic NV",
+      "ticker": "ESTC",
+      "isin": "NL0013056914",
+      "septPrice": 107.89,
+      "cik": "0001707753",
+      "accession": "0001628280-20-009982",
+      "sic": 7372,
+      "accepted": "2020-06-26 16:27:00.0",
+      "period": "20200430"
+    },
+    {
+      "name": "Coupa Software Inc",
+      "ticker": "COUP",
+      "isin": "US22266L1061",
+      "septPrice": 274.24,
+      "cik": "0001385867",
+      "accession": "0001385867-21-000011",
+      "sic": 7372,
+      "accepted": "2021-03-18 17:02:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1385867/000138586721000011/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 323.284
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 283.036
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net (Note 9)",
+            "millions": 609.068
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net (Note 9)",
+            "millions": 897.525
+          }
+        ]
+      }
+    },
+    {
+      "name": "Square Inc",
+      "ticker": "SQ",
+      "isin": "US8522341036",
+      "septPrice": 162.54999999999998,
+      "cik": "0001512673",
+      "accession": "0001512673-21-000008",
+      "sic": 7372,
+      "accepted": "2021-02-23 16:20:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1512673/000151267321000008/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 3158.058
+          },
+          {
+            "kind": "cash",
+            "label": "Investments in short-term debt securities",
+            "millions": 695.112
+          },
+          {
+            "kind": "debt",
+            "label": "Long-term debt",
+            "millions": 2586.924
+          }
+        ]
+      }
+    },
+    {
+      "name": "PayPal Holdings Inc",
+      "ticker": "PYPL",
+      "isin": "US70450Y1038",
+      "septPrice": 197.03,
+      "cik": "0001633917",
+      "accession": "0001633917-21-000018",
+      "sic": 7389,
+      "accepted": "2021-02-04 19:30:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1633917/000163391721000018/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 4794.0
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 8289.0
+          },
+          {
+            "kind": "debt",
+            "label": "Long-term debt",
+            "millions": 8939.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Datadog Inc",
+      "ticker": "DDOG",
+      "isin": "US23804L1035",
+      "septPrice": 102.16,
+      "cik": "0001561550",
+      "accession": "0001564590-21-009770",
+      "sic": 7372,
+      "accepted": "2021-03-01 14:25:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1561550/000156459021009770/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 224.927
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 1292.532
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 575.864
+          }
+        ]
+      }
+    },
+    {
+      "name": "salesforce.com Inc",
+      "ticker": "CRM",
+      "isin": "US79466L3024",
+      "septPrice": 251.32,
+      "cik": "0001108524",
+      "accession": "0001108524-21-000014",
+      "sic": 7372,
+      "accepted": "2021-03-17 16:51:00.0",
+      "period": "20210131"
+    },
+    {
+      "name": "Slack Technologies Inc",
+      "ticker": "WORK",
+      "isin": "US83088V1026",
+      "septPrice": 26.86,
+      "cik": "0001764925",
+      "accession": "0001764925-21-000050",
+      "sic": 7372,
+      "accepted": "2021-03-19 16:19:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1764925/000176492521000050/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 1081.357
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 505.895
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 651.398
+          }
+        ]
+      }
+    },
+    {
+      "name": "State Street Global Advisors",
+      "ticker": "-",
+      "isin": "US8574927062",
+      "septPrice": 1.0
+    },
+    {
+      "name": "Medallia Inc",
+      "ticker": "MDLA",
+      "isin": "US5840211099",
+      "septPrice": 27.42,
+      "cik": "0001540184",
+      "accession": "0001540184-21-000004",
+      "sic": 7370,
+      "accepted": "2021-03-22 06:18:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1540184/000154018421000004/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 428.328
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 254.061
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 448.064
+          }
+        ]
+      }
+    },
+    {
+      "name": "SVMK Inc",
+      "ticker": "SVMK",
+      "isin": "US78489X1037",
+      "septPrice": 22.110000000000003,
+      "cik": "0001739936",
+      "accession": "0001564590-21-006682",
+      "sic": 7370,
+      "accepted": "2021-02-18 16:29:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1739936/000156459021006682/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 224.39
+          },
+          {
+            "kind": "debt",
+            "label": "Debt, current",
+            "millions": 1.9
+          },
+          {
+            "kind": "debt",
+            "label": "Debt, non-current",
+            "millions": 211.716
+          }
+        ]
+      }
+    },
+    {
+      "name": "Paycom Software Inc",
+      "ticker": "PAYC",
+      "isin": "US70432V1026",
+      "septPrice": 311.3,
+      "cik": "0001590955",
+      "accession": "0001564590-21-006660",
+      "sic": 7372,
+      "accepted": "2021-02-18 16:07:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1590955/000156459021006660/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 151.71
+          },
+          {
+            "kind": "debt",
+            "label": "Current portion of long-term debt",
+            "millions": 1.775
+          },
+          {
+            "kind": "debt",
+            "label": "Net long-term debt, less current portion",
+            "millions": 29.119
+          }
+        ]
+      }
+    },
+    {
+      "name": "Okta Inc",
+      "ticker": "OKTA",
+      "isin": "US6792951054",
+      "septPrice": 213.85,
+      "cik": "0001660134",
+      "accession": "0001660134-21-000007",
+      "sic": 7372,
+      "accepted": "2021-03-04 16:03:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1660134/000166013421000007/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 434.607
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 2121.584
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 908.684
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net, noncurrent",
+            "millions": 857.387
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pluralsight Inc",
+      "ticker": "PS",
+      "isin": "US72941B1061",
+      "septPrice": 17.13,
+      "cik": "0001725579",
+      "accession": "0001725579-21-000010",
+      "sic": 7370,
+      "accepted": "2021-02-26 16:33:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1725579/000172557921000010/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 134.395
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 265.22
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 497.305
+          }
+        ]
+      }
+    },
+    {
+      "name": "Smartsheet Inc",
+      "ticker": "SMAR",
+      "isin": "US83200N1037",
+      "septPrice": 49.42,
+      "cik": "0001366561",
+      "accession": "0001366561-21-000036",
+      "sic": 7372,
+      "accepted": "2021-03-25 16:42:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1366561/000136656121000036/R3.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 442.2
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "New Relic Inc",
+      "ticker": "NEWR",
+      "isin": "US64829B1008",
+      "septPrice": 56.36,
+      "cik": "0001448056",
+      "accession": "0001448056-20-000014",
+      "sic": 7372,
+      "accepted": "2020-05-14 18:26:00.0",
+      "period": "20200331"
+    },
+    {
+      "name": "Mimecast Ltd",
+      "ticker": "MIME",
+      "isin": "GB00BYT5JK65",
+      "septPrice": 46.92,
+      "cik": "0001644675",
+      "accession": "0001564590-20-026744",
+      "sic": 7372,
+      "accepted": "2020-05-22 16:15:00.0",
+      "period": "20200331"
+    },
+    {
+      "name": "HubSpot Inc",
+      "ticker": "HUBS",
+      "isin": "US4435731009",
+      "septPrice": 292.23,
+      "cik": "0001404655",
+      "accession": "0001564590-21-006083",
+      "sic": 7372,
+      "accepted": "2021-02-16 16:38:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1404655/000156459021006083/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 378.123
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 873.073
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes",
+            "millions": 7.837
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net of current portion",
+            "millions": 471.099
+          }
+        ]
+      }
+    },
+    {
+      "name": "Appfolio Inc",
+      "ticker": "APPF",
+      "isin": "US03783C1009",
+      "septPrice": 141.81,
+      "cik": "0001433195",
+      "accession": "0001433195-21-000024",
+      "sic": 7372,
+      "accepted": "2021-03-01 16:08:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1433195/000143319521000024/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 140.263
+          },
+          {
+            "kind": "cash",
+            "label": "Investment securities\u2014current",
+            "millions": 28.256
+          },
+          {
+            "kind": "debt",
+            "label": "Term loan, net\u2014current portion",
+            "millions": 0.0
+          },
+          {
+            "kind": "debt",
+            "label": "Term loan, net",
+            "millions": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Workday Inc",
+      "ticker": "WDAY",
+      "isin": "US98138H1014",
+      "septPrice": 215.13000000000002,
+      "cik": "0001327811",
+      "accession": "0001327811-21-000020",
+      "sic": 7374,
+      "accepted": "2021-03-02 16:03:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781121000020/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 1384.181
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 2151.472
+          },
+          {
+            "kind": "debt",
+            "label": "Debt, current",
+            "millions": 1103.101
+          },
+          {
+            "kind": "debt",
+            "label": "Debt, noncurrent",
+            "millions": 691.913
+          }
+        ]
+      }
+    },
+    {
+      "name": "RingCentral Inc",
+      "ticker": "RNG",
+      "isin": "US76680R2067",
+      "septPrice": 274.61,
+      "cik": "0001384905",
+      "accession": "0001384905-21-000007",
+      "sic": 7374,
+      "accepted": "2021-02-26 16:49:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1384905/000138490521000007/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 639.853
+          },
+          {
+            "kind": "debt",
+            "label": "Current portion of convertible senior notes, net",
+            "millions": 31.148
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 1375.32
+          }
+        ]
+      }
+    },
+    {
+      "name": "Blackline Inc",
+      "ticker": "BL",
+      "isin": "US09239B1098",
+      "septPrice": 89.63000000000001,
+      "cik": "0001666134",
+      "accession": "0001666134-21-000004",
+      "sic": 7372,
+      "accepted": "2021-02-25 16:06:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1666134/000166613421000004/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 367.413
+          },
+          {
+            "kind": "cash",
+            "label": "Marketable securities",
+            "millions": 175.206
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes, net",
+            "millions": 407.032
+          }
+        ]
+      }
+    },
+    {
+      "name": "Paylocity Holding Corp",
+      "ticker": "PCTY",
+      "isin": "US70438V1061",
+      "septPrice": 161.42000000000002,
+      "cik": "0001591698",
+      "accession": "0001558370-20-009960",
+      "sic": 7372,
+      "accepted": "2020-08-07 18:41:00.0",
+      "period": "20200630"
+    },
+    {
+      "name": "Tenable Holdings Inc",
+      "ticker": "TENB",
+      "isin": "US88025T1025",
+      "septPrice": 37.75,
+      "cik": "0001660280",
+      "accession": "0001660280-21-000027",
+      "sic": 7372,
+      "accepted": "2021-02-22 19:43:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1660280/000166028021000027/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 178.223
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 113.623
+          }
+        ]
+      }
+    },
+    {
+      "name": "Wix.com Ltd",
+      "ticker": "WIX",
+      "isin": "IL0011301780",
+      "septPrice": 254.85
+    },
+    {
+      "name": "Box Inc",
+      "ticker": "BOX",
+      "isin": "US10316T1043",
+      "septPrice": 17.36,
+      "cik": "0001372612",
+      "accession": "0001564590-21-014377",
+      "sic": 7372,
+      "accepted": "2021-03-19 16:10:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1372612/000156459021014377/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 595.082
+          },
+          {
+            "kind": "debt",
+            "label": "Debt, net, non-current",
+            "millions": 297.614
+          }
+        ]
+      }
+    },
+    {
+      "name": "Qualys Inc",
+      "ticker": "QLYS",
+      "isin": "US74758T3032",
+      "septPrice": 98.01,
+      "cik": "0001107843",
+      "accession": "0001437749-21-003648",
+      "sic": 7372,
+      "accepted": "2021-02-22 17:01:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1107843/000143774921003648/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 74.132
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term marketable securities",
+            "millions": 281.892
+          }
+        ]
+      }
+    },
+    {
+      "name": "Proofpoint Inc",
+      "ticker": "PFPT",
+      "isin": "US7434241037",
+      "septPrice": 105.55,
+      "cik": "0001212458",
+      "accession": "0001564590-21-006943",
+      "sic": 7374,
+      "accepted": "2021-02-19 16:07:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1212458/000156459021006943/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 910.279
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 0.0
+          },
+          {
+            "kind": "debt",
+            "label": "Convertible senior notes",
+            "millions": 783.561
+          }
+        ]
+      }
+    },
+    {
+      "name": "Yext Inc",
+      "ticker": "YEXT",
+      "isin": "US98585N1063",
+      "septPrice": 15.18,
+      "cik": "0001614178",
+      "accession": "0001614178-21-000065",
+      "sic": 7374,
+      "accepted": "2021-03-16 16:28:00.0",
+      "period": "20210131",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1614178/000161417821000065/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 230.411
+          }
+        ]
+      }
+    },
+    {
+      "name": "Avalara Inc",
+      "ticker": "AVLR",
+      "isin": "US05338G1067",
+      "septPrice": 127.33999999999999,
+      "cik": "0001348036",
+      "accession": "0001564590-21-008919",
+      "sic": 7372,
+      "accepted": "2021-02-25 17:00:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1348036/000156459021008919/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 673.593
+          }
+        ]
+      }
+    },
+    {
+      "name": "Zscaler Inc",
+      "ticker": "ZS",
+      "isin": "US98980G1022",
+      "septPrice": 140.69,
+      "cik": "0001713683",
+      "accession": "0001713683-20-000163",
+      "sic": 7371,
+      "accepted": "2020-09-17 16:23:00.0",
+      "period": "20200731"
+    },
+    {
+      "name": "DocuSign Inc",
+      "ticker": "DOCU",
+      "isin": "US2561631068",
+      "septPrice": 215.24,
+      "cik": "0001261333",
+      "accession": "0001261333-20-000033",
+      "sic": 7372,
+      "accepted": "2020-03-27 16:14:00.0",
+      "period": "20200131"
+    },
+    {
+      "name": "Dropbox Inc",
+      "ticker": "DBX",
+      "isin": "US26210C1045",
+      "septPrice": 19.26,
+      "cik": "0001467623",
+      "accession": "0001467623-21-000012",
+      "sic": 7372,
+      "accepted": "2021-02-19 16:12:00.0",
+      "period": "20201231",
+      "balanceSheet": {
+        "url": "https://www.sec.gov/Archives/edgar/data/1467623/000146762321000012/R2.htm",
+        "items": [
+          {
+            "kind": "cash",
+            "label": "Cash and cash equivalents",
+            "millions": 314.9
+          },
+          {
+            "kind": "cash",
+            "label": "Short-term investments",
+            "millions": 806.4
+          }
+        ]
+      }
+    }
+  ],
+  "closings": {
+    "AAWW": {
+      "filed": "2023-03-17",
+      "url": "https://www.sec.gov/Archives/edgar/data/1135185/000110465923033984/tm239235d1_8k.htm"
+    },
+    "AVLR": {
+      "filed": "2022-10-19",
+      "url": "https://www.sec.gov/Archives/edgar/data/1348036/000119312522265324/d229813d8k.htm"
+    },
+    "BBBY": {
+      "filed": "2023-09-29",
+      "url": "https://www.sec.gov/Archives/edgar/data/886158/000119312523247428/d579010d8k.htm"
+    },
+    "COUP": {
+      "filed": "2023-02-28",
+      "url": "https://www.sec.gov/Archives/edgar/data/1385867/000119312523054081/d455192d8k.htm"
+    },
+    "EVBG": {
+      "filed": "2024-07-02",
+      "url": "https://www.sec.gov/Archives/edgar/data/1437352/000119312524173902/d804733d8k.htm"
+    },
+    "HA": {
+      "filed": "2024-09-18",
+      "url": "https://www.sec.gov/Archives/edgar/data/1172222/000119312524221104/d871990d8k.htm"
+    },
+    "HSKA": {
+      "filed": "2023-06-13",
+      "url": "https://www.sec.gov/Archives/edgar/data/1038133/000114036123029431/brhc20054320_8k.htm"
+    },
+    "KAMN": {
+      "filed": "2024-04-19",
+      "url": "https://www.sec.gov/Archives/edgar/data/54381/000114036124020740/ef20027261_8k.htm"
+    },
+    "KRA": {
+      "filed": "2022-03-15",
+      "url": "https://www.sec.gov/Archives/edgar/data/1321646/000119312522075477/d292834d8k.htm"
+    },
+    "LOGM": {
+      "filed": "2020-08-31",
+      "url": "https://www.sec.gov/Archives/edgar/data/1420302/000119312520235656/d137287d8k.htm"
+    },
+    "MDLA": {
+      "filed": "2021-11-02",
+      "url": "https://www.sec.gov/Archives/edgar/data/1540184/000114036121036202/brhc10030210_8k.htm"
+    },
+    "MTSC": {
+      "filed": "2021-04-07",
+      "url": "https://www.sec.gov/Archives/edgar/data/68709/000149315221008209/form8-k.htm"
+    },
+    "PFPT": {
+      "filed": "2021-08-31",
+      "url": "https://www.sec.gov/Archives/edgar/data/1212458/000119312521261338/d219408d8k.htm"
+    },
+    "PLAN": {
+      "filed": "2022-06-22",
+      "url": "https://www.sec.gov/Archives/edgar/data/1540755/000119312522178282/d333986d8k.htm"
+    },
+    "PS": {
+      "filed": "2021-04-07",
+      "url": "https://www.sec.gov/Archives/edgar/data/1725579/000119312521108960/d134361d8k.htm"
+    },
+    "SMAR": {
+      "filed": "2025-01-22",
+      "url": "https://www.sec.gov/Archives/edgar/data/1366561/000162828025002101/smar-20250122.htm"
+    },
+    "SRCL": {
+      "filed": "2024-11-04",
+      "url": "https://www.sec.gov/Archives/edgar/data/861878/000119312524250292/d847372d8k.htm"
+    },
+    "SVMK": {
+      "filed": "2023-06-02",
+      "url": "https://www.sec.gov/Archives/edgar/data/1739936/000114036123027837/ny20009286x1_8k.htm"
+    },
+    "TGI": {
+      "filed": "2025-07-24",
+      "url": "https://www.sec.gov/Archives/edgar/data/1021162/000095017025098396/tgi-20250724.htm"
+    },
+    "TRHC": {
+      "filed": "2023-11-06",
+      "url": "https://www.sec.gov/Archives/edgar/data/1651561/000114036123051496/ef20014067_8k.htm"
+    },
+    "TVTY": {
+      "filed": "2022-06-28",
+      "url": "https://www.sec.gov/Archives/edgar/data/704415/000156459022024375/tvty-8k_20220628.htm"
+    },
+    "TWOU": {
+      "filed": "2024-09-16",
+      "url": "https://www.sec.gov/Archives/edgar/data/1459417/000119312524219689/d820461d8k.htm"
+    },
+    "WBA": {
+      "filed": "2025-08-28",
+      "url": "https://www.sec.gov/Archives/edgar/data/1618921/000119312525190603/d87240d8k.htm"
+    },
+    "WORK": {
+      "filed": "2021-07-21",
+      "url": "https://www.sec.gov/Archives/edgar/data/1764925/000119312521220234/d171429d8k.htm"
+    },
+    "WRK": {
+      "filed": "2024-07-09",
+      "url": "https://www.sec.gov/Archives/edgar/data/1732845/000095014224001867/eh240504483_8k.htm"
+    },
+    "ZEN": {
+      "filed": "2022-11-22",
+      "url": "https://www.sec.gov/Archives/edgar/data/1463172/000114036122042681/brhc10044488_8k.htm"
+    }
+  }
+}

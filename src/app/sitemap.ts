@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getSearchIndex } from "@/data/repository";
+import { getFundamentalsIndex } from "@/data/repository";
 import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 import { sectorSlug } from "@/lib/agentic-data";
 import { DISCOVERY_LENSES } from "@/lib/insights";
@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site";
 export const revalidate = 86400;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const entries = await getSearchIndex();
+  const entries = await getFundamentalsIndex();
   const tickers = entries.map((entry) => entry.ticker);
   const now = new Date();
 
@@ -37,11 +37,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // Programmatically generate 250+ high-intent same-sector peer comparison URLs
-  const available = new Set(entries.map((entry) => entry.ticker));
+  const available = new Set(tickers);
   const compareSlugSet = new Set<string>(
     POPULAR_COMPARE_SLUGS.filter((slug) => resolveComparisonTickers(slug, available).length > 0)
   );
-  const bySector = new Map<string, typeof entries>();
+  const bySector = new Map<string, (typeof entries)[number][]>();
   for (const e of entries) {
     const list = bySector.get(e.sector) ?? [];
     list.push(e);

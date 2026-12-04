@@ -10,12 +10,18 @@ const exchangeDateFormat = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+// A screen or valuation run checks many quotes against the same timestamp.
+let lastExchangeDate: { timestamp: number; date: string } | undefined;
+
 export function exchangeDate(now: number): string {
+  if (lastExchangeDate && lastExchangeDate.timestamp === now) return lastExchangeDate.date;
   const parts = exchangeDateFormat.formatToParts(now);
   const year = parts.find(({ type }) => type === "year")?.value;
   const month = parts.find(({ type }) => type === "month")?.value;
   const day = parts.find(({ type }) => type === "day")?.value;
-  return `${year}-${month}-${day}`;
+  const date = `${year}-${month}-${day}`;
+  lastExchangeDate = { timestamp: now, date };
+  return date;
 }
 
 export function isFreshPriceDate(date: string | null | undefined, now: number): boolean {

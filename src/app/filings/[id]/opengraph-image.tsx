@@ -1,11 +1,9 @@
 import { ImageResponse } from "next/og";
+import { OpenGraphFrame, openGraphSize, fallbackImage } from "@/components/OpenGraphFrame";
 import { getFilingDiffById } from "@/data/repository";
 import { SITE_HOST } from "@/lib/site";
 
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const size = openGraphSize;
 
 export const contentType = "image/png";
 
@@ -18,44 +16,12 @@ export default async function FilingDiffOpenGraphImage({
   const diff = await getFilingDiffById(id);
 
   if (!diff) {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#0B0C0E",
-            color: "#F2F2F3",
-            fontSize: 42,
-            fontWeight: 700,
-            fontFamily: "system-ui, -apple-system, sans-serif",
-          }}
-        >
-          Amber SEC Filing Diff Radar
-        </div>
-      ),
-      size
-    );
+    return fallbackImage("Amber SEC Filing Diff Radar", { fontSize: 42, fontWeight: 700, fontFamily: "system-ui, -apple-system, sans-serif" });
   }
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#0B0C0E",
-          color: "#F2F2F3",
-          padding: "52px 60px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-        }}
-      >
+      <OpenGraphFrame style={{ padding: "52px 60px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <span
@@ -122,7 +88,7 @@ export default async function FilingDiffOpenGraphImage({
             {`${SITE_HOST}/t/${diff.ticker}/filings`}
           </span>
         </div>
-      </div>
+      </OpenGraphFrame>
     ),
     size
   );

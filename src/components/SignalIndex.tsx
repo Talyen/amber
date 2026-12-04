@@ -33,12 +33,13 @@ import {
   computeThesisDrift,
 } from "@/lib/valuation-presets";
 import {
+  MAX_SAVED_SCREENS,
   readLocalSavedScreens,
   writeLocalSavedScreens,
   type SavedScreen,
 } from "@/lib/saved-screens";
 import { TopNav } from "@/components/TopNav";
-import { toCommandSearchEntry } from "@/lib/company-search";
+import { normalizeCompanySearchText } from "@/lib/company-search";
 import { CommandSearch } from "@/components/CommandSearch";
 import { ExploreSignalStrip } from "@/components/ExploreSignalStrip";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -48,9 +49,11 @@ const ExploreScreenerDrawer = dynamic(
   { ssr: false }
 );
 import {
-  matchesReitPriceToFfo, formatCurrencyCompact, formatPct } from "@/lib/finance";
+  getValuationBusiness, matchesReitPriceToFfo, formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import {
+  compareInsiderBuyDates,
+  compareMaterialEventDates,
   computeRuleOf40Score,
   DISCOVERY_LENSES,
   underpricedUpside,
@@ -95,137 +98,66 @@ const LENS_STYLES: Record<
   },
 };
 
+interface ScreenerColumn {
+  key?: SortKey;
+  label: string;
+  tip?: string;
+  alignLeft?: boolean;
+}
+
+const marketCap: ScreenerColumn = { key: "marketCap", label: "Mkt Cap", tip: "Latest market capitalization" };
+const trueFcf: ScreenerColumn = {
+  key: "trueFcf", label: "True FCF",
+  tip: "Free Cash Flow minus Stock-Based Compensation (real cash after equity dilution)",
+};
+const trueFcfMargin: ScreenerColumn = {
+  key: "trueFcfMargin", label: "True FCF %", tip: "True Free Cash Flow as a percentage of Revenue",
+};
+const stockComp: ScreenerColumn = {
+  key: "sbcPctRevenue", label: "Stock Comp %", tip: "Employee stock-based compensation as a % of Revenue",
+};
+const impliedCagr: ScreenerColumn = {
+  key: "impliedCagr", label: "Priced-In Growth",
+  tip: "10-year annual revenue growth rate already priced into today's stock price (Reverse DCF)",
+};
+
+const defaultColumns: readonly ScreenerColumn[] = [
+  marketCap, trueFcf, trueFcfMargin, stockComp,
+  { key: "netDilutionCagr", label: "Share Chg (4Y)", tip: "Annualized 4-year change in diluted share count (negative = buyback shrinkage)" },
+  impliedCagr,
+];
+
+const lensColumns = new Map<string, readonly ScreenerColumn[]>([
+  ["insider-buys", [
+    marketCap,
+    { key: "insiderBuyValue", label: "Insider Buys", tip: "Total recent open-market Form 4 purchase value" },
+    { label: "Latest Buyer", alignLeft: true },
+    { key: "insiderBuyDate", label: "Filed", tip: "Most recent Form 4 open-market buy date" },
+    { ...trueFcfMargin, tip: "True Free Cash Flow as % of Revenue" },
+    impliedCagr,
+  ]],
+  ["material-events", [
+    marketCap, { label: "Form 8-K Event", alignLeft: true }, { label: "Items" },
+    { key: "eventDate", label: "Filed", tip: "Most recent high-signal Form 8-K filing date" },
+    trueFcf,
+  ]],
+  ["underpriced", [
+    marketCap,
+    { label: "Price", tip: "For operating estimates, the price at the valuation close. Other companies show the latest price." },
+    { label: "Fair Value", tip: "Estimated value per share. The valuation date appears below the estimate when available." },
+    { key: "fairValueUpsidePct", label: "Est. Upside", tip: "Estimated upside or downside using the displayed price and valuation date" },
+    trueFcfMargin, impliedCagr,
+  ]],
+  ["rule-of-40", [
+    marketCap,
+    { key: "ruleOf40", label: "Rule of 40", tip: "Annualized revenue growth % + True FCF % (after stock-based compensation)" },
+    { key: "revenueCagr", label: "Rev Growth", tip: "Annualized multi-year revenue growth rate" },
+    trueFcfMargin, stockComp, impliedCagr,
+  ]],
+]);
+
 function getSortColumns(lensId: string | null) {
-  const isInsiderLens = lensId === "insider-buys";
-  const isEventLens = lensId === "material-events";
-  const isUnderpricedLens = lensId === "underpriced";
-  const isRuleOf40Lens = lensId === "rule-of-40";
-
-  const columns: Array<{
-    key?: SortKey;
-    label: string;
-    tip?: string;
-    alignLeft?: boolean;
-  }> = isInsiderLens
-    ? [
-        { key: "marketCap", label: "Mkt Cap", tip: "Latest market capitalization" },
-        {
-          key: "insiderBuyValue",
-          label: "Insider Buys",
-          tip: "Total recent open-market Form 4 purchase value",
-        },
-        { label: "Latest Buyer", alignLeft: true },
-        {
-          key: "insiderBuyDate",
-          label: "Filed",
-          tip: "Most recent Form 4 open-market buy date",
-        },
-        { key: "trueFcfMargin", label: "True FCF %", tip: "True Free Cash Flow as % of Revenue" },
-        {
-          key: "impliedCagr",
-          label: "Priced-In Growth",
-          tip: "10-year annual revenue growth rate already priced into today's stock price (Reverse DCF)",
-        },
-      ]
-    : isEventLens
-      ? [
-          { key: "marketCap", label: "Mkt Cap", tip: "Latest market capitalization" },
-          { label: "Form 8-K Event", alignLeft: true },
-          { label: "Items" },
-          {
-            key: "eventDate",
-            label: "Filed",
-            tip: "Most recent high-signal Form 8-K filing date",
-          },
-          {
-            key: "trueFcf",
-            label: "True FCF",
-            tip: "Free Cash Flow minus Stock-Based Compensation (real cash after equity dilution)",
-          },
-        ]
-      : isUnderpricedLens
-        ? [
-            { key: "marketCap", label: "Mkt Cap", tip: "Latest market capitalization" },
-            { label: "Price", tip: "For operating estimates, the price at the valuation close. Other companies show the latest price." },
-            {
-              label: "Fair Value",
-              tip: "Estimated value per share. The valuation date appears below the estimate when available.",
-            },
-            {
-              key: "fairValueUpsidePct",
-              label: "Est. Upside",
-              tip: "Estimated upside or downside using the displayed price and valuation date",
-            },
-            {
-              key: "trueFcfMargin",
-              label: "True FCF %",
-              tip: "True Free Cash Flow as a percentage of Revenue",
-            },
-            {
-              key: "impliedCagr",
-              label: "Priced-In Growth",
-              tip: "10-year annual revenue growth rate already priced into today's stock price (Reverse DCF)",
-            },
-          ]
-        : isRuleOf40Lens
-          ? [
-              { key: "marketCap", label: "Mkt Cap", tip: "Latest market capitalization" },
-              {
-                key: "ruleOf40",
-                label: "Rule of 40",
-                tip: "Annualized revenue growth % + True FCF % (after stock-based compensation)",
-              },
-              {
-                key: "revenueCagr",
-                label: "Rev Growth",
-                tip: "Annualized multi-year revenue growth rate",
-              },
-              {
-                key: "trueFcfMargin",
-                label: "True FCF %",
-                tip: "True Free Cash Flow as a percentage of Revenue",
-              },
-              {
-                key: "sbcPctRevenue",
-                label: "Stock Comp %",
-                tip: "Employee stock-based compensation as a % of Revenue",
-              },
-              {
-                key: "impliedCagr",
-                label: "Priced-In Growth",
-                tip: "10-year annual revenue growth rate already priced into today's stock price (Reverse DCF)",
-              },
-            ]
-          : [
-            { key: "marketCap", label: "Mkt Cap", tip: "Latest market capitalization" },
-            {
-              key: "trueFcf",
-              label: "True FCF",
-              tip: "Free Cash Flow minus Stock-Based Compensation (real cash after equity dilution)",
-            },
-            {
-              key: "trueFcfMargin",
-              label: "True FCF %",
-              tip: "True Free Cash Flow as a percentage of Revenue",
-            },
-            {
-              key: "sbcPctRevenue",
-              label: "Stock Comp %",
-              tip: "Employee stock-based compensation as a % of Revenue",
-            },
-            {
-              key: "netDilutionCagr",
-              label: "Share Chg (4Y)",
-              tip: "Annualized 4-year change in diluted share count (negative = buyback shrinkage)",
-            },
-            {
-              key: "impliedCagr",
-              label: "Priced-In Growth",
-              tip: "10-year annual revenue growth rate already priced into today's stock price (Reverse DCF)",
-            },
-          ];
-
-  return columns;
+  return lensColumns.get(lensId ?? "") ?? defaultColumns;
 }
 
 function sortableKeys(lensId: string | null) {
@@ -287,34 +219,46 @@ export function SignalIndex({
   const sessionUserId = session?.user?.id ?? null;
   const savedTheses = useSavedValuationPresets(sessionUserId);
 
+  const screenLibrary = useRef<{
+    userId: string | null;
+    screens: SavedScreen[];
+    controller: AbortController;
+  } | null>(null);
+
   useEffect(() => {
-    let active = true;
-    const local = readLocalSavedScreens(sessionUserId);
-    queueMicrotask(() => {
-      if (active) setSavedScreens(local);
-    });
-    if (!sessionUserId) {
-      return () => {
-        active = false;
-      };
-    }
     const controller = new AbortController();
-    fetch("/api/saved-screens", { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { screens?: SavedScreen[] } | null) => {
-        if (active && Array.isArray(data?.screens)) {
-          setSavedScreens(data.screens);
-          writeLocalSavedScreens(data.screens, sessionUserId);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      controller.abort();
-    };
+    const local = readLocalSavedScreens(sessionUserId);
+    const library = { userId: sessionUserId, screens: local, controller };
+    screenLibrary.current = library;
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) setSavedScreens(library.screens);
+    });
+    if (sessionUserId) {
+      fetch("/api/saved-screens", { signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { authenticated?: boolean; screens?: SavedScreen[] } | null) => {
+          if (controller.signal.aborted || !data?.authenticated || !Array.isArray(data.screens)) return;
+          // Keep successful edits made while the initial request was in flight.
+          const added = library.screens.filter(s => !local.some(old => old.id === s.id));
+          const removed = local.filter(old => !library.screens.some(s => s.id === old.id));
+          const edited = new Set([...added, ...removed].map(s => s.id));
+          library.screens = [...added, ...data.screens.filter(s => !edited.has(s.id))];
+          setSavedScreens(library.screens);
+          writeLocalSavedScreens(library.screens, sessionUserId);
+        })
+        .catch(() => {});
+    }
+    return () => controller.abort();
   }, [sessionUserId]);
 
-  const commandEntries = useMemo(() => entries.map(toCommandSearchEntry), [entries]);
+  function updateScreenLibrary(screens: SavedScreen[]) {
+    const library = screenLibrary.current;
+    if (!library || library.controller.signal.aborted || library.userId !== sessionUserId) return;
+    library.screens = screens;
+    setSavedScreens(screens);
+    writeLocalSavedScreens(screens, sessionUserId);
+  }
+
   const sectors = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of entries) {
@@ -440,6 +384,8 @@ export function SignalIndex({
 
   const lensCtx = useMemo(
     () => ({
+      insiderBuySummaries,
+      materialEventSummaries,
       insiderBuyTickers: new Set(Object.keys(insiderBuySummaries)),
       materialEventTickers: new Set(Object.keys(materialEventSummaries)),
     }),
@@ -449,7 +395,11 @@ export function SignalIndex({
   const lensCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const lens of DISCOVERY_LENSES) {
-      map.set(lens.id, entries.filter((e) => lens.filter(e, lensCtx)).length);
+      let count = 0;
+      for (const entry of entries) {
+        if (lens.filter(entry, lensCtx)) count++;
+      }
+      map.set(lens.id, count);
     }
     return map;
   }, [entries, lensCtx]);
@@ -495,7 +445,7 @@ export function SignalIndex({
 
   const steepestSbc = useMemo(
     () =>
-      [...leaderboardEligible]
+      leaderboardEligible
         .filter((c) => c.sbcPctRevenue > 0)
         .sort((a, b) => b.sbcPctRevenue - a.sbcPctRevenue)
         .slice(0, 5),
@@ -504,7 +454,7 @@ export function SignalIndex({
 
   const cleanestCash = useMemo(
     () =>
-      [...leaderboardEligible]
+      leaderboardEligible
         .filter((c) => c.trueFcfMargin > 0 && c.sbcPctRevenue <= 10)
         .sort((a, b) => b.trueFcfMargin - a.trueFcfMargin)
         .slice(0, 5),
@@ -513,15 +463,15 @@ export function SignalIndex({
 
   const steepestImplied = useMemo(
     () =>
-      [...leaderboardEligible]
+      leaderboardEligible
         .filter((c) => c.impliedCagr !== null && c.impliedCagr > 0 && c.impliedCagr < 60)
         .sort((a, b) => (b.impliedCagr ?? -Infinity) - (a.impliedCagr ?? -Infinity))
         .slice(0, 5),
     [leaderboardEligible]
   );
 
-  const rows = useMemo<ExploreEntry[]>(() => {
-    const q = filter.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    const q = normalizeCompanySearchText(filter);
     const minFcfVal = minFcfMargin.trim() !== "" ? Number(minFcfMargin) : null;
     const maxSbcVal = maxSbcPct.trim() !== "" ? Number(maxSbcPct) : null;
     const maxImpVal = maxImplied.trim() !== "" ? Number(maxImplied) : null;
@@ -533,7 +483,7 @@ export function SignalIndex({
     const maxPffoVal = maxPffo.trim() !== "" ? Number(maxPffo) : null;
     const minIrrVal = minThesisIrr.trim() !== "" ? Number(minThesisIrr) : null;
 
-    const filtered = entries.filter((c) => {
+    return entries.filter((c) => {
       if (watchlistOnly && !watchlist.has(c.ticker)) return false;
       if (activeLens && !activeLens.filter(c, lensCtx)) return false;
       if (selectedSector !== "All" && c.sector !== selectedSector) return false;
@@ -552,14 +502,14 @@ export function SignalIndex({
       if (
         maxPtbvVal !== null &&
         Number.isFinite(maxPtbvVal) &&
-        (typeof c.priceToTbv !== "number" || c.priceToTbv > maxPtbvVal)
+        (getValuationBusiness(c) !== "financial" || typeof c.priceToTbv !== "number" || c.priceToTbv > maxPtbvVal)
       ) {
         return false;
       }
       if (
         minRotceVal !== null &&
         Number.isFinite(minRotceVal) &&
-        (typeof c.rotcePct !== "number" || c.rotcePct < minRotceVal)
+        (getValuationBusiness(c) !== "financial" || typeof c.rotcePct !== "number" || c.rotcePct < minRotceVal)
       ) {
         return false;
       }
@@ -570,20 +520,38 @@ export function SignalIndex({
       ) {
         return false;
       }
+      if (q && !c.ticker.toLowerCase().includes(q) &&
+          !normalizeCompanySearchText(c.name).includes(q) && !c.sector.toLowerCase().includes(q)) return false;
       if (minIrrVal !== null && Number.isFinite(minIrrVal)) {
         const preset = savedTheses[c.ticker];
         if (!preset) return false;
         const proj = computePresetExpectedReturn(preset, c);
         if (!proj || proj.irrPct < minIrrVal) return false;
       }
-      if (!q) return true;
-      return (
-        c.ticker.toLowerCase().includes(q) ||
-        c.name.toLowerCase().includes(q) ||
-        c.sector.toLowerCase().includes(q)
-      );
+      return true;
     });
+  }, [
+    entries,
+    filter,
+    selectedSector,
+    activeLens,
+    watchlistOnly,
+    watchlist,
+    lensCtx,
+    minFcfMargin,
+    maxSbcPct,
+    maxImplied,
+    maxDilution,
+    minMarketCapB,
+    minShareholderYield,
+    maxPtbv,
+    minRotce,
+    maxPffo,
+    minThesisIrr,
+    savedTheses,
+  ]);
 
+  const rows = useMemo(() => {
     return [...filtered].sort((a, b) => {
       let diff = 0;
       if (sortKey === "insiderBuyValue") {
@@ -591,15 +559,9 @@ export function SignalIndex({
           (insiderBuySummaries[a.ticker]?.totalBuyValue ?? 0) -
           (insiderBuySummaries[b.ticker]?.totalBuyValue ?? 0);
       } else if (sortKey === "insiderBuyDate") {
-        const da = insiderBuySummaries[a.ticker]?.latestDate ?? "";
-        const db = insiderBuySummaries[b.ticker]?.latestDate ?? "";
-        diff = da.localeCompare(db) ||
-          (insiderBuySummaries[a.ticker]?.totalBuyValue ?? 0) -
-          (insiderBuySummaries[b.ticker]?.totalBuyValue ?? 0);
+        diff = -compareInsiderBuyDates(a, b, lensCtx);
       } else if (sortKey === "eventDate") {
-        const da = materialEventSummaries[a.ticker]?.filingDate ?? "";
-        const db = materialEventSummaries[b.ticker]?.filingDate ?? "";
-        diff = da.localeCompare(db) || a.marketCap - b.marketCap;
+        diff = -compareMaterialEventDates(a, b, lensCtx);
       } else if (sortKey === "fairValueUpsidePct" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
         const metric = (row: ExploreEntry) => {
           if ((sortKey === "trueFcfMargin" || sortKey === "trueFcf") && row.scenarioBasis.equityLensOnly) return null;
@@ -621,32 +583,9 @@ export function SignalIndex({
       }
       return sortDir === "desc" ? -diff : diff;
     });
-  }, [
-    entries,
-    filter,
-    selectedSector,
-    activeLens,
-    watchlistOnly,
-    watchlist,
-    lensCtx,
-    insiderBuySummaries,
-    materialEventSummaries,
-    minFcfMargin,
-    maxSbcPct,
-    maxImplied,
-    maxDilution,
-    minMarketCapB,
-    minShareholderYield,
-    maxPtbv,
-    minRotce,
-    maxPffo,
-    minThesisIrr,
-    savedTheses,
-    sortKey,
-    sortDir,
-  ]);
+  }, [filtered, activeLens, sortKey, sortDir, insiderBuySummaries, lensCtx]);
 
-  const visibleRows = rows.slice(0, visibleLimit);
+  const visibleRows = useMemo(() => rows.slice(0, visibleLimit), [rows, visibleLimit]);
 
   const groupedBySector = useMemo(() => {
     if (!groupBySector) return [];
@@ -1015,7 +954,7 @@ export function SignalIndex({
           </ul>
 
           <div ref={heroSearchRef} className="mt-4 flex flex-wrap items-center gap-2.5">
-            <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={commandEntries} />
+            <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={entries} />
             <nav aria-label="Example companies" className="flex items-center gap-1.5">
               <span className="mr-0.5 text-xs text-[var(--text-muted)]">Try</span>
               {(["NVDA", "MSFT", "COST"] as const).map((sym) => (
@@ -1194,6 +1133,7 @@ export function SignalIndex({
           <div id="explore-filters">
           {screenerOpen && (
             <ExploreScreenerDrawer
+              key={sessionUserId ?? "guest"}
               sectors={sectors}
               selectedSector={selectedSector}
               minFcfMargin={minFcfMargin}
@@ -1211,6 +1151,7 @@ export function SignalIndex({
               savedScreens={savedScreens}
               onSaveScreen={async (name) => {
                 const filters = {
+                  view: { lens: activeLensId ?? "all", sort: sortKey, dir: sortDir, query: filter, watchlist: watchlistOnly },
                   ...(groupBySector ? { group: "sector" as const } : {}),
                   ...(selectedSector !== "All" ? { sector: selectedSector } : {}),
                   ...(minFcfMargin.trim() ? { fcf: minFcfMargin.trim() } : {}),
@@ -1224,49 +1165,56 @@ export function SignalIndex({
                   ...(maxPffo.trim() ? { maxPffo: maxPffo.trim() } : {}),
                   ...(minThesisIrr.trim() ? { minThesisIrr: minThesisIrr.trim() } : {}),
                 };
-                if (Object.keys(filters).length === 0) return false;
+                const library = screenLibrary.current;
+                if (!library || library.userId !== sessionUserId || !hasCustomScreen) {
+                  return "Add a filter and try saving again.";
+                }
+                const { signal } = library.controller;
+                let screen: SavedScreen;
                 if (sessionUserId) {
-                  try {
-                    const res = await fetch("/api/saved-screens", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ name, filters }),
-                    });
-                    if (!res.ok) return false;
-                    const data = (await res.json()) as { screen?: SavedScreen };
-                    if (data.screen) {
-                      const next = [data.screen, ...savedScreens].slice(0, 15);
-                      setSavedScreens(next);
-                      writeLocalSavedScreens(next, sessionUserId);
-                      return true;
-                    }
-                    return false;
-                  } catch {
-                    return false;
+                  const res = await fetch("/api/saved-screens", {
+                    method: "POST",
+                    signal,
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, filters }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok || !data?.screen) {
+                    return typeof data?.error === "string" ? data.error : "Could not save the screen. Try again.";
                   }
+                  screen = data.screen;
+                } else {
+                  if (library.screens.length >= MAX_SAVED_SCREENS) {
+                    return `You can save up to ${MAX_SAVED_SCREENS} screens. Delete an older one first.`;
+                  }
+                  screen = { id: `local_${Date.now()}`, name, filters, updatedAt: new Date().toISOString() };
                 }
-                const localScreen: SavedScreen = {
-                  id: `local_${Date.now()}`,
-                  name,
-                  filters,
-                  updatedAt: new Date().toISOString(),
-                };
-                const next = [localScreen, ...savedScreens].slice(0, 15);
-                setSavedScreens(next);
-                writeLocalSavedScreens(next, sessionUserId);
-                return true;
+                if (!signal.aborted) updateScreenLibrary([screen, ...library.screens.filter(s => s.id !== screen.id)]);
               }}
-              onDeleteScreen={(id) => {
-                const next = savedScreens.filter((s) => s.id !== id);
-                setSavedScreens(next);
-                writeLocalSavedScreens(next, sessionUserId);
+              onDeleteScreen={async (id) => {
+                const library = screenLibrary.current;
+                if (!library || library.userId !== sessionUserId) return;
+                const { signal } = library.controller;
                 if (sessionUserId && !id.startsWith("local_")) {
-                  fetch(`/api/saved-screens?id=${encodeURIComponent(id)}`, {
+                  const res = await fetch(`/api/saved-screens?id=${encodeURIComponent(id)}`, {
                     method: "DELETE",
-                  }).catch(() => {});
+                    signal,
+                  });
+                  if (!res.ok) throw new Error("Could not delete the screen.");
                 }
+                if (!signal.aborted) updateScreenLibrary(library.screens.filter(s => s.id !== id));
               }}
               onApplySavedScreen={(screen) => {
+                const view = screen.filters.view;
+                if (view) {
+                  const lens = DISCOVERY_LENSES.find(item => item.id === view.lens) ?? null;
+                  const key = sortableKeys(lens?.id ?? null).find(key => key === view.sort);
+                  setActiveLensId(lens?.id ?? null);
+                  setSortKey(key ?? lens?.defaultSortKey ?? "marketCap");
+                  setSortDir(view.dir);
+                  setFilter(view.query);
+                  setWatchlistOnly(view.watchlist);
+                }
                 setSelectedSector(screen.filters.sector ?? "All");
                 setGroupBySector(screen.filters.group === "sector");
                 setMinFcfMargin(screen.filters.fcf ?? "");

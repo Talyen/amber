@@ -3,12 +3,100 @@
   "formation": "2026-12-02",
   "cutoffUtc": "2026-12-02T21:00:00+00:00",
   "source": "SEC company facts, submissions, and Yahoo chart",
-  "captureSha256": "177235739ba306b20c85bb8c507b2d120986a5dbd3cf6804b71a65da21dacb04",
-  "captureSha256s": [
-    "940675a4b0ab8e54a17c80e53eb25452d74e29aefe9f2bf815c81356a4e43e88",
-    "25587f74089d36a0550c18c686bfdb32c75da6a352c2110e8dd5c68f51477182"
-  ],
+  "captureSha256": "ec9ffc9e446ea340047af24238c988172da59064a4b1a318e4ffb283fa1ad0ba",
   "rows": [
+    {
+      "ticker": "FHN",
+      "cik": "0000036966",
+      "securityId": "NYSE:FHN",
+      "formation": {
+        "date": "2026-12-02",
+        "close": 21.93000030517578
+      },
+      "financialPeriod": "2026-09-30",
+      "accession": "0000036966-26-000199",
+      "filingAcceptedAt": "2026-11-05T21:17:27+00:00",
+      "tangibleBookPerShare": 13.92547088830084,
+      "normalizedReturnOnTangibleEquity": 0.13017914982730294,
+      "payoutRatio": 0.38335287221570924,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 8830000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 682000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 1591000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 470863790,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2026-10-30",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.14038179148311306,
+          0.10919582747651106,
+          0.1409598305222847
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2025-12-31",
+            "accession": "0000036966-26-000051",
+            "filed": "2026-02-26"
+          },
+          {
+            "form": "10-K",
+            "period": "2024-12-31",
+            "accession": "0000036966-25-000024",
+            "filed": "2025-02-27"
+          },
+          {
+            "form": "10-K",
+            "period": "2023-12-31",
+            "accession": "0000036966-24-000015",
+            "filed": "2024-02-23"
+          },
+          {
+            "form": "10-K",
+            "period": "2022-12-31",
+            "accession": "0000036966-23-000016",
+            "filed": "2023-03-01"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0000036966-26-000051",
+            "periodEnd": "2025-12-31",
+            "commonDividendsPaidUsd": 314000000,
+            "commonEarningsUsd": 956000000
+          },
+          {
+            "accession": "0000036966-25-000024",
+            "periodEnd": "2024-12-31",
+            "commonDividendsPaidUsd": 332000000,
+            "commonEarningsUsd": 738000000
+          },
+          {
+            "accession": "0000036966-24-000015",
+            "periodEnd": "2023-12-31",
+            "commonDividendsPaidUsd": 335000000,
+            "commonEarningsUsd": 865000000
+          }
+        ]
+      }
+    },
     {
       "ticker": "ZION",
       "cik": "0000109380",
@@ -74,76 +162,26 @@
             "accession": "0000109380-23-000074",
             "filed": "2023-02-23"
           }
-        ]
-      }
-    },
-    {
-      "ticker": "FHN",
-      "cik": "0000036966",
-      "securityId": "NYSE:FHN",
-      "formation": {
-        "date": "2026-12-02",
-        "close": 21.93000030517578
-      },
-      "financialPeriod": "2026-09-30",
-      "accession": "0000036966-26-000199",
-      "filingAcceptedAt": "2026-11-05T21:17:27+00:00",
-      "tangibleBookPerShare": 13.92547088830084,
-      "normalizedReturnOnTangibleEquity": 0.13017914982730294,
-      "payoutRatio": 0.45,
-      "inputEvidence": {
-        "tangibleEquity": {
-          "equity": {
-            "value": 8830000000,
-            "tag": "StockholdersEquity"
-          },
-          "preferred": {
-            "value": 682000000,
-            "tag": "PreferredStockValue"
-          },
-          "intangibles": {
-            "value": 1591000000,
-            "tags": [
-              "Goodwill",
-              "IntangibleAssetsNetExcludingGoodwill"
-            ]
-          }
-        },
-        "shareCount": {
-          "value": 470863790,
-          "tag": "EntityCommonStockSharesOutstanding"
-        },
-        "shareDate": "2026-10-30",
-        "splitFactor": 1.0,
-        "annualReturns": [
-          0.14038179148311306,
-          0.10919582747651106,
-          0.1409598305222847
         ],
-        "annualFilings": [
+        "payoutSource": "default",
+        "payoutPeriods": [
           {
-            "form": "10-K",
-            "period": "2025-12-31",
-            "accession": "0000036966-26-000051",
-            "filed": "2026-02-26"
+            "accession": "0000109380-26-000046",
+            "periodEnd": "2025-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 895000000
           },
           {
-            "form": "10-K",
-            "period": "2024-12-31",
-            "accession": "0000036966-25-000024",
-            "filed": "2025-02-27"
+            "accession": "0000109380-25-000040",
+            "periodEnd": "2024-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 737000000
           },
           {
-            "form": "10-K",
-            "period": "2023-12-31",
-            "accession": "0000036966-24-000015",
-            "filed": "2024-02-23"
-          },
-          {
-            "form": "10-K",
-            "period": "2022-12-31",
-            "accession": "0000036966-23-000016",
-            "filed": "2023-03-01"
+            "accession": "0000109380-24-000061",
+            "periodEnd": "2023-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 648000000
           }
         ]
       }
@@ -151,27 +189,9 @@
   ],
   "unavailable": [
     {
-      "ticker": "JPM",
-      "cik": "0000019617",
-      "securityId": "NYSE:JPM",
-      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
-    },
-    {
       "ticker": "BAC",
       "cik": "0000070858",
       "securityId": "NYSE:BAC",
-      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
-    },
-    {
-      "ticker": "WFC",
-      "cik": "0000072971",
-      "securityId": "NYSE:WFC",
-      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
-    },
-    {
-      "ticker": "WTFC",
-      "cik": "0001015328",
-      "securityId": "Nasdaq:WTFC",
       "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
     },
     {
@@ -181,10 +201,28 @@
       "reason": "A timely periodic filing is unavailable."
     },
     {
+      "ticker": "JPM",
+      "cik": "0000019617",
+      "securityId": "NYSE:JPM",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "ticker": "WFC",
+      "cik": "0000072971",
+      "securityId": "NYSE:WFC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
       "ticker": "MUFG",
       "cik": "0000067088",
       "securityId": "NYSE:MUFG",
       "reason": "A timely periodic filing is unavailable."
+    },
+    {
+      "ticker": "WTFC",
+      "cik": "0001015328",
+      "securityId": "Nasdaq:WTFC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
     }
   ],
   "unclassified": []

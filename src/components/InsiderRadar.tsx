@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { formatCurrencyCompact } from "@/lib/finance";
-import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
+import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 
 export interface InsiderTradeItem {
   id: string;
@@ -170,7 +170,7 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
                     </span>
                   </td>
                   <td data-label="Shares" className="font-mono-num">
-                    {Math.round(t.shares).toLocaleString()}
+                    {formatInsiderShares(t.shares)}
                   </td>
                   <td data-label="Avg Price" className="font-mono-num">
                     ${t.pricePerShare.toFixed(2)}

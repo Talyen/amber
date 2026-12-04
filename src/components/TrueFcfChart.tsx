@@ -15,7 +15,7 @@ import { ChartShareBar } from "@/components/ChartShareBar";
 import { FilingCadenceSelector } from "@/components/FilingCadenceSelector";
 
 interface TrueFcfChartProps {
-  company: CompanySnapshot;
+  company: Pick<CompanySnapshot, "ticker" | "name" | "exchange" | "lastFiling" | "quarterlyFinancials">;
   series: ComputedAnnual[];
   cadence?: "annual" | "quarterly";
   showBridge?: boolean;
@@ -198,7 +198,7 @@ export function TrueFcfChart({
           <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--sbc)]">
             {formatCurrencyCompact(active.sbc)}{" "}
             <span className="text-[11px] font-normal text-[var(--text-muted)]">
-              ({formatPct(active.sbcPctRevenue)})
+              ({formatPct(active.revenue > 0 ? active.sbcPctRevenue : null)})
             </span>
           </div>
         </div>
@@ -216,7 +216,7 @@ export function TrueFcfChart({
           >
             {formatCurrencyCompact(active.trueFcf)}{" "}
             <span className="text-[11px] font-normal text-[var(--text-muted)]">
-              ({formatPct(active.trueFcfMargin)})
+              ({formatPct(active.revenue > 0 ? active.trueFcfMargin : null)})
             </span>
           </div>
         </div>

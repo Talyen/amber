@@ -11,7 +11,10 @@ from lxml import html
 
 CURRENT = runpy.run_path(str(Path(__file__).with_name("valuation-research-current-stock-screen.py")))
 PUBLIC = runpy.run_path(str(Path(__file__).with_name("valuation-research-company-public-packet.py")))
-REPORT = re.compile(r"quarterlyfilings|(?:quarter|interim|half.year|full.year|financial|9m|q[1-4])\s*(?:financial\s*)?(?:results|report)|earnings release", re.I)
+REPORT = re.compile(r"[-_]fsx\d{8}x6k\.htm|quarterlyfilings|(?:quarter|interim|half.year|full.year|financial|9m|q[1-4])\s*(?:financial\s*)?(?:results|report)|earnings release", re.I)
+DOCUMENT = re.compile(rb"<DOCUMENT>(.*?)</DOCUMENT>", re.S | re.I)
+FILENAME = re.compile(rb"<FILENAME>([^\r\n]+)")
+CONTENT = re.compile(rb"<TEXT>(.*?)</TEXT>", re.S | re.I)
 
 
 def candidates(catalog, cutoff, formation):
@@ -121,9 +124,10 @@ def capture(packet):
     print(f"Captured {len(jobs)} interim submissions.")
 
 
-def exhibits(packet, manifest, row, cutoff_at, formation):
-    catalog_path = packet / "public" / f"catalogs/{row['cik']}.json.gz"
-    catalog = json.loads(gzip.decompress(catalog_path.read_bytes()))
+def exhibits(packet, manifest, row, cutoff_at, formation, catalog=None):
+    if catalog is None:
+        catalog_path = packet / "public" / f"catalogs/{row['cik']}.json.gz"
+        catalog = json.loads(gzip.decompress(catalog_path.read_bytes()))
     for filing in candidates(catalog, cutoff_at, formation):
         acc = filing["accession"]
         name = f"interim/{acc}.txt.gz"
@@ -134,10 +138,13 @@ def exhibits(packet, manifest, row, cutoff_at, formation):
         if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
             raise ValueError(f"Changed interim submission: {acc}")
         documents = {}
-        for doc in re.findall(rb"<DOCUMENT>(.*?)</DOCUMENT>", raw, re.S | re.I):
-            filename = re.search(rb"<FILENAME>([^\r\n]+)", doc)
-            content = re.search(rb"<TEXT>(.*?)</TEXT>", doc, re.S | re.I)
-            if filename and content and re.fullmatch(rb"[\w.-]+\.html?", filename[1], re.I):
+        for doc in DOCUMENT.finditer(raw):
+            start, end = doc.span(1)
+            filename = FILENAME.search(raw, start, end)
+            if not filename or not re.fullmatch(rb"[\w.-]+\.html?", filename[1], re.I):
+                continue
+            content = CONTENT.search(raw, start, end)
+            if content:
                 documents[filename[1].decode("ascii")] = content[1]
         yield filing, documents
 

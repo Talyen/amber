@@ -23,6 +23,14 @@ async function query(client, { query: statement, params }) {
 
 // Exercise Drizzle and the normal HTTP route handlers against local Postgres.
 globalThis.fetch = async (input, options) => {
+  // Fix the benchmark window for the February 2022 archived portfolio.
+  const target = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+  if (target.hostname === "query1.finance.yahoo.com" && target.pathname.endsWith("/chart/SPY") &&
+      Number(target.searchParams.get("period2")) === Date.UTC(2023, 0, 1) / 1000) {
+    const timestamp = ["2022-01-31", "2022-02-28"].map(day => Date.parse(day) / 1000);
+    const indicators = { quote: [{ close: [100, 105] }], adjclose: [{ adjclose: [100, 105] }] };
+    return Response.json({ chart: { result: [{ timestamp, indicators }] } });
+  }
   if (String(input) === "https://api.resend.com/emails") {
     const headers = new Headers(options?.headers);
     const message = JSON.parse(options.body);

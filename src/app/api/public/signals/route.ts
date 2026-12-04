@@ -35,7 +35,7 @@ export async function GET(request: Request) {
         filing_date: trade.filingDate,
         insider_name: formatInsiderName(trade.insiderName),
         insider_title: formatInsiderTitle(trade.insiderTitle),
-        shares: Math.round(trade.shares),
+        shares: trade.shares,
         price_per_share: Number(trade.pricePerShare.toFixed(2)),
         total_value_m: trade.totalValue,
         url: `${SITE_URL}/t/${trade.ticker}?tab=insiders`,

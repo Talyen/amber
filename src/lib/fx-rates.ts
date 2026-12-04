@@ -99,18 +99,18 @@ export function detectReportingCurrency(
       for (const code of SUPPORTED_REPORTING_CURRENCIES) {
         const entries = units[code];
         if (!entries || entries.length === 0) continue;
-        const annualCount = entries.filter(
-          (e) => typeof e.form === "string" && ANNUAL_FORM_RE.test(e.form)
-        ).length;
+        let annualCount = 0;
+        for (const entry of entries) {
+          if (typeof entry.form !== "string" || !ANNUAL_FORM_RE.test(entry.form)) continue;
+          if (code === "USD") return "USD";
+          annualCount++;
+        }
         if (annualCount > 0) {
           counts.set(code, (counts.get(code) ?? 0) + annualCount);
         }
       }
     }
   }
-
-  // Always prefer USD when USD annual revenue facts exist
-  if ((counts.get("USD") ?? 0) > 0) return "USD";
 
   let best: ReportingCurrency = "USD";
   let bestCount = 0;

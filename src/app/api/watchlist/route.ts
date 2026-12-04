@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { companies, userWatchlists } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { parseWatchlistRequest } from "@/lib/watchlist-request";
 
-async function readTickers(db: NonNullable<ReturnType<typeof getDb>>, userId: string) {
-  const rows = await db
+function selectTickers(db: NonNullable<ReturnType<typeof getDb>>, userId: string) {
+  return db
     .select({ ticker: userWatchlists.ticker })
     .from(userWatchlists)
     .where(eq(userWatchlists.userId, userId))
     .orderBy(desc(userWatchlists.createdAt));
-  return rows.map(({ ticker }) => ticker);
 }
 
 export async function GET(request: Request) {
@@ -25,7 +24,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
-      tickers: await readTickers(db, session.user.id),
+      tickers: (await selectTickers(db, session.user.id)).map(({ ticker }) => ticker),
       authenticated: true,
     });
   } catch {
@@ -55,26 +54,29 @@ export async function POST(request: Request) {
   if ("error" in edit) return NextResponse.json(edit, { status: 400 });
 
   const userId = session.user.id;
+  const list = selectTickers(db, userId);
   if ("tickers" in edit) {
-    if (edit.tickers.length > 0) {
-      const valid = await db
-        .select({ ticker: companies.ticker })
-        .from(companies)
-        .where(inArray(companies.ticker, edit.tickers));
-
-      if (valid.length > 0) {
-        await db
-          .insert(userWatchlists)
-          .values(valid.map(({ ticker }) => ({ id: `${userId}:${ticker}`, userId, ticker })))
-          .onConflictDoNothing();
-      }
+    if (edit.tickers.length === 0) {
+      return NextResponse.json({ tickers: (await list).map(({ ticker }) => ticker) });
     }
-    return NextResponse.json({ tickers: await readTickers(db, userId) });
+    const insert = db.execute(sql`
+      insert into ${userWatchlists} (id, user_id, ticker)
+      select ${userId} || ':' || ${companies.ticker}, ${userId}, ${companies.ticker}
+      from ${companies} where ${inArray(companies.ticker, edit.tickers)}
+      on conflict do nothing
+    `);
+    const [, rows] = await db.batch([insert, list]);
+    return NextResponse.json({ tickers: rows.map(({ ticker }) => ticker) });
   }
 
   const { ticker, action } = edit;
+  const item = and(eq(userWatchlists.userId, userId), eq(userWatchlists.ticker, ticker));
   const [company] = await db
-    .select({ ticker: companies.ticker })
+    .select({
+      watched: action === "toggle"
+        ? exists(db.select({ id: userWatchlists.id }).from(userWatchlists).where(item))
+        : sql<boolean>`false`,
+    })
     .from(companies)
     .where(eq(companies.ticker, ticker))
     .limit(1);
@@ -83,21 +85,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown ticker." }, { status: 404 });
   }
 
-  const item = and(eq(userWatchlists.userId, userId), eq(userWatchlists.ticker, ticker));
-  let remove = action === "remove";
-  if (action === "toggle") {
-    const [existing] = await db.select({ id: userWatchlists.id }).from(userWatchlists).where(item).limit(1);
-    remove = Boolean(existing);
-  }
-
-  if (remove) {
-    await db.delete(userWatchlists).where(item);
-  } else {
-    await db
-      .insert(userWatchlists)
-      .values({ id: `${userId}:${ticker}`, userId, ticker })
-      .onConflictDoNothing();
-  }
-
-  return NextResponse.json({ tickers: await readTickers(db, userId) });
+  const remove = action === "remove" || company.watched;
+  const mutation = remove ? db.delete(userWatchlists).where(item) : db.insert(userWatchlists)
+    .values({ id: `${userId}:${ticker}`, userId, ticker })
+    .onConflictDoNothing();
+  const [, rows] = await db.batch([mutation, list]);
+  return NextResponse.json({ tickers: rows.map(({ ticker }) => ticker) });
 }

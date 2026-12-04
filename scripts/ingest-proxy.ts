@@ -116,7 +116,24 @@ interface SubmissionsJson {
   };
 }
 
-async function fetchSecText(url: string, wait: (ms: number) => Promise<void> = sleep): Promise<string | null> {
+async function readTextPrefix(response: Response, limit: number): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let text = "";
+  try {
+    while (text.length < limit) {
+      const { done, value } = await reader.read();
+      if (done) return text;
+      text += value.slice(0, limit - text.length);
+    }
+    await reader.cancel();
+    return text;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function fetchSecText(url: string, characterLimit?: number): Promise<string | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(url, {
@@ -124,13 +141,13 @@ async function fetchSecText(url: string, wait: (ms: number) => Promise<void> = s
         signal: AbortSignal.timeout(15_000),
       });
       if (res.status === 429 || res.status >= 500) {
-        await wait(600 * 2 ** attempt);
+        await sleep(600 * 2 ** attempt);
         continue;
       }
       if (!res.ok) return null;
-      return await res.text();
+      return await (characterLimit === undefined ? res.text() : readTextPrefix(res, characterLimit));
     } catch {
-      if (attempt < 2) await wait(600 * 2 ** attempt);
+      if (attempt < 2) await sleep(600 * 2 ** attempt);
     }
   }
   return null;
@@ -204,12 +221,11 @@ export async function runProxyIngestion() {
     const accCompact = accession.replace(/-/g, "");
     const docUrl = `https://www.sec.gov/Archives/edgar/data/${cikNumeric}/${accCompact}/${primaryDoc}`;
 
-    const html = await fetchSecText(docUrl);
+    const html = await fetchSecText(docUrl, 450_000);
     await sleep(REQUEST_DELAY_MS);
     if (!html) continue;
 
-    // Limit parse slice to first 450KB to stay fast and memory-safe
-    const plainText = stripHtmlToText(html.slice(0, 450_000));
+    const plainText = stripHtmlToText(html);
     const highlight = extractProxyCompHighlights(plainText, company.ticker);
     if (!highlight) continue;
 

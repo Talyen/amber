@@ -6,7 +6,9 @@ import { ArrowRight, Check, ChevronDown, Copy, Link2, Sparkles } from "lucide-re
 import {
   type CompanySnapshot,
   evaluateValuationSnapshot,
+  computeScenarioFairValue,
   computeScenarioProjection,
+  computeScenarioReturn,
   getScenarioDefaults,
   evaluateBaseCaseValuation,
   scenarioInputIssue,
@@ -17,8 +19,9 @@ import {
   formatCurrencyCompact,
   formatPct,
 } from "@/lib/finance";
-import { REVERSE_DCF_PARAMS } from "@/lib/valuation-link";
+import { REVERSE_DCF_PARAMS, SCENARIO_PARAMS } from "@/lib/valuation-link";
 import {
+  SCENARIO_INPUT_RANGES,
   isMeaningfulThesisChange,
   mergeThesisHistory,
   readLocalThesisHistory,
@@ -43,9 +46,7 @@ function progressPct(value: number, min: number, max: number): string {
   return `${(((value - min) / (max - min)) * 100).toFixed(1)}%`;
 }
 
-const GROWTH_RANGE = { min: -10, max: 45 };
-const MARGIN_RANGE = { min: 1, max: 55 };
-const MULTIPLE_RANGE = { min: 5, max: 45 };
+const { growth: GROWTH_RANGE, margin: MARGIN_RANGE, multiple: MULTIPLE_RANGE } = SCENARIO_INPUT_RANGES;
 const LENSES = {
   fcf: { label: "Cash Flow", margin: "Year-5 Cash Flow Margin", multiple: "EV / FCF", metric: "Year-5 Free Cash Flow" },
   ebit: { label: "Operating Earnings", margin: "Year-5 EBIT Margin", multiple: "EV / EBIT", metric: "Year-5 EBIT" },
@@ -139,9 +140,18 @@ function ScenarioSession({
   const [activePreset, setActivePreset] = useState<"bear" | "base" | "bull" | "custom">("base");
   const [fromSharedLink, setFromSharedLink] = useState(false);
   const [restoredThesis, setRestoredThesis] = useState(false);
+  const [manualLink, setManualLink] = useState("");
+  const manualLinkRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (manualLink) {
+      manualLinkRef.current?.focus();
+      manualLinkRef.current?.select();
+    }
+  }, [manualLink]);
   const [copiedThesis, setCopiedThesis] = useState(false);
-  const [copiedCard, setCopiedCard] = useState<"idle" | "copied" | "downloaded">("idle");
+  const [copiedCard, setCopiedCard] = useState<"idle" | "working" | "copied" | "downloaded" | "failed">("idle");
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "local" | "failed" | "superseded">("idle");
+  const [submittedDraft, setSubmittedDraft] = useState<SavedValuationPreset | null>(null);
   const [supersededDraft, setSupersededDraft] = useState<SavedValuationPreset | null>(null);
   const editedThesis = useRef(false);
   const [unavailableSharedLens, setUnavailableSharedLens] = useState(false);
@@ -181,6 +191,8 @@ function ScenarioSession({
 
       if (supportsLens(lensParam)) {
         setLens(lensParam);
+        setTargetMargin(byLens[lensParam].margin);
+        setExitMultiple(byLens[lensParam].multiple);
         loaded = true;
       } else if (lensParam !== null) {
         setUnavailableSharedLens(true);
@@ -211,7 +223,7 @@ function ScenarioSession({
     return () => {
       active = false;
     };
-  }, [company.ticker, supportsLens, applySavedThesis, userId]);
+  }, [company.ticker, supportsLens, applySavedThesis, byLens, userId]);
 
   useEffect(() => {
     if (!userId || !restoredThesis) return;
@@ -250,6 +262,8 @@ function ScenarioSession({
     thesisNote: thesisNote.replace(/\s+/g, " ").trim().slice(0, 240) || null,
     isPublic: Boolean(userId && isPublicThesis),
   };
+  const showingSavedDraft = submittedDraft && !isMeaningfulThesisChange(submittedDraft, draft) &&
+    submittedDraft.isPublic === draft.isPublic;
   const canSave = saveStatus !== "saving" && (saveStatus !== "superseded" ||
     isMeaningfulThesisChange(supersededDraft, draft) || supersededDraft?.isPublic !== draft.isPublic);
 
@@ -257,6 +271,7 @@ function ScenarioSession({
     if (!canSave) return;
     editedThesis.current = true;
     const payload: SavedValuationPreset = { ...draft, updatedAt: new Date().toISOString() };
+    setSubmittedDraft(payload);
     const previous = readLocalValuationPreset(company.ticker, userId);
     const latest = thesisHistory[0];
     const changed = isMeaningfulThesisChange(latest, payload);
@@ -338,15 +353,41 @@ function ScenarioSession({
     url.searchParams.set("exit", String(exitMultiple));
     try {
       await navigator.clipboard.writeText(url.toString());
+      setManualLink("");
       setCopiedThesis(true);
       window.setTimeout(() => setCopiedThesis(false), 1800);
     } catch {
-      // Ignore clipboard errors
+      setManualLink(url.toString());
     }
   }
 
+  const projection = useMemo(() => {
+    if (base.projection && lens === defaultLens && revGrowth === baseGrowth &&
+        targetMargin === baseMargin && exitMultiple === baseMultiple) return base.projection;
+    return computeScenarioProjection(basis, { lens, revGrowth, targetMargin, exitMultiple })!;
+  }, [base.projection, defaultLens, baseGrowth, baseMargin, baseMultiple, basis, lens, revGrowth, targetMargin, exitMultiple]);
+
+  async function copyScenarioCard() {
+    setCopiedCard("working");
+    try {
+      const { exportScenarioThesisCard } = await import("@/lib/export-card");
+      setCopiedCard(await exportScenarioThesisCard(company, {
+        lens, revGrowthPct: revGrowth, targetMarginPct: targetMargin, exitMultiple, thesisNote,
+      }, projection, "copy"));
+    } catch {
+      setCopiedCard("failed");
+    }
+  }
+
+  useEffect(() => {
+    if (copiedCard !== "copied" && copiedCard !== "downloaded") return;
+    const timer = window.setTimeout(() => setCopiedCard("idle"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copiedCard]);
+
   function switchLens(nextLens: ValuationLens) {
     editedThesis.current = true;
+    setUnavailableSharedLens(false);
     setLens(nextLens);
     setRevGrowth(baseGrowth);
     setTargetMargin(byLens[nextLens].margin);
@@ -363,15 +404,15 @@ function ScenarioSession({
     setExitMultiple(next.exitMultiple);
   }
 
-  const projection = useMemo(() => computeScenarioProjection(basis, {
-    lens, revGrowth, targetMargin, exitMultiple,
-  })!, [basis, lens, revGrowth, targetMargin, exitMultiple]);
-
   const modelStrip = useMemo(() => availableLenses.flatMap((id) => {
-    const result = computeScenarioProjection(basis, scenarioPresetAssumptions(id, defaults, "base"));
-    return result && result.fairValueToday > 0
-      ? [{ id, label: LENSES[id].label, fairValue: result.fairValueToday }] : [];
-  }), [basis, availableLenses, defaults]);
+    const fairValue = id === defaultLens && base.projection ? base.projection.fairValueToday
+      : computeScenarioFairValue(basis, scenarioPresetAssumptions(id, defaults, "base"));
+    return fairValue !== null && fairValue > 0 ? [{ id, label: LENSES[id].label, fairValue }] : [];
+  }), [basis, availableLenses, defaults, defaultLens, base.projection]);
+
+  const communityProjections = useMemo(() => communityTheses.map(item => ({
+    item, projection: computeScenarioReturn(basis, item),
+  })), [basis, communityTheses]);
 
   const showBaseIssue = activePreset === "base" && base.issue !== null;
   const isDefault = activePreset === "base" && lens === defaultLens;
@@ -399,7 +440,11 @@ function ScenarioSession({
           <button
             type="button"
             onClick={() => {
-              applyPreset("base");
+              const url = new URL(window.location.href);
+              for (const key of SCENARIO_PARAMS) url.searchParams.delete(key);
+              window.history.replaceState(window.history.state, "", url);
+              switchLens(initialLens);
+              setUnavailableSharedLens(false);
               setFromSharedLink(false);
             }}
             className="font-medium text-[var(--amber)] hover:underline cursor-pointer"
@@ -427,7 +472,7 @@ function ScenarioSession({
               disabled={!canSave || showBaseIssue}
               className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer disabled:cursor-wait disabled:opacity-60"
             >
-              {saveStatus === "saved" ? (
+              {saveStatus === "saved" && showingSavedDraft ? (
                 <>
                   <Check className="h-3 w-3 text-[var(--positive)]" />
                   Saved
@@ -455,28 +500,12 @@ function ScenarioSession({
             </button>
             <button
               type="button"
-              onClick={async () => {
-                const { exportScenarioThesisCard } = await import("@/lib/export-card");
-                const res = await exportScenarioThesisCard(
-                  company,
-                  {
-                    lens,
-                    revGrowthPct: revGrowth,
-                    targetMarginPct: targetMargin,
-                    exitMultiple,
-                    thesisNote,
-                  },
-                  projection,
-                  "copy"
-                );
-                setCopiedCard(res === "copied" ? "copied" : "downloaded");
-                window.setTimeout(() => setCopiedCard("idle"), 1800);
-              }}
-              disabled={showBaseIssue}
+              onClick={copyScenarioCard}
+              disabled={showBaseIssue || copiedCard === "working"}
               title="Copy 5-Year Valuation Thesis card PNG to clipboard"
               className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
             >
-              {copiedCard !== "idle" ? (
+              {copiedCard === "copied" || copiedCard === "downloaded" ? (
                 <>
                   <Check className="h-3 w-3 text-[var(--positive)]" />
                   {copiedCard === "copied" ? "Copied PNG" : "Saved PNG"}
@@ -490,7 +519,17 @@ function ScenarioSession({
             </button>
           </div>
         </div>
-        {(saveStatus === "local" || saveStatus === "failed") && (
+        {copiedCard === "failed" && <p role="alert" className="mt-2 text-xs text-[var(--negative)]">Could not export the thesis PNG. Please try again.</p>}
+        {manualLink && (
+          <div className="mt-3 rounded-lg border border-[var(--border)] p-3 text-xs">
+            <label htmlFor="scenario-manual-link">Clipboard unavailable. Copy this challenge link manually.</label>
+            <input id="scenario-manual-link" ref={manualLinkRef} readOnly value={manualLink}
+              onFocus={(event) => event.currentTarget.select()}
+              className="mt-2 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2" />
+            <button type="button" className="mt-2" onClick={() => setManualLink("")}>Done</button>
+          </div>
+        )}
+        {showingSavedDraft && (saveStatus === "local" || saveStatus === "failed") && (
           <p role="status" className="mt-2 text-xs text-[var(--text-secondary)]">
             {saveStatus === "local"
               ? "Saved on this device. Account sync could not be confirmed."
@@ -569,11 +608,11 @@ function ScenarioSession({
               id="sc-growth"
               type="range"
               {...GROWTH_RANGE}
-              step={1}
+              step={0.1}
               value={revGrowth}
               onChange={(e) => {
                 editedThesis.current = true;
-                setRevGrowth(parseInt(e.target.value, 10));
+                setRevGrowth(Number(e.target.value));
                 setActivePreset("custom");
               }}
               className="amber-range"
@@ -607,7 +646,7 @@ function ScenarioSession({
               id="sc-margin"
               type="range"
               {...MARGIN_RANGE}
-              step={0.5}
+              step={0.1}
               value={targetMargin}
               onChange={(e) => {
                 editedThesis.current = true;
@@ -624,7 +663,7 @@ function ScenarioSession({
             <div className="font-mono-num mt-1 flex justify-between text-[10px] text-[var(--text-muted)]">
               <span>1%</span>
               <span>Now: {formatPct(currentMargin, false, 1)}</span>
-              <span>55%</span>
+              <span>{MARGIN_RANGE.max}%</span>
             </div>
           </div>
 
@@ -662,7 +701,7 @@ function ScenarioSession({
             <div className="font-mono-num mt-1 flex justify-between text-[10px] text-[var(--text-muted)]">
               <span>5×</span>
               <span>Base {baseMultiple}×</span>
-              <span>45×</span>
+              <span>{MULTIPLE_RANGE.max}×</span>
             </div>
           </div>
         </div>
@@ -837,7 +876,7 @@ function ScenarioSession({
                     }`}
                   >
                     <span>{m.label}:</span>
-                    <strong>${m.fairValue.toFixed(0)}</strong>
+                    <strong>${m.fairValue.toFixed(2)}</strong>
                   </button>
                 );
               })}
@@ -877,6 +916,7 @@ function ScenarioSession({
 
       <ThesisHistoryPanel
         entries={thesisHistory}
+        availableLenses={availableLenses}
         onRestore={(entry) => {
           if (!supportsLens(entry.lens)) return;
           editedThesis.current = true;
@@ -925,8 +965,7 @@ function ScenarioSession({
         )}
         {showCommunityTheses && communityTheses.length > 0 && (
           <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {communityTheses.map((item) => {
-              const itemProj = computeScenarioProjection(basis, item);
+            {communityProjections.map(({ item, projection: itemProj }) => {
               const itemIrr = itemProj?.irrPct ?? null;
               return (
                 <div
@@ -971,7 +1010,7 @@ function ScenarioSession({
 
                   <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 text-[11px]">
                     <span className="font-mono-num text-[var(--text-muted)]">
-                      {itemProj ? `FV $${itemProj.fairValueToday.toFixed(0)}` : "Projection unavailable"}
+                      {itemProj ? `FV $${itemProj.fairValueToday.toFixed(2)}` : "Projection unavailable"}
                     </span>
                     {itemProj && <button
                       type="button"

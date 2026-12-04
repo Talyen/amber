@@ -1,13 +1,11 @@
 import { ImageResponse } from "next/og";
+import { OpenGraphFrame, openGraphSize, fallbackImage } from "@/components/OpenGraphFrame";
 import { getArenaPerformance, getArenaPortfolioById } from "@/data/arena-repository";
 import { roundWeightsToHundred } from "@/lib/arena-weights";
 import { formatPct } from "@/lib/finance";
 import { SITE_HOST } from "@/lib/site";
 
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const size = openGraphSize;
 
 export const contentType = "image/png";
 
@@ -20,27 +18,7 @@ export default async function ArenaDetailOpenGraphImage({
   const portfolio = await getArenaPortfolioById(id);
 
   if (!portfolio) {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#0B0C0E",
-            color: "#F2F2F3",
-            fontSize: 44,
-            fontWeight: 700,
-            fontFamily: "system-ui, -apple-system, sans-serif",
-          }}
-        >
-          Amber Portfolio Arena
-        </div>
-      ),
-      size
-    );
+    return fallbackImage("Amber Portfolio Arena", { fontSize: 44, fontWeight: 700, fontFamily: "system-ui, -apple-system, sans-serif" });
   }
 
   const { spyReturn } = await getArenaPerformance(portfolio);
@@ -55,19 +33,7 @@ export default async function ArenaDetailOpenGraphImage({
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#0B0C0E",
-          color: "#F2F2F3",
-          padding: "52px 60px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-        }}
-      >
+      <OpenGraphFrame style={{ padding: "52px 60px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span
             style={{
@@ -157,7 +123,7 @@ export default async function ArenaDetailOpenGraphImage({
             </div>
           ))}
         </div>
-      </div>
+      </OpenGraphFrame>
     ),
     size
   );

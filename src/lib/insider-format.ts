@@ -63,11 +63,17 @@ export function formatInsiderName(raw: string): string {
 
 export function formatInsiderTitle(raw: string): string {
   const cleaned = decodeHtmlEntities(raw).replace(/See Remarks below\.?/i, "Executive Officer").trim();
-  if (!cleaned || cleaned === "Dir") return "Director";
+  if (!cleaned) return "Reporting Owner";
+  if (cleaned === "Dir") return "Director";
   if (cleaned === "10%") return "10% Owner";
   return normalizeCasing(cleaned)
     .replace(/\bDir\b/g, "Director")
     .replace(/\bPres\b/g, "President")
     .replace(/\bTreas\b/g, "Treasurer")
     .replace(/\bSec\b/g, "Secretary");
+}
+
+const shareQuantity = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
+export function formatInsiderShares(shares: number): string {
+  return shareQuantity.format(shares);
 }

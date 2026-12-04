@@ -17,7 +17,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 RESEARCH = ROOT / "research/valuation"
 REGISTER = RESEARCH / "fair-value-broad-operating-registration.json"
-OPERATING = runpy.run_path(str(Path(__file__).with_name("valuation-research-december-1996-formation.py")))
+OPERATING = runpy.run_path(str(Path(__file__).with_name("valuation-research-operating-per-share.py")))
 V = runpy.run_path(str(Path(__file__).with_name("valuation-research-shortlist-validation.py")))
 READ, HASH, ECONOMICS, CURRENT, GARP = (V[k] for k in ("READ", "HASH", "ECONOMICS", "CURRENT", "PRIMARY"))
 LEAD, BLEND = "upsideProtected", "leadAndGrowthAverage"
@@ -230,7 +230,7 @@ def forecast_cohorts(raw, rules):
             growing = inputs["current"]["revenue"] > inputs["prior"]["revenue"]
             comparable_grower = profitable and growing and chosen["shareEvidence"] is not None
             healthy = chosen["health"]["pass"]
-            admitted = data | chosen | {"signals": OPERATING["POWER"]["signals"](inputs, operating),
+            admitted = data | chosen | {"signals": OPERATING["PRICED"]["EARNINGS"]["signals"](inputs, operating),
                                         "eligibleBeforeHealthScreen": comparable_grower,
                                         "eligible": healthy and comparable_grower, "withheld": None}
             if not profitable:
@@ -288,7 +288,7 @@ def matched_metrics(eligible, actual, h, market, *, methods=CORE, annual_price_h
     if not priced:
         return {"eligible": len(eligible), "forecastable": len(forecastable), "matched": 0, "metrics": {}}
     largest = max(priced, key=lambda row: row["weight"])
-    metrics = OPERATING["OP"]["PRIOR"]["statistics_for"]
+    metrics = OPERATING["PRIOR"]["statistics_for"]
     control = READ(V["CALLS"]["REGISTRATION"])
     discount = 1 - control["minimumDiscount"]
     reference = control["benchmarkRates"][0] if annual_price_hurdle is None else annual_price_hurdle

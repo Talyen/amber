@@ -1,0 +1,3252 @@
+{
+  "2015": {
+    "summary": {
+      "original": {
+        "mae": 296.1048328323094,
+        "medianError": 138.3602059691761,
+        "meanImprovement": 0.0,
+        "improved": 0,
+        "worsened": 0,
+        "leaveOneOutImprovement": [
+          0.0,
+          0.0
+        ],
+        "covered": 3,
+        "revenueGrowthErrorPP": {
+          "count": 8,
+          "mae": 9.655603503704985
+        },
+        "operatingMarginErrorPP": {
+          "count": 8,
+          "mae": 5.774132434929128
+        },
+        "shareGrowthErrorPP": {
+          "count": 8,
+          "mae": 2.185818512141968
+        }
+      },
+      "peer": {
+        "mae": 295.90569838449244,
+        "medianError": 164.20039480417555,
+        "meanImprovement": 0.19913444781699802,
+        "improved": 8,
+        "worsened": 6,
+        "leaveOneOutImprovement": [
+          -31.993721928915722,
+          77.41799429531778
+        ]
+      },
+      "retention": {
+        "mae": 296.0897465737626,
+        "medianError": 138.3602059691761,
+        "meanImprovement": 0.01508625854681002,
+        "improved": 1,
+        "worsened": 1,
+        "leaveOneOutImprovement": [
+          -0.005208273020960301,
+          0.021455012994448016
+        ],
+        "covered": 3,
+        "revenueGrowthErrorPP": {
+          "count": 8,
+          "mae": 10.023972713705188
+        },
+        "operatingMarginErrorPP": {
+          "count": 8,
+          "mae": 5.774132434929128
+        },
+        "shareGrowthErrorPP": {
+          "count": 8,
+          "mae": 2.19597889870613
+        }
+      },
+      "grossProfit": {
+        "mae": 297.0816821751669,
+        "medianError": 152.59084334727757,
+        "meanImprovement": -0.9768493428575137,
+        "improved": 7,
+        "worsened": 6,
+        "leaveOneOutImprovement": [
+          -2.5882921765710427,
+          1.6960821147980267
+        ],
+        "covered": 2,
+        "revenueGrowthErrorPP": {
+          "count": 8,
+          "mae": 9.655603503704985
+        },
+        "operatingMarginErrorPP": {
+          "count": 8,
+          "mae": 6.191314981321681
+        },
+        "shareGrowthErrorPP": {
+          "count": 8,
+          "mae": 2.003134499738662
+        }
+      },
+      "funding": {
+        "mae": 293.77146417479753,
+        "medianError": 135.9927684177555,
+        "meanImprovement": 2.3333686575118926,
+        "improved": 14,
+        "worsened": 0,
+        "leaveOneOutImprovement": [
+          1.4658816512245756,
+          2.4850089329475082
+        ],
+        "covered": 3,
+        "revenueGrowthErrorPP": {
+          "count": 8,
+          "mae": 9.655603503704985
+        },
+        "operatingMarginErrorPP": {
+          "count": 8,
+          "mae": 5.774132434929128
+        },
+        "shareGrowthErrorPP": {
+          "count": 8,
+          "mae": 3.4969357170549302
+        }
+      },
+      "combined": {
+        "mae": 295.574403369366,
+        "medianError": 151.95502703058114,
+        "meanImprovement": 0.5304294629434168,
+        "improved": 9,
+        "worsened": 5,
+        "leaveOneOutImprovement": [
+          -1.345220183114456,
+          3.3193054441221057
+        ],
+        "covered": 2,
+        "revenueGrowthErrorPP": {
+          "count": 8,
+          "mae": 10.023972713705188
+        },
+        "operatingMarginErrorPP": {
+          "count": 8,
+          "mae": 6.191314981321681
+        },
+        "shareGrowthErrorPP": {
+          "count": 8,
+          "mae": 3.302456116363914
+        }
+      },
+      "flat": {
+        "mae": 208.7053576334055,
+        "medianError": 60.18061981933257,
+        "meanImprovement": 87.39947519890391,
+        "improved": 14,
+        "worsened": 0,
+        "leaveOneOutImprovement": [
+          86.76686040167594,
+          89.17827777515649
+        ]
+      },
+      "tenPercent": {
+        "mae": 186.15597357259352,
+        "medianError": 48.55262410617463,
+        "meanImprovement": 109.9488592597159,
+        "improved": 14,
+        "worsened": 0,
+        "leaveOneOutImprovement": [
+          106.354581697935,
+          114.31496797104082
+        ]
+      }
+    },
+    "driverCoverage": {
+      "retention_shift": 2,
+      "margin_shift": 13,
+      "cash_shift": 14
+    },
+    "rows": [
+      {
+        "ticker": "ATHN",
+        "entry": 120.09,
+        "actual": 135,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 12.71864838359813,
+            "low": 0.0,
+            "high": 97.25750758197805,
+            "errorPer100": 101.82475777866756
+          },
+          "peer": {
+            "price": 387.7122943267604,
+            "errorPer100": 210.4357517917898
+          },
+          "retention": {
+            "price": 12.71864838359813,
+            "low": 0.0,
+            "high": 97.25750758197805,
+            "errorPer100": 101.82475777866756
+          },
+          "grossProfit": {
+            "price": 12.71864838359813,
+            "low": 0.0,
+            "high": 97.25750758197805,
+            "errorPer100": 101.82475777866756
+          },
+          "funding": {
+            "price": 13.352844916318073,
+            "low": 0.0,
+            "high": 99.75166963287617,
+            "errorPer100": 101.29665674384371
+          },
+          "combined": {
+            "price": 13.352844916318073,
+            "low": 0.0,
+            "high": 99.75166963287617,
+            "errorPer100": 101.29665674384371
+          },
+          "flat": {
+            "price": 120.09,
+            "errorPer100": 12.415688233824627
+          },
+          "tenPercent": {
+            "price": 193.40614590000007,
+            "errorPer100": 48.63531176617542
+          }
+        },
+        "driverShifts": {
+          "cash_shift": 0.06943737634517187
+        }
+      },
+      {
+        "ticker": "CSOD",
+        "entry": 30.84,
+        "actual": 34.72,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 2.2668720021685744,
+            "low": 0.0,
+            "high": 39.02025597110604,
+            "revenueGrowthErrorPP": 16.414397666584858,
+            "operatingMarginErrorPP": 3.2037090330428253,
+            "shareGrowthErrorPP": 2.330601249456521,
+            "errorPer100": 105.2306355312303
+          },
+          "peer": {
+            "price": 132.96657234416483,
+            "errorPer100": 318.56865221843333
+          },
+          "retention": {
+            "price": 2.2668720021685744,
+            "low": 0.0,
+            "high": 39.02025597110604,
+            "revenueGrowthErrorPP": 16.414397666584858,
+            "operatingMarginErrorPP": 3.2037090330428253,
+            "shareGrowthErrorPP": 2.330601249456521,
+            "errorPer100": 105.2306355312303
+          },
+          "grossProfit": {
+            "price": 2.6384868350388064,
+            "low": 0.0,
+            "high": 39.946186395497996,
+            "revenueGrowthErrorPP": 16.414397666584858,
+            "operatingMarginErrorPP": 3.082333264882655,
+            "shareGrowthErrorPP": 2.2999808888224615,
+            "errorPer100": 104.02565877095068
+          },
+          "funding": {
+            "price": 2.717980540272764,
+            "low": 0.0,
+            "high": 46.4652825282864,
+            "revenueGrowthErrorPP": 16.414397666584858,
+            "operatingMarginErrorPP": 3.2037090330428253,
+            "shareGrowthErrorPP": 1.40409111172084,
+            "errorPer100": 103.76789708082761
+          },
+          "combined": {
+            "price": 3.1640269939781125,
+            "low": 0.0,
+            "high": 47.44114916996698,
+            "revenueGrowthErrorPP": 16.414397666584858,
+            "operatingMarginErrorPP": 3.082333264882655,
+            "shareGrowthErrorPP": 1.4366854082807023,
+            "errorPer100": 102.32157265247045
+          },
+          "flat": {
+            "price": 30.84,
+            "errorPer100": 12.581063553826196
+          },
+          "tenPercent": {
+            "price": 49.668128400000015,
+            "errorPer100": 48.469936446173854
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.001699260754242382,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "CVT",
+        "entry": 28.01,
+        "actual": 36,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 5.335109594598091,
+            "low": 1.515584276902153,
+            "high": 22.486364877983288,
+            "errorPer100": 109.47836631703645
+          },
+          "peer": {
+            "price": 79.99394861688793,
+            "errorPer100": 157.06515036375558
+          },
+          "retention": {
+            "price": 5.335109594598091,
+            "low": 1.515584276902153,
+            "high": 22.486364877983288,
+            "errorPer100": 109.47836631703645
+          },
+          "grossProfit": {
+            "price": 4.741318994126144,
+            "low": 1.209955059310999,
+            "high": 21.32290337973201,
+            "errorPer100": 111.59828991743612
+          },
+          "funding": {
+            "price": 6.049359695625003,
+            "low": 2.9055140924345824,
+            "high": 22.722633372002367,
+            "errorPer100": 106.92838380712244
+          },
+          "combined": {
+            "price": 5.455569095153057,
+            "low": 2.5998848748434273,
+            "high": 21.55917187375109,
+            "errorPer100": 109.04830740752212
+          },
+          "flat": {
+            "price": 28.01,
+            "errorPer100": 28.525526597643694
+          },
+          "tenPercent": {
+            "price": 45.110385100000016,
+            "errorPer100": 32.52547340235636
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.004900818557561448,
+          "cash_shift": 0.05083834229674154
+        }
+      },
+      {
+        "ticker": "TRAK",
+        "entry": 42.43,
+        "actual": 63.25,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 15.158099803456636,
+            "low": 0,
+            "high": 268.4754663059434,
+            "errorPer100": 113.34409662159644
+          },
+          "peer": {
+            "price": 537.1889164831642,
+            "errorPer100": 1116.9901401912896
+          },
+          "retention": {
+            "price": 15.158099803456636,
+            "low": 0,
+            "high": 268.4754663059434,
+            "errorPer100": 113.34409662159644
+          },
+          "grossProfit": {
+            "price": 0.0,
+            "low": 0,
+            "high": 0,
+            "errorPer100": 149.06905491397598
+          },
+          "funding": {
+            "price": 20.933119702819138,
+            "low": 0,
+            "high": 362.8086306048209,
+            "errorPer100": 99.73339688234942
+          },
+          "combined": {
+            "price": 0.0,
+            "low": 0,
+            "high": 0,
+            "errorPer100": 149.06905491397598
+          },
+          "flat": {
+            "price": 42.43,
+            "errorPer100": 49.06905491397596
+          },
+          "tenPercent": {
+            "price": 68.33393930000003,
+            "errorPer100": 11.9819450860241
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.105,
+          "cash_shift": 0.2011281988260974
+        }
+      },
+      {
+        "ticker": "DWRE",
+        "entry": 62.79,
+        "actual": 75,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 7.413270286831497,
+            "low": 0.0,
+            "high": 55.984086902104366,
+            "errorPer100": 107.63932109120641
+          },
+          "peer": {
+            "price": 182.58164788168153,
+            "errorPer100": 171.3356392445955
+          },
+          "retention": {
+            "price": 7.413270286831497,
+            "low": 0.0,
+            "high": 55.984086902104366,
+            "errorPer100": 107.63932109120641
+          },
+          "grossProfit": {
+            "price": 13.26363493815272,
+            "low": 0.0,
+            "high": 68.90627021848809,
+            "errorPer100": 98.3219701574252
+          },
+          "funding": {
+            "price": 7.840622827357457,
+            "low": 0.0,
+            "high": 58.466678872559996,
+            "errorPer100": 106.95871503844965
+          },
+          "combined": {
+            "price": 14.030935436834259,
+            "low": 0.0,
+            "high": 71.47745441850992,
+            "errorPer100": 97.09995948903607
+          },
+          "flat": {
+            "price": 62.79,
+            "errorPer100": 19.445771619684663
+          },
+          "tenPercent": {
+            "price": 101.12392290000004,
+            "errorPer100": 41.605228380315395
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.01835117403031801,
+          "cash_shift": 0.14069185876314985
+        }
+      },
+      {
+        "ticker": "MKTO",
+        "entry": 29.06,
+        "actual": 35.25,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 4.292109678744915,
+            "low": 0,
+            "high": 43.363017078616956,
+            "errorPer100": 106.53093709998309
+          },
+          "peer": {
+            "price": 118.15285255060034,
+            "errorPer100": 285.2816674143164
+          },
+          "retention": {
+            "price": 4.272433864926327,
+            "low": 0,
+            "high": 42.78917833824464,
+            "errorPer100": 106.59864464925558
+          },
+          "grossProfit": {
+            "price": 10.095945996913494,
+            "low": 0,
+            "high": 58.48323228466301,
+            "errorPer100": 86.55902960456473
+          },
+          "funding": {
+            "price": 4.934929740794107,
+            "low": 0,
+            "high": 49.155742597556305,
+            "errorPer100": 104.3188928396624
+          },
+          "combined": {
+            "price": 11.532081713553705,
+            "low": 0.0,
+            "high": 65.59733073726153,
+            "errorPer100": 81.61706223828733
+          },
+          "flat": {
+            "price": 29.06,
+            "errorPer100": 21.300757054370273
+          },
+          "tenPercent": {
+            "price": 46.801420600000014,
+            "errorPer100": 39.750242945629786
+          }
+        },
+        "driverShifts": {
+          "retention_shift": -0.0050000000000000044,
+          "margin_shift": 0.026345498513716203,
+          "cash_shift": 0.2316083598970351
+        }
+      },
+      {
+        "ticker": "N",
+        "entry": 95.19,
+        "actual": 109,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 4.642002729038131,
+            "low": 0.0,
+            "high": 46.66488214704283,
+            "errorPer100": 109.63126092127521
+          },
+          "peer": {
+            "price": 181.82602740075302,
+            "errorPer100": 76.50596428275347
+          },
+          "retention": {
+            "price": 4.642002729038131,
+            "low": 0.0,
+            "high": 46.66488214704283,
+            "errorPer100": 109.63126092127521
+          },
+          "grossProfit": {
+            "price": 6.474957368335247,
+            "low": 0.0,
+            "high": 50.70423912353292,
+            "errorPer100": 107.70568613474603
+          },
+          "funding": {
+            "price": 4.986633437690584,
+            "low": 0.0,
+            "high": 52.35884613155102,
+            "errorPer100": 109.26921584442633
+          },
+          "combined": {
+            "price": 6.955402628622159,
+            "low": 0.0,
+            "high": 56.5768343137341,
+            "errorPer100": 107.20096372662869
+          },
+          "flat": {
+            "price": 95.19,
+            "errorPer100": 14.507826452358444
+          },
+          "tenPercent": {
+            "price": 153.30444690000004,
+            "errorPer100": 46.54317354764161
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.006658975844644688,
+          "cash_shift": 0.21506011317959892
+        }
+      },
+      {
+        "ticker": "PFPT",
+        "entry": 54.72,
+        "actual": 115.61,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 2.3948385495988376,
+            "low": 0.0,
+            "high": 40.58158644595859,
+            "revenueGrowthErrorPP": 2.410182291437568,
+            "operatingMarginErrorPP": 8.62589800752547,
+            "shareGrowthErrorPP": 4.701346079583235,
+            "errorPer100": 206.89905235818924
+          },
+          "peer": {
+            "price": 145.84300725098058,
+            "errorPer100": 55.25037874813702
+          },
+          "retention": {
+            "price": 2.3948385495988376,
+            "low": 0.0,
+            "high": 40.58158644595859,
+            "revenueGrowthErrorPP": 2.410182291437568,
+            "operatingMarginErrorPP": 8.62589800752547,
+            "shareGrowthErrorPP": 4.701346079583235,
+            "errorPer100": 206.89905235818924
+          },
+          "grossProfit": {
+            "price": 0.0,
+            "low": 0.0,
+            "high": 21.000551040116967,
+            "revenueGrowthErrorPP": 2.410182291437568,
+            "operatingMarginErrorPP": 5.986220770366395,
+            "shareGrowthErrorPP": 4.29130497941832,
+            "errorPer100": 211.27558479532163
+          },
+          "funding": {
+            "price": 2.6825010439878767,
+            "low": 0.0,
+            "high": 46.90800289364586,
+            "revenueGrowthErrorPP": 2.410182291437568,
+            "operatingMarginErrorPP": 8.62589800752547,
+            "shareGrowthErrorPP": 7.027058813771103,
+            "errorPer100": 206.37335335528533
+          },
+          "combined": {
+            "price": 0.0,
+            "low": 0.0,
+            "high": 24.864454331450027,
+            "revenueGrowthErrorPP": 2.410182291437568,
+            "operatingMarginErrorPP": 5.986220770366395,
+            "shareGrowthErrorPP": 6.596337380653305,
+            "errorPer100": 211.27558479532163
+          },
+          "flat": {
+            "price": 54.72,
+            "errorPer100": 111.27558479532163
+          },
+          "tenPercent": {
+            "price": 88.12710720000003,
+            "errorPer100": 50.22458479532159
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.036955481320226996,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "RP",
+        "entry": 19.31,
+        "actual": 64.23,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 2.3777540634227274,
+            "low": 0.20865316891080282,
+            "high": 13.108890849703851,
+            "revenueGrowthErrorPP": 13.326210768801694,
+            "operatingMarginErrorPP": 6.170731595777451,
+            "shareGrowthErrorPP": 2.9912490785871215,
+            "errorPer100": 320.31199345715834
+          },
+          "peer": {
+            "price": 56.51518136857865,
+            "errorPer100": 39.952452777945894
+          },
+          "retention": {
+            "price": 2.3777540634227274,
+            "low": 0.20865316891080282,
+            "high": 13.108890849703851,
+            "revenueGrowthErrorPP": 13.326210768801694,
+            "operatingMarginErrorPP": 6.170731595777451,
+            "shareGrowthErrorPP": 2.9912490785871215,
+            "errorPer100": 320.31199345715834
+          },
+          "grossProfit": {
+            "price": 0.0,
+            "low": 0.0,
+            "high": 0.4845126466215021,
+            "revenueGrowthErrorPP": 13.326210768801694,
+            "operatingMarginErrorPP": 9.019292050128916,
+            "shareGrowthErrorPP": 2.4833541241179313,
+            "errorPer100": 332.6255825996893
+          },
+          "funding": {
+            "price": 2.872703826927287,
+            "low": 1.2357468036229915,
+            "high": 13.967159973158973,
+            "revenueGrowthErrorPP": 13.326210768801694,
+            "operatingMarginErrorPP": 6.170731595777451,
+            "shareGrowthErrorPP": 3.6305354336302997,
+            "errorPer100": 317.7488149822513
+          },
+          "combined": {
+            "price": 0.0,
+            "low": 0.0,
+            "high": 0.5073572738288743,
+            "revenueGrowthErrorPP": 13.326210768801694,
+            "operatingMarginErrorPP": 9.019292050128916,
+            "shareGrowthErrorPP": 3.5661278714478772,
+            "errorPer100": 332.6255825996893
+          },
+          "flat": {
+            "price": 19.31,
+            "errorPer100": 232.6255825996893
+          },
+          "tenPercent": {
+            "price": 31.09894810000001,
+            "errorPer100": 171.57458259968928
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.105,
+          "cash_shift": 0.06458394615264826
+        }
+      },
+      {
+        "ticker": "RNG",
+        "entry": 16.93,
+        "actual": 285.85,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 2.79398021198287,
+            "low": 0.0,
+            "high": 22.49314135103832,
+            "revenueGrowthErrorPP": 3.4307571991337715,
+            "operatingMarginErrorPP": 3.4622707374457544,
+            "shareGrowthErrorPP": 1.2661918284240459,
+            "errorPer100": 1671.9197861076025
+          },
+          "peer": {
+            "price": 73.68095127354941,
+            "errorPer100": 1253.21351876226
+          },
+          "retention": {
+            "price": 2.79398021198287,
+            "low": 0.0,
+            "high": 22.49314135103832,
+            "revenueGrowthErrorPP": 3.4307571991337715,
+            "operatingMarginErrorPP": 3.4622707374457544,
+            "shareGrowthErrorPP": 1.2661918284240459,
+            "errorPer100": 1671.9197861076025
+          },
+          "grossProfit": {
+            "price": 5.060460515819117,
+            "low": 0.0,
+            "high": 28.19894625789874,
+            "revenueGrowthErrorPP": 3.4307571991337715,
+            "operatingMarginErrorPP": 4.8542686755760425,
+            "shareGrowthErrorPP": 0.8986168064726963,
+            "errorPer100": 1658.5324245964616
+          },
+          "funding": {
+            "price": 3.1379385808181737,
+            "low": 0.0,
+            "high": 24.578458237461554,
+            "revenueGrowthErrorPP": 3.4307571991337715,
+            "operatingMarginErrorPP": 3.4622707374457544,
+            "shareGrowthErrorPP": 1.1606053385585735,
+            "errorPer100": 1669.8881359668155
+          },
+          "combined": {
+            "price": 5.694277793811122,
+            "low": 0.0,
+            "high": 30.788188731623055,
+            "revenueGrowthErrorPP": 3.4307571991337715,
+            "operatingMarginErrorPP": 4.8542686755760425,
+            "shareGrowthErrorPP": 1.5589666303751137,
+            "errorPer100": 1654.7886722161188
+          },
+          "flat": {
+            "price": 16.93,
+            "errorPer100": 1588.422917897224
+          },
+          "tenPercent": {
+            "price": 27.26593430000001,
+            "errorPer100": 1527.3719178972237
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.019487971133824066,
+          "cash_shift": 0.14195404912523255
+        }
+      },
+      {
+        "ticker": "CRM",
+        "entry": 72.4,
+        "actual": 171.33,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 6.874205953402018,
+            "low": 0.0,
+            "high": 51.54494735261876,
+            "revenueGrowthErrorPP": 0.6959610660139726,
+            "operatingMarginErrorPP": 1.7657540073170714,
+            "shareGrowthErrorPP": 3.8965140549381383,
+            "errorPer100": 227.14888680469332
+          },
+          "peer": {
+            "price": 197.52877252455383,
+            "errorPer100": 36.18614989579256
+          },
+          "retention": {
+            "price": 6.874205953402018,
+            "low": 0.0,
+            "high": 51.54494735261876,
+            "revenueGrowthErrorPP": 0.6959610660139726,
+            "operatingMarginErrorPP": 1.7657540073170714,
+            "shareGrowthErrorPP": 3.8965140549381383,
+            "errorPer100": 227.14888680469332
+          },
+          "grossProfit": {
+            "price": 13.698202372326325,
+            "low": 0.3112813717676213,
+            "high": 66.76191134211074,
+            "revenueGrowthErrorPP": 0.6959610660139726,
+            "operatingMarginErrorPP": 3.4219282900432204,
+            "shareGrowthErrorPP": 4.113022590264492,
+            "errorPer100": 217.7234773862896
+          },
+          "funding": {
+            "price": 8.874792546647853,
+            "low": 0.0,
+            "high": 58.48725273797517,
+            "revenueGrowthErrorPP": 0.6959610660139726,
+            "operatingMarginErrorPP": 1.7657540073170714,
+            "shareGrowthErrorPP": 5.84168977445001,
+            "errorPer100": 224.3856456538013
+          },
+          "combined": {
+            "price": 17.0544116412345,
+            "low": 1.0071866439449508,
+            "high": 74.34484245974478,
+            "revenueGrowthErrorPP": 0.6959610660139726,
+            "operatingMarginErrorPP": 3.4219282900432204,
+            "shareGrowthErrorPP": 5.84168977445001,
+            "errorPer100": 213.08782922481421
+          },
+          "flat": {
+            "price": 72.4,
+            "errorPer100": 136.64364640883977
+          },
+          "tenPercent": {
+            "price": 116.60092400000005,
+            "errorPer100": 75.59264640883973
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.02318643995816606,
+          "cash_shift": 0.22032849199770876
+        }
+      },
+      {
+        "ticker": "NOW",
+        "entry": 75.71,
+        "actual": 370.46,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 6.0212755524397865,
+            "low": 0.0,
+            "high": 70.59641642496442,
+            "revenueGrowthErrorPP": 9.148241284830029,
+            "operatingMarginErrorPP": 3.2958087139542585,
+            "shareGrowthErrorPP": 0.827564125491631,
+            "errorPer100": 481.3614112370364
+          },
+          "peer": {
+            "price": 216.767896404143,
+            "errorPer100": 203.00106141309865
+          },
+          "retention": {
+            "price": 6.0212755524397865,
+            "low": 0.0,
+            "high": 70.59641642496442,
+            "revenueGrowthErrorPP": 9.148241284830029,
+            "operatingMarginErrorPP": 3.2958087139542585,
+            "shareGrowthErrorPP": 0.827564125491631,
+            "errorPer100": 481.3614112370364
+          },
+          "grossProfit": {
+            "price": 0.0,
+            "low": 0.0,
+            "high": 54.70197143698923,
+            "revenueGrowthErrorPP": 9.148241284830029,
+            "operatingMarginErrorPP": 4.546612586186987,
+            "shareGrowthErrorPP": 0.6376679025895005,
+            "errorPer100": 489.3144894994057
+          },
+          "funding": {
+            "price": 6.633825757840949,
+            "low": 0.0,
+            "high": 78.22005510248549,
+            "revenueGrowthErrorPP": 9.148241284830029,
+            "operatingMarginErrorPP": 3.2958087139542585,
+            "shareGrowthErrorPP": 2.828708632558019,
+            "errorPer100": 480.55233686720254
+          },
+          "combined": {
+            "price": 0.0,
+            "low": 0.0,
+            "high": 60.50493327209008,
+            "revenueGrowthErrorPP": 9.148241284830029,
+            "operatingMarginErrorPP": 4.546612586186987,
+            "shareGrowthErrorPP": 2.6256201520416633,
+            "errorPer100": 489.3144894994057
+          },
+          "flat": {
+            "price": 75.71,
+            "errorPer100": 389.3144894994057
+          },
+          "tenPercent": {
+            "price": 121.93171210000003,
+            "errorPer100": 328.2634894994056
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.017511254211258192,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "WDAY",
+        "entry": 90.08,
+        "actual": 154.3,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 7.130615162666442,
+            "low": 0.0,
+            "high": 85.60947698400689,
+            "revenueGrowthErrorPP": 17.385899290227712,
+            "operatingMarginErrorPP": 10.300979474553564,
+            "shareGrowthErrorPP": 1.0845146375024983,
+            "errorPer100": 163.37631531675575
+          },
+          "peer": {
+            "price": 251.13455851994266,
+            "errorPer100": 107.49839977791146
+          },
+          "retention": {
+            "price": 7.130615162666442,
+            "low": 0.0,
+            "high": 85.60947698400689,
+            "revenueGrowthErrorPP": 17.385899290227712,
+            "operatingMarginErrorPP": 10.300979474553564,
+            "shareGrowthErrorPP": 1.0845146375024983,
+            "errorPer100": 163.37631531675575
+          },
+          "grossProfit": {
+            "price": 13.6737412920543,
+            "low": 0.0,
+            "high": 99.939520958952,
+            "revenueGrowthErrorPP": 17.385899290227712,
+            "operatingMarginErrorPP": 11.217267419944562,
+            "shareGrowthErrorPP": 1.2139081361856263,
+            "errorPer100": 156.11263178057916
+          },
+          "funding": {
+            "price": 7.725138051230915,
+            "low": 0.0,
+            "high": 93.27803480402801,
+            "revenueGrowthErrorPP": 17.385899290227712,
+            "operatingMarginErrorPP": 10.300979474553564,
+            "shareGrowthErrorPP": 2.7251446634478427,
+            "errorPer100": 162.7163209910847
+          },
+          "combined": {
+            "price": 14.81922796821462,
+            "low": 0.0,
+            "high": 108.23013100550727,
+            "revenueGrowthErrorPP": 17.385899290227712,
+            "operatingMarginErrorPP": 11.217267419944562,
+            "shareGrowthErrorPP": 2.8599117676861185,
+            "errorPer100": 154.8409991471863
+          },
+          "flat": {
+            "price": 90.08,
+            "errorPer100": 71.29218472468918
+          },
+          "tenPercent": {
+            "price": 145.07474080000006,
+            "errorPer100": 10.241184724689115
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.012828031235473969,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "ZEN",
+        "entry": 22.29,
+        "actual": 74.55,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 3.050179984693099,
+            "low": 0,
+            "high": 44.92920749482399,
+            "revenueGrowthErrorPP": 14.433178462610275,
+            "operatingMarginErrorPP": 9.36790790981663,
+            "shareGrowthErrorPP": 0.3885670431525545,
+            "errorPer100": 320.77083900990084
+          },
+          "peer": {
+            "price": 99.37991217663156,
+            "errorPer100": 111.39485050081456
+          },
+          "retention": {
+            "price": 3.1123501758471086,
+            "low": 0,
+            "high": 50.61996151394056,
+            "revenueGrowthErrorPP": 17.38013214261189,
+            "operatingMarginErrorPP": 9.36790790981663,
+            "shareGrowthErrorPP": 0.4698501356658502,
+            "errorPer100": 320.491923840973
+          },
+          "grossProfit": {
+            "price": 0.0,
+            "low": 0,
+            "high": 28.903602881918243,
+            "revenueGrowthErrorPP": 14.433178462610275,
+            "operatingMarginErrorPP": 7.402596793444671,
+            "shareGrowthErrorPP": 0.0872205700382711,
+            "errorPer100": 334.4549125168237
+          },
+          "funding": {
+            "price": 3.475496949367816,
+            "low": 0,
+            "high": 51.502876903855395,
+            "revenueGrowthErrorPP": 14.433178462610275,
+            "operatingMarginErrorPP": 9.36790790981663,
+            "shareGrowthErrorPP": 3.357651968302755,
+            "errorPer100": 318.86273239404306
+          },
+          "combined": {
+            "price": 0.0,
+            "low": 0,
+            "high": 36.93803177153161,
+            "revenueGrowthErrorPP": 17.38013214261189,
+            "operatingMarginErrorPP": 7.402596793444671,
+            "shareGrowthErrorPP": 1.93430994597652,
+            "errorPer100": 334.4549125168237
+          },
+          "flat": {
+            "price": 22.29,
+            "errorPer100": 234.4549125168237
+          },
+          "tenPercent": {
+            "price": 35.89826790000001,
+            "errorPer100": 173.40391251682365
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.04999999999999993,
+          "margin_shift": -0.027514355629207506,
+          "cash_shift": 0.25
+        }
+      }
+    ]
+  },
+  "2021": {
+    "summary": {
+      "original": {
+        "mae": 54.44628775601797,
+        "medianError": 32.478284175121594,
+        "meanImprovement": 0.0,
+        "improved": 0,
+        "worsened": 0,
+        "leaveOneOutImprovement": [
+          0.0,
+          0.0
+        ],
+        "covered": 28,
+        "revenueGrowthErrorPP": {
+          "count": 20,
+          "mae": 9.056085505995199
+        },
+        "operatingMarginErrorPP": {
+          "count": 20,
+          "mae": 9.628309220852298
+        },
+        "shareGrowthErrorPP": {
+          "count": 19,
+          "mae": 2.953443947086667
+        }
+      },
+      "peer": {
+        "mae": 324.5454741883582,
+        "medianError": 225.30415185004057,
+        "meanImprovement": -270.0991864323402,
+        "improved": 1,
+        "worsened": 31,
+        "leaveOneOutImprovement": [
+          -283.7178151879496,
+          -241.3179252685614
+        ]
+      },
+      "retention": {
+        "mae": 53.230494329551966,
+        "medianError": 30.985621971532684,
+        "meanImprovement": 1.2157934264660077,
+        "improved": 12,
+        "worsened": 9,
+        "leaveOneOutImprovement": [
+          0.7803722373523837,
+          1.7207594604206704
+        ],
+        "covered": 30,
+        "revenueGrowthErrorPP": {
+          "count": 20,
+          "mae": 10.705214547164271
+        },
+        "operatingMarginErrorPP": {
+          "count": 20,
+          "mae": 9.628309220852298
+        },
+        "shareGrowthErrorPP": {
+          "count": 19,
+          "mae": 2.911542832519712
+        }
+      },
+      "grossProfit": {
+        "mae": 48.024207195125285,
+        "medianError": 27.327051946188327,
+        "meanImprovement": 6.422080560892689,
+        "improved": 19,
+        "worsened": 12,
+        "leaveOneOutImprovement": [
+          1.271022063056871,
+          7.424201894385369
+        ],
+        "covered": 27,
+        "revenueGrowthErrorPP": {
+          "count": 20,
+          "mae": 9.056085505995199
+        },
+        "operatingMarginErrorPP": {
+          "count": 20,
+          "mae": 9.984026892670014
+        },
+        "shareGrowthErrorPP": {
+          "count": 19,
+          "mae": 2.8272306995589567
+        }
+      },
+      "funding": {
+        "mae": 55.162995946178576,
+        "medianError": 29.148838773252535,
+        "meanImprovement": -0.7167081901606076,
+        "improved": 23,
+        "worsened": 9,
+        "leaveOneOutImprovement": [
+          -1.1982642019065586,
+          0.7519649390145133
+        ],
+        "covered": 29,
+        "revenueGrowthErrorPP": {
+          "count": 20,
+          "mae": 9.056085505995199
+        },
+        "operatingMarginErrorPP": {
+          "count": 20,
+          "mae": 9.628309220852298
+        },
+        "shareGrowthErrorPP": {
+          "count": 19,
+          "mae": 3.315208164428001
+        }
+      },
+      "combined": {
+        "mae": 47.08536396665991,
+        "medianError": 28.762730022988837,
+        "meanImprovement": 7.360923789358055,
+        "improved": 20,
+        "worsened": 12,
+        "leaveOneOutImprovement": [
+          2.5841094399278566,
+          9.025116072542042
+        ],
+        "covered": 29,
+        "revenueGrowthErrorPP": {
+          "count": 20,
+          "mae": 10.705214547164271
+        },
+        "operatingMarginErrorPP": {
+          "count": 20,
+          "mae": 9.984026892670014
+        },
+        "shareGrowthErrorPP": {
+          "count": 19,
+          "mae": 3.124694574917817
+        }
+      },
+      "flat": {
+        "mae": 56.319221729364216,
+        "medianError": 53.024260998522514,
+        "meanImprovement": -1.8729339733462478,
+        "improved": 15,
+        "worsened": 17,
+        "leaveOneOutImprovement": [
+          -5.843804979549004,
+          0.6656114404254482
+        ]
+      },
+      "tenPercent": {
+        "mae": 101.79365134916425,
+        "medianError": 111.629428296246,
+        "meanImprovement": -47.34736359314627,
+        "improved": 9,
+        "worsened": 23,
+        "leaveOneOutImprovement": [
+          -53.39979324955553,
+          -44.30634816711007
+        ]
+      }
+    },
+    "driverCoverage": {
+      "retention_shift": 23,
+      "margin_shift": 31,
+      "cash_shift": 32
+    },
+    "rows": [
+      {
+        "ticker": "CRWD",
+        "entry": 182.51,
+        "actual": 390.41,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 110.55231694546815,
+            "low": 0.0,
+            "high": 349.27387370138234,
+            "revenueGrowthErrorPP": 21.670716785568068,
+            "operatingMarginErrorPP": 16.446785266838397,
+            "shareGrowthErrorPP": 2.017264157924692,
+            "errorPer100": 153.33827354913808
+          },
+          "peer": {
+            "price": 706.6964344417302,
+            "errorPer100": 173.2981395220701
+          },
+          "retention": {
+            "price": 135.48098933378893,
+            "low": 0.0,
+            "high": 431.03032929430736,
+            "revenueGrowthErrorPP": 26.089089343138916,
+            "operatingMarginErrorPP": 16.446785266838397,
+            "shareGrowthErrorPP": 1.749981939895573,
+            "errorPer100": 139.67947546228214
+          },
+          "grossProfit": {
+            "price": 119.7426081038878,
+            "low": 0.0,
+            "high": 366.9963693120466,
+            "revenueGrowthErrorPP": 21.670716785568068,
+            "operatingMarginErrorPP": 17.2514379093858,
+            "shareGrowthErrorPP": 2.074181398824959,
+            "errorPer100": 148.3027734897333
+          },
+          "funding": {
+            "price": 115.80145491445153,
+            "low": 0.0,
+            "high": 359.0509762381095,
+            "revenueGrowthErrorPP": 21.670716785568068,
+            "operatingMarginErrorPP": 16.446785266838397,
+            "shareGrowthErrorPP": 2.8479259037766047,
+            "errorPer100": 150.46219115968904
+          },
+          "combined": {
+            "price": 153.82048335702444,
+            "low": 0.0,
+            "high": 463.118112642058,
+            "revenueGrowthErrorPP": 26.089089343138916,
+            "operatingMarginErrorPP": 17.2514379093858,
+            "shareGrowthErrorPP": 2.740861670484085,
+            "errorPer100": 129.63098824337055
+          },
+          "flat": {
+            "price": 182.51,
+            "errorPer100": 113.91156648950745
+          },
+          "tenPercent": {
+            "price": 293.9341801000001,
+            "errorPer100": 52.86056648950738
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.07499999999999996,
+          "margin_shift": 0.01126513699566366,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "FSLY",
+        "entry": 67.28,
+        "actual": 29.06,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 23.414265233487534,
+            "low": 0.0,
+            "high": 76.87127606569231,
+            "revenueGrowthErrorPP": 18.974243662796255,
+            "operatingMarginErrorPP": 21.914018474716503,
+            "shareGrowthErrorPP": 5.16517591913459,
+            "errorPer100": 8.39140125819332
+          },
+          "peer": {
+            "price": 189.06354808659415,
+            "errorPer100": 237.81740203120413
+          },
+          "retention": {
+            "price": 25.049051907479914,
+            "low": 0.0,
+            "high": 82.50546566160482,
+            "revenueGrowthErrorPP": 20.284337503986837,
+            "operatingMarginErrorPP": 21.914018474716503,
+            "shareGrowthErrorPP": 5.071470130884248,
+            "errorPer100": 5.961575642865762
+          },
+          "grossProfit": {
+            "price": 18.1325240321218,
+            "low": 0.0,
+            "high": 65.41443284326071,
+            "revenueGrowthErrorPP": 18.974243662796255,
+            "operatingMarginErrorPP": 19.549781770446543,
+            "shareGrowthErrorPP": 4.998815725449668,
+            "errorPer100": 16.241789488522887
+          },
+          "funding": {
+            "price": 24.022256022291195,
+            "low": 0.0,
+            "high": 77.96698071680487,
+            "revenueGrowthErrorPP": 18.974243662796255,
+            "operatingMarginErrorPP": 21.914018474716503,
+            "shareGrowthErrorPP": 5.687206566571068,
+            "errorPer100": 7.487728861041622
+          },
+          "combined": {
+            "price": 19.862251383246548,
+            "low": 0.0,
+            "high": 71.17599758664859,
+            "revenueGrowthErrorPP": 20.284337503986837,
+            "operatingMarginErrorPP": 19.549781770446543,
+            "shareGrowthErrorPP": 5.422807436504917,
+            "errorPer100": 13.670851095055664
+          },
+          "flat": {
+            "price": 67.28,
+            "errorPer100": 56.80737217598097
+          },
+          "tenPercent": {
+            "price": 108.35511280000004,
+            "errorPer100": 117.85837217598103
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.022499999999999964,
+          "margin_shift": -0.03309931385977958,
+          "cash_shift": 0.11128186087446797
+        }
+      },
+      {
+        "ticker": "FIVN",
+        "entry": 156.33,
+        "actual": 15.17,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 34.75256517703948,
+            "low": 0.0,
+            "high": 120.51783635267661,
+            "revenueGrowthErrorPP": 4.3641595349452,
+            "operatingMarginErrorPP": 10.056008169099698,
+            "shareGrowthErrorPP": 3.6957000140060092,
+            "errorPer100": 12.526428182076042
+          },
+          "peer": {
+            "price": 343.82317168518557,
+            "errorPer100": 210.23039191785682
+          },
+          "retention": {
+            "price": 39.13674163560723,
+            "low": 0.0,
+            "high": 135.496331011353,
+            "revenueGrowthErrorPP": 6.385133377344854,
+            "operatingMarginErrorPP": 10.056008169099698,
+            "shareGrowthErrorPP": 3.6957000140060092,
+            "errorPer100": 15.330865243783807
+          },
+          "grossProfit": {
+            "price": 17.613539035434176,
+            "low": 0.0,
+            "high": 87.32493272227165,
+            "revenueGrowthErrorPP": 4.3641595349452,
+            "operatingMarginErrorPP": 5.748622927286902,
+            "shareGrowthErrorPP": 3.6957000140060092,
+            "errorPer100": 1.5630646935547725
+          },
+          "funding": {
+            "price": 39.50391272562248,
+            "low": 0.0,
+            "high": 124.64649982251557,
+            "revenueGrowthErrorPP": 4.3641595349452,
+            "operatingMarginErrorPP": 10.056008169099698,
+            "shareGrowthErrorPP": 3.6957000140060092,
+            "errorPer100": 15.565734488340354
+          },
+          "combined": {
+            "price": 24.63593315869098,
+            "low": 0.0,
+            "high": 102.38858883405815,
+            "revenueGrowthErrorPP": 6.385133377344854,
+            "operatingMarginErrorPP": 5.748622927286902,
+            "shareGrowthErrorPP": 3.6957000140060092,
+            "errorPer100": 6.05509701189214
+          },
+          "flat": {
+            "price": 156.33,
+            "errorPer100": 90.29616836179876
+          },
+          "tenPercent": {
+            "price": 251.7710283000001,
+            "errorPer100": 151.34716836179882
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.03499999999999992,
+          "margin_shift": -0.060303393385379156,
+          "cash_shift": 0.16107958464778763
+        }
+      },
+      {
+        "ticker": "TWOU",
+        "entry": 38.23,
+        "actual": 0.0,
+        "outcome": "cancellation",
+        "variants": {
+          "original": {
+            "price": 52.96889962593371,
+            "low": 0,
+            "high": 214.8937920863342,
+            "errorPer100": 138.55322946883
+          },
+          "peer": {
+            "price": 480.1787530900605,
+            "errorPer100": 1256.0260347634332
+          },
+          "retention": {
+            "price": 52.96889962593371,
+            "low": 0,
+            "high": 214.8937920863342,
+            "errorPer100": 138.55322946883
+          },
+          "grossProfit": {
+            "price": 52.96889962593371,
+            "low": 0,
+            "high": 214.8937920863342,
+            "errorPer100": 138.55322946883
+          },
+          "funding": {
+            "price": 69.87766046696048,
+            "low": 0.0,
+            "high": 231.6594971334522,
+            "errorPer100": 182.78226645817549
+          },
+          "combined": {
+            "price": 69.87766046696048,
+            "low": 0.0,
+            "high": 231.6594971334522,
+            "errorPer100": 182.78226645817549
+          },
+          "flat": {
+            "price": 38.23,
+            "errorPer100": 100.0
+          },
+          "tenPercent": {
+            "price": 61.56979730000002,
+            "errorPer100": 161.05100000000007
+          }
+        },
+        "driverShifts": {
+          "cash_shift": 0.22050145055149353
+        }
+      },
+      {
+        "ticker": "PLAN",
+        "entry": 53.85,
+        "actual": 63.75,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 15.097221065674105,
+            "low": 0.0,
+            "high": 49.60259319795893,
+            "errorPer100": 90.34870739893388
+          },
+          "peer": {
+            "price": 136.88571298922596,
+            "errorPer100": 135.8137659967056
+          },
+          "retention": {
+            "price": 16.098466827934015,
+            "low": 0.0,
+            "high": 53.00403375706611,
+            "errorPer100": 88.48938379213739
+          },
+          "grossProfit": {
+            "price": 17.69006972453487,
+            "low": 0.7458114469862731,
+            "high": 55.323816039916835,
+            "errorPer100": 85.533760957224
+          },
+          "funding": {
+            "price": 15.818423737741803,
+            "low": 0.0,
+            "high": 51.66435951028786,
+            "errorPer100": 89.00942667086015
+          },
+          "combined": {
+            "price": 19.795944686790367,
+            "low": 0.751054092939899,
+            "high": 61.337809866762726,
+            "errorPer100": 81.62312964384334
+          },
+          "flat": {
+            "price": 53.85,
+            "errorPer100": 18.384401114206124
+          },
+          "tenPercent": {
+            "price": 86.72596350000003,
+            "errorPer100": 42.66659888579393
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.019999999999999907,
+          "margin_shift": 0.025681076709333044,
+          "cash_shift": 0.17787741063751378
+        }
+      },
+      {
+        "ticker": "ZEN",
+        "entry": 132.62,
+        "actual": 77.5,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 31.7988275645689,
+            "low": 0.0,
+            "high": 121.98353855707279,
+            "errorPer100": 34.46024161923624
+          },
+          "peer": {
+            "price": 365.2346810432316,
+            "errorPer100": 216.96175617797587
+          },
+          "retention": {
+            "price": 33.183046459801254,
+            "low": 0.0,
+            "high": 126.33636784977193,
+            "errorPer100": 33.4164933948113
+          },
+          "grossProfit": {
+            "price": 49.43892029962028,
+            "low": 0.0,
+            "high": 157.18900711685131,
+            "errorPer100": 21.159010481360067
+          },
+          "funding": {
+            "price": 35.535258205565775,
+            "low": 0.0,
+            "high": 125.41449638695092,
+            "errorPer100": 31.642845569623148
+          },
+          "combined": {
+            "price": 55.46533453664033,
+            "low": 1.1342557619573077,
+            "high": 166.21897298829933,
+            "errorPer100": 16.6148887523448
+          },
+          "flat": {
+            "price": 132.62,
+            "errorPer100": 41.56235861860956
+          },
+          "tenPercent": {
+            "price": 213.58583620000007,
+            "errorPer100": 102.61335861860961
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.010000000000000009,
+          "margin_shift": 0.061688089118825035,
+          "cash_shift": 0.11808124604201391
+        }
+      },
+      {
+        "ticker": "TWLO",
+        "entry": 340.76,
+        "actual": 125.82,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 148.48711578381705,
+            "low": 0.0,
+            "high": 480.8684228103395,
+            "revenueGrowthErrorPP": 19.791747195708286,
+            "operatingMarginErrorPP": 2.2673296280177837,
+            "shareGrowthErrorPP": 0.2534130219126185,
+            "errorPer100": 6.651929740526192
+          },
+          "peer": {
+            "price": 1122.6142551997457,
+            "errorPer100": 292.5209106701919
+          },
+          "retention": {
+            "price": 197.68656808021262,
+            "low": 0.0,
+            "high": 648.8912403815035,
+            "revenueGrowthErrorPP": 25.60671888384862,
+            "operatingMarginErrorPP": 2.2673296280177837,
+            "shareGrowthErrorPP": 0.6795398707431177,
+            "errorPer100": 21.09008336665472
+          },
+          "grossProfit": {
+            "price": 56.92409181415853,
+            "low": 0.0,
+            "high": 288.6597994309538,
+            "revenueGrowthErrorPP": 19.791747195708286,
+            "operatingMarginErrorPP": 4.111008453396748,
+            "shareGrowthErrorPP": 0.7486668816176323,
+            "errorPer100": 20.218308541448955
+          },
+          "funding": {
+            "price": 156.37119626252036,
+            "low": 0.0,
+            "high": 496.6559752988345,
+            "revenueGrowthErrorPP": 19.791747195708286,
+            "operatingMarginErrorPP": 2.2673296280177837,
+            "shareGrowthErrorPP": 0.7872135161510085,
+            "errorPer100": 8.965605195011257
+          },
+          "combined": {
+            "price": 77.26130816820115,
+            "low": 0.0,
+            "high": 403.9336602674791,
+            "revenueGrowthErrorPP": 25.60671888384862,
+            "operatingMarginErrorPP": 4.111008453396748,
+            "shareGrowthErrorPP": 0.13231880208988134,
+            "errorPer100": 14.250114987615579
+          },
+          "flat": {
+            "price": 340.76,
+            "errorPer100": 63.07665218922409
+          },
+          "tenPercent": {
+            "price": 548.7973876000002,
+            "errorPer100": 124.12765218922415
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.1,
+          "margin_shift": -0.08929673313980338,
+          "cash_shift": 0.24648048333045747
+        }
+      },
+      {
+        "ticker": "PD",
+        "entry": 40.23,
+        "actual": 6.21,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 12.68567607501417,
+            "low": 0.0,
+            "high": 43.05612058467165,
+            "revenueGrowthErrorPP": 4.364487804668071,
+            "operatingMarginErrorPP": 3.321602187456646,
+            "shareGrowthErrorPP": 2.7576406323741587,
+            "errorPer100": 16.09663453893654
+          },
+          "peer": {
+            "price": 120.59415129468321,
+            "errorPer100": 284.3255065739081
+          },
+          "retention": {
+            "price": 14.906332129983115,
+            "low": 0.0,
+            "high": 51.331273238147396,
+            "revenueGrowthErrorPP": 7.525809791023419,
+            "operatingMarginErrorPP": 3.321602187456646,
+            "shareGrowthErrorPP": 2.7576406323741587,
+            "errorPer100": 21.6165352472859
+          },
+          "grossProfit": {
+            "price": 16.97829415270974,
+            "low": 0.0,
+            "high": 51.325949147678045,
+            "revenueGrowthErrorPP": 4.364487804668071,
+            "operatingMarginErrorPP": 6.484349957180008,
+            "shareGrowthErrorPP": 2.7576406323741587,
+            "errorPer100": 26.76682613151812
+          },
+          "funding": {
+            "price": 15.415985011089088,
+            "low": 0.0,
+            "high": 46.246467454344504,
+            "revenueGrowthErrorPP": 4.364487804668071,
+            "operatingMarginErrorPP": 3.321602187456646,
+            "shareGrowthErrorPP": 2.7576406323741587,
+            "errorPer100": 22.883383075041234
+          },
+          "combined": {
+            "price": 22.906329594565108,
+            "low": 1.3608182016113317,
+            "high": 64.56732930520259,
+            "revenueGrowthErrorPP": 7.525809791023419,
+            "operatingMarginErrorPP": 6.484349957180008,
+            "shareGrowthErrorPP": 2.7576406323741587,
+            "errorPer100": 41.50218641452923
+          },
+          "flat": {
+            "price": 40.23,
+            "errorPer100": 84.56375838926174
+          },
+          "tenPercent": {
+            "price": 64.79081730000001,
+            "errorPer100": 145.6147583892618
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.05499999999999994,
+          "margin_shift": 0.044278468776127025,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "QTWO",
+        "entry": 100.2,
+        "actual": 47.3,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 26.45750587106706,
+            "low": 0.0,
+            "high": 109.47391054631031,
+            "revenueGrowthErrorPP": 7.440479970170277,
+            "operatingMarginErrorPP": 1.2731588983214095,
+            "shareGrowthErrorPP": 3.2328086474830986,
+            "errorPer100": 20.800892344244446
+          },
+          "peer": {
+            "price": 325.0976659181676,
+            "errorPer100": 277.24317955904945
+          },
+          "retention": {
+            "price": 34.31450224853485,
+            "low": 0.0,
+            "high": 135.14719231228548,
+            "revenueGrowthErrorPP": 10.885935838823313,
+            "operatingMarginErrorPP": 1.2731588983214095,
+            "shareGrowthErrorPP": 2.9510911384383,
+            "errorPer100": 12.959578594276591
+          },
+          "grossProfit": {
+            "price": 1.7645377321318425,
+            "low": 0.0,
+            "high": 54.19284768637532,
+            "revenueGrowthErrorPP": 7.440479970170277,
+            "operatingMarginErrorPP": 6.2268411016785885,
+            "shareGrowthErrorPP": 2.5410692471278473,
+            "errorPer100": 45.4445731216249
+          },
+          "funding": {
+            "price": 32.12489134193649,
+            "low": 0.0,
+            "high": 116.58032598896955,
+            "revenueGrowthErrorPP": 7.440479970170277,
+            "operatingMarginErrorPP": 1.2731588983214095,
+            "shareGrowthErrorPP": 3.6254260153072204,
+            "errorPer100": 15.14481902002346
+          },
+          "combined": {
+            "price": 4.096560956901975,
+            "low": 0.0,
+            "high": 74.82722376062483,
+            "revenueGrowthErrorPP": 10.885935838823313,
+            "operatingMarginErrorPP": 6.2268411016785885,
+            "shareGrowthErrorPP": 3.607551753678173,
+            "errorPer100": 43.11720463383036
+          },
+          "flat": {
+            "price": 100.2,
+            "errorPer100": 52.79441117764472
+          },
+          "tenPercent": {
+            "price": 161.37310200000007,
+            "errorPer100": 113.84541117764478
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.05999999999999994,
+          "margin_shift": -0.105,
+          "cash_shift": 0.23116243038502698
+        }
+      },
+      {
+        "ticker": "SPT",
+        "entry": 57.76,
+        "actual": 5.7,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 13.454698376899216,
+            "low": 0.0,
+            "high": 43.333877400484084,
+            "revenueGrowthErrorPP": 4.661138186916536,
+            "operatingMarginErrorPP": 15.99462838698269,
+            "errorPer100": 13.42572433673687
+          },
+          "peer": {
+            "price": 120.55171597180524,
+            "errorPer100": 198.84299856614481
+          },
+          "retention": {
+            "price": 13.454698376899216,
+            "low": 0.0,
+            "high": 43.333877400484084,
+            "revenueGrowthErrorPP": 4.661138186916536,
+            "operatingMarginErrorPP": 15.99462838698269,
+            "errorPer100": 13.42572433673687
+          },
+          "grossProfit": {
+            "price": 14.450231220975727,
+            "low": 0.3540075895673753,
+            "high": 45.45081595928273,
+            "revenueGrowthErrorPP": 4.661138186916536,
+            "operatingMarginErrorPP": 16.800938631218298,
+            "errorPer100": 15.149292280082632
+          },
+          "funding": {
+            "price": 14.93326043825277,
+            "low": 0.06642879382445699,
+            "high": 44.805779399962,
+            "revenueGrowthErrorPP": 4.661138186916536,
+            "operatingMarginErrorPP": 15.99462838698269,
+            "errorPer100": 15.985561700576127
+          },
+          "combined": {
+            "price": 16.023845116217114,
+            "low": 0.6661007581925158,
+            "high": 46.922717958760636,
+            "revenueGrowthErrorPP": 4.661138186916536,
+            "operatingMarginErrorPP": 16.800938631218298,
+            "errorPer100": 17.87369306824293
+          },
+          "flat": {
+            "price": 57.76,
+            "errorPer100": 90.13157894736841
+          },
+          "tenPercent": {
+            "price": 93.02305760000003,
+            "errorPer100": 151.18257894736848
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.0,
+          "margin_shift": 0.011288343419298479,
+          "cash_shift": 0.15552580312751513
+        }
+      },
+      {
+        "ticker": "NET",
+        "entry": 70.26,
+        "actual": 206.34,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 14.595140886157491,
+            "low": 0.0,
+            "high": 48.68857786154358,
+            "revenueGrowthErrorPP": 1.244981642635734,
+            "operatingMarginErrorPP": 15.855989375568209,
+            "shareGrowthErrorPP": 2.892459495039734,
+            "errorPer100": 272.90757061463495
+          },
+          "peer": {
+            "price": 121.44535797322244,
+            "errorPer100": 120.82926562308221
+          },
+          "retention": {
+            "price": 16.911928079266,
+            "low": 0.0,
+            "high": 55.891094919238384,
+            "revenueGrowthErrorPP": 3.866983133326296,
+            "operatingMarginErrorPP": 15.855989375568209,
+            "shareGrowthErrorPP": 2.7979710485142917,
+            "errorPer100": 269.61012228968684
+          },
+          "grossProfit": {
+            "price": 14.392769038859957,
+            "low": 0.0,
+            "high": 48.27844816944738,
+            "revenueGrowthErrorPP": 1.244981642635734,
+            "operatingMarginErrorPP": 15.721379298717292,
+            "shareGrowthErrorPP": 2.8870619064101266,
+            "errorPer100": 273.19560341750645
+          },
+          "funding": {
+            "price": 15.033661916201476,
+            "low": 0.0,
+            "high": 49.24559535616185,
+            "revenueGrowthErrorPP": 1.244981642635734,
+            "operatingMarginErrorPP": 15.855989375568209,
+            "shareGrowthErrorPP": 3.0537643538326886,
+            "errorPer100": 272.2834302359785
+          },
+          "combined": {
+            "price": 16.89074678733695,
+            "low": 0.0,
+            "high": 55.98890146765141,
+            "revenueGrowthErrorPP": 3.866983133326296,
+            "operatingMarginErrorPP": 15.721379298717292,
+            "shareGrowthErrorPP": 3.047200296097019,
+            "errorPer100": 269.64026930353407
+          },
+          "flat": {
+            "price": 70.26,
+            "errorPer100": 193.68061485909476
+          },
+          "tenPercent": {
+            "price": 113.15443260000005,
+            "errorPer100": 132.62961485909472
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.04499999999999993,
+          "margin_shift": -0.0018845410759127878,
+          "cash_shift": 0.11489204494048377
+        }
+      },
+      {
+        "ticker": "EVBG",
+        "entry": 121.18,
+        "actual": 35,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 36.68765836075819,
+            "low": 0.0,
+            "high": 146.51501485052387,
+            "errorPer100": 1.3926872097360885
+          },
+          "peer": {
+            "price": 411.4407678742205,
+            "errorPer100": 310.6459546742206
+          },
+          "retention": {
+            "price": 36.68765836075819,
+            "low": 0.0,
+            "high": 146.51501485052387,
+            "errorPer100": 1.3926872097360885
+          },
+          "grossProfit": {
+            "price": 34.21360472937951,
+            "low": 0.0,
+            "high": 141.26113803443826,
+            "errorPer100": 0.6489480695003205
+          },
+          "funding": {
+            "price": 43.25624771791254,
+            "low": 0.0,
+            "high": 156.81390678672565,
+            "errorPer100": 6.813209867892835
+          },
+          "combined": {
+            "price": 40.50052889931892,
+            "low": 0.0,
+            "high": 151.56002997064002,
+            "errorPer100": 4.539139213829775
+          },
+          "flat": {
+            "price": 121.18,
+            "errorPer100": 71.11734609671562
+          },
+          "tenPercent": {
+            "price": 195.16160180000008,
+            "errorPer100": 132.16834609671568
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.007547079101133524,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "WK",
+        "entry": 88.26,
+        "actual": 59.63,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 25.482756999533372,
+            "low": 0.07339319210026161,
+            "high": 79.02374120055211,
+            "revenueGrowthErrorPP": 5.716537369728214,
+            "operatingMarginErrorPP": 15.101124018340906,
+            "shareGrowthErrorPP": 3.0399360005531006,
+            "errorPer100": 38.68937570866375
+          },
+          "peer": {
+            "price": 235.26676567476107,
+            "errorPer100": 198.99928129929876
+          },
+          "retention": {
+            "price": 25.301446788755904,
+            "low": 0.14432594254714834,
+            "high": 78.36984721139838,
+            "revenueGrowthErrorPP": 5.8600192821334,
+            "operatingMarginErrorPP": 15.101124018340906,
+            "shareGrowthErrorPP": 3.0399360005531006,
+            "errorPer100": 38.894803094543505
+          },
+          "grossProfit": {
+            "price": 35.01668864826626,
+            "low": 5.051722737616115,
+            "high": 97.94969428384096,
+            "revenueGrowthErrorPP": 5.716537369728214,
+            "operatingMarginErrorPP": 19.09374094431958,
+            "shareGrowthErrorPP": 3.0399360005531006,
+            "errorPer100": 27.88727776085853
+          },
+          "funding": {
+            "price": 30.078509881534295,
+            "low": 4.910767870526155,
+            "high": 83.68507564702952,
+            "revenueGrowthErrorPP": 5.716537369728214,
+            "operatingMarginErrorPP": 15.101124018340906,
+            "shareGrowthErrorPP": 3.0399360005531006,
+            "errorPer100": 33.48231375307694
+          },
+          "combined": {
+            "price": 39.33869920305435,
+            "low": 9.90775760447445,
+            "high": 101.78410809984443,
+            "revenueGrowthErrorPP": 5.8600192821334,
+            "operatingMarginErrorPP": 19.09374094431958,
+            "shareGrowthErrorPP": 3.0399360005531006,
+            "errorPer100": 22.990370266197207
+          },
+          "flat": {
+            "price": 88.26,
+            "errorPer100": 32.43825062315885
+          },
+          "tenPercent": {
+            "price": 142.14361260000007,
+            "errorPer100": 93.48925062315892
+          }
+        },
+        "driverShifts": {
+          "retention_shift": -0.0025000000000000577,
+          "margin_shift": 0.055896636963701535,
+          "cash_shift": 0.18409586056644878
+        }
+      },
+      {
+        "ticker": "COUP",
+        "entry": 254.48,
+        "actual": 81,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 34.7558139903006,
+            "low": 0.0,
+            "high": 155.06781821164864,
+            "errorPer100": 18.172031597649873
+          },
+          "peer": {
+            "price": 445.8969745846104,
+            "errorPer100": 143.38925439508427
+          },
+          "retention": {
+            "price": 34.7558139903006,
+            "low": 0.0,
+            "high": 155.06781821164864,
+            "errorPer100": 18.172031597649873
+          },
+          "grossProfit": {
+            "price": 0.0,
+            "low": 0.0,
+            "high": 77.14585385609267,
+            "errorPer100": 31.82961332914178
+          },
+          "funding": {
+            "price": 36.15517966584317,
+            "low": 0.0,
+            "high": 164.88573912236455,
+            "errorPer100": 17.62213939569193
+          },
+          "combined": {
+            "price": 0.0,
+            "low": 0.0,
+            "high": 83.13767484299954,
+            "errorPer100": 31.82961332914178
+          },
+          "flat": {
+            "price": 254.48,
+            "errorPer100": 68.17038667085822
+          },
+          "tenPercent": {
+            "price": 409.8425848000001,
+            "errorPer100": 129.22138667085827
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.1004689498032422,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "SQ",
+        "entry": 227.05,
+        "actual": 60.18,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 502.2892446206015,
+            "low": 0,
+            "high": 1819.781478198148,
+            "revenueGrowthErrorPP": 41.75356576211811,
+            "operatingMarginErrorPP": 6.257102979999642,
+            "shareGrowthErrorPP": 2.026953831714007,
+            "errorPer100": 194.71889214736905
+          },
+          "peer": {
+            "price": 3141.3329050583798,
+            "errorPer100": 1357.0371746568508
+          },
+          "retention": {
+            "price": 502.2892446206015,
+            "low": 0,
+            "high": 1819.781478198148,
+            "revenueGrowthErrorPP": 41.75356576211811,
+            "operatingMarginErrorPP": 6.257102979999642,
+            "shareGrowthErrorPP": 2.026953831714007,
+            "errorPer100": 194.71889214736905
+          },
+          "grossProfit": {
+            "price": 125.14808280767168,
+            "low": 0,
+            "high": 914.8854301094241,
+            "revenueGrowthErrorPP": 41.75356576211811,
+            "operatingMarginErrorPP": 1.2428970200003595,
+            "shareGrowthErrorPP": 0.1711182601640715,
+            "errorPer100": 28.613998153566037
+          },
+          "funding": {
+            "price": 607.2898230999166,
+            "low": 0.0,
+            "high": 1888.8974896505817,
+            "revenueGrowthErrorPP": 41.75356576211811,
+            "operatingMarginErrorPP": 6.257102979999642,
+            "shareGrowthErrorPP": 5.925734134222882,
+            "errorPer100": 240.96446734195843
+          },
+          "combined": {
+            "price": 149.35780076504463,
+            "low": 0.0,
+            "high": 1007.4445744325649,
+            "revenueGrowthErrorPP": 41.75356576211811,
+            "operatingMarginErrorPP": 1.2428970200003595,
+            "shareGrowthErrorPP": 3.8724339450741274,
+            "errorPer100": 39.2767235256748
+          },
+          "flat": {
+            "price": 227.05,
+            "errorPer100": 73.49482492842986
+          },
+          "tenPercent": {
+            "price": 365.66629550000016,
+            "errorPer100": 134.54582492842994
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.105,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "DDOG",
+        "entry": 83.34,
+        "actual": 118.05,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 37.47122120746526,
+            "low": 0.0,
+            "high": 116.71958581722731,
+            "revenueGrowthErrorPP": 10.286281157721211,
+            "operatingMarginErrorPP": 14.017732077818506,
+            "shareGrowthErrorPP": 2.9483541205277852,
+            "errorPer100": 96.68679960707311
+          },
+          "peer": {
+            "price": 263.67536659738914,
+            "errorPer100": 174.73646099998695
+          },
+          "retention": {
+            "price": 49.73374403830817,
+            "low": 0.0,
+            "high": 155.50455318669043,
+            "revenueGrowthErrorPP": 16.132176543913303,
+            "operatingMarginErrorPP": 14.017732077818506,
+            "shareGrowthErrorPP": 2.804234134416461,
+            "errorPer100": 81.97294931808476
+          },
+          "grossProfit": {
+            "price": 45.74255360156145,
+            "low": 0.4352235948129229,
+            "high": 131.97776554235742,
+            "revenueGrowthErrorPP": 10.286281157721211,
+            "operatingMarginErrorPP": 16.130356696696985,
+            "shareGrowthErrorPP": 2.9483541205277852,
+            "errorPer100": 86.76199471854876
+          },
+          "funding": {
+            "price": 41.051324657073856,
+            "low": 0.0,
+            "high": 120.2944703665684,
+            "revenueGrowthErrorPP": 10.286281157721211,
+            "operatingMarginErrorPP": 14.017732077818506,
+            "shareGrowthErrorPP": 2.9483541205277852,
+            "errorPer100": 92.39101912998096
+          },
+          "combined": {
+            "price": 64.40962355266505,
+            "low": 0.0,
+            "high": 179.760389334993,
+            "revenueGrowthErrorPP": 16.132176543913303,
+            "operatingMarginErrorPP": 16.130356696696985,
+            "shareGrowthErrorPP": 2.9483541205277852,
+            "errorPer100": 64.36330267258813
+          },
+          "flat": {
+            "price": 83.34,
+            "errorPer100": 41.64866810655147
+          },
+          "tenPercent": {
+            "price": 134.21990340000005,
+            "errorPer100": 19.402331893448586
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.09999999999999998,
+          "margin_shift": 0.02957674466429869,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "WORK",
+        "entry": 40.63,
+        "actual": 41.275591999999996,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 12.165181920758595,
+            "low": 0.0,
+            "high": 41.573585423634064,
+            "errorPer100": 71.64757587802461
+          },
+          "peer": {
+            "price": 107.19337975119012,
+            "errorPer100": 162.23920194730528
+          },
+          "retention": {
+            "price": 15.04385209813478,
+            "low": 0.0,
+            "high": 51.10035009765775,
+            "errorPer100": 64.5624905288339
+          },
+          "grossProfit": {
+            "price": 17.471238505661987,
+            "low": 0.7597813186687853,
+            "high": 52.55861341240018,
+            "errorPer100": 58.58812083272954
+          },
+          "funding": {
+            "price": 13.109662864663107,
+            "low": 0.0,
+            "high": 43.9302394979119,
+            "errorPer100": 69.32298581180626
+          },
+          "combined": {
+            "price": 23.053948463472143,
+            "low": 0.9665165310496123,
+            "high": 67.06054941073295,
+            "errorPer100": 44.84775667370872
+          },
+          "flat": {
+            "price": 40.63,
+            "errorPer100": 1.5889539748953814
+          },
+          "tenPercent": {
+            "price": 65.43502130000003,
+            "errorPer100": 59.462046025104684
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.06499999999999995,
+          "margin_shift": 0.05805338340219126,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "MDLA",
+        "entry": 27.89,
+        "actual": 34,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 8.523803267914465,
+            "low": 0.0,
+            "high": 34.20527585901748,
+            "errorPer100": 91.34527333124966
+          },
+          "peer": {
+            "price": 105.81324855581548,
+            "errorPer100": 257.48744552103074
+          },
+          "retention": {
+            "price": 9.345769070445641,
+            "low": 0.0,
+            "high": 37.35203088259553,
+            "errorPer100": 88.39810301023435
+          },
+          "grossProfit": {
+            "price": 6.121644289769849,
+            "low": 0.0,
+            "high": 29.49285865451957,
+            "errorPer100": 99.9582492299396
+          },
+          "funding": {
+            "price": 10.296831157257515,
+            "low": 0.0,
+            "high": 35.9393095594062,
+            "errorPer100": 84.98805608728033
+          },
+          "combined": {
+            "price": 8.513536801819805,
+            "low": 0.0,
+            "high": 33.96538550291571,
+            "errorPer100": 91.38208389451486
+          },
+          "flat": {
+            "price": 27.89,
+            "errorPer100": 21.90749372534959
+          },
+          "tenPercent": {
+            "price": 44.917123900000014,
+            "errorPer100": 39.14350627465046
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.02499999999999991,
+          "margin_shift": -0.029803177655959488,
+          "cash_shift": 0.1547190924121109
+        }
+      },
+      {
+        "ticker": "SVMK",
+        "entry": 18.32,
+        "actual": 9.46,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 8.445737355944518,
+            "low": 0.0,
+            "high": 31.523823363305908,
+            "errorPer100": 5.53636814440766
+          },
+          "peer": {
+            "price": 91.63007370147282,
+            "errorPer100": 448.52660317397834
+          },
+          "retention": {
+            "price": 8.445737355944518,
+            "low": 0.0,
+            "high": 31.523823363305908,
+            "errorPer100": 5.53636814440766
+          },
+          "grossProfit": {
+            "price": 11.958995453573305,
+            "low": 0.29795422845376257,
+            "high": 39.150403016949255,
+            "errorPer100": 13.640804877583538
+          },
+          "funding": {
+            "price": 10.28886336651271,
+            "low": 0.0,
+            "high": 34.041166182019424,
+            "errorPer100": 4.52436335432701
+          },
+          "combined": {
+            "price": 14.167479118524337,
+            "low": 0.4585691590720031,
+            "high": 41.66774583566278,
+            "errorPer100": 25.695846716835895
+          },
+          "flat": {
+            "price": 18.32,
+            "errorPer100": 48.36244541484716
+          },
+          "tenPercent": {
+            "price": 29.50454320000001,
+            "errorPer100": 109.41344541484722
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.05161189349890882,
+          "cash_shift": 0.24711083304491363
+        }
+      },
+      {
+        "ticker": "OKTA",
+        "entry": 220.43,
+        "actual": 78.71,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 45.13610803631681,
+            "low": 0.0,
+            "high": 167.24582443380763,
+            "revenueGrowthErrorPP": 5.065638050182808,
+            "operatingMarginErrorPP": 1.2883680663582684,
+            "shareGrowthErrorPP": 6.694618646742345,
+            "errorPer100": 15.231090125519748
+          },
+          "peer": {
+            "price": 444.7046604511482,
+            "errorPer100": 166.0366830518297
+          },
+          "retention": {
+            "price": 54.26003085162065,
+            "low": 0.0,
+            "high": 199.44322626583346,
+            "revenueGrowthErrorPP": 8.254375947456172,
+            "operatingMarginErrorPP": 1.2883680663582684,
+            "shareGrowthErrorPP": 6.694618646742345,
+            "errorPer100": 11.091942634114842
+          },
+          "grossProfit": {
+            "price": 48.26779025156354,
+            "low": 0.0,
+            "high": 173.14997815168354,
+            "revenueGrowthErrorPP": 5.065638050182808,
+            "operatingMarginErrorPP": 1.84047988225141,
+            "shareGrowthErrorPP": 6.694618646742345,
+            "errorPer100": 13.810375061668761
+          },
+          "funding": {
+            "price": 53.45529817216493,
+            "low": 0.0,
+            "high": 176.88287385873355,
+            "revenueGrowthErrorPP": 5.065638050182808,
+            "operatingMarginErrorPP": 1.2883680663582684,
+            "shareGrowthErrorPP": 6.694618646742345,
+            "errorPer100": 11.457016661904035
+          },
+          "combined": {
+            "price": 66.57279123896069,
+            "low": 0.0,
+            "high": 216.40296761483307,
+            "revenueGrowthErrorPP": 8.254375947456172,
+            "operatingMarginErrorPP": 1.84047988225141,
+            "shareGrowthErrorPP": 6.694618646742345,
+            "errorPer100": 5.506151050691513
+          },
+          "flat": {
+            "price": 220.43,
+            "errorPer100": 64.29251916708253
+          },
+          "tenPercent": {
+            "price": 355.00471930000015,
+            "errorPer100": 125.3435191670826
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.05499999999999994,
+          "margin_shift": 0.007729565422503941,
+          "cash_shift": 0.25
+        }
+      },
+      {
+        "ticker": "PS",
+        "entry": 22.34,
+        "actual": 22.5,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 8.721182561429986,
+            "low": 0.0,
+            "high": 40.182784479726855,
+            "errorPer100": 61.67778620666971
+          },
+          "peer": {
+            "price": 114.62462428274374,
+            "errorPer100": 412.3752206031501
+          },
+          "retention": {
+            "price": 8.521340028836255,
+            "low": 0.0,
+            "high": 39.437094648934064,
+            "errorPer100": 62.572336486856514
+          },
+          "grossProfit": {
+            "price": 11.931213966892376,
+            "low": 0.0,
+            "high": 48.020433949744486,
+            "errorPer100": 47.30880050630091
+          },
+          "funding": {
+            "price": 9.69994411655958,
+            "low": 0.0,
+            "high": 42.71217344151202,
+            "errorPer100": 57.296579603582906
+          },
+          "combined": {
+            "price": 12.993958975366535,
+            "low": 0.0,
+            "high": 49.4620058837633,
+            "errorPer100": 42.551660808565195
+          },
+          "flat": {
+            "price": 22.34,
+            "errorPer100": 0.7162041181736801
+          },
+          "tenPercent": {
+            "price": 35.978793400000015,
+            "errorPer100": 60.33479588182639
+          }
+        },
+        "driverShifts": {
+          "retention_shift": -0.0050000000000000044,
+          "margin_shift": 0.03726525375040579,
+          "cash_shift": 0.18276893828231666
+        }
+      },
+      {
+        "ticker": "SMAR",
+        "entry": 63.92,
+        "actual": 56.5,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 25.07482634027309,
+            "low": 0.0,
+            "high": 81.89502765441229,
+            "errorPer100": 49.16328795326487
+          },
+          "peer": {
+            "price": 205.84687317612966,
+            "errorPer100": 233.64654752210524
+          },
+          "retention": {
+            "price": 30.42599778145875,
+            "low": 0.0,
+            "high": 100.44644150059912,
+            "errorPer100": 40.7916179889569
+          },
+          "grossProfit": {
+            "price": 23.344174289392626,
+            "low": 0.0,
+            "high": 78.16308367848153,
+            "errorPer100": 51.87081619306535
+          },
+          "funding": {
+            "price": 26.424347314447942,
+            "low": 0.0,
+            "high": 84.77992188267869,
+            "errorPer100": 47.05202234911148
+          },
+          "combined": {
+            "price": 29.847042077964442,
+            "low": 0.0,
+            "high": 98.91120213400906,
+            "errorPer100": 41.697368463760256
+          },
+          "flat": {
+            "price": 63.92,
+            "errorPer100": 11.608260325406762
+          },
+          "tenPercent": {
+            "price": 102.94379920000004,
+            "errorPer100": 72.65926032540682
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.06499999999999995,
+          "margin_shift": -0.01009722248034932,
+          "cash_shift": 0.20389844181648858
+        }
+      },
+      {
+        "ticker": "HUBS",
+        "entry": 454.21,
+        "actual": 244.1,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 114.7628093419392,
+            "low": 0.0,
+            "high": 349.6992226570131,
+            "revenueGrowthErrorPP": 4.347349250590815,
+            "operatingMarginErrorPP": 11.494816027854108,
+            "shareGrowthErrorPP": 3.2255182338020383,
+            "errorPer100": 28.475196639893618
+          },
+          "peer": {
+            "price": 968.6314929282496,
+            "errorPer100": 159.51465025610392
+          },
+          "retention": {
+            "price": 103.07322345854523,
+            "low": 0.38338892963166993,
+            "high": 309.1429555492473,
+            "revenueGrowthErrorPP": 6.583827374798812,
+            "operatingMarginErrorPP": 11.494816027854108,
+            "shareGrowthErrorPP": 3.2255182338020383,
+            "errorPer100": 31.04880485710459
+          },
+          "grossProfit": {
+            "price": 135.8755066483407,
+            "low": 7.417535319629266,
+            "high": 390.7752286613415,
+            "revenueGrowthErrorPP": 4.347349250590815,
+            "operatingMarginErrorPP": 13.448171840713355,
+            "shareGrowthErrorPP": 3.2255182338020383,
+            "errorPer100": 23.82697284332342
+          },
+          "funding": {
+            "price": 123.0310876778046,
+            "low": 8.252749010759699,
+            "high": 355.51651391954016,
+            "revenueGrowthErrorPP": 4.347349250590815,
+            "operatingMarginErrorPP": 11.494816027854108,
+            "shareGrowthErrorPP": 3.2255182338020383,
+            "errorPer100": 26.654831976881926
+          },
+          "combined": {
+            "price": 129.61003740767688,
+            "low": 22.007807380331766,
+            "high": 350.8611510714962,
+            "revenueGrowthErrorPP": 6.583827374798812,
+            "operatingMarginErrorPP": 13.448171840713355,
+            "shareGrowthErrorPP": 3.2255182338020383,
+            "errorPer100": 25.20639408914888
+          },
+          "flat": {
+            "price": 454.21,
+            "errorPer100": 46.2583386539266
+          },
+          "tenPercent": {
+            "price": 731.5097471000003,
+            "errorPer100": 107.30933865392666
+          }
+        },
+        "driverShifts": {
+          "retention_shift": -0.03850000000000009,
+          "margin_shift": 0.027346981380029466,
+          "cash_shift": 0.09898893124324762
+        }
+      },
+      {
+        "ticker": "WDAY",
+        "entry": 248.43,
+        "actual": 129.92,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 66.15987653159935,
+            "low": 0.3440767016220968,
+            "high": 204.77802771442487,
+            "revenueGrowthErrorPP": 1.8731523703887643,
+            "operatingMarginErrorPP": 4.181982251552068,
+            "shareGrowthErrorPP": 2.2646795185154334,
+            "errorPer100": 25.665227013001903
+          },
+          "peer": {
+            "price": 610.4911407527727,
+            "errorPer100": 193.44328010013797
+          },
+          "retention": {
+            "price": 66.15987653159935,
+            "low": 0.3440767016220968,
+            "high": 204.77802771442487,
+            "revenueGrowthErrorPP": 1.8731523703887643,
+            "operatingMarginErrorPP": 4.181982251552068,
+            "shareGrowthErrorPP": 2.2646795185154334,
+            "errorPer100": 25.665227013001903
+          },
+          "grossProfit": {
+            "price": 76.04278101018713,
+            "low": 5.518831924317838,
+            "high": 224.4489634377926,
+            "revenueGrowthErrorPP": 1.8731523703887643,
+            "operatingMarginErrorPP": 5.770257566044725,
+            "shareGrowthErrorPP": 2.2646795185154334,
+            "errorPer100": 21.687082473860993
+          },
+          "funding": {
+            "price": 76.31301189068796,
+            "low": 11.488943983330875,
+            "high": 214.72073001925483,
+            "revenueGrowthErrorPP": 1.8731523703887643,
+            "operatingMarginErrorPP": 4.181982251552068,
+            "shareGrowthErrorPP": 2.2646795185154334,
+            "errorPer100": 21.578307011758653
+          },
+          "combined": {
+            "price": 86.19591636927572,
+            "low": 16.66369920602661,
+            "high": 234.39166574262256,
+            "revenueGrowthErrorPP": 1.8731523703887643,
+            "operatingMarginErrorPP": 5.770257566044725,
+            "shareGrowthErrorPP": 2.2646795185154334,
+            "errorPer100": 17.600162472617743
+          },
+          "flat": {
+            "price": 248.43,
+            "errorPer100": 47.70357847280925
+          },
+          "tenPercent": {
+            "price": 400.0989993000002,
+            "errorPer100": 108.75457847280933
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.022235854402897198,
+          "cash_shift": 0.15929512208904315
+        }
+      },
+      {
+        "ticker": "RNG",
+        "entry": 297.88,
+        "actual": 37.19,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 57.88451284535914,
+            "low": 0.0,
+            "high": 214.98710709651698,
+            "revenueGrowthErrorPP": 8.391991862612791,
+            "operatingMarginErrorPP": 5.848673150469239,
+            "shareGrowthErrorPP": 0.20456499410921314,
+            "errorPer100": 6.947264954128891
+          },
+          "peer": {
+            "price": 629.1104826803189,
+            "errorPer100": 198.71105232990428
+          },
+          "retention": {
+            "price": 57.88451284535914,
+            "low": 0.0,
+            "high": 214.98710709651698,
+            "revenueGrowthErrorPP": 8.391991862612791,
+            "operatingMarginErrorPP": 5.848673150469239,
+            "shareGrowthErrorPP": 0.20456499410921314,
+            "errorPer100": 6.947264954128891
+          },
+          "grossProfit": {
+            "price": 45.64492666342872,
+            "low": 0.0,
+            "high": 188.50459319248935,
+            "revenueGrowthErrorPP": 8.391991862612791,
+            "operatingMarginErrorPP": 4.004591919633793,
+            "shareGrowthErrorPP": 0.3036308063217197,
+            "errorPer100": 2.8383666790078967
+          },
+          "funding": {
+            "price": 58.06222195477256,
+            "low": 0.0,
+            "high": 213.34566137490296,
+            "revenueGrowthErrorPP": 8.391991862612791,
+            "operatingMarginErrorPP": 5.848673150469239,
+            "shareGrowthErrorPP": 0.14304142552656884,
+            "errorPer100": 7.0069229067989
+          },
+          "combined": {
+            "price": 45.78817677639026,
+            "low": 0.0,
+            "high": 187.04429687519394,
+            "revenueGrowthErrorPP": 8.391991862612791,
+            "operatingMarginErrorPP": 4.004591919633793,
+            "shareGrowthErrorPP": 0.24067912944929493,
+            "errorPer100": 2.8864565517625422
+          },
+          "flat": {
+            "price": 297.88,
+            "errorPer100": 87.51510675439775
+          },
+          "tenPercent": {
+            "price": 479.73871880000013,
+            "errorPer100": 148.5661067543978
+          }
+        },
+        "driverShifts": {
+          "margin_shift": -0.025817137231696274,
+          "cash_shift": 0.014733913625315462
+        }
+      },
+      {
+        "ticker": "BL",
+        "entry": 108.4,
+        "actual": 37.0,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 23.480785616092888,
+            "low": 0.0,
+            "high": 75.78331305020892,
+            "revenueGrowthErrorPP": 2.636495545836026,
+            "operatingMarginErrorPP": 8.11127922321964,
+            "shareGrowthErrorPP": 1.5683600542389708,
+            "errorPer100": 12.471599985154162
+          },
+          "peer": {
+            "price": 225.14668053087658,
+            "errorPer100": 173.56704846021825
+          },
+          "retention": {
+            "price": 22.074601166444747,
+            "low": 0.0,
+            "high": 70.82336245452724,
+            "revenueGrowthErrorPP": 1.483600093580817,
+            "operatingMarginErrorPP": 8.11127922321964,
+            "shareGrowthErrorPP": 1.5683600542389708,
+            "errorPer100": 13.768818112135842
+          },
+          "grossProfit": {
+            "price": 29.189469672945105,
+            "low": 1.128783511275378,
+            "high": 87.05933335049214,
+            "revenueGrowthErrorPP": 2.636495545836026,
+            "operatingMarginErrorPP": 10.526153751046113,
+            "shareGrowthErrorPP": 1.5683600542389708,
+            "errorPer100": 7.205286279570936
+          },
+          "funding": {
+            "price": 27.313810317142963,
+            "low": 2.385714879525749,
+            "high": 79.49274290165975,
+            "revenueGrowthErrorPP": 2.636495545836026,
+            "operatingMarginErrorPP": 8.11127922321964,
+            "shareGrowthErrorPP": 1.5683600542389708,
+            "errorPer100": 8.935599338429002
+          },
+          "combined": {
+            "price": 31.177830087315666,
+            "low": 5.635166798897468,
+            "high": 85.00580464874076,
+            "revenueGrowthErrorPP": 1.483600093580817,
+            "operatingMarginErrorPP": 10.526153751046113,
+            "shareGrowthErrorPP": 1.5683600542389708,
+            "errorPer100": 5.371005454505843
+          },
+          "flat": {
+            "price": 108.4,
+            "errorPer100": 65.86715867158672
+          },
+          "tenPercent": {
+            "price": 174.57928400000006,
+            "errorPer100": 126.91815867158677
+          }
+        },
+        "driverShifts": {
+          "retention_shift": -0.020000000000000018,
+          "margin_shift": 0.033808243389570676,
+          "cash_shift": 0.16937967856665634
+        }
+      },
+      {
+        "ticker": "TENB",
+        "entry": 36.185,
+        "actual": 16.915,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 19.764854636023927,
+            "low": 0.6682982000602465,
+            "high": 60.292372112711135,
+            "revenueGrowthErrorPP": 1.4695918995226043,
+            "operatingMarginErrorPP": 11.927830323437822,
+            "shareGrowthErrorPP": 3.5275660513571783,
+            "errorPer100": 7.875790067773739
+          },
+          "peer": {
+            "price": 173.23598332624036,
+            "errorPer100": 432.00492835771826
+          },
+          "retention": {
+            "price": 19.764854636023927,
+            "low": 0.6682982000602465,
+            "high": 60.292372112711135,
+            "revenueGrowthErrorPP": 1.4695918995226043,
+            "operatingMarginErrorPP": 11.927830323437822,
+            "shareGrowthErrorPP": 3.5275660513571783,
+            "errorPer100": 7.875790067773739
+          },
+          "grossProfit": {
+            "price": 22.539252422523386,
+            "low": 1.885287477452118,
+            "high": 65.74873587188756,
+            "revenueGrowthErrorPP": 1.4695918995226043,
+            "operatingMarginErrorPP": 13.439022560314907,
+            "shareGrowthErrorPP": 3.5275660513571783,
+            "errorPer100": 15.543049392077897
+          },
+          "funding": {
+            "price": 22.161452037253817,
+            "low": 2.837943272642823,
+            "high": 62.47088577676669,
+            "revenueGrowthErrorPP": 1.4695918995226043,
+            "operatingMarginErrorPP": 11.927830323437822,
+            "shareGrowthErrorPP": 3.5275660513571783,
+            "errorPer100": 14.498969289080605
+          },
+          "combined": {
+            "price": 24.935849823753276,
+            "low": 4.295739836804502,
+            "high": 67.92724953594312,
+            "revenueGrowthErrorPP": 1.4695918995226043,
+            "operatingMarginErrorPP": 13.439022560314907,
+            "shareGrowthErrorPP": 3.5275660513571783,
+            "errorPer100": 22.166228613384764
+          },
+          "flat": {
+            "price": 36.185,
+            "errorPer100": 53.25411081940031
+          },
+          "tenPercent": {
+            "price": 58.276304350000025,
+            "errorPer100": 114.30511081940037
+          }
+        },
+        "driverShifts": {
+          "retention_shift": 0.0,
+          "margin_shift": 0.021156691316279185,
+          "cash_shift": 0.1445467163083996
+        }
+      },
+      {
+        "ticker": "BOX",
+        "entry": 22.96,
+        "actual": 23.64,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 13.829097755823671,
+            "low": 1.7871921469247336,
+            "high": 40.70103899772671,
+            "revenueGrowthErrorPP": 0.02941435083854138,
+            "operatingMarginErrorPP": 4.913371185468321,
+            "shareGrowthErrorPP": 1.5426115612892866,
+            "errorPer100": 42.73041047115126
+          },
+          "peer": {
+            "price": 125.30254109575844,
+            "errorPer100": 442.7811023334427
+          },
+          "retention": {
+            "price": 12.404220722343767,
+            "low": 1.9872533847697411,
+            "high": 35.55460267415991,
+            "revenueGrowthErrorPP": 2.2628636572089134,
+            "operatingMarginErrorPP": 4.913371185468321,
+            "shareGrowthErrorPP": 1.5426115612892866,
+            "errorPer100": 48.936320895715305
+          },
+          "grossProfit": {
+            "price": 17.769275555848726,
+            "low": 3.809020290712645,
+            "high": 48.69169118666646,
+            "revenueGrowthErrorPP": 0.02941435083854138,
+            "operatingMarginErrorPP": 8.236502659148524,
+            "shareGrowthErrorPP": 1.5426115612892866,
+            "errorPer100": 25.569357335153637
+          },
+          "funding": {
+            "price": 16.08648208694203,
+            "low": 4.041748051186917,
+            "high": 43.0869346905901,
+            "revenueGrowthErrorPP": 0.02941435083854138,
+            "operatingMarginErrorPP": 4.913371185468321,
+            "shareGrowthErrorPP": 1.5426115612892866,
+            "errorPer100": 32.89859718230823
+          },
+          "combined": {
+            "price": 18.00025812606296,
+            "low": 5.932891844674642,
+            "high": 44.7911510131057,
+            "revenueGrowthErrorPP": 2.2628636572089134,
+            "operatingMarginErrorPP": 8.236502659148524,
+            "shareGrowthErrorPP": 1.5426115612892866,
+            "errorPer100": 24.5633356878791
+          },
+          "flat": {
+            "price": 22.96,
+            "errorPer100": 2.9616724738675946
+          },
+          "tenPercent": {
+            "price": 36.97730960000001,
+            "errorPer100": 58.08932752613246
+          }
+        },
+        "driverShifts": {
+          "retention_shift": -0.040000000000000036,
+          "margin_shift": 0.0465238406315229,
+          "cash_shift": 0.15027530910647793
+        }
+      },
+      {
+        "ticker": "PFPT",
+        "entry": 125.79,
+        "actual": 176,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 55.938141391277796,
+            "low": 0.0,
+            "high": 191.65891869640484,
+            "errorPer100": 95.44626648280642
+          },
+          "peer": {
+            "price": 588.7223284197764,
+            "errorPer100": 328.1042439142829
+          },
+          "retention": {
+            "price": 55.938141391277796,
+            "low": 0.0,
+            "high": 191.65891869640484,
+            "errorPer100": 95.44626648280642
+          },
+          "grossProfit": {
+            "price": 57.96260374889007,
+            "low": 0.0,
+            "high": 195.68505664616023,
+            "errorPer100": 93.83686799515854
+          },
+          "funding": {
+            "price": 69.22149194196312,
+            "low": 4.809251613808499,
+            "high": 205.38083864310894,
+            "errorPer100": 84.88632487323068
+          },
+          "combined": {
+            "price": 71.24595429957539,
+            "low": 5.869074892599174,
+            "high": 209.4069765928644,
+            "errorPer100": 83.2769263855828
+          },
+          "flat": {
+            "price": 125.79,
+            "errorPer100": 39.9157325701566
+          },
+          "tenPercent": {
+            "price": 202.58605290000008,
+            "errorPer100": 21.135267429843456
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.004675735201803038,
+          "cash_shift": 0.2101437605356139
+        }
+      },
+      {
+        "ticker": "YEXT",
+        "entry": 14.48,
+        "actual": 3.84,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 9.415811794359731,
+            "low": 0.08740025284960647,
+            "high": 32.09713864597855,
+            "revenueGrowthErrorPP": 10.341528789331678,
+            "operatingMarginErrorPP": 4.19990810209119,
+            "shareGrowthErrorPP": 0.7338787127125324,
+            "errorPer100": 38.50698753010864
+          },
+          "peer": {
+            "price": 91.26607521992578,
+            "errorPer100": 603.7712377066697
+          },
+          "retention": {
+            "price": 8.317569179647121,
+            "low": 0.19781057038486663,
+            "high": 27.994926044626343,
+            "revenueGrowthErrorPP": 8.035771163518923,
+            "operatingMarginErrorPP": 4.19990810209119,
+            "shareGrowthErrorPP": 0.39294463507091315,
+            "errorPer100": 30.92243908596078
+          },
+          "grossProfit": {
+            "price": 11.450854051663436,
+            "low": 0.923144238203303,
+            "high": 36.48057338573529,
+            "revenueGrowthErrorPP": 10.341528789331678,
+            "operatingMarginErrorPP": 2.0002767876698497,
+            "shareGrowthErrorPP": 0.40392285108796777,
+            "errorPer100": 52.561146765631456
+          },
+          "funding": {
+            "price": 9.143904798870144,
+            "low": 0.08796569572292715,
+            "high": 30.892342935781034,
+            "revenueGrowthErrorPP": 10.341528789331678,
+            "operatingMarginErrorPP": 4.19990810209119,
+            "shareGrowthErrorPP": 1.329726994127789,
+            "errorPer100": 36.62917678777724
+          },
+          "combined": {
+            "price": 9.807999864139585,
+            "low": 0.9415194904961394,
+            "high": 30.841356424411085,
+            "revenueGrowthErrorPP": 8.035771163518923,
+            "operatingMarginErrorPP": 2.0002767876698497,
+            "shareGrowthErrorPP": 0.7164276754448418,
+            "errorPer100": 41.21546867499713
+          },
+          "flat": {
+            "price": 14.48,
+            "errorPer100": 73.48066298342542
+          },
+          "tenPercent": {
+            "price": 23.320184800000007,
+            "errorPer100": 134.53166298342546
+          }
+        },
+        "driverShifts": {
+          "retention_shift": -0.040000000000000036,
+          "margin_shift": 0.03079483840189877,
+          "cash_shift": -0.039341793994828955
+        }
+      },
+      {
+        "ticker": "AVLR",
+        "entry": 133.43,
+        "actual": 93.5,
+        "outcome": "acquisition",
+        "variants": {
+          "original": {
+            "price": 37.587576385309056,
+            "low": 0.4207921343421873,
+            "high": 111.99716577556251,
+            "errorPer100": 41.90393735643479
+          },
+          "peer": {
+            "price": 305.62701346228977,
+            "errorPer100": 158.97999959700948
+          },
+          "retention": {
+            "price": 34.749074643179455,
+            "low": 1.0563589019849577,
+            "high": 101.97394010242557,
+            "errorPer100": 44.031271345889635
+          },
+          "grossProfit": {
+            "price": 39.33896590546382,
+            "low": 1.2331409797731019,
+            "high": 115.39903774947713,
+            "errorPer100": 40.59134684443991
+          },
+          "funding": {
+            "price": 43.17663991141179,
+            "low": 5.481967798482563,
+            "high": 117.31544181323605,
+            "errorPer100": 37.715176563432664
+          },
+          "combined": {
+            "price": 41.82854964547948,
+            "low": 7.400846742222188,
+            "high": 110.28177301716201,
+            "errorPer100": 38.72551176985724
+          },
+          "flat": {
+            "price": 133.43,
+            "errorPer100": 29.925803792250623
+          },
+          "tenPercent": {
+            "price": 214.89034930000008,
+            "errorPer100": 90.97680379225068
+          }
+        },
+        "driverShifts": {
+          "retention_shift": -0.030000000000000027,
+          "margin_shift": 0.007216144080114123,
+          "cash_shift": 0.2134171313045754
+        }
+      },
+      {
+        "ticker": "DBX",
+        "entry": 26.66,
+        "actual": 22.72,
+        "outcome": "close",
+        "variants": {
+          "original": {
+            "price": 14.589679293513548,
+            "low": 0.6334892076835286,
+            "high": 45.19142271538532,
+            "revenueGrowthErrorPP": 6.698208927624005,
+            "operatingMarginErrorPP": 18.094476623434897,
+            "shareGrowthErrorPP": 8.323931381209881,
+            "errorPer100": 30.496326731006942
+          },
+          "peer": {
+            "price": 136.17121723002123,
+            "errorPer100": 425.548451725511
+          },
+          "retention": {
+            "price": 14.589679293513548,
+            "low": 0.6334892076835286,
+            "high": 45.19142271538532,
+            "revenueGrowthErrorPP": 6.698208927624005,
+            "operatingMarginErrorPP": 18.094476623434897,
+            "shareGrowthErrorPP": 8.323931381209881,
+            "errorPer100": 30.496326731006942
+          },
+          "grossProfit": {
+            "price": 22.738108226871265,
+            "low": 4.622171411207852,
+            "high": 61.486815355199774,
+            "revenueGrowthErrorPP": 6.698208927624005,
+            "operatingMarginErrorPP": 12.053726176250503,
+            "shareGrowthErrorPP": 8.323931381209881,
+            "errorPer100": 0.06792283147511798
+          },
+          "funding": {
+            "price": 18.37847270469231,
+            "low": 3.5719963704804316,
+            "high": 49.66057892113807,
+            "revenueGrowthErrorPP": 6.698208927624005,
+            "operatingMarginErrorPP": 18.094476623434897,
+            "shareGrowthErrorPP": 8.323931381209881,
+            "errorPer100": 16.284798557043093
+          },
+          "combined": {
+            "price": 26.526901638050024,
+            "low": 7.80743931751455,
+            "high": 65.95597156095253,
+            "revenueGrowthErrorPP": 6.698208927624005,
+            "operatingMarginErrorPP": 12.053726176250503,
+            "shareGrowthErrorPP": 8.323931381209881,
+            "errorPer100": 14.279451005438954
+          },
+          "flat": {
+            "price": 26.66,
+            "errorPer100": 14.778694673668422
+          },
+          "tenPercent": {
+            "price": 42.93619660000002,
+            "errorPer100": 75.82969467366848
+          }
+        },
+        "driverShifts": {
+          "margin_shift": 0.08457050626058149,
+          "cash_shift": 0.25
+        }
+      }
+    ]
+  }
+}

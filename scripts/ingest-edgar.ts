@@ -38,7 +38,7 @@ import {
   type CompanySnapshot,
   type FilingDiffItem,
   computeAnnualMetrics,
-  computeGroundedDefaultDcf,
+  defaultDcfFromMetrics,
   computeNetDilutionCagr,
   periodicFilingType,
 } from "../src/lib/finance.ts";
@@ -144,7 +144,7 @@ const PRIORITY_TICKERS = [
   "SNAP", "ESTC", "BILL", "MNDY", "CELH", "LULU", "DECK", "PODD", "DXCM", "REGN",
   "VRTX", "CRSP", "FISV", "FIS", "GPN", "XYZ", "ROST", "TGT", "DG", "DLTR",
   "PWR", "EMR", "GLW", "ITW", "COR", "GWW", "MPWR", "PCAR", "ETR", "BKR", "CARR",
-  "TSM", "ASML", "NVO", "SAP", "SONY", "NVS", "AZN", "TM", "SE", "BN", "CNI",
+  "ANT", "TSM", "ASML", "NVO", "SAP", "SONY", "NVS", "AZN", "TM", "SE", "BN", "CNI",
 ];
 
 interface SecDirectoryResponse {
@@ -437,12 +437,15 @@ function daysBetween(start: string, end: string): number {
   return (e - s) / DAY_MS;
 }
 
+const annualForms = new Set(["10-K", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A"]);
+
 function extractAnnualSeries(
   facts: CompanyFactsResponse,
   tagCandidates: string[],
   unit: string,
   requireDuration = true,
-  fxScale = 1
+  fxScale = 1,
+  periodEnds?: ReadonlySet<string>,
 ): Map<string, XbrlFactUnit> {
   const gaap = facts.facts?.["us-gaap"];
   const ifrs = facts.facts?.["ifrs-full"];
@@ -451,25 +454,17 @@ function extractAnnualSeries(
 
   if (!gaap && !ifrs && !dei) return new Map();
 
-  const annualForms = new Set([
-    "10-K",
-    "10-K/A",
-    "20-F",
-    "20-F/A",
-    "40-F",
-    "40-F/A",
-  ]);
-
-  tagCandidates.forEach((tag, priority) => {
+  for (const [priority, tag] of tagCandidates.entries()) {
+    if (periodEnds && merged.size === periodEnds.size) break;
     const entries =
       gaap?.[tag]?.units?.[unit] ??
       ifrs?.[tag]?.units?.[unit] ??
       dei?.[tag]?.units?.[unit] ??
       [];
-    if (!entries.length) return;
-
     for (const e of entries) {
-      if (!annualForms.has(e.form)) continue;
+      if (!annualForms.has(e.form) || (periodEnds && !periodEnds.has(e.end))) continue;
+      const existing = merged.get(e.end);
+      if (existing && (existing.priority < priority || !(e.filed > existing.filed))) continue;
 
       if (requireDuration) {
         if (!e.start) continue;
@@ -477,17 +472,9 @@ function extractAnnualSeries(
         if (days < 330 || days > 400) continue;
       }
 
-      const scaled = fxScale === 1 ? e : { ...e, val: e.val * fxScale };
-      const existing = merged.get(e.end);
-      if (
-        !existing ||
-        priority < existing.priority ||
-        (priority === existing.priority && e.filed > existing.filed)
-      ) {
-        merged.set(e.end, { ...scaled, priority });
-      }
+      merged.set(e.end, { ...e, val: fxScale === 1 ? e.val : e.val * fxScale, priority });
     }
-  });
+  }
 
   return merged;
 }
@@ -505,13 +492,15 @@ function instantSeries(
       for (const entry of facts.facts?.[taxonomy]?.[tag]?.units?.[unit] ?? []) {
         if (entry.start || !/^(10-[KQ]|20-F|40-F)(\/A)?$/.test(entry.form) ||
             !Number.isFinite(entry.val) || entry.val < 0) continue;
-        const scaled = fxScale === 1 ? entry : { ...entry, val: entry.val * fxScale };
+        if (byEnd.has(entry.end)) continue;
         const saved = byTag.get(entry.end);
-        if (!saved || entry.filed > saved.filed) byTag.set(entry.end, scaled);
+        if (!saved || entry.filed > saved.filed) {
+          byTag.set(entry.end, fxScale === 1 ? entry : { ...entry, val: entry.val * fxScale });
+        }
       }
     }
     for (const [end, entry] of byTag) {
-      if (!byEnd.has(end)) byEnd.set(end, entry);
+      byEnd.set(end, entry);
     }
   }
   return byEnd;
@@ -600,29 +589,34 @@ function extract10QYtdPair(
     const entries = gaap[tag]?.units?.USD;
     if (!entries?.length) continue;
 
-    const candidates = entries.filter((fact): fact is XbrlFactUnit & { start: string } =>
-      (fact.form === "10-Q" || fact.form === "10-Q/A") &&
-      !!fact.start &&
-      (window
-        ? fact.start === window.start && fact.end === window.end
-        : daysBetween(latestFyEnd, fact.start) === 1 &&
-          daysBetween(fact.start, fact.end) >= 70 &&
-          daysBetween(fact.start, fact.end) <= 300)
-    ).sort((a, b) => b.end.localeCompare(a.end) || b.filed.localeCompare(a.filed));
+    const candidates = entries.filter((fact): fact is XbrlFactUnit & { start: string } => {
+      if (!fact.start || (fact.form !== "10-Q" && fact.form !== "10-Q/A")) return false;
+      if (window) return fact.start === window.start && fact.end === window.end;
+      if (daysBetween(latestFyEnd, fact.start) !== 1) return false;
+      const span = daysBetween(fact.start, fact.end);
+      return span >= 70 && span <= 300;
+    }).sort((a, b) => b.end.localeCompare(a.end) || b.filed.localeCompare(a.filed));
     for (const current of candidates) {
       if (best && current.end <= best.window.end) break;
-      const span = daysBetween(current.start, current.end);
-      const prior = entries.filter((fact): fact is XbrlFactUnit & { start: string } => {
-        if (!fact.start) return false;
-        if (window) return fact.start === window.priorStart && fact.end === window.priorEnd;
-        const endDelta = daysBetween(fact.end, current.end);
-        return endDelta >= 345 && endDelta <= 385 &&
-          Math.abs(daysBetween(fact.start, fact.end) - span) <= 15;
-      }).sort((a, b) =>
-        Number(b.accn === current.accn) - Number(a.accn === current.accn) ||
-        b.filed.localeCompare(a.filed)
-      )[0];
-      if (!prior) continue;
+      const span = window ? 0 : daysBetween(current.start, current.end);
+      let prior: XbrlFactUnit | undefined;
+      for (const fact of entries) {
+        if (!fact.start) continue;
+        if (window) {
+          if (fact.start !== window.priorStart || fact.end !== window.priorEnd) continue;
+        } else {
+          const endDelta = daysBetween(fact.end, current.end);
+          if (endDelta < 345 || endDelta > 385 || Math.abs(daysBetween(fact.start, fact.end) - span) > 15) continue;
+        }
+        const accessionPreference = Number(fact.accn === current.accn) - Number(prior?.accn === current.accn);
+        if (!prior || accessionPreference > 0 || (accessionPreference === 0 && fact.filed.localeCompare(prior.filed) > 0)) {
+          prior = fact;
+        }
+      }
+      if (!prior?.start) {
+        if (window) break; // All current candidates require the same prior dates.
+        continue;
+      }
 
       best = {
         window: { start: current.start, end: current.end, priorStart: prior.start, priorEnd: prior.end },
@@ -893,6 +887,13 @@ function extractQuarterlySeries(
   if (revMap.size < 4) return [];
 
   const ocfMap = extractSingleQuarterMap(facts, OPERATING_CASH_FLOW_TAGS, currency, fxScale);
+  const endDates = [...revMap.keys()]
+    .filter((d) => (revMap.get(d) ?? 0) > 0 && ocfMap.has(d))
+    .sort()
+    .slice(-8);
+
+  if (endDates.length < 4) return [];
+
   const capexMap = extractSingleQuarterMap(facts, CAPEX_TAGS, currency, fxScale);
   const sbcMap = extractSingleQuarterMap(facts, SBC_TAGS, currency, fxScale);
   const buybackMap = extractSingleQuarterMap(facts, BUYBACK_TAGS, currency, fxScale);
@@ -901,13 +902,6 @@ function extractQuarterlySeries(
     ["WeightedAverageNumberOfDilutedSharesOutstanding"],
     "shares"
   );
-
-  const endDates = [...revMap.keys()]
-    .filter((d) => (revMap.get(d) ?? 0) > 0 && ocfMap.has(d))
-    .sort()
-    .slice(-8);
-
-  if (endDates.length < 4) return [];
 
   const rawQuarters: AnnualFinancials[] = endDates.map((d) => ({
     fiscalYear: formatQuarterLabel(d),
@@ -974,9 +968,22 @@ export async function ingestCandidate(
 
     const revMap = extractAnnualSeries(facts, REVENUE_TAGS, reportingCurrency, true, fxScale);
     const ocfMap = extractAnnualSeries(facts, OPERATING_CASH_FLOW_TAGS, reportingCurrency, true, fxScale);
-    const capexMap = extractAnnualSeries(facts, CAPEX_TAGS, reportingCurrency, true, fxScale);
-    const sbcMap = extractAnnualSeries(facts, SBC_TAGS, reportingCurrency, true, fxScale);
-    const buybackMap = extractAnnualSeries(facts, BUYBACK_TAGS, reportingCurrency, true, fxScale);
+    const latestEndByYear = new Map(
+      [...revMap.keys()].filter((end) => ocfMap.has(end)).sort()
+        .map((end) => [end.slice(0, 4), end])
+    );
+    const periods = [...latestEndByYear.values()].slice(-5);
+    if (periods.length < 3) return fallbackSnapshot(existing, curated);
+    const latestAnnualEnd = periods[periods.length - 1];
+    const latestMeta = revMap.get(latestAnnualEnd)!;
+    if (latestMeta.end < "2023-01-01") return fallbackSnapshot(existing, curated);
+
+    const periodEnds = new Set(periods);
+    const annualSeries = (tags: string[], requireDuration = true) =>
+      extractAnnualSeries(facts, tags, reportingCurrency, requireDuration, fxScale, periodEnds);
+    const capexMap = annualSeries(CAPEX_TAGS);
+    const sbcMap = annualSeries(SBC_TAGS);
+    const buybackMap = annualSeries(BUYBACK_TAGS);
     const sharesMap = extractAnnualSeries(
       facts,
       [
@@ -988,7 +995,7 @@ export async function ingestCandidate(
         "WeightedAverageNumberOfLimitedPartnershipAndGeneralPartnershipUnitOutstandingBasicAndDiluted",
         "WeightedAverageLimitedPartnershipUnitsOutstanding",
       ],
-      "shares"
+      "shares", true, 1, periodEnds
     );
     const instantSharesAnnualMap = extractAnnualSeries(
       facts,
@@ -998,8 +1005,7 @@ export async function ingestCandidate(
         "NumberOfSharesOutstanding",
         "LimitedPartnersCapitalAccountUnitsOutstanding",
       ],
-      "shares",
-      false
+      "shares", false, 1, periodEnds
     );
     const GROSS_PROFIT_TAGS = ["GrossProfit"];
     const COST_OF_REVENUE_TAGS = [
@@ -1051,72 +1057,19 @@ export async function ingestCandidate(
     ];
     const GOODWILL_AND_INTANGIBLES_TAGS = ["GoodwillAndIntangibleAssetsNet"];
 
-    const grossProfitMap = extractAnnualSeries(
-      facts,
-      GROSS_PROFIT_TAGS,
-      reportingCurrency,
-      true,
-      fxScale
-    );
-    const costOfRevMap = extractAnnualSeries(
-      facts,
-      COST_OF_REVENUE_TAGS,
-      reportingCurrency,
-      true,
-      fxScale
-    );
-    const rdMap = extractAnnualSeries(
-      facts,
-      RD_TAGS,
-      reportingCurrency,
-      true,
-      fxScale
-    );
-    const sgaMap = extractAnnualSeries(
-      facts,
-      SGA_TAGS,
-      reportingCurrency,
-      true,
-      fxScale
-    );
-    const opIncMap = extractAnnualSeries(
-      facts,
-      OPERATING_INCOME_TAGS,
-      reportingCurrency,
-      true,
-      fxScale
-    );
-    const netIncMap = extractAnnualSeries(
-      facts,
-      NET_INCOME_TAGS,
-      reportingCurrency,
-      true,
-      fxScale
-    );
-    const equityMap = extractAnnualSeries(
-      facts,
-      EQUITY_TAGS,
-      reportingCurrency,
-      false,
-      fxScale
-    );
-    const daMap = extractAnnualSeries(facts, DA_TAGS, reportingCurrency, true, fxScale);
-    const dividendMap = extractAnnualSeries(facts, DIVIDEND_TAGS, reportingCurrency, true, fxScale);
-    const goodwillMap = extractAnnualSeries(facts, GOODWILL_TAGS, reportingCurrency, false, fxScale);
-    const intangiblesMap = extractAnnualSeries(facts, INTANGIBLES_EXCL_GOODWILL_TAGS, reportingCurrency, false, fxScale);
-    const goodwillAndIntangiblesMap = extractAnnualSeries(facts, GOODWILL_AND_INTANGIBLES_TAGS, reportingCurrency, false, fxScale);
-    const equityInstantSeries = instantSeries(facts, EQUITY_TAGS, reportingCurrency, fxScale);
-    const goodwillInstantSeries = instantSeries(facts, GOODWILL_TAGS, reportingCurrency, fxScale);
-    const intangiblesInstantSeries = instantSeries(facts, INTANGIBLES_EXCL_GOODWILL_TAGS, reportingCurrency, fxScale);
-    const goodwillAndIntangiblesInstantSeries = instantSeries(facts, GOODWILL_AND_INTANGIBLES_TAGS, reportingCurrency, fxScale);
+    const grossProfitMap = annualSeries(GROSS_PROFIT_TAGS);
+    const costOfRevMap = annualSeries(COST_OF_REVENUE_TAGS);
+    const rdMap = annualSeries(RD_TAGS);
+    const sgaMap = annualSeries(SGA_TAGS);
+    const opIncMap = annualSeries(OPERATING_INCOME_TAGS);
+    const netIncMap = annualSeries(NET_INCOME_TAGS);
+    const equityMap = annualSeries(EQUITY_TAGS, false);
+    const daMap = annualSeries(DA_TAGS);
+    const dividendMap = annualSeries(DIVIDEND_TAGS);
+    const goodwillMap = annualSeries(GOODWILL_TAGS, false);
+    const intangiblesMap = annualSeries(INTANGIBLES_EXCL_GOODWILL_TAGS, false);
+    const goodwillAndIntangiblesMap = annualSeries(GOODWILL_AND_INTANGIBLES_TAGS, false);
     const balanceSheet = balanceSheetByPeriod(facts, reportingCurrency, fxScale);
-    const latestEndByYear = new Map(
-      [...revMap.keys()].filter((end) => ocfMap.has(end)).sort()
-        .map((end) => [end.slice(0, 4), end])
-    );
-    const periods = [...latestEndByYear.values()].slice(-5);
-    if (periods.length < 3) return fallbackSnapshot(existing, curated);
-
     const reportedShares = instantSeries(
       facts,
       ordinaryPerListedShare(candidate.ticker, candidate.cik)
@@ -1124,7 +1077,6 @@ export async function ingestCandidate(
         : ["EntityCommonStockSharesOutstanding", "CommonStockSharesOutstanding", "NumberOfSharesOutstanding"],
       "shares"
     );
-    const latestAnnualEnd = periods[periods.length - 1];
     const latestReportedShares = [...reportedShares.values()]
       .filter((entry) => entry.end >= latestAnnualEnd && entry.val > 0)
       .sort((a, b) => b.end.localeCompare(a.end))[0];
@@ -1200,13 +1152,6 @@ export async function ingestCandidate(
     const latestAnnual = annuals[annuals.length - 1];
     if (latestAnnual.revenue <= 0) return fallbackSnapshot(existing, curated);
 
-    const latestMeta = revMap.get(latestAnnualEnd)!;
-
-    // Reject stale USD filings where the latest annual period ended prior to 2023
-    if (latestMeta.end < "2023-01-01") {
-      return fallbackSnapshot(existing, curated);
-    }
-
     let financialFiling: PeriodicFiling = {
       type: periodicFilingType(latestMeta.form),
       date: latestMeta.filed,
@@ -1272,8 +1217,8 @@ export async function ingestCandidate(
               ? Math.max(0, Math.round(Math.abs(dividendQ.currentVal) / 1e6))
               : null;
 
-        const gpQ = getQuarterPair(GROSS_PROFIT_TAGS);
-        const corQ = getQuarterPair(COST_OF_REVENUE_TAGS);
+        const gpQ = latestAnnual.grossProfit != null ? getQuarterPair(GROSS_PROFIT_TAGS) : null;
+        const corQ = latestAnnual.grossProfit != null && !gpQ ? getQuarterPair(COST_OF_REVENUE_TAGS) : null;
         const opIncQ = getQuarterPair(OPERATING_INCOME_TAGS);
         const netIncQ = getQuarterPair(NET_INCOME_TAGS);
         const rdQ = getQuarterPair(RD_TAGS);
@@ -1309,6 +1254,10 @@ export async function ingestCandidate(
             ? Math.max(0, Math.round(latestAnnual.sgaExpense + (Math.abs(sgaQ.currentVal) - Math.abs(sgaQ.priorVal)) / 1e6))
             : null;
 
+        const equityInstantSeries = instantSeries(facts, EQUITY_TAGS, reportingCurrency, fxScale);
+        const goodwillInstantSeries = instantSeries(facts, GOODWILL_TAGS, reportingCurrency, fxScale);
+        const intangiblesInstantSeries = instantSeries(facts, INTANGIBLES_EXCL_GOODWILL_TAGS, reportingCurrency, fxScale);
+        const goodwillAndIntangiblesInstantSeries = instantSeries(facts, GOODWILL_AND_INTANGIBLES_TAGS, reportingCurrency, fxScale);
         const ttmEquityEntry =
           equityInstantSeries.get(revQ.window.end) ??
           [...equityInstantSeries.values()]
@@ -1388,8 +1337,6 @@ export async function ingestCandidate(
     const marketCapSharesAsOf = verifiedShares?.asOf ?? reportedSharesAsOf;
     const marketCap = price > 0 ? Math.round(price * (marketCapShares ?? latestComputed.dilutedShares)) : 0;
 
-    const defaultDcf = computeGroundedDefaultDcf(normalizedAnnuals);
-
     const { filing: lastFiling, sic, primaryDocument } = await fetchLatestPeriodicFiling(candidate.cik, revQ?.filing ?? financialFiling);
     const businessFacts = await readValuationBusinessFacts(facts.facts, sic, lastFiling, candidate.cik, async () => {
       const url = secFilingInstanceUrl(candidate.cik, lastFiling.accessionNumber, primaryDocument);
@@ -1400,6 +1347,14 @@ export async function ingestCandidate(
     if (!curated && (latestComputed.trueFcfMargin > 80 || latestComputed.trueFcfMargin < -120)) {
       const business = classifyValuationBusiness({ sector: "", sic, businessFacts });
       if (business !== "financial" && business !== "reit" && business !== "financing-exposed") return null;
+    }
+
+    // Company Facts can lag an IPO prospectus or an untagged foreign interim.
+    // Preserve the full filing-backed record until structured financials catch up.
+    const retained = existing?.cik === candidate.cik ? existing : undefined;
+    if (retained && (retained.lastFiling.type === "6-K" || retained.lastFiling.type === "424B4") &&
+        financialFiling.periodEnd <= retained.lastFiling.periodEnd) {
+      return fallbackSnapshot(retained, curated);
     }
 
     const baseSnapshot: Omit<EdgarSnapshot, "filingDiffs"> = {
@@ -1442,7 +1397,7 @@ export async function ingestCandidate(
         candidate.cik,
         priceAsOf,
       ),
-      defaultDcf,
+      defaultDcf: defaultDcfFromMetrics(computed),
     };
 
     const normalizedSnapshot = normalizeSndkQuoteShares(baseSnapshot);

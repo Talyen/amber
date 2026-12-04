@@ -3,7 +3,6 @@
 import argparse
 import json
 import runpy
-import subprocess
 import xml.etree.ElementTree as XML
 from collections import defaultdict
 from datetime import date, datetime
@@ -27,22 +26,8 @@ TICKERS = {
     "0000858877": "CSCO", "0000097745": "TMO", "0000732712": "VZ", "0000050863": "INTC",
     "0000001800": "ABT",
 }
-FINANCE = ("FinancingReceivableRecordedInvestmentNet", "FinancingReceivableRecordedInvestmentNetCurrent",
-           "FinancingReceivableRecordedInvestmentNetNoncurrent", "FinanceReceivablesNetCurrent",
-           "FundsHeldForClients", "CustomerFunds", "FundsPayableToCustomers")
-
-
-def route_companies(companies):
-    command = '''
-import { readFileSync } from "node:fs";
-import { classifyDatedValuationBusiness } from "./src/lib/valuation-business.ts";
-const cases = JSON.parse(readFileSync(0, "utf8"));
-console.log(JSON.stringify(cases.map(classifyDatedValuationBusiness)));
-'''
-    raw = subprocess.check_output(["node", "--disable-warning", "MODULE_TYPELESS_PACKAGE_JSON",
-                                   "--input-type=module", "-e", command], cwd=ROOT,
-                                  input=json.dumps(companies), text=True)
-    return json.loads(raw)
+ROUTING = runpy.run_path(str(ROOT / "scripts/valuation-business-routing.py"))
+FINANCE, route_companies = ROUTING["FINANCE"], ROUTING["route_companies"]
 
 
 def iso_date(value):

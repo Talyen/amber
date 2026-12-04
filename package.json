@@ -38,6 +38,7 @@
     "valuation:company-outcome-checkpoint": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-market-checkpoint.ts",
     "valuation:company-outcome-review": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-outcome-review.ts",
     "valuation:company-review-handoff": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company-review-handoff.ts",
+    "valuation:check-scheduler": "python3 -B scripts/check-valuation-scheduler.py",
     "valuation:offline-review": "node scripts/valuation-research-offline-review.mjs",
     "valuation:publish-operating-book": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-publish-operating-book.ts",
     "valuation:coverage": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-coverage.ts",

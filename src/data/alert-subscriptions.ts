@@ -4,8 +4,10 @@ import { alertSubscriptions } from "../db/schema.ts";
 
 type AlertDb = Pick<NeonHttpDatabase, "insert" | "update" | "delete">;
 
-export async function saveVerifiedAlert(db: AlertDb, id: string, email: string, ticker: string) {
-  await db.insert(alertSubscriptions).values({ id, email, ticker })
+export async function saveVerifiedAlerts(db: AlertDb, email: string, tickers: string[]) {
+  if (!tickers.length) return;
+  await db.insert(alertSubscriptions)
+    .values(tickers.map(ticker => ({ id: `${ticker}:${email}`, email, ticker })))
     .onConflictDoUpdate({
       target: [alertSubscriptions.email, alertSubscriptions.ticker],
       set: { confirmationExpiresAt: null },

@@ -17,9 +17,10 @@ def direct_common_share(title):
                          title.strip(), re.I))
 
 
-def one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred=False):
+def one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred=False, *, by_context=None):
     """Allow other 12(b) securities only when each is explicitly nonconvertible debt."""
-    by_context = {node.get("id"): node for node in doc.findall("{*}context")}
+    if by_context is None:
+        by_context = {node.get("id"): node for node in doc.findall("{*}context")}
     securities = {}
     for field in ("Security12bTitle", "TradingSymbol", "SecurityExchangeName"):
         for node in doc.findall("{*}" + field):
@@ -57,7 +58,7 @@ def one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred=Fa
 
 def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *, exact_date=False, infer_us_exchange=False,
                        allow_ancillary_debt=False, require_direct_shares=False, allow_preferred=False):
-    doc = ElementTree.fromstring(raw)
+    doc = raw if isinstance(raw, ElementTree.Element) else ElementTree.fromstring(raw)
 
     def values(field):
         return {element.text.strip() for element in doc.findall("{*}" + field) if element.text}
@@ -88,14 +89,16 @@ def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *
         if not re.fullmatch(r"[0-9]+", amount) or int(amount) <= 0:
             continue
         share_records.add((day, int(amount)))
-    verified_ancillary_debt = allow_ancillary_debt and one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred)
-    venue_matches = venues == {exchange} or verified_ancillary_debt
-    if infer_us_exchange:
-        venue_matches = (len(venues) == 1 and venues <= {"NASDAQ", "NYSE", "NYSEAMER"}) or verified_ancillary_debt
-    titles = values("Security12bTitle")
-    direct_single_class = symbols == {ticker} and (
-        not require_direct_shares or (len(titles) == 1 and direct_common_share(next(iter(titles)))))
-    symbol_matches = direct_single_class or verified_ancillary_debt
-    status = "verified-single-class-cover" if (entities == {issuer} and valid_period and symbol_matches
-                                               and venue_matches and len(share_records) == 1) else "cover-needs-review"
+    verified = entities == {issuer} and valid_period and len(share_records) == 1
+    if verified:
+        venue_matches = (len(venues) == 1 and venues <= {"NASDAQ", "NYSE", "NYSEAMER"}
+                         if infer_us_exchange else venues == {exchange})
+        verified = venue_matches and symbols == {ticker}
+        if verified and require_direct_shares:
+            titles = values("Security12bTitle")
+            verified = len(titles) == 1 and direct_common_share(next(iter(titles)))
+        if not verified and allow_ancillary_debt:
+            verified = one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred,
+                                                  by_context=by_context)
+    status = "verified-single-class-cover" if verified else "cover-needs-review"
     return status, exact_period, sorted(symbols), sorted(venues), sorted(share_records)

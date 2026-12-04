@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   computeAnnualMetrics,
+  formatCurrencyCompact,
   computeEnterpriseValue,
   computeFinancialSectorMetrics,
   computeFiveYearScenario,
@@ -275,4 +276,10 @@ describe("Amber finance engine", () => {
     assert.equal(metrics.bookValuePerShare, 100);
     assert.ok(metrics.equityCagrPct !== null && metrics.equityCagrPct > 0);
   });
+});
+
+it("compact amounts below one thousand preserve dollars and cents", () => {
+  assert.equal(formatCurrencyCompact(0.0003), "$300");
+  assert.equal(formatCurrencyCompact(-0.00000049), "-$0.49");
+  assert.equal(formatCurrencyCompact(0.001), "$1K");
 });

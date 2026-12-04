@@ -207,6 +207,52 @@ def forecast_book(rows_by_day, recipes, rules):
     return book
 
 
+def _formation_forecasts(included, day, *, share_evidence, historical):
+    rules = READ(REGISTRATION)
+    priced_models = READ(RESEARCH / "fair-value-priced-growth-score.json")["models"]
+    operating_models = READ(RESEARCH / "fair-value-operating-per-share-score.json")["assumptions"]
+    center = PRICED["EARNINGS"]["weighted_center"]([{**row, "marketCap": row["weight"]} for row in included])
+    peers = PRICED["formation_rows"](included, center, "weight", rules["minimumOperatingMargin"])
+    limit = rules["maximumAbsoluteLogShareGrowth"]
+    changes = [max(-limit, min(limit, evidence["logShareGrowth"])) if evidence else None for evidence in share_evidence]
+    observed = [(change, row["weight"]) for change, row in zip(changes, included, strict=True) if change is not None]
+    # Historical cohorts can predate comparable share disclosures. The current screen requires a measured reference.
+    share_center = 0.0 if historical and not observed else PRICED["weighted_median"](observed)
+    # Registered JSON digests distinguish the historical 0.0 from the current screen's 0.
+    missing_change = 0.0 if historical else 0
+
+    for row, peer, change, evidence in zip(included, peers, changes, share_evidence, strict=True):
+        assert row["issuerId"] == peer["issuerId"]
+        if historical:
+            row.update(peer)
+        else:
+            row["price"] = peer["price"]
+        row["features"] = (peer["relativeRevenueGrowth"], peer["relativeMarginGrowth"], peer["logMultiplePremium"],
+                           change - share_center if change is not None else missing_change)
+        if historical:
+            row["shareEvidence"] = evidence
+        row["variants"] = {}
+        for name, source in (("pricedGrowth", "growthHurdle"), ("revenueAndMargins", "earningsExpansion")):
+            recipe = priced_models[source]
+            terms = PRICED["Terms"](*(recipe[key] for key in PRICED["Terms"]._fields))
+            row["variants"][name] = {
+                str(h): row["price"] * (1 + recipe["assumedAnnualGrowth"]) ** h * PRICED["factor"](peer, h, terms, recipe["approach"])
+                for h in rules["horizons"]
+            }
+    return center, forecast_book({day: included}, operating_models, rules)[day]
+
+
+def forecast_operators(included, day, *, use_comparable_shares=False):
+    evidence = [row.get("shareEvidence") if use_comparable_shares else None for row in included]
+    return _formation_forecasts(included, day, share_evidence=evidence, historical=True)
+
+
+def forecast_current_operators(included, day):
+    evidence = [row["shareEvidence"] for row in included]
+    _, forecasts = _formation_forecasts(included, day, share_evidence=evidence, historical=False)
+    return forecasts
+
+
 def evaluate(book, marks, horizons, *, include_cases):
     windows = []
     headline = ("twoSidedPerShare", "twoSidedWithoutShareChange", "upsideProtected")

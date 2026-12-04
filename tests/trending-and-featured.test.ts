@@ -196,3 +196,12 @@ test("a stale purchase does not displace the third filing from the featured stri
   assert.equal(result.featuredInsiderBuy, null);
   assert.equal(result.featuredDiffs.length, 3);
 });
+
+test("the featured feed only includes signals filed by the edition date", () => {
+  const result = selectFeaturedSignals({
+    now: new Date("2026-11-24T12:00:00Z"), entries: SAMPLE_ENTRIES, trendingTickers: [],
+    diffs: [makeDiff({ id: "later", ticker: "NVDA", filingDate: "2026-11-25" })],
+    insiders: [makeInsider({ id: "later-buy", ticker: "AAPL", filingDate: "2026-11-25", totalValue: 5 })],
+  });
+  assert.deepEqual(result, { featuredDiffs: [], featuredInsiderBuy: null });
+});

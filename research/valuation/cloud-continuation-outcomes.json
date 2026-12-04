@@ -1,0 +1,96 @@
+{
+  "BNFT": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 7.78,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "BOX": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 25.14,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "FIVN": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 91.14,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "HUBS": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 300.65,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "NEWR": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 50.05,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "NOW": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 475.52,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "QTWO": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 38.57,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "RNG": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 52.26,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "WDAY": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 139.58,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "ZEN": {
+    "kind": "close",
+    "date": "2022-06-30",
+    "price": 74.07,
+    "source": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "query": "SELECT act_symbol,date,close FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('BNFT','BOX','CSOD','FIVN','HUBS','NEWR','PFPT','QTWO','RNG','NOW','WDAY','ZEN') AND date='2022-06-30' AND volume>0 ORDER BY act_symbol LIMIT 100",
+    "commonSharesPerEntryShare": 1
+  },
+  "CSOD": {
+    "kind": "cash acquisition",
+    "date": "2021-10-15",
+    "price": 57.5,
+    "source": "https://www.sec.gov/Archives/edgar/data/1401680/000119312521300082/d241649d8k.htm",
+    "commonSharesPerEntryShare": 1
+  },
+  "PFPT": {
+    "kind": "cash acquisition",
+    "date": "2021-08-31",
+    "price": 176.0,
+    "source": "https://www.sec.gov/Archives/edgar/data/1212458/000119312521261338/d219408d8k.htm",
+    "commonSharesPerEntryShare": 1
+  }
+}

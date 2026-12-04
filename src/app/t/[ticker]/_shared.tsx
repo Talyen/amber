@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { cache } from "react";
+import { toSectorPeer } from "@/data/search-index";
+import { topRanked } from "@/lib/top-ranked";
 import { notFound } from "next/navigation";
 import {
   getCompanySnapshot,
   getInsiderTrades,
-  getSearchIndex,
+  getFundamentalsIndex,
   getSectorBenchmark,
 } from "@/data/repository";
 import { CompanyWorkspace } from "@/components/CompanyWorkspace";
@@ -18,6 +21,8 @@ import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { getValuationLookups } from "@/lib/official-valuation-reader";
 
 export type TickerWedgeView = "overview" | "sbc" | "valuation" | "filings";
+
+const getCompanyValuation = cache(computeCompanyValuation);
 
 const TAB_BY_WEDGE: Record<TickerWedgeView, "overview" | "fcf" | "dcf" | "diffs"> = {
   overview: "overview",
@@ -35,7 +40,7 @@ export async function buildTickerMetadata(
     return { title: "Ticker Not Found" };
   }
 
-  const { latest, netDilutionCagr, reverseDcf } = computeCompanyValuation(company);
+  const { latest, netDilutionCagr, reverseDcf } = getCompanyValuation(company);
   const impliedGrowth = reverseDcf && reverseDcf.clamped !== "negative-ev"
     ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : null;
   const sectorNative = isFinancialInstitution(company);
@@ -60,7 +65,7 @@ export async function buildTickerMetadata(
       ? `At $${company.price.toFixed(2)}, Reverse DCF implies ${impliedGrowth}/yr 10-year revenue growth for ${company.name}.`
       : `Explore a 5-year valuation scenario for ${company.name} using SEC ${company.lastFiling.type} filings.`;
   } else if (view === "filings") {
-    title = `${company.ticker} SEC ${company.lastFiling.type === "20-F" || company.lastFiling.type === "40-F" ? company.lastFiling.type : "10-K/10-Q"} Filing Changes & Insider Trades | ${company.name}`;
+    title = `${company.ticker} SEC ${company.lastFiling.type !== "10-K" && company.lastFiling.type !== "10-Q" ? company.lastFiling.type : "10-K/10-Q"} Filing Changes & Insider Trades | ${company.name}`;
     description = `Track ${company.name} (${company.ticker}) SEC ${company.lastFiling.type} prose diffs, Form 8-K material events, and Form 4 open-market insider purchases (latest filing ${company.lastFiling.date}).`;
   }
 
@@ -85,26 +90,23 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
 
   const [insiderTrades, searchIndex, operatingLookup] = await Promise.all([
     getInsiderTrades(company.ticker),
-    getSearchIndex(),
+    getFundamentalsIndex(),
     getValuationLookups(),
   ]);
 
-  const sectorBenchmark = getSectorBenchmark(company.sector, searchIndex);
-  const sectorPeers = searchIndex
-    .filter((c) => c.sector === company.sector && c.ticker !== company.ticker)
-    .sort(
-      (a, b) =>
-        Math.abs(a.marketCap - company.marketCap) -
-        Math.abs(b.marketCap - company.marketCap)
-    )
-    .slice(0, 5);
+  const sectorCompanies = searchIndex.filter(c => c.sector === company.sector);
+  const sectorBenchmark = getSectorBenchmark(company.sector, sectorCompanies);
+  const sectorPeers = topRanked(
+    sectorCompanies.filter(c => c.ticker !== company.ticker), 5,
+    (a, b) => Math.abs(a.marketCap - company.marketCap) - Math.abs(b.marketCap - company.marketCap),
+  ).map(toSectorPeer);
 
   const { latest, enterpriseValue, netDilutionCagr, reverseDcf } =
-    computeCompanyValuation(company);
+    getCompanyValuation(company);
   const impliedGrowth = reverseDcf && reverseDcf.clamped !== "negative-ev"
     ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : null;
   const sectorNative = isFinancialInstitution(company);
-  const operatingPreview = operatingLookup.operating(company.ticker, company.cik);
+  const { operating: operatingPreview, official } = operatingLookup.company(company.ticker, company.cik);
   const latestFilingDiff = company.filingDiffs.find(
     (diff) => diff.accessionNumber === company.lastFiling.accessionNumber
   );
@@ -160,7 +162,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         sectorPeers={sectorPeers}
         initialTab={TAB_BY_WEDGE[view]}
         operatingPreview={operatingPreview}
-        officialValuation={operatingLookup.official(company.ticker, company.cik)}
+        officialValuation={official}
       />
     </>
   );

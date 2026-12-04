@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { queryInsiderBuySummaries, queryMaterialEventSummaries } from "../src/data/filing-summaries.ts";
+import { CROSS_FILING_THEMES } from "../src/lib/filing-themes.ts";
 
 test("recent filing summaries apply their cutoffs to membership, totals, and counts", async (t) => {
   const sqlite = new DatabaseSync(":memory:");
@@ -48,4 +49,17 @@ test("recent filing summaries apply their cutoffs to membership, totals, and cou
       filingDate: "2026-11-22", eventCount: 2,
     },
   });
+});
+
+test("filing topics recognize the terms companies use in their disclosures", () => {
+  for (const [id, disclosure] of [
+    ["tariffs", "Tariffs increased input costs."],
+    ["customer-conc", "One buyer accounted for 28% of revenue."],
+    ["regulatory", "New export controls took effect."],
+    ["leadership", "The president resigned."],
+    ["ai-capex", "The company invested in data centers."],
+    ["margins", "Revenue growth decelerated."],
+  ]) {
+    assert.ok(CROSS_FILING_THEMES.find(theme => theme.id === id)?.pattern.test(disclosure), disclosure);
+  }
 });

@@ -3,7 +3,7 @@ import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { user, userValuationPresets } from "@/db/schema";
-import { getSearchIndex } from "@/data/repository";
+import { getFundamentalsIndex } from "@/data/repository";
 import {
   computePresetExpectedReturn,
   type CommunityThesisItem,
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 
     if (rows.length === 0) return NextResponse.json([], { headers });
 
-    const searchIndex = await getSearchIndex();
+    const searchIndex = await getFundamentalsIndex();
     const byTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
 
     const theses: MarketCommunityThesisItem[] = rows.flatMap((row) => {

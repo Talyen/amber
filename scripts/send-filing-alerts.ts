@@ -1,7 +1,7 @@
 /** Send periodic filing alerts and watchlist digests to confirmed subscribers. */
 import { resolveLiveValuationInput } from "../src/data/live-valuation-inputs.ts";
 import { isFreshPriceDate } from "../src/lib/market-price.ts";
-import { computeRevenueCagr, evaluateValuationSnapshot, isScenarioLens, scenarioIrrLabel } from "../src/lib/finance.ts";
+import { computeRevenueCagr, buildScenarioBasis, isScenarioLens, scenarioIrrLabel } from "../src/lib/finance.ts";
 import { pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { neon } from "@neondatabase/serverless";
@@ -200,10 +200,11 @@ export async function dispatchFilingAlerts({
 
   for (const sub of subscribers) {
     try {
-      const watchedRows = await db
-        .select({ ticker: userWatchlists.ticker })
-        .from(userWatchlists)
-        .where(eq(userWatchlists.userId, sub.userId));
+      const needsWatchlist = sub.includeFilingDiffs || sub.includeForm8k || sub.includeForm4Buys;
+      const watchedRows = needsWatchlist
+        ? await db.select({ ticker: userWatchlists.ticker }).from(userWatchlists)
+          .where(eq(userWatchlists.userId, sub.userId))
+        : [];
       const tickers = watchedRows.map((r) => r.ticker);
 
       const items: WatchlistDigestItem[] = [];
@@ -227,8 +228,8 @@ export async function dispatchFilingAlerts({
 
         if (presetRows.length > 0) {
           const presetTickers = presetRows.map((p) => p.ticker);
-          const companyRows = await db
-            .select({
+          const [companyRows, annualRows] = await db.batch([
+            db.select({
               ticker: companies.ticker,
               cik: companies.cik,
               marketCap: companies.marketCap,
@@ -242,10 +243,8 @@ export async function dispatchFilingAlerts({
               totalDebt: companies.totalDebt,
             })
             .from(companies)
-            .where(inArray(companies.ticker, presetTickers));
-
-          const annualRows = await db
-            .select({
+            .where(inArray(companies.ticker, presetTickers)),
+            db.select({
               ticker: annualFinancials.ticker,
               fiscalYear: annualFinancials.fiscalYear,
               dilutedShares: annualFinancials.dilutedShares,
@@ -264,7 +263,8 @@ export async function dispatchFilingAlerts({
             })
             .from(annualFinancials)
             .where(inArray(annualFinancials.ticker, presetTickers))
-            .orderBy(asc(annualFinancials.sortOrder));
+            .orderBy(asc(annualFinancials.sortOrder)),
+          ]);
 
           const annualsByTicker = new Map<string, typeof annualRows>();
           for (const row of annualRows) {
@@ -287,7 +287,7 @@ export async function dispatchFilingAlerts({
               entriesByTicker.set(company.ticker, {
                 ticker: company.ticker,
                 revenueCagr: computeRevenueCagr(snapshot.annuals),
-                scenarioBasis: evaluateValuationSnapshot(snapshot, valuationAsOf).basis,
+                scenarioBasis: buildScenarioBasis(snapshot, valuationAsOf),
               });
             }
           }

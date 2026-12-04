@@ -50,11 +50,22 @@ function parseNumericCell(
   if (!raw || (unit !== "weight" && raw.includes("%")) || (unit !== "dollars" && raw.includes("$"))) {
     return null;
   }
-  const cleaned = raw
+  let cleaned = raw
     .trim()
     .replace(/^\((.*)\)$/, "-$1")
-    .replace(/[$,%\s]/g, "");
-  if (!cleaned) return null;
+    .replace(/[$%]/g, "")
+    .trim()
+    .replace(/^([+-])\s+/, "$1");
+  if (/^[+-]?\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(cleaned)) {
+    cleaned = cleaned.replace(/\s/g, "");
+  }
+  // Commas in quoted CSV or TSV cells can be decimal marks or thousands separators.
+  if (/^[+-]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(cleaned)) {
+    cleaned = cleaned.replaceAll(",", "");
+  } else if (/^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+$/.test(cleaned)) {
+    cleaned = cleaned.replaceAll(".", "").replace(",", ".");
+  }
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(cleaned)) return null;
   const num = Number(cleaned);
   return Number.isFinite(num) ? num : null;
 }
@@ -84,9 +95,11 @@ const VALUE_PATTERNS = [
   /\bvalue\b/,
 ];
 
-const UNIT_PRICE = /^(?:(?:current |market |share |last |closing )?price|(?:(?:market |current )?value|price) per (?:share|unit))$/;
+const UNIT_PRICE = /^(?:(?:current |market |share |last |closing )?price|(?:(?:market |current )?value|price) per (?:share|unit))(?: usd)?$/;
 
-const MARKET_VALUE_PERCENT = /^(?:(?:%|percent(?:age)?) (?:of )?(?:(?:total|portfolio) )?market value|market value (?:%|percent(?:age)?))$/;
+const MARKET_VALUE_PERCENT = /^(?:(?:%|percent(?:age)?) (?:of )?(?:(?:total|portfolio) )?market value|(?:market value|position value|value|portfolio) (?:%|percent(?:age)?))$/;
+
+const PLANNED_ALLOCATION = /\b(?:target|model|benchmark|desired|proposed)\b/;
 
 const WEIGHT_PATTERNS = [
   MARKET_VALUE_PERCENT,
@@ -95,30 +108,43 @@ const WEIGHT_PATTERNS = [
   /\b(weight|allocation|% of account|percent of account)\b/,
 ];
 
+const ISSUER_SHARES = /\b(?:outstanding|float|authorized|issued)\b.*\bshares\b|\bshares\b.*\b(?:outstanding|float|authorized|issued)\b/;
+
 const SHARES_PATTERNS = [
   /^(quantity|shares|qty|position|units)$/,
-  /\b(quantity|shares|qty)\b/,
+  /\b(quantity|shares|qty|units)\b/,
 ];
 
+const SHARE_CLASS_SYMBOL = /^([A-Z]{1,5})[./-]([A-Z])$/i;
+
+function portfolioSymbol(raw: string, knownTickers: ReadonlySet<string>) {
+  const symbol = raw.toUpperCase().replace(/^\$/, "").replace(/\*{1,2}$/, "");
+  if (knownTickers.has(symbol)) return symbol;
+  const shareClass = SHARE_CLASS_SYMBOL.exec(symbol);
+  if (!shareClass) return symbol;
+  // Prefer the brokerage spelling, then try the other exchange conventions.
+  const [, issuer, suffix] = shareClass;
+  return [`${issuer}.${suffix}`, `${issuer}-${suffix}`].find(ticker => knownTickers.has(ticker)) ?? symbol;
+}
+
 function detectDelimiter(text: string) {
-  const delimiters = [",", "\t"];
-  const samples = delimiters.map((delimiter) => parseRows(text, delimiter, 12));
-  const hasHeader = (rows: string[][]) => rows.some((row) =>
-    row.length > 1 && findColumnIndex(row.map(normalizeHeader), SYMBOL_PATTERNS) >= 0
-  );
-  const [csvHeader, tsvHeader] = samples.map(hasHeader);
-  if (csvHeader !== tsvHeader) return tsvHeader ? "\t" : ",";
-
-  // In headerless TSVs, commas can be part of a dollar amount. Prefer
-  // the delimiter that actually separates ticker and allocation columns.
-  const [csvPositions, tsvPositions] = samples.map((rows) => rows.filter(([symbol, amount]) =>
-    /^\$?[A-Z][A-Z0-9.-]{0,9}$/i.test(symbol) &&
-    parseNumericCell(amount, amount?.includes("%") ? "weight" : "dollars") !== null
-  ).length);
-  if (csvPositions !== tsvPositions) return tsvPositions > csvPositions ? "\t" : ",";
-
-  const [commas, tabs] = samples.map((rows) => rows.reduce((total, row) => total + row.length - 1, 0));
-  return tabs > commas ? "\t" : ",";
+  const candidates = [",", "\t", ";"].map(delimiter => {
+    const rows = parseRows(text, delimiter, 12);
+    const header = rows.reduce((best, row) => {
+      if (row.length < 2) return best;
+      const headers = row.map(normalizeHeader);
+      if (headers.some(cell => SYMBOL_PATTERNS[0].test(cell))) return 2;
+      return Math.max(best, Number(findColumnIndex(headers, SYMBOL_PATTERNS) >= 0));
+    }, 0);
+    const positions = rows.filter(([symbol, amount]) =>
+      (/^\$?[A-Z][A-Z0-9.-]{0,9}$/i.test(symbol) || SHARE_CLASS_SYMBOL.test(symbol.replace(/^\$/, ""))) &&
+      parseNumericCell(amount, amount?.includes("%") ? "weight" : "dollars") !== null
+    ).length;
+    const separators = rows.reduce((total, row) => total + row.length - 1, 0);
+    return { delimiter, header, positions, separators };
+  });
+  candidates.sort((a, b) => b.header - a.header || b.positions - a.positions || b.separators - a.separators);
+  return candidates[0].delimiter;
 }
 
 /** Parses brokerage CSV/TSV positions and combines tax lots in the same unit. */
@@ -136,17 +162,22 @@ export function parseBrokerageCsv(
   let weightCol = -1;
   let sharesCol = -1;
   let priceCol = -1;
+  let hasExcludedAllocation = false;
 
   for (let i = 0; i < Math.min(rows.length, 12); i++) {
     const cells = rows[i].map(normalizeHeader);
     const symbol = findColumnIndex(cells, SYMBOL_PATTERNS);
     if (symbol < 0) continue;
 
-    const valueHeaders = cells.map((cell) => NON_POSITION_VALUES.test(cell) || MARKET_VALUE_PERCENT.test(cell) || UNIT_PRICE.test(cell) ? "" : cell);
+    const actualCells = cells.map(cell => PLANNED_ALLOCATION.test(cell) ? "" : cell);
+    const valueHeaders = actualCells.map((cell) => NON_POSITION_VALUES.test(cell) || MARKET_VALUE_PERCENT.test(cell) || UNIT_PRICE.test(cell) ? "" : cell);
     const value = findColumnIndex(valueHeaders, VALUE_PATTERNS);
-    const weight = findColumnIndex(cells, WEIGHT_PATTERNS);
-    const shares = findColumnIndex(cells, SHARES_PATTERNS);
-    const price = cells.findIndex(cell => UNIT_PRICE.test(cell));
+    const weightHeaders = actualCells.map((cell) => NON_POSITION_VALUES.test(cell) ? "" : cell);
+    const weight = findColumnIndex(weightHeaders, WEIGHT_PATTERNS);
+    const excludedShares = (cell: string) => ISSUER_SHARES.test(cell) ||
+      (NON_POSITION_VALUES.test(cell) && findColumnIndex([cell], SHARES_PATTERNS) >= 0);
+    const shares = findColumnIndex(actualCells.map(cell => excludedShares(cell) ? "" : cell), SHARES_PATTERNS);
+    const price = actualCells.findIndex(cell => UNIT_PRICE.test(cell));
     const hasAllocation = value >= 0 || weight >= 0 || shares >= 0;
     // Prefer a positions table over a report title such as "Portfolio by ticker".
     const priority = hasAllocation ? 3 : SYMBOL_PATTERNS[0].test(cells[symbol]) ? 2 : 1;
@@ -158,6 +189,10 @@ export function parseBrokerageCsv(
     weightCol = weight;
     sharesCol = shares;
     priceCol = price;
+    const historicalAllocation = (cell: string) => NON_POSITION_VALUES.test(cell) &&
+      (/\b(?:cost|basis|gain|loss)\b/.test(cell) || findColumnIndex([cell], [...WEIGHT_PATTERNS, ...VALUE_PATTERNS]) >= 0);
+    hasExcludedAllocation = cells.some(historicalAllocation) || cells.some(excludedShares) || cells.some(cell => PLANNED_ALLOCATION.test(cell) &&
+      findColumnIndex([cell], [...WEIGHT_PATTERNS, ...VALUE_PATTERNS, ...SHARES_PATTERNS]) >= 0);
     if (hasAllocation) break;
   }
 
@@ -176,8 +211,8 @@ export function parseBrokerageCsv(
 
   for (let i = headerRow + 1; i < rows.length; i++) {
     const cells = rows[i];
-    const ticker = (cells[symbolCol] ?? "").toUpperCase().replace(/^\$/, "").replace(/\*{1,2}$/, "");
-    if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(ticker)) continue;
+    const ticker = portfolioSymbol(cells[symbolCol] ?? "", knownTickers);
+    if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(ticker) && !SHARE_CLASS_SYMBOL.test(ticker)) continue;
     if (["TOTAL", "CASH", "SPAXX", "FDRXX", "VMFXX"].includes(ticker)) continue;
 
     totalRows++;
@@ -197,7 +232,7 @@ export function parseBrokerageCsv(
         else if (shares !== null && price != null && Number.isFinite(price) && price > 0) amount = shares * price;
       }
     } else {
-      amount = weightCol < 0 ? 10 : parseNumericCell(cells[weightCol], "weight");
+      amount = weightCol < 0 && !hasExcludedAllocation ? 10 : parseNumericCell(cells[weightCol], "weight");
     }
 
     if (amount !== null && amount < 0) {

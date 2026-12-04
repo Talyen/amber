@@ -9,7 +9,8 @@ type Row = {
   formation: Price;
   outcome: Price;
   financialPeriod: string;
-  financialFiled: string;
+  financialFiled?: string;
+  filingAcceptedAt?: string;
   accession: string;
   tangibleBookPerShare: number;
   normalizedReturnOnTangibleEquity: number;
@@ -23,30 +24,35 @@ if (!inputPath || !outputPath) throw new Error("Usage: node --experimental-strip
 const bytes = readFileSync(inputPath);
 const panel = JSON.parse(bytes.toString("utf8")) as Panel;
 const scored = panel.rows.map((row) => {
-  if (row.financialFiled >= row.formation.date) throw new Error(`Non-point-in-time filing: ${row.ticker}`);
+  const filingDate = row.filingAcceptedAt?.slice(0, 10) ?? row.financialFiled;
+  if (!filingDate || filingDate >= row.formation.date) throw new Error(`Non-point-in-time filing: ${row.ticker}`);
   const result = valueBank(row);
-  if (!result) throw new Error(`Invalid inputs: ${row.ticker}`);
+  const fixedPayout = valueBank({ ...row, payoutRatio: 0.45 });
+  if (!result || !fixedPayout) throw new Error(`Invalid inputs: ${row.ticker}`);
   const price = row.formation.close;
   const actual = row.outcome.close;
   const errors = {
+    fixedPayout: Math.abs(fixedPayout.fiveYearTarget - actual) / price * 100,
     bankModel: Math.abs(result.fiveYearTarget - actual) / price * 100,
     fixed8: Math.abs(price * 1.08 ** 5 - actual) / price * 100,
     fixed10: Math.abs(price * 1.10 ** 5 - actual) / price * 100,
     tangibleBook: Math.abs(row.tangibleBookPerShare - actual) / price * 100,
   };
   return { ticker: row.ticker, cik: row.cik, formation: row.formation.date, outcome: row.outcome.date,
-    accession: row.accession, filingDate: row.financialFiled, formationPrice: price, actualPrice: actual,
+    accession: row.accession, filingDate, formationPrice: price, actualPrice: actual,
+    fixedPayoutTarget: fixedPayout.fiveYearTarget, payoutRatio: row.payoutRatio,
     fiveYearTarget: result.fiveYearTarget, tangibleBookPerShare: row.tangibleBookPerShare, errors };
 });
-const metrics = ["bankModel", "fixed8", "fixed10", "tangibleBook"] as const;
+const metrics = ["bankModel", "fixedPayout", "fixed8", "fixed10", "tangibleBook"] as const;
 const average = (values: number[]) => values.reduce((sum, n) => sum + n, 0) / values.length;
 const byDate = Object.groupBy(scored, (row) => row.formation);
-const dateResults = Object.entries(byDate).map(([date, group]) => ({
+const dateResults = Object.entries(byDate).sort(([a], [b]) => a.localeCompare(b)).map(([date, group]) => ({
   date, count: group!.length,
+  squaredError: Object.fromEntries(metrics.map((metric) => [metric, average(group!.map((row) => row.errors[metric] ** 2))])),
   absoluteErrorPctOfEntry: Object.fromEntries(metrics.map((metric) => [metric, average(group!.map((row) => row.errors[metric]))])),
 }));
 const receipt = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   panelSha256: createHash("sha256").update(bytes).digest("hex"),
   scope: panel.scope,
   source: panel.source,
@@ -54,6 +60,9 @@ const receipt = {
   excluded: panel.excluded,
   summary: {
     observations: scored.length,
+    changedForecasts: scored.filter((r) => r.fiveYearTarget !== r.fixedPayoutTarget).length,
+    equalDateRootMeanSquaredErrorPctOfEntry: Object.fromEntries(metrics.map((metric) =>
+      [metric, Math.sqrt(average(dateResults.map((date) => date.squaredError[metric])))])),
     companies: new Set(scored.map((row) => row.ticker)).size,
     formationDates: dateResults.length,
     equalDateAbsoluteErrorPctOfEntry: Object.fromEntries(metrics.map((metric) =>

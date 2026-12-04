@@ -198,3 +198,48 @@ it("does not project quarterly domestic filings from foreign annual reports", ()
   const items = computeUpcomingFilings(entries, now);
   assert.deepEqual(items.map(({ ticker }) => ticker), ["10-Q", "10-K"]);
 });
+
+it("excludes REIT tangible book multiples from financial-company coverage", () => {
+  const companies = [
+    { ticker: "O", sector: "Real Estate & REITs", priceToTbv: 1.5 },
+    { ticker: "JPM", sector: "Financials", priceToTbv: 2.1 },
+  ];
+  assert.equal(summarizeSearchIndexCoverage(companies).banksWithTbv, 1);
+});
+
+it("ignores impossible filing dates in projections and coverage counts", () => {
+  const filing = {
+    ticker: "EX", name: "Example", sector: "Industrials", marketCap: 5000,
+    trueFcfMargin: 10, impliedCagr: 3, lastFilingDate: "2025-02-29",
+  };
+  const now = Date.parse("2025-05-25T12:00:00Z");
+  assert.deepEqual(computeUpcomingFilings([filing], now), []);
+  assert.equal(summarizeSearchIndexCoverage([filing], now).recentFilings90d, 0);
+});
+
+it("dated lens rankings use the same filing dates and tie breaks as the results table", async () => {
+  const { DISCOVERY_LENSES } = await import("../src/lib/insights.ts");
+  const base = buildSearchIndexEntry(PILOT_TICKERS[0], Date.parse("2026-12-01T00:00:00Z"));
+  const rows = [
+    { ...base, ticker: "OLD", marketCap: 1000 },
+    { ...base, ticker: "SMALL", marketCap: 10 },
+    { ...base, ticker: "LARGE", marketCap: 100 },
+  ];
+  const summaries = rows.map(row => ({
+    ticker: row.ticker, latestDate: row.ticker === "OLD" ? "2026-10-01" : "2026-11-02",
+    totalBuyValue: row.ticker === "SMALL" ? 500 : 100, latestBuyer: "Fixture",
+    latestTitle: "Director", buyCount: 1,
+  }));
+  const context = {
+    insiderBuySummaries: Object.fromEntries(summaries.map(item => [item.ticker, item])),
+    materialEventSummaries: Object.fromEntries(summaries.map(item => [item.ticker, {
+      ticker: item.ticker, filingDate: item.latestDate, section: "8-K", eventCount: 1, headline: "", category: "",
+    }])),
+  };
+  const ranking = (id: string) => {
+    const lens = DISCOVERY_LENSES.find(item => item.id === id)!;
+    return [...rows].sort((a, b) => lens.sort(a, b, context)).map(row => row.ticker);
+  };
+  assert.deepEqual(ranking("insider-buys"), ["SMALL", "LARGE", "OLD"]);
+  assert.deepEqual(ranking("material-events"), ["LARGE", "SMALL", "OLD"]);
+});

@@ -64,8 +64,9 @@ MIXED_OPERATING_NAME = re.compile(r"operatingandnonoperating|nonoperatingandoper
 def reported_instance_facts(instance, issuer):
     """Read unsegmented, USD duration facts from the original issuer instance."""
     try:
-        namespaces = {prefix: uri for _, (prefix, uri) in ElementTree.iterparse(BytesIO(instance), events=("start-ns",))}
-        document = ElementTree.fromstring(instance)
+        parser = ElementTree.iterparse(BytesIO(instance), events=("start-ns",))
+        namespaces = dict(binding for _, binding in parser)
+        document = parser.root
     except ElementTree.ParseError:
         return {}
     contexts = {}
@@ -147,6 +148,28 @@ def income_statement_links(document):
     return statements or links
 
 
+def verify_competing_revenue(periods, calculation, instance, issuer, reconstructed):
+    """Resolve competing revenue tags from the primary statement for both periods."""
+    if not calculation or not instance:
+        return None
+    try:
+        document = ElementTree.fromstring(calculation)
+    except ElementTree.ParseError:
+        return None
+    links = [link for link in document.findall("{*}calculationLink") if primary_income_statement(link)]
+    root = PRETAX if reconstructed else "OperatingIncomeLoss"
+    reported = reported_instance_facts(instance, issuer)
+    if not reconstructed:
+        for term in ("current", "prior"):
+            period = periods[term]
+            span = period["start"], period["end"]
+            income = unique_reported_value(reported.get(("us-gaap_OperatingIncomeLoss", span)))
+            if income is None or abs(income[0] - period["operatingIncome"]) > income[1]:
+                return None
+    return CONSOLIDATED_REVENUE["consolidated_statement_revenue"](
+        periods, links, reported, REVENUE, root)
+
+
 def supported_recipes(calculation, instance=None, issuer=None, spans=(), recipes=RECIPES):
     """Identify complete nonoperating terms in a sum verified against original reported facts."""
     if not calculation or not instance or not issuer:
@@ -155,7 +178,10 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=(), recipes
         document = ElementTree.fromstring(calculation)
     except ElementTree.ParseError:
         return {}
-    facts = reported_instance_facts(instance, issuer)
+    return supported_statement_recipes(document, reported_instance_facts(instance, issuer), spans, recipes)
+
+
+def supported_statement_recipes(document, facts, spans, recipes):
     verified = defaultdict(set)
 
     for link in income_statement_links(document):
@@ -236,6 +262,10 @@ def extension_recipes(calculation):
         document = ElementTree.fromstring(calculation)
     except (ElementTree.ParseError, TypeError):
         return ()
+    return extension_recipes_from_statement(document)
+
+
+def extension_recipes_from_statement(document):
     recipes = set()
     root = "us-gaap_" + PRETAX
     for link in income_statement_links(document):
@@ -315,12 +345,16 @@ def reconcile_recipe(fact_tree, filing, terms):
 
 def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, day, calculation=None, instance=None, issuer=None):
     periods, shares, net, exposure = current["filing_inputs"](fact_tree, filing, day)
-    if periods is not None:
+    if periods is not None or not calculation or not instance or not issuer:
         return periods, shares, net, exposure, None
+    try:
+        document = ElementTree.fromstring(calculation)
+    except ElementTree.ParseError:
+        return periods, shares, net, exposure, None
+    reported = reported_instance_facts(instance, issuer)
     candidates = {(method, terms): reconcile_recipe(fact_tree, filing, terms) for method, terms in RECIPES}
     spans = {(fact["start"], fact["end"]) for facts in candidates.values() for fact in facts}
-    supported = supported_recipes(calculation, instance, issuer, spans)
-    reported = reported_instance_facts(instance, issuer) if supported else {}
+    supported = supported_statement_recipes(document, reported, spans, RECIPES)
     for method, terms in RECIPES:
         verified_spans = supported.get((method, terms), set())
         reconciled = []
@@ -346,9 +380,8 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
     # Discover the filed nonoperating terms from the original statement tree.
     # Issuer extensions come from its unsegmented instance. Both standard tags
     # and extensions must reconcile to the original statement for each period.
-    dynamic = extension_recipes(calculation)
-    if dynamic and instance and issuer:
-        reported = reported_instance_facts(instance, issuer)
+    dynamic = extension_recipes_from_statement(document)
+    if dynamic:
         expanded = dict(fact_tree)
         for _, terms in dynamic:
             for tag, _ in terms:
@@ -356,14 +389,16 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
                     continue
                 rows = []
                 for (label, span), values in reported.items():
+                    if label != tag:
+                        continue
                     value = unique_reported_value(values)
-                    if label == tag and value is not None:
+                    if value is not None:
                         rows.append({"start": span[0], "end": span[1], "accn": filing["accession"],
                                      "filed": filing["filed"], "val": value[0]})
                 expanded[tag] = {"units": {"USD": rows}}
         candidates = {(method, terms): reconcile_recipe(expanded, filing, terms) for method, terms in dynamic}
         spans = {(fact["start"], fact["end"]) for facts in candidates.values() for fact in facts}
-        supported = supported_recipes(calculation, instance, issuer, spans, dynamic)
+        supported = supported_statement_recipes(document, reported, spans, dynamic)
         accepted = defaultdict(set)
         tags = set()
         for (method, terms), rows in candidates.items():
@@ -387,7 +422,7 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
         amended_tree["OperatingIncomeLoss"] = {"units": {"USD": facts}}
         periods, shares, net, exposure = current["filing_inputs"](amended_tree, filing, day)
         if periods is not None:
-            links = income_statement_links(ElementTree.fromstring(calculation))
+            links = income_statement_links(document)
             periods = CONSOLIDATED_REVENUE["consolidated_statement_revenue"](
                 periods, links, reported, REVENUE, PRETAX)
         if periods is not None:

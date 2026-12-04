@@ -330,3 +330,31 @@ test("Valuation Studio shows the range and opens a shared FFO scenario", async (
   await expect(page.getByRole("slider", { name: "Exit Multiple (P/FFO)" })).toHaveValue("14.7");
   await expect(page.getByText("Bear–bull range", { exact: false })).toHaveCount(0);
 });
+
+test("portfolio save feedback tracks the version actually written", async ({ page }) => {
+  const firstWrite = Promise.withResolvers<void>();
+  const writes: number[] = [];
+  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: session }));
+  await page.route("**/api/portfolio", async route => {
+    if (route.request().method() === "PUT") {
+      writes.push(route.request().postDataJSON().holdings[0].value);
+      if (writes.length === 1) await firstWrite.promise;
+    }
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/portfolio?h=NVDA:15");
+  const save = page.getByRole("button", { name: "Save Portfolio", exact: true });
+  const weight = page.getByLabel("NVDA relative weight");
+  await expect(weight).toHaveValue("15");
+  await save.click();
+  await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
+  await weight.fill("25");
+  firstWrite.resolve();
+  const saved = page.getByRole("button", { name: "Saved", exact: true });
+  await expect(save).toBeEnabled({ timeout: 1500 });
+  await save.click();
+  await expect(saved).toBeVisible();
+  expect(writes).toEqual([15, 25]);
+  await weight.fill("30");
+  await expect(save).toBeEnabled({ timeout: 1500 });
+});

@@ -41,14 +41,33 @@ export interface YahooChartResult {
 
 type Close = { date: string; price: number; volume?: number };
 
-export function completedDailyCloses(result: YahooChartResult, now: number): Close[] {
+function exchangeCalendar(timeZone: string) {
+  const format = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+  });
+  const dates = new Map<number, string>();
+  return (seconds: number) => {
+    let date = dates.get(seconds);
+    if (date === undefined) {
+      date = format.format(seconds * 1000);
+      // Most tickers share timestamps. Bound the cache for feeds with unusual session times.
+      if (dates.size < 4096) dates.set(seconds, date);
+    }
+    return date;
+  };
+}
+
+type ExchangeCalendars = Map<string, ReturnType<typeof exchangeCalendar>>;
+
+export function completedDailyCloses(result: YahooChartResult, now: number, calendars: ExchangeCalendars = new Map()): Close[] {
   const timezone = result.meta?.exchangeTimezoneName;
   const session = result.meta?.currentTradingPeriod?.regular;
   if (!timezone || result.meta?.currency !== "USD" || result.meta.instrumentType !== "EQUITY") return [];
-  const dateFormat = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
-  });
-  const marketDate = (seconds: number) => dateFormat.format(seconds * 1000);
+  let marketDate = calendars.get(timezone);
+  if (!marketDate) {
+    marketDate = exchangeCalendar(timezone);
+    calendars.set(timezone, marketDate);
+  }
   const today = marketDate(now);
   const validSession = session && Number.isFinite(session.start) && Number.isFinite(session.end) &&
     session.end > session.start ? session : null;
@@ -110,6 +129,7 @@ export function usePriorMarketCapForQuote(company: EdgarSnapshot, date: string):
 
 async function fetchPriceAndHistory(
   ticker: string,
+  calendars: ExchangeCalendars,
   retries = 2
 ): Promise<Close[] | null> {
   const symbol = ticker.replace(/\./g, "-");
@@ -133,7 +153,7 @@ async function fetchPriceAndHistory(
       const result = json.chart?.result?.[0];
       if (!result) return null;
       const now = Date.now() / 1000;
-      const closes = completedDailyCloses(result, now);
+      const closes = completedDailyCloses(result, now, calendars);
       const last = closes.at(-1);
       if (!last || !isFreshPriceDate(last.date, now * 1_000)) return null;
       return closes;
@@ -144,6 +164,19 @@ async function fetchPriceAndHistory(
     }
   }
   return null;
+}
+
+function fiscalPriceHistory(company: EdgarSnapshot, closes: Close[], last: Close) {
+  const history: Array<{ fiscalYear: string; price: number }> = [];
+  for (const row of company.annuals) {
+    const rawYear = row.fiscalYear.replace(/^FY/i, "");
+    const year = rawYear.length === 2 ? `20${rawYear}` : rawYear;
+    const price = row.fiscalYear === "TTM"
+      ? last.price
+      : closeAtPeriodEnd(closes, row.periodEndDate ?? `${year}-12-31`);
+    if (price !== undefined) history.push({ fiscalYear: row.fiscalYear, price });
+  }
+  return history.length >= 2 ? history : undefined;
 }
 
 async function run() {
@@ -167,21 +200,23 @@ async function run() {
 
   const dbUrl = process.env.DATABASE_URL;
 
-  const candidates: Array<{ company: EdgarSnapshot; closes: Close[] }> = [];
+  const candidates: Array<{ company: EdgarSnapshot; last: Close; history?: EdgarSnapshot["priceHistory"] }> = [];
+  const calendars: ExchangeCalendars = new Map();
   const concurrency = 6;
 
   for (let i = 0; i < snapshots.length; i += concurrency) {
     const batch = snapshots.slice(i, i + concurrency);
     const results = await Promise.all(
-      batch.map((c) => fetchPriceAndHistory(c.ticker))
+      batch.map((c) => fetchPriceAndHistory(c.ticker, calendars))
     );
 
     for (let j = 0; j < batch.length; j++) {
       const company = batch[j];
       const fetched = results[j];
-      if (!fetched) continue;
-
-      candidates.push({ company, closes: fetched });
+      const last = fetched?.at(-1);
+      if (!fetched || !last) continue;
+      const history = company.edgarFallback ? undefined : fiscalPriceHistory(company, fetched, last);
+      candidates.push({ company, last, history });
     }
 
     // Polite throttle between batches
@@ -189,16 +224,15 @@ async function run() {
   }
 
   // A ticker with an older close than the rest of the market has not refreshed.
-  const latestDate = candidates.map(({ closes }) => closes.at(-1)!.date).sort().at(-1);
-  const refreshed = candidates.filter(({ company, closes }) =>
-    closes.at(-1)!.date === latestDate &&
-    (!company.priceAsOf || closes.at(-1)!.date >= company.priceAsOf) &&
+  const latestDate = candidates.map(({ last }) => last.date).sort().at(-1);
+  const refreshed = candidates.filter(({ company, last }) =>
+    last.date === latestDate &&
+    (!company.priceAsOf || last.date >= company.priceAsOf) &&
     (company.marketCapShares ?? company.annuals.at(-1)?.dilutedShares ?? 0) > 0
   );
   if (!meetsQuoteCoverage(refreshed.length, snapshots.length)) {
     const dateCounts = new Map<string, number>();
-    for (const { closes } of candidates) {
-      const date = closes.at(-1)!.date;
+    for (const { last: { date } } of candidates) {
       dateCounts.set(date, (dateCounts.get(date) ?? 0) + 1);
     }
     const breakdown = [...dateCounts.entries()]
@@ -212,8 +246,7 @@ async function run() {
     );
   }
 
-  for (const { company, closes } of refreshed) {
-    const last = closes.at(-1)!;
+  for (const { company, last, history } of refreshed) {
     const { shares: latestShares, verified } = quoteShareBasis(company, last.date);
     if (verified) {
       const latest = company.annuals.at(-1);
@@ -231,16 +264,7 @@ async function run() {
     company.priceAsOf = last.date;
     company.marketCap = Math.round(last.price * latestShares);
     Object.assign(company, normalizeSndkQuoteShares(normalizeStoredListedShares(company)));
-    const history: Array<{ fiscalYear: string; price: number }> = [];
-    for (const row of company.annuals) {
-      const rawYear = row.fiscalYear.replace(/^FY/i, "");
-      const year = rawYear.length === 2 ? `20${rawYear}` : rawYear;
-      const price = row.fiscalYear === "TTM"
-        ? last.price
-        : closeAtPeriodEnd(closes, row.periodEndDate ?? `${year}-12-31`);
-      if (price !== undefined) history.push({ fiscalYear: row.fiscalYear, price });
-    }
-    if (!company.edgarFallback) company.priceHistory = history.length >= 2 ? history : undefined;
+    if (!company.edgarFallback) company.priceHistory = history;
   }
 
   if (dbUrl && latestDate) {
@@ -254,9 +278,9 @@ async function run() {
       const calendar = readProspectiveCalendar(JSON.parse(fs.readFileSync(new URL(schedule.calendar, metadata), "utf8")));
       archive = isProspectiveQuoteSession(calendar, latestDate, schedule.firstFormationClose.slice(0, 10));
     }
-    await publishProductQuoteBatch(neon(dbUrl), latestDate, refreshed.map(({ company: c, closes }) => ({
+    await publishProductQuoteBatch(neon(dbUrl), latestDate, refreshed.map(({ company: c, last }) => ({
       ticker: c.ticker, exchange: c.exchange, cik: c.cik, price: c.price, marketCap: c.marketCap,
-      volume: closes.at(-1)!.volume ?? null,
+      volume: last.volume ?? null,
       // Fallback shares may be stale. Reprice the last persisted market cap.
       usePriorMarketCap: usePriorMarketCapForQuote(c, latestDate),
       retainPriorPriceHistory: Boolean(c.edgarFallback),

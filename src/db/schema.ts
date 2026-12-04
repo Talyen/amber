@@ -422,6 +422,13 @@ export const userAlertPreferences = pgTable("user_alert_preferences", {
 });
 
 export interface SavedScreenFiltersJson {
+  view?: {
+    lens: string;
+    sort: string;
+    dir: "asc" | "desc";
+    query: string;
+    watchlist: boolean;
+  };
   group?: "sector";
   sector?: string;
   fcf?: string;

@@ -1,4 +1,4 @@
-import { computeScenarioProjection, type ScenarioAssumptions, type ScenarioBasis } from "./finance.ts";
+import { computeScenarioReturn, type ScenarioAssumptions, type ScenarioBasis } from "./finance.ts";
 import type { SavedValuationPreset } from "./valuation-presets.ts";
 
 export interface StressHoldingInput {
@@ -88,23 +88,25 @@ export function computePortfolioStress(
 
     // Higher priced-in growth stocks have slightly higher duration sensitivity.
     const durationSensitivity = h.impliedCagr !== null && h.impliedCagr > 15 ? 1.15 : 1;
-    const topHoldingFactor = h.ticker === topHoldingTicker ? 1 + topShock / 100 : 1;
+    const topHoldingShock = h.ticker === topHoldingTicker ? topShock / 100 : 0;
+    const topHoldingFactor = 1 + topHoldingShock;
     const baseHoldingShock = Math.max(-0.85, (multFactor * growthFactor - 1) * durationSensitivity);
-    const holdingReturn = (1 + baseHoldingShock) * topHoldingFactor - 1;
+    const holdingReturn = baseHoldingShock * topHoldingFactor + topHoldingShock;
     weightedDrawdown += holdingReturn * 100 * w;
 
     const preset = presetsByTicker[h.ticker];
-    const thesisIrr = preset ? computeScenarioProjection(h.scenarioBasis, preset)?.irrPct : null;
+    const thesisIrr = preset ? computeScenarioReturn(h.scenarioBasis, preset)?.irrPct : null;
     const usesThesis = thesisIrr != null;
     const assumptions = usesThesis ? preset : h.baseScenario;
     if (!assumptions) continue;
-    const baseIrr = thesisIrr ?? computeScenarioProjection(h.scenarioBasis, assumptions)?.irrPct;
-    const stressedIrr = computeScenarioProjection(h.scenarioBasis, {
-      ...assumptions,
-      revGrowth: Math.max(-10, assumptions.revGrowth - growthHaircut),
-      exitMultiple: assumptions.exitMultiple * multFactor * topHoldingFactor,
-    })?.irrPct;
-    if (baseIrr == null || stressedIrr == null) continue;
+    const baseIrr = thesisIrr ?? computeScenarioReturn(h.scenarioBasis, assumptions)?.irrPct;
+    if (baseIrr == null) continue;
+    const revGrowth = assumptions.revGrowth - growthHaircut;
+    const exitMultiple = assumptions.exitMultiple * multFactor * topHoldingFactor;
+    const stressedIrr = revGrowth === assumptions.revGrowth && exitMultiple === assumptions.exitMultiple
+      ? baseIrr
+      : computeScenarioReturn(h.scenarioBasis, { ...assumptions, revGrowth, exitMultiple })?.irrPct;
+    if (stressedIrr == null) continue;
 
     if (usesThesis) {
       thesisCoveredCount++;
@@ -120,7 +122,7 @@ export function computePortfolioStress(
   }
 
   const estimatedDrawdownPct =
-    totalWeight > 0 ? Number((weightedDrawdown / totalWeight).toFixed(1)) : 0;
+    totalWeight > 0 ? weightedDrawdown / totalWeight : 0;
   const baseThesisIrrPct =
     baseIrrWeight > 0 ? Number((baseIrrSum / baseIrrWeight).toFixed(1)) : null;
   const stressedThesisIrrPct =

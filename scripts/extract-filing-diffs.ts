@@ -19,7 +19,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { desc, inArray, sql } from "drizzle-orm";
+import { and, desc, inArray, sql } from "drizzle-orm";
 import {
   alertSubscriptions,
   companies as companiesTable,
@@ -234,16 +234,12 @@ function extractSectionSlice(
   pattern: RegExp,
   maxChars: number
 ): string {
-  const matches = [...cleanText.matchAll(pattern)];
-  // Skip Table of Contents hit (usually first match) when a body match exists
-  const startIdx =
-    matches.length >= 2
-      ? matches[1].index!
-      : matches.length === 1
-        ? matches[0].index!
-        : -1;
-  if (startIdx < 0) return "";
-  return cleanText.slice(startIdx, startIdx + maxChars);
+  const matches = cleanText.matchAll(pattern);
+  const first = matches.next().value;
+  if (!first) return "";
+  // Prefer the body heading over the table of contents.
+  const start = matches.next().value?.index ?? first.index;
+  return cleanText.slice(start, start + maxChars);
 }
 
 const SIGNAL_KEYWORDS = [
@@ -279,15 +275,6 @@ function tokenize(text: string): Set<string> {
   );
 }
 
-function jaccardSimilarity(a: Set<string>, b: Set<string>): number {
-  if (a.size === 0 || b.size === 0) return 0;
-  let inter = 0;
-  for (const w of a) {
-    if (b.has(w)) inter++;
-  }
-  return inter / (a.size + b.size - inter);
-}
-
 interface NovelParagraphPair {
   section: "Item 1A: Risk Factors" | "Item 7: MD&A" | "Item 2: MD&A";
   current: string;
@@ -312,31 +299,52 @@ function findNovelParagraphs(
       .map((p) => p.replace(/\s+/g, " ").trim())
       .filter((p) => p.length >= 110 && p.length <= 1600);
 
-  const curParas = splitParas(currentText);
-  const priorParas = splitParas(priorText).map((text) => ({
-    text,
-    tokens: tokenize(text),
-  }));
+  if (currentText === priorText) return [];
+  const priorParas = splitParas(priorText);
+  const priorTexts = new Set(priorParas);
+  const curParas = splitParas(currentText).filter((text) => !priorTexts.has(text));
+  if (curParas.length === 0) return [];
 
+  // Each shared token contributes exactly one to the Jaccard intersection.
+  const priorByToken = new Map<string, number[]>();
+  const priorSizes = priorParas.map((text, index) => {
+    const tokens = tokenize(text);
+    for (const token of tokens) {
+      const indices = priorByToken.get(token);
+      if (indices) indices.push(index);
+      else priorByToken.set(token, [index]);
+    }
+    return tokens.size;
+  });
+  const intersections = new Uint32Array(priorParas.length);
+  const noveltyThreshold = 0.68;
   const scored: NovelParagraphPair[] = [];
 
   for (const p of curParas) {
     const tokens = tokenize(p);
     if (tokens.size < 12) continue;
 
+    intersections.fill(0);
+    for (const token of tokens) {
+      const indices = priorByToken.get(token);
+      if (indices) for (const index of indices) intersections[index]++;
+    }
+
     let bestSim = 0;
     let bestPrior: string | null = null;
-    for (const pr of priorParas) {
-      const sim = jaccardSimilarity(tokens, pr.tokens);
+    for (let index = 0; index < priorParas.length; index++) {
+      const shared = intersections[index];
+      if (!shared) continue;
+      const sim = shared / (tokens.size + priorSizes[index] - shared);
       if (sim > bestSim) {
         bestSim = sim;
-        bestPrior = pr.text;
+        bestPrior = priorParas[index];
       }
-      if (bestSim >= 0.78) break; // Essentially unchanged boilerplate
+      if (bestSim >= noveltyThreshold) break;
     }
 
     // Keep paragraphs that are either brand new (<0.25) or materially revised (0.25..0.68)
-    if (bestSim < 0.68) {
+    if (bestSim < noveltyThreshold) {
       const lower = p.toLowerCase();
       const matchedKeyword =
         SIGNAL_KEYWORDS.find((kw) => lower.includes(kw)) ?? null;
@@ -501,7 +509,8 @@ export async function extractFilingDiffs({
     : [];
   const localByTicker = new Map(localCompanies.map((c) => [c.ticker, c]));
 
-  const cache: DiffCache = fs.existsSync(cachePath)
+  const cacheExists = fs.existsSync(cachePath);
+  const cache: DiffCache = cacheExists
     ? (JSON.parse(fs.readFileSync(cachePath, "utf8")) as DiffCache)
     : {};
 
@@ -510,7 +519,14 @@ export async function extractFilingDiffs({
   const dbProcessedAccessions = new Map<string, Set<string>>();
   const priorityTickers = new Set<string>();
 
+  const requestedTickers = process.env.TICKERS
+    ? new Set(
+        process.env.TICKERS.split(",").map((t) => t.trim().toUpperCase())
+      )
+    : null;
+
   if (db) {
+    const selected = requestedTickers ? [...requestedTickers] : undefined;
     const [compRows, existingProseRows, noChangeRows, alertRows, watchlistRows] = await Promise.all([
       db
         .select({
@@ -523,17 +539,18 @@ export async function extractFilingDiffs({
           lastFilingAccession: companiesTable.lastFilingAccession,
         })
         .from(companiesTable)
+        .where(selected && inArray(companiesTable.ticker, selected))
         .orderBy(desc(companiesTable.marketCap)),
       db
-        .select({
+        .selectDistinct({
           ticker: filingDiffs.ticker,
           accessionNumber: filingDiffs.accessionNumber,
         })
         .from(filingDiffs)
-        .where(inArray(filingDiffs.source, ["llm", "text-diff"])),
-      db.select().from(filingDiffNoChanges),
-      db.select({ ticker: alertSubscriptions.ticker }).from(alertSubscriptions),
-      db.select({ ticker: userWatchlists.ticker }).from(userWatchlists),
+        .where(and(inArray(filingDiffs.source, ["llm", "text-diff"]), selected && inArray(filingDiffs.ticker, selected))),
+      db.select().from(filingDiffNoChanges).where(selected && inArray(filingDiffNoChanges.ticker, selected)),
+      selected ? [] : db.selectDistinct({ ticker: alertSubscriptions.ticker }).from(alertSubscriptions),
+      selected ? [] : db.selectDistinct({ ticker: userWatchlists.ticker }).from(userWatchlists),
     ]);
 
     targets = compRows;
@@ -559,12 +576,6 @@ export async function extractFilingDiffs({
       }));
   }
 
-  const requestedTickers = process.env.TICKERS
-    ? new Set(
-        process.env.TICKERS.split(",").map((t) => t.trim().toUpperCase())
-      )
-    : null;
-
   let skippedCached = 0;
   if (!requestedTickers) {
     const prioritized = prioritizeDiffTargets(targets, {
@@ -576,6 +587,7 @@ export async function extractFilingDiffs({
   }
 
   let processed = 0;
+  let companyDiffsChanged = false;
 
   for (const company of targets) {
     if (requestedTickers && !requestedTickers.has(company.ticker)) continue;
@@ -699,6 +711,7 @@ export async function extractFilingDiffs({
             ...extracted,
             ...local.filingDiffs.filter((d) => !existingIds.has(d.id)),
           ];
+          companyDiffsChanged = true;
         }
 
         console.log(
@@ -732,8 +745,8 @@ export async function extractFilingDiffs({
     }
   }
 
-  writeRecordJson(cachePath, cache);
-  if (localCompanies.length > 0) {
+  if (processed || !cacheExists) writeRecordJson(cachePath, cache);
+  if (companyDiffsChanged) {
     writeRecordJson(companiesPath, localCompanies);
   }
   console.log(

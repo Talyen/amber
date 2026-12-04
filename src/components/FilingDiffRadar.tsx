@@ -52,7 +52,7 @@ export function FilingDiffRadar({ company }: FilingDiffRadarProps) {
   const visibleDiffs = formDiffs.filter(d => selectedCategory === "All" || d.category === selectedCategory);
 
   // Deterministic 3-bullet executive summary (High materiality prioritized)
-  const topTakeaways = [...company.filingDiffs]
+  const topTakeaways = [...visibleDiffs]
     .sort((a, b) => {
       const rank = { High: 0, Medium: 1, Watch: 2 };
       return rank[a.materiality] - rank[b.materiality];
@@ -169,8 +169,8 @@ export function FilingDiffRadar({ company }: FilingDiffRadarProps) {
           const priorWords = new Set(
             diff.priorExcerpt
               .toLowerCase()
-              .replace(/[^a-z0-9\s]/g, " ")
               .split(/\s+/)
+              .map(word => word.replace(/[^a-z0-9]/g, ""))
               .filter((w) => w.length >= 4)
           );
           const edgarUrl =

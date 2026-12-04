@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCompareHistory, getSearchIndex } from "@/data/repository";
+import { getCompareHistory, getFundamentalsIndex, getComparisonEntries } from "@/data/repository";
 import { CompareStudio } from "@/components/CompareStudio";
-import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers, toComparisonEntry } from "@/lib/compare";
+import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  const entries = await getSearchIndex();
+  const entries = await getFundamentalsIndex();
   const available = new Set(entries.map((entry) => entry.ticker));
   return POPULAR_COMPARE_SLUGS
     .filter((slug) => resolveComparisonTickers(slug, available).length > 0)
@@ -22,7 +22,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const entries = await getSearchIndex();
+  const entries = await getFundamentalsIndex();
   const tickers = resolveComparisonTickers(slug, new Set(entries.map((entry) => entry.ticker)));
   if (tickers.length === 0) notFound();
 
@@ -43,7 +43,7 @@ export default async function HeadToHeadComparePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const entries = await getSearchIndex();
+  const entries = await getComparisonEntries();
   const initialTickers = resolveComparisonTickers(slug, new Set(entries.map((entry) => entry.ticker)));
   if (initialTickers.length === 0) notFound();
 
@@ -51,7 +51,7 @@ export default async function HeadToHeadComparePage({
 
   return (
     <CompareStudio
-      entries={entries.map(toComparisonEntry)}
+      entries={entries}
       initialTickers={initialTickers}
       initialHistory={initialHistory}
     />

@@ -1,6 +1,12 @@
-import { computeScenarioProjection, isScenarioLens, scenarioStartingMargin, type ScenarioBasis, type ScenarioLens } from "./finance.ts";
+import { computeScenarioReturn, isScenarioLens, scenarioStartingMargin, type ScenarioBasis, type ScenarioLens } from "./finance.ts";
 
 export type SavedScenarioLens = ScenarioLens;
+
+export const SCENARIO_INPUT_RANGES = {
+  growth: { min: -10, max: 45 },
+  margin: { min: 1, max: 75 },
+  multiple: { min: 5, max: 50 },
+} as const;
 
 export const MAX_THESIS_NOTE_LENGTH = 240;
 
@@ -138,9 +144,9 @@ export function normalizeValuationPresetInput(raw: unknown): Omit<SavedValuation
   const targetMargin = readNumber(obj.targetMargin);
   const exitMultiple = readNumber(obj.exitMultiple);
   if (
-    !Number.isFinite(revGrowth) || revGrowth < -10 || revGrowth > 45 ||
-    !Number.isFinite(targetMargin) || targetMargin < 1 || targetMargin > 75 ||
-    !Number.isFinite(exitMultiple) || exitMultiple < 5 || exitMultiple > 50
+    !Number.isFinite(revGrowth) || revGrowth < SCENARIO_INPUT_RANGES.growth.min || revGrowth > SCENARIO_INPUT_RANGES.growth.max ||
+    !Number.isFinite(targetMargin) || targetMargin < SCENARIO_INPUT_RANGES.margin.min || targetMargin > SCENARIO_INPUT_RANGES.margin.max ||
+    !Number.isFinite(exitMultiple) || exitMultiple < SCENARIO_INPUT_RANGES.multiple.min || exitMultiple > SCENARIO_INPUT_RANGES.multiple.max
   ) {
     return null;
   }
@@ -329,7 +335,7 @@ export function computePresetExpectedReturn(
   preset: SavedValuationPreset,
   entry: PresetValuationEntry
 ): PresetExpectedReturn | null {
-  const scenario = computeScenarioProjection(entry.scenarioBasis, preset);
+  const scenario = computeScenarioReturn(entry.scenarioBasis, preset);
   if (!scenario || scenario.irrPct === null) return null;
 
   return {
@@ -395,7 +401,7 @@ export function computePortfolioThesisSummary(
   return {
     coveredCount,
     totalAllocatedCount,
-    coveredWeightPct: Number((coveredWeight * 100).toFixed(0)),
+    coveredWeightPct: coveredWeight * 100,
     weightedIrrPct:
       coveredWeight > 0 ? Number((weightedIrrSum / coveredWeight).toFixed(1)) : null,
     weightedUpsidePct:

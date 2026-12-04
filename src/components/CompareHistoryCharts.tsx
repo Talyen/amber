@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { fiscalYearNumber } from "@/lib/finance";
 import { indexCompareHistory, type CompareCompanyHistory } from "@/lib/compare-history";
 
 type MetricKey = "trueFcfMargin" | "indexedShares" | "indexedRevenue" | "sbcPctRevenue";
@@ -72,7 +73,7 @@ export function CompareHistoryCharts({
 
     const controller = new AbortController();
     fetch(`/api/compare-history?tickers=${encodeURIComponent(tickerKey)}`, {
-      signal: controller.signal,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
     })
       .then(async (res) => {
         if (!res.ok) throw new Error("Could not load comparison history.");
@@ -101,14 +102,25 @@ export function CompareHistoryCharts({
 
   const chartData = useMemo(() => {
     const data = series.map(({ ticker, points }, idx) => {
+      const byYear = new Map<string, CompareCompanyHistory["points"][number]>();
+      for (const point of points) {
+        const year = fiscalYearNumber(point.fiscalYear);
+        const fiscalYear = year === undefined ? point.fiscalYear : `FY${year}`;
+        byYear.set(fiscalYear, { ...point, fiscalYear });
+      }
+      const periods = [...byYear.values()].sort((a, b) => a.fiscalYear.localeCompare(b.fiscalYear));
       const values = metric === "indexedShares" || metric === "indexedRevenue"
-        ? indexCompareHistory(points, metric === "indexedShares" ? "dilutedShares" : "revenue")
-        : points.flatMap(({ fiscalYear, [metric]: value }) => value === null ? [] : [{ fiscalYear, value }]);
+        ? indexCompareHistory(periods, metric === "indexedShares" ? "dilutedShares" : "revenue")
+        : periods.flatMap(({ fiscalYear, [metric]: value }) => value === null ? [] : [{ fiscalYear, value }]);
       return { ticker, values, color: SERIES_COLORS[idx % SERIES_COLORS.length] };
     }).filter(({ values }) => values.length >= 2);
 
     const allYears = [...new Set(data.flatMap(({ values }) => values.map((point) => point.fiscalYear)))].sort();
-    const yearIndices = new Map(allYears.map((year, index) => [year, index]));
+    const years = allYears.map(fiscalYearNumber);
+    const positions = years.every(year => year !== undefined)
+      ? years.map(year => year - years[0])
+      : years.map((_, index) => index);
+    const yearIndices = new Map(allYears.map((year, index) => [year, positions[index]]));
     const lines = data.map(({ ticker, color, values }) => {
       const coords = values.map(({ fiscalYear, value }) => ({
         xIdx: yearIndices.get(fiscalYear)!,
@@ -131,7 +143,7 @@ export function CompareHistoryCharts({
     const minY = Math.floor(rawMin - pad);
     const maxY = Math.ceil(rawMax + pad);
 
-    return { allYears, lines, minY, maxY };
+    return { allYears, positions, lines, minY, maxY };
   }, [series, metric]);
 
   if (tickers.length === 0) return null;
@@ -148,7 +160,7 @@ export function CompareHistoryCharts({
   const xScale = (xIdx: number) =>
     chartData.allYears.length <= 1
       ? padL + plotW / 2
-      : padL + (xIdx / (chartData.allYears.length - 1)) * plotW;
+      : padL + (xIdx / chartData.positions[chartData.positions.length - 1]) * plotW;
 
   const yRange = Math.max(1, chartData.maxY - chartData.minY);
   const yScale = (val: number) => padT + plotH - ((val - chartData.minY) / yRange) * plotH;
@@ -195,7 +207,12 @@ export function CompareHistoryCharts({
           {!historyResolved
             ? "Loading 5-year historical filings…"
             : historyState.failed
-              ? "Could not load historical filings."
+              ? <p role="alert">Could not load historical filings.{" "}
+                  <button type="button" className="text-[var(--amber)] underline"
+                    onClick={() => setHistoryState({ key: "", series: [] })}>
+                    Retry historical filings
+                  </button>
+                </p>
               : "Insufficient historical data for this metric."}
         </div>
       ) : (
@@ -256,7 +273,7 @@ export function CompareHistoryCharts({
               {chartData.allYears.map((fy, idx) => (
                 <text
                   key={fy}
-                  x={xScale(idx)}
+                  x={xScale(chartData.positions[idx])}
                   y={height - 8}
                   textAnchor="middle"
                   className="fill-[var(--text-muted)] font-mono-num text-[10px]"

@@ -6,6 +6,7 @@ import type { OfficialValuation } from "../src/lib/official-valuation.ts";
 
 type SourceRow = {
   ticker: string; cik: string; securityId: string; accession: string; financialPeriod: string; filingAcceptedAt: string;
+  inputEvidence?: { payoutSource?: string };
   formation: { date: string; close: number }; tangibleBookPerShare: number;
   normalizedReturnOnTangibleEquity: number; payoutRatio: number;
 };
@@ -35,7 +36,7 @@ const valuations: OfficialValuation[] = source.rows.map((row) => {
   if (!model) throw new Error(`Invalid bank inputs: ${row.ticker}`);
   return {
     ticker: row.ticker, issuerId: row.cik, securityId, status: "valued",
-    method: "bank-tangible-equity", modelVersion: "bank-equity-v1", currency: "USD",
+    method: "bank-tangible-equity", modelVersion: row.inputEvidence?.payoutSource ? "bank-equity-v2" : "bank-equity-v1", currency: "USD",
     valuationDate: row.formation.date, fiveYearTarget: model.fiveYearTarget,
     fairValue: model.fairValue, entryCeiling: model.entryCeiling, hurdleRate: model.hurdleRate,
     comparison: {

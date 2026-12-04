@@ -14,6 +14,8 @@ PREFERRED = ["PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount",
 INTANGIBLE_TOTAL = ["IntangibleAssetsNetIncludingGoodwill"]
 OTHER_INTANGIBLES = ["IntangibleAssetsNetExcludingGoodwill"]
 EARNINGS = ["NetIncomeLossAvailableToCommonStockholdersBasic"]
+COMMON_DIVIDENDS = ["PaymentsOfDividendsCommonStock"]
+DEFAULT_PAYOUT_RATIO = 0.45
 
 
 class Unavailable(ValueError):
@@ -22,10 +24,13 @@ class Unavailable(ValueError):
 
 def fact(tags, names, unit, accession, end, start=None):
     for name in names:
-        for row in tags.get(name, {}).get("units", {}).get(unit, []):
-            if row.get("accn") == accession and row.get("end") == end and (start is None or row.get("start") == start):
-                if isinstance(row.get("val"), (float, int)) and math.isfinite(row["val"]):
-                    return {"value": row["val"], "tag": name}
+        values = {row["val"] for row in tags.get(name, {}).get("units", {}).get(unit, [])
+                  if row.get("accn") == accession and row.get("end") == end and row.get("start") == start
+                  and type(row.get("val")) in (int, float) and math.isfinite(row["val"])}
+        if len(values) == 1:
+            return {"value": values.pop(), "tag": name}
+        if values:
+            return None
     return None
 
 
@@ -83,19 +88,34 @@ def annual_filings(tags, session):
     return sorted(annual_candidates.values(), key=lambda x: x["period"], reverse=True)[:4]
 
 
+def historical_payout(periods):
+    """Measure common cash distributions against common earnings over the same three fiscal years."""
+    if len(periods) == 3 and all(p["commonDividendsPaidUsd"] is not None and p["commonDividendsPaidUsd"] >= 0
+                                 for p in periods):
+        earned = sum(p["commonEarningsUsd"] for p in periods)
+        paid = sum(p["commonDividendsPaidUsd"] for p in periods)
+        if earned > 0 and paid <= earned:
+            return paid / earned, "three-year-common-dividends-paid"
+    return DEFAULT_PAYOUT_RATIO, "default"
+
+
 def bank_row(roster, public, capture, cutoff, catalog):
     ticker, cik = roster["ticker"], roster["cik"]
     facts = read_checked(public, capture, f"facts/{cik}.json.gz").get("facts", {})
+    chart_response = read_checked(public, capture, f"chart/{ticker}.json.gz").get("chart", {})
+    return bank_inputs(roster, facts, chart_response, capture["formation"], cutoff, catalog)
+
+
+def bank_inputs(roster, facts, chart_response, session, cutoff, catalog):
+    ticker, cik = roster["ticker"], roster["cik"]
     if "us-gaap" not in facts:
         raise Unavailable("SEC company facts are unavailable.")
-    chart_response = read_checked(public, capture, f"chart/{ticker}.json.gz").get("chart", {})
     results = chart_response.get("result") or []
     if len(results) != 1 or not results[0].get("timestamp"):
         raise Unavailable("The public market history is unavailable.")
     chart = results[0]
     if chart["meta"]["symbol"] != ticker or chart["meta"]["currency"] != "USD":
         raise Unavailable("The public quote identity or currency is inconsistent.")
-    session = capture["formation"]
     observations = [(datetime.fromtimestamp(ts, timezone.utc).date().isoformat(), price, volume)
                     for ts, price, volume in zip(chart.get("timestamp", []), chart["indicators"]["quote"][0].get("close", []),
                                                  chart["indicators"]["quote"][0].get("volume", []))]
@@ -144,19 +164,26 @@ def bank_row(roster, public, capture, cutoff, catalog):
         raise Unavailable("Consecutive annual filings are unavailable.")
     equity_history = [tangible_equity(tags, f["accession"], f["period"])[0] for f in annuals]
     returns = []
+    payout_periods = []
     for index, filing in enumerate(annuals[:3]):
         start = filing["period"][:4] + "-01-01"
         income = fact(tags, EARNINGS, "USD", filing["accession"], filing["period"], start)
         if income is None:
             raise Unavailable("Annual earnings attributable to common stockholders are unavailable.")
+        dividend = fact(tags, COMMON_DIVIDENDS, "USD", filing["accession"], filing["period"], start)
+        payout_periods.append({"accession": filing["accession"], "periodEnd": filing["period"],
+                               "commonDividendsPaidUsd": dividend["value"] if dividend else None,
+                               "commonEarningsUsd": income["value"]})
         returns.append(income["value"] / ((equity_history[index] + equity_history[index + 1]) / 2))
+    payout, payout_source = historical_payout(payout_periods)
     return {"ticker": ticker, "cik": cik, "securityId": roster["securityId"],
             "formation": {"date": session, "close": quotes[0][0]},
             "financialPeriod": current["period"], "accession": current["accession"], "filingAcceptedAt": current["accepted"],
             "tangibleBookPerShare": equity / adjusted_shares,
-            "normalizedReturnOnTangibleEquity": sum(returns) / len(returns), "payoutRatio": 0.45,
+            "normalizedReturnOnTangibleEquity": sum(returns) / len(returns), "payoutRatio": payout,
             "inputEvidence": {"tangibleEquity": equity_inputs, "shareCount": shares, "shareDate": share_date,
-                              "splitFactor": factor, "annualReturns": returns, "annualFilings": annuals}}
+                              "splitFactor": factor, "annualReturns": returns, "annualFilings": annuals,
+                              "payoutSource": payout_source, "payoutPeriods": payout_periods}}
 
 
 def build(packet):

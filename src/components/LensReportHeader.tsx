@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Download } from "lucide-react";
 import type { ExploreEntry } from "@/data/search-index";
 import { deliverCanvasCard, type CardDeliveryMode } from "@/lib/export-card";
@@ -37,11 +37,17 @@ export function LensReportHeader({
   totalUniverse,
   matches,
 }: LensReportHeaderProps) {
-  const [status, setStatus] = useState<"idle" | "copied" | "csv">("idle");
+  const [status, setStatus] = useState<"idle" | "copied" | "downloaded" | "failed" | "csv">("idle");
   const top10 = matches.slice(0, 10);
   const top3 = matches.slice(0, 3);
   const year = new Date().getFullYear();
   const research = researchLinks[lensId];
+
+  useEffect(() => {
+    if (status === "idle" || status === "failed") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   function handleDownloadCsv() {
     const headers = [
@@ -60,7 +66,7 @@ export function LensReportHeader({
       `"${c.name.replace(/"/g, '""')}"`,
       `"${c.sector.replace(/"/g, '""')}"`,
       Math.round(c.marketCap),
-      Math.round(c.trueFcf),
+      c.scenarioBasis.equityLensOnly ? "" : Math.round(c.trueFcf),
       c.scenarioBasis.equityLensOnly ? "" : c.trueFcfMargin.toFixed(2),
       c.sbcPctRevenue.toFixed(2),
       c.netDilutionCagr.toFixed(2),
@@ -75,7 +81,6 @@ export function LensReportHeader({
     link.click();
     URL.revokeObjectURL(url);
     setStatus("csv");
-    window.setTimeout(() => setStatus("idle"), 1800);
   }
 
   async function handleExportTop10(mode: CardDeliveryMode) {
@@ -86,7 +91,7 @@ export function LensReportHeader({
     canvas.width = width * scale;
     canvas.height = height * scale;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return setStatus("failed");
 
     ctx.scale(scale, scale);
     const isDark =
@@ -192,8 +197,7 @@ export function LensReportHeader({
       mode
     );
     if (res !== "failed") trackDistribution(res === "copied" ? "chart_copy" : "chart_download");
-    setStatus(res === "copied" ? "copied" : "idle");
-    window.setTimeout(() => setStatus("idle"), 1800);
+    setStatus(res);
   }
 
   return (
@@ -220,13 +224,13 @@ export function LensReportHeader({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => handleExportTop10("copy")}
+              onClick={() => handleExportTop10("copy").catch(() => setStatus("failed"))}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
             >
-              {status === "copied" ? (
+              {status === "copied" || status === "downloaded" ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
-                  Copied Top 10 PNG
+                  {status === "copied" ? "Copied Top 10 PNG" : "Downloaded Top 10 PNG"}
                 </>
               ) : (
                 <>
@@ -256,6 +260,7 @@ export function LensReportHeader({
           </div>
         </div>
 
+        {status === "failed" && <p role="alert" className="mt-2 text-xs text-[var(--negative)]">Could not export the ranking PNG. Please try again.</p>}
         {top3.length > 0 && (
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {top3.map((c, idx) => (

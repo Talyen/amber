@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { getCompareHistory, getSearchIndex } from "@/data/repository";
-import { DEFAULT_COMPARE_TICKERS, toComparisonEntry } from "@/lib/compare";
+import { getCompareHistory, getComparisonEntries } from "@/data/repository";
+import { DEFAULT_COMPARE_TICKERS } from "@/lib/compare";
 import { CompareStudio } from "@/components/CompareStudio";
 
 export const revalidate = 86400;
@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 
 export default async function ComparePage() {
   const [entries, initialHistory] = await Promise.all([
-    getSearchIndex(),
+    getComparisonEntries(),
     getCompareHistory(DEFAULT_COMPARE_TICKERS),
   ]);
-  return <CompareStudio entries={entries.map(toComparisonEntry)} initialHistory={initialHistory} />;
+  return <CompareStudio entries={entries} initialHistory={initialHistory} />;
 }

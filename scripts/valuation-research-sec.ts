@@ -288,11 +288,14 @@ export function reportedMonth(periodEnd: string) {
   return date.toISOString().slice(0, 7);
 }
 
-function pick(facts: readonly SecFact[], preferences: readonly string[], periodEnd: string, quarters: number,
+type FactsByTag = ReadonlyMap<string, SecFact[]>;
+
+function pick(factsByTag: FactsByTag, preferences: readonly string[], periodEnd: string, quarters: number,
   unit: "USD" | "shares" = "USD", preferredAccession?: string): SecFact | undefined {
   const periodMonth = reportedMonth(periodEnd);
-  const applicable = facts.filter((fact) => fact.quarters === quarters && fact.unit === unit &&
-    (fact.end ? fact.end === periodEnd : month(fact.monthEnd) === periodMonth) && preferences.includes(fact.tag));
+  const applicable = preferences.flatMap((tag) => (factsByTag.get(tag) ?? []).filter((fact) =>
+    fact.quarters === quarters && fact.unit === unit &&
+    (fact.end ? fact.end === periodEnd : month(fact.monthEnd) === periodMonth)));
   const best = applicable.sort((a, b) => {
     const preferred = Number(b.accession === preferredAccession) - Number(a.accession === preferredAccession);
     return preferred || Date.parse(b.filedAt) - Date.parse(a.filedAt) || Number(Boolean(b.end)) - Number(Boolean(a.end)) ||
@@ -304,13 +307,13 @@ function pick(facts: readonly SecFact[], preferences: readonly string[], periodE
   return best;
 }
 
-function instantFacts(facts: readonly SecFact[], filing: SecSubmission) {
+function instantFacts(factsByTag: FactsByTag, filing: SecSubmission) {
   const points = Object.fromEntries((Object.keys(instantTags) as Array<keyof typeof instantTags>).map((field) => [
-    field, pick(facts, instantTags[field], filing.periodEnd, 0, field === "commonShares" ? "shares" : "USD"),
+    field, pick(factsByTag, instantTags[field], filing.periodEnd, 0, field === "commonShares" ? "shares" : "USD"),
   ])) as Record<keyof typeof instantTags, SecFact | undefined>;
   if (!points.commonShares) {
-    points.commonShares = facts.filter((fact) => fact.accession === filing.accession &&
-      fact.tag === "EntityCommonStockSharesOutstanding" && fact.quarters === 0 && fact.unit === "shares" &&
+    points.commonShares = factsByTag.get("EntityCommonStockSharesOutstanding")?.filter((fact) => fact.accession === filing.accession &&
+      fact.quarters === 0 && fact.unit === "shares" &&
       fact.end && fact.end >= filing.periodEnd && fact.end <= filing.filed)
       .sort((a, b) => b.end!.localeCompare(a.end!))[0];
   }
@@ -331,9 +334,9 @@ function instantFacts(facts: readonly SecFact[], filing: SecSubmission) {
 type Flow = keyof typeof flowTags;
 type FiledPeriod = AnnualFinancials & { filedAt: string; evidence: Record<string, SecFact[]> };
 
-function flows(facts: readonly SecFact[], filing: SecSubmission, quarters: number, preferredAccession?: string) {
+function flows(factsByTag: FactsByTag, filing: SecSubmission, quarters: number, preferredAccession?: string) {
   return Object.fromEntries((Object.keys(flowTags) as Flow[]).map((field) => [field,
-    pick(facts, flowTags[field], filing.periodEnd, quarters, field === "dilutedShares" ? "shares" : "USD", preferredAccession),
+    pick(factsByTag, flowTags[field], filing.periodEnd, quarters, field === "dilutedShares" ? "shares" : "USD", preferredAccession),
   ])) as Record<Flow, SecFact | undefined>;
 }
 
@@ -360,13 +363,15 @@ export function reconstructSecFinancials(facts: readonly SecFact[], filings: rea
     b.periodEnd.localeCompare(a.periodEnd) || Date.parse(b.acceptedAt ?? b.filed) - Date.parse(a.acceptedAt ?? a.filed));
   const latest = available[0];
   if (!latest) return null;
+  const factsByTag = Map.groupBy(facts, (fact) => fact.tag);
+  const latestBalances = instantFacts(factsByTag, latest);
   const owners = [...new Map(available.filter((row) => row.fiscalPeriod === "FY").toReversed()
     .map((row) => [row.periodEnd, row])).values()].toSorted((a, b) => a.periodEnd.localeCompare(b.periodEnd)).slice(-5);
   const annuals = owners.flatMap((owner) => {
-    const filed = flows(facts, owner, 4);
+    const filed = flows(factsByTag, owner, 4);
     const values = Object.fromEntries(Object.entries(filed).map(([field, fact]) => [field, fact ? fact.value / millions : null])) as Record<Flow, number | null>;
     const evidence = Object.fromEntries(Object.entries(filed).flatMap(([field, fact]) => fact ? [[field, [fact]]] : []));
-    const period = recorded(owner, `FY${owner.periodEnd.slice(2, 4)}`, values, evidence, instantFacts(facts, owner));
+    const period = recorded(owner, `FY${owner.periodEnd.slice(2, 4)}`, values, evidence, owner === latest ? latestBalances : instantFacts(factsByTag, owner));
     return period ? [period] : [];
   });
   const fiscal = annuals.at(-1);
@@ -376,9 +381,10 @@ export function reconstructSecFinancials(facts: readonly SecFact[], filings: rea
       (Date.parse(latest.periodEnd) - Date.parse(filing.periodEnd)) / dayMs >= 345 &&
       (Date.parse(latest.periodEnd) - Date.parse(filing.periodEnd)) / dayMs <= 385);
     if (priorYtd) {
-      const current = flows(facts, latest, quarters);
-      const prior = flows(facts, priorYtd, quarters, current.revenue?.accession);
-      const shares = flows(facts, latest, 1).dilutedShares ?? current.dilutedShares;
+      const current = flows(factsByTag, latest, quarters);
+      const prior = flows(factsByTag, priorYtd, quarters, current.revenue?.accession);
+      const shares = quarters === 1 ? current.dilutedShares :
+        pick(factsByTag, flowTags.dilutedShares, latest.periodEnd, 1, "shares") ?? current.dilutedShares;
       const evidence: Partial<Record<Flow, SecFact[]>> = {};
       const values = {} as Record<Flow, number | null>;
       for (const field of Object.keys(flowTags) as Flow[]) {
@@ -395,10 +401,9 @@ export function reconstructSecFinancials(facts: readonly SecFact[], filings: rea
           evidence[field] = [...(fiscal.evidence[field] ?? []), up, down];
         }
       }
-      const ttm = recorded(latest, "TTM", values, evidence, instantFacts(facts, latest));
+      const ttm = recorded(latest, "TTM", values, evidence, latestBalances);
       if (ttm) annuals.push(ttm);
     }
   }
-  const latestBalances = instantFacts(facts, latest);
   return { latest, annuals, balanceEvidence: latestBalances.points };
 }

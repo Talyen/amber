@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bookmark, Check, ChevronDown, Layers, Link2, Sparkles, Trash2, X } from "lucide-react";
 import type { SavedScreen } from "@/lib/saved-screens";
 
@@ -78,8 +78,8 @@ interface ExploreScreenerDrawerProps {
   groupBySector: boolean;
   hasCustomScreen: boolean;
   savedScreens: SavedScreen[];
-  onSaveScreen: (name: string) => Promise<boolean>;
-  onDeleteScreen: (id: string) => void;
+  onSaveScreen: (name: string) => Promise<string | void>;
+  onDeleteScreen: (id: string) => Promise<void>;
   onApplySavedScreen: (screen: SavedScreen) => void;
   onChangeSector: (value: string) => void;
   onChangeMinFcf: (value: string) => void;
@@ -132,6 +132,15 @@ export function ExploreScreenerDrawer({
   onResetAll,
 }: ExploreScreenerDrawerProps) {
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [manualLink, setManualLink] = useState("");
+  const linkInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (manualLink) {
+      linkInput.current?.focus();
+      linkInput.current?.select();
+    }
+  }, [manualLink]);
+  const [screenError, setScreenError] = useState("");
   const [saveOpen, setSaveOpen] = useState(false);
   const [screenName, setScreenName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -192,10 +201,12 @@ export function ExploreScreenerDrawer({
   async function handleCopyScreenUrl() {
     try {
       await navigator.clipboard.writeText(window.location.href);
+      setManualLink("");
       setCopiedUrl(true);
       window.setTimeout(() => setCopiedUrl(false), 1800);
     } catch {
-      // Clipboard may be unavailable
+      setCopiedUrl(false);
+      setManualLink(window.location.href);
     }
   }
 
@@ -203,11 +214,28 @@ export function ExploreScreenerDrawer({
     e.preventDefault();
     if (!screenName.trim() || saving) return;
     setSaving(true);
-    const ok = await onSaveScreen(screenName.trim());
-    setSaving(false);
-    if (ok) {
+    setScreenError("");
+    try {
+      const error = await onSaveScreen(screenName.trim());
+      if (error) {
+        setScreenError(error);
+        return;
+      }
       setScreenName("");
       setSaveOpen(false);
+    } catch {
+      setScreenError("Could not save the screen. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    setScreenError("");
+    try {
+      await onDeleteScreen(id);
+    } catch {
+      setScreenError("Could not delete the screen. Try again.");
     }
   }
 
@@ -231,6 +259,8 @@ export function ExploreScreenerDrawer({
         ))}
       </div>
 
+      {screenError && <p role="alert" className="text-xs text-[var(--negative)]">{screenError}</p>}
+
       {savedScreens.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] mr-1">
@@ -252,7 +282,7 @@ export function ExploreScreenerDrawer({
               <button
                 type="button"
                 aria-label={`Delete saved screen ${screen.name}`}
-                onClick={() => onDeleteScreen(screen.id)}
+                onClick={() => handleDelete(screen.id)}
                 className="border-l border-[var(--amber-border)] px-1.5 py-1 text-[var(--amber)]/70 hover:text-[var(--negative)] cursor-pointer"
               >
                 <Trash2 className="h-3 w-3" />
@@ -543,6 +573,19 @@ export function ExploreScreenerDrawer({
           )}
         </div>
       </div>
+      {manualLink && hasCustomScreen && (
+        <label className="block text-xs text-[var(--text-secondary)]">
+          Copy this screen link
+          <input
+            type="url"
+            aria-label="Screen link"
+            readOnly
+            value={manualLink}
+            ref={linkInput}
+            className="mt-1 block w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1"
+          />
+        </label>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from itertools import islice
 import math
 import re
 
@@ -26,6 +27,18 @@ def number(text):
     return float(-value if negative else value)
 
 
+def quarterly_tables(doc):
+    for table in doc.xpath("//table"):
+        cells_by_row = ([" ".join(cell.text_content().split()) for cell in tr.xpath("./td|./th")]
+                        for tr in table.iterdescendants("tr"))
+        rows = list(islice(cells_by_row, 5))
+        header = " ".join(" ".join(cell for cell in row if cell) for row in rows)
+        match = HEADER.search(header)
+        if match and match.group(1).lower() in MONTHS:
+            rows.extend(cells_by_row)
+            yield table, header, match, rows
+
+
 def foreign_exhibit(filing, documents, formation):
     """Select a same-document quarter with verified per-share reconciliation."""
     for filename, raw in documents.items():
@@ -33,14 +46,7 @@ def foreign_exhibit(filing, documents, formation):
             doc = html.fromstring(raw)
         except (ValueError, TypeError):
             continue
-        for table in doc.xpath("//table"):
-            rows = [[" ".join(cell.text_content().split()) for cell in tr.xpath("./td|./th")]
-                    for tr in table.xpath(".//tr")]
-            flat = [" ".join(cell for cell in row if cell) for row in rows]
-            header_text = " ".join(flat[:5])
-            match = HEADER.search(header_text)
-            if not match or match.group(1).lower() not in MONTHS:
-                continue
+        for table, header_text, match, rows in quarterly_tables(doc):
             try:
                 end = date.fromisoformat(filing["periodEnd"])
             except (ValueError, TypeError):
@@ -126,14 +132,7 @@ def foreign_multicurrency_exhibit(filing, documents, formation):
         except (ValueError, TypeError):
             continue
         statement = None
-        for table in doc.xpath("//table"):
-            rows = [[" ".join(cell.text_content().split()) for cell in tr.xpath("./td|./th")]
-                    for tr in table.xpath(".//tr")]
-            flat = [" ".join(cell for cell in row if cell) for row in rows]
-            header = " ".join(flat[:5])
-            match = HEADER.search(header)
-            if not match or match.group(1).lower() not in MONTHS:
-                continue
+        for table, header, match, rows in quarterly_tables(doc):
             years = next(([cell for cell in row if re.fullmatch(r"20\d{2}", cell)] for row in rows
                           if len([cell for cell in row if re.fullmatch(r"20\d{2}", cell)]) >= 2), None)
             currency = next(([cell for cell in row if cell.upper() in ("RMB", "CNY", "US$", "USD")] for row in rows

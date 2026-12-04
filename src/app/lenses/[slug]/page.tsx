@@ -53,14 +53,15 @@ export default async function LensPage({
       getMaterialEventSummaries(),
     ]);
   const exploreEntries = entries.map(toExploreEntry);
+  const lensContext = {
+    insiderBuySummaries,
+    materialEventSummaries,
+    insiderBuyTickers: new Set(Object.keys(insiderBuySummaries)),
+    materialEventTickers: new Set(Object.keys(materialEventSummaries)),
+  };
   const matchedEntries = exploreEntries
-    .filter((e) =>
-      lens.filter(e, {
-        insiderBuyTickers: new Set(Object.keys(insiderBuySummaries)),
-        materialEventTickers: new Set(Object.keys(materialEventSummaries)),
-      })
-    )
-    .sort(lens.sort);
+    .filter((entry) => lens.filter(entry, lensContext))
+    .sort((a, b) => lens.sort(a, b, lensContext));
 
   return (
     <SignalIndex

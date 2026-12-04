@@ -1,4 +1,4 @@
-import { getRefreshedOperatingCompanyShadowLookup } from "./operating-valuation/company-shadow.ts";
+import { getRefreshedOperatingCompanyShadowLookup, isOperatingShadowEnabled } from "./operating-valuation/company-shadow.ts";
 import { officialValuation } from "./official-valuation.ts";
 import { getRefreshedBankValuationLookup } from "./bank-valuation/published.ts";
 import { getRefreshedValuationSnapshot } from "./valuation-snapshot.ts";
@@ -9,6 +9,11 @@ export function valuationLookupsForSnapshot(snapshot: ValuationSnapshot | null) 
   const operating = getRefreshedOperatingCompanyShadowLookup(snapshot);
   const bank = getRefreshedBankValuationLookup(snapshot);
   return {
+    company: (ticker: string, issuer: string | number | null | undefined) => {
+      const bankValuation = bank(ticker, issuer);
+      const shadow = bankValuation ? undefined : operating(ticker, issuer);
+      return { operating: shadow, official: bankValuation ?? officialValuation(ticker, issuer, shadow) };
+    },
     operating: (ticker: string, issuer: string | number | null | undefined) =>
       bank(ticker, issuer) ? undefined : operating(ticker, issuer),
     official: (ticker: string, issuer: string | number | null | undefined) =>
@@ -16,8 +21,14 @@ export function valuationLookupsForSnapshot(snapshot: ValuationSnapshot | null) 
   };
 }
 
+let indexed: { snapshot: ValuationSnapshot | null; lookups: ReturnType<typeof valuationLookupsForSnapshot> } | undefined;
+
 export async function getValuationLookups() {
-  return valuationLookupsForSnapshot(await getRefreshedValuationSnapshot());
+  const snapshot = await getRefreshedValuationSnapshot();
+  // Development preview files can change independently of the published snapshot.
+  if (isOperatingShadowEnabled()) return valuationLookupsForSnapshot(snapshot);
+  if (indexed?.snapshot !== snapshot) indexed = { snapshot, lookups: valuationLookupsForSnapshot(snapshot) };
+  return indexed.lookups;
 }
 
 export async function getOfficialValuationLookup() {

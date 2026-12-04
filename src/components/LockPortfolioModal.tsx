@@ -12,9 +12,10 @@ import { AVATAR_PRESETS, normalizeAvatarId, type AvatarId } from "@/lib/avatars"
 interface LockPortfolioModalProps {
   positions: Array<{ ticker: string; weight: number }>;
   buttonLabel?: string;
+  existing: ExistingArenaPortfolio | null;
 }
 
-interface ExistingArenaPortfolio {
+export interface ExistingArenaPortfolio {
   id: string;
   handle: string;
   title: string;
@@ -28,6 +29,7 @@ interface ExistingArenaPortfolio {
 export function LockPortfolioModal({
   positions,
   buttonLabel,
+  existing,
 }: LockPortfolioModalProps) {
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -35,57 +37,29 @@ export function LockPortfolioModal({
   const lightDismiss = useDialogLightDismiss(dialogRef);
   const handleRef = useRef<HTMLInputElement>(null);
 
-  const [existingState, setExistingState] = useState<{
-    userId: string;
-    portfolio: ExistingArenaPortfolio | null;
-  } | null>(null);
-  const sessionUserId = session?.user?.id ?? null;
-  const existing =
-    sessionUserId && existingState?.userId === sessionUserId
-      ? existingState.portfolio
-      : null;
-  const [handle, setHandle] = useState("");
-  const [title, setTitle] = useState("");
-  const [thesis, setThesis] = useState("");
-  const [avatarIcon, setAvatarIcon] = useState<AvatarId>("compass");
+  const sessionUserId = session?.user?.id;
+  const [handle, setHandle] = useState(existing?.handle ?? "");
+  const [title, setTitle] = useState(existing?.title ?? "");
+  const [thesis, setThesis] = useState(existing?.thesis ?? "");
+  const [avatarIcon, setAvatarIcon] = useState<AvatarId>(normalizeAvatarId(existing?.avatarIcon));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const editedHandle = useRef(false);
+  const editedAvatar = useRef(false);
 
   useEffect(() => {
-    if (!sessionUserId) {
-      return;
-    }
-    let active = true;
-    Promise.all([
-      fetch("/api/arena/me").then((res) => (res.ok ? res.json() : null)),
-      fetch("/api/account/profile").then((res) => (res.ok ? res.json() : null)),
-    ])
-      .then(
-        ([arenaData, profileData]: [
-          { portfolio: ExistingArenaPortfolio | null } | null,
-          { user?: { handle?: string; avatarIcon?: string } } | null,
-        ]) => {
-          if (!active) return;
-          const port = arenaData?.portfolio ?? null;
-          setExistingState({ userId: sessionUserId, portfolio: port });
-          if (port) {
-            setHandle(port.handle);
-            setTitle(port.title);
-            setThesis(port.thesis);
-            setAvatarIcon(normalizeAvatarId(port.avatarIcon));
-          } else if (profileData?.user) {
-            if (profileData.user.handle) setHandle(profileData.user.handle);
-            if (profileData.user.avatarIcon) {
-              setAvatarIcon(normalizeAvatarId(profileData.user.avatarIcon));
-            }
-          }
-        }
-      )
+    if (!sessionUserId || existing) return;
+    const controller = new AbortController();
+    fetch("/api/account/profile", { signal: controller.signal })
+      .then((res) => res.ok ? res.json() : null)
+      .then((data: { user?: { handle?: string; avatarIcon?: string } } | null) => {
+        if (controller.signal.aborted || !data?.user) return;
+        if (!editedHandle.current && data.user.handle) setHandle(data.user.handle);
+        if (!editedAvatar.current && data.user.avatarIcon) setAvatarIcon(normalizeAvatarId(data.user.avatarIcon));
+      })
       .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [sessionUserId]);
+    return () => controller.abort();
+  }, [sessionUserId, existing]);
 
   function openModal() {
     if (!session?.user) {
@@ -219,7 +193,7 @@ export function LockPortfolioModal({
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => setAvatarIcon(preset.id)}
+                    onClick={() => { editedAvatar.current = true; setAvatarIcon(preset.id); }}
                     aria-label={`Select ${preset.label} icon`}
                     aria-pressed={selected}
                     title={preset.label}
@@ -250,7 +224,7 @@ export function LockPortfolioModal({
               required
               autoFocus
               value={handle}
-              onChange={(e) => setHandle(e.target.value)}
+              onChange={(e) => { editedHandle.current = true; setHandle(e.target.value); }}
               placeholder="e.g. value_owl (never uses your Google name)"
               className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
             />

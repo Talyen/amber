@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { arenaPositions, insiderTrades, userWatchlists } from "@/db/schema";
-import { getSearchIndex } from "@/data/repository";
+import { getFundamentalsIndex } from "@/data/repository";
 import type { SearchIndexEntry } from "@/data/search-index";
 import {
   INSIDER_BUY_LOOKBACK_DAYS,
@@ -86,12 +86,9 @@ const getCachedTrendingDbSignals = unstable_cache(
   { revalidate: 21600, tags: ["insiders", "arena", "companies"] }
 );
 
-async function computeTrendingTickers(
-  entries: SearchIndexEntry[]
-): Promise<TrendingTickerItem[]> {
+async function getYahooTrendingSymbols(): Promise<string[]> {
   const yahooSymbols: string[] = [];
 
-  // 1. Live Yahoo Finance US Market Trending Tickers (headline / news-driven momentum)
   try {
     const res = await fetch(
       "https://query1.finance.yahoo.com/v1/finance/trending/US?count=25",
@@ -113,31 +110,26 @@ async function computeTrendingTickers(
     // Fallback gracefully
   }
 
-  // 2. Recent High-Value Open-Market Insider Buys & Community Watchlist/Arena Signals from Neon
-  // Cached separately for 6h (and busted on daily ingest / arena updates) so 15-min Yahoo refreshes don't hit Neon.
-  const { recentBuyTickers, communityTickers } =
-    process.env.NODE_ENV === "test"
-      ? await queryTrendingDbSignals()
-      : await getCachedTrendingDbSignals();
+  return yahooSymbols;
+}
 
-  return rankTrendingTickers(entries, {
-    yahooSymbols,
-    recentBuyTickers,
-    communityTickers,
-  });
+async function computeTrendingTickers(entries?: readonly SearchIndexEntry[]): Promise<TrendingTickerItem[]> {
+  const [companies, yahooSymbols, dbSignals] = await Promise.all([
+    entries ?? getFundamentalsIndex(),
+    getYahooTrendingSymbols(),
+    process.env.NODE_ENV === "test" ? queryTrendingDbSignals() : getCachedTrendingDbSignals(),
+  ]);
+  return rankTrendingTickers(companies, { yahooSymbols, ...dbSignals });
 }
 
 const getCachedTrendingTickers = unstable_cache(
-  async () => {
-    const entries = await getSearchIndex();
-    return computeTrendingTickers(entries);
-  },
+  () => computeTrendingTickers(),
   ["amber-trending-tickers-v2"],
   { revalidate: 900, tags: ["trending", "companies"] }
 );
 
 export async function getTrendingTickers(
-  entries?: SearchIndexEntry[]
+  entries?: readonly SearchIndexEntry[]
 ): Promise<TrendingTickerItem[]> {
   if (entries && entries.length > 0 && process.env.NODE_ENV === "test") {
     return computeTrendingTickers(entries);

@@ -7,12 +7,13 @@ export function sanitizeGeneratedCompany<T>(company: T): T {
     if (value === "$undefined") return undefined;
     if (Array.isArray(value)) return value.map(restore);
     if (value && typeof value === "object") {
-      return Object.fromEntries(
-        Object.entries(value).flatMap(([key, item]) => {
-          const restored = restore(item);
-          return restored === undefined ? [] : [[key, restored]];
-        }),
-      );
+      const copy: Record<string, unknown> = { ...value };
+      for (const key of Object.keys(copy)) {
+        const item = copy[key];
+        if (item === "$undefined" || item === undefined) delete copy[key];
+        else if (item !== null && typeof item === "object") copy[key] = restore(item);
+      }
+      return copy;
     }
     return value;
   }

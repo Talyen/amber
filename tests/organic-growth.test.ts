@@ -204,3 +204,16 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.equal(roundingBoundary.metrics.implied_10y_revenue_cagr_pct, 15.85);
   assert.match(formatCompanyMarkdown(roundingBoundary), /Reverse DCF Priced-In 10Y Growth \| 15\.9%\/yr/);
 });
+
+test("Explore applies the same business classification as the full index in discovery lenses", () => {
+  const entry = buildSearchIndexEntry({
+    ticker: "GS", cik: "0000886982", sector: "Fintech & Data", name: "Goldman Sachs", exchange: "NYSE",
+    marketCap: 10000, cashAndEquiv: 100, totalDebt: 200, price: 120,
+    annuals: [{ fiscalYear: "FY25", revenue: 1000, operatingCashFlow: 450, capex: 50, sbc: 20, buybacks: 50, dilutedShares: 100 }],
+    defaultDcf: { wacc: 10, terminalMultiple: 20, targetFcfMargin: 20, sbcDragPct: 2 },
+    lastFiling: { date: "2026-01-30" }, sic: 6211,
+  }, Date.now());
+  const lens = DISCOVERY_LENSES.find(lens => lens.id === "cash-machines")!;
+  assert.equal(lens.filter(entry), false);
+  assert.equal(lens.filter(toExploreEntry(entry)), false);
+});

@@ -170,6 +170,26 @@ describe("Portfolio Stress Test & SBC Attribution", () => {
     );
   });
 
+  it("applies a growth haircut even to a thesis already projecting a 10% decline", () => {
+    const declining = { GROW: { ...presets.GROW, revGrowth: -10 } };
+    const stressed = computePortfolioStress(holdings, weights, declining, {
+      growthHaircutPts: 5, multipleCompressionPct: 0, topPositionDrawdownPct: 0,
+    });
+    assert.ok(stressed.thesisIrrDeltaPct !== null && stressed.thesisIrrDeltaPct < 0);
+  });
+
+  it("retains the unrounded stress impact for dollar portfolios", () => {
+    const stress = computePortfolioStress(holdings, new Map([["GROW", 0.502], ["CASH", 0.498]]), {}, {
+      growthHaircutPts: 0, multipleCompressionPct: 0, topPositionDrawdownPct: -5,
+    });
+    assert.equal(Math.round(stress.estimatedDrawdownPct / 100 * 1_000_000), -25_100);
+  });
+
+  it("preserves fractional thesis coverage for a small holding", () => {
+    const summary = computePortfolioThesisSummary(holdings, new Map([["GROW", 0.003], ["CASH", 0.997]]), presets);
+    assert.equal(summary.coveredWeightPct, 0.3);
+  });
+
   it("attributes weighted SBC drag and ranks top contributors first", () => {
     const rows = computeSbcDilutionAttribution(holdings, weights);
     assert.equal(rows.length, 2);

@@ -48,3 +48,10 @@ test("TTM uses the current stock quote when the stored TTM point predates a refr
   })));
   assert.deepEqual(result?.indexed.map(point => point.price), [50, 100, 125]);
 });
+
+test("fiscal price observations match the filing year across short and long labels", () => {
+  const chart = indexPriceAndFundamentals(company, ["FY2022", "FY2023"].map(fiscalYear => ({
+    fiscalYear, dilutedShares: 10, trueFcf: 50, revenue: 100,
+  })));
+  assert.deepEqual(chart?.indexed.map(({ price }) => price), [50, 100]);
+});

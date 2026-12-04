@@ -9,8 +9,9 @@ import {
   getValuationBusiness,
   isFinancialInstitution,
 } from "./finance.ts";
+import type { InsiderBuySummary, MaterialEventSummary } from "../data/filing-summaries.ts";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
-import type { SearchIndexEntry } from "@/data/search-index";
+import type { ExploreEntry, SearchIndexEntry } from "@/data/search-index";
 
 export type PillarTone = "positive" | "amber" | "negative" | "neutral";
 
@@ -330,16 +331,18 @@ export function computeRuleOf40Score(entry: Pick<SearchIndexEntry, "revenueCagr"
 }
 
 export interface LensFilterContext {
+  insiderBuySummaries?: Readonly<Record<string, InsiderBuySummary>>;
+  materialEventSummaries?: Readonly<Record<string, MaterialEventSummary>>;
   insiderBuyTickers?: ReadonlySet<string>;
   materialEventTickers?: ReadonlySet<string>;
 }
 
 type LensEntry = Pick<SearchIndexEntry,
-  "ticker" | "sector" | "marketCap" | "revenue" | "revenueCagr" | "trueFcf" | "trueFcfMargin" |
-  "sbcPctRevenue" | "netDilutionCagr" | "fairValueUpsidePct" | "officialValuation"
->;
+  "ticker" | "sector" | "valuationBusiness" | "marketCap" | "revenue" | "revenueCagr" | "trueFcf" | "trueFcfMargin" |
+  "sbcPctRevenue" | "netDilutionCagr" | "fairValueUpsidePct"
+> & { officialValuation?: ExploreEntry["officialValuation"] | SearchIndexEntry["officialValuation"] };
 
-export function underpricedUpside(entry: Pick<SearchIndexEntry, "officialValuation">) {
+export function underpricedUpside(entry: Pick<LensEntry, "officialValuation">) {
   return entry.officialValuation?.status === "valued"
     ? entry.officialValuation.comparison.upside * 100
     : undefined;
@@ -354,7 +357,21 @@ export interface DiscoveryLens {
   defaultSortKey: IndexSortKey;
   defaultSortDir: "desc" | "asc";
   filter: (entry: LensEntry, ctx?: LensFilterContext) => boolean;
-  sort: (a: LensEntry, b: LensEntry) => number;
+  sort: (a: LensEntry, b: LensEntry, ctx?: LensFilterContext) => number;
+}
+
+// Descending order used by the table, ranking exports, and link previews.
+export function compareInsiderBuyDates(a: LensEntry, b: LensEntry, ctx?: LensFilterContext) {
+  const first = ctx?.insiderBuySummaries?.[a.ticker];
+  const second = ctx?.insiderBuySummaries?.[b.ticker];
+  return (second?.latestDate ?? "").localeCompare(first?.latestDate ?? "") ||
+    (second?.totalBuyValue ?? 0) - (first?.totalBuyValue ?? 0);
+}
+
+export function compareMaterialEventDates(a: LensEntry, b: LensEntry, ctx?: LensFilterContext) {
+  const first = ctx?.materialEventSummaries?.[a.ticker];
+  const second = ctx?.materialEventSummaries?.[b.ticker];
+  return (second?.filingDate ?? "").localeCompare(first?.filingDate ?? "") || b.marketCap - a.marketCap;
 }
 
 export const DISCOVERY_LENSES: DiscoveryLens[] = [
@@ -454,7 +471,7 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     defaultSortKey: "insiderBuyDate",
     defaultSortDir: "desc",
     filter: (c, ctx) => Boolean(ctx?.insiderBuyTickers?.has(c.ticker)),
-    sort: (a, b) => b.marketCap - a.marketCap,
+    sort: compareInsiderBuyDates,
   },
   {
     id: "material-events",
@@ -466,6 +483,6 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     defaultSortKey: "eventDate",
     defaultSortDir: "desc",
     filter: (c, ctx) => Boolean(ctx?.materialEventTickers?.has(c.ticker)),
-    sort: (a, b) => b.marketCap - a.marketCap,
+    sort: compareMaterialEventDates,
   },
 ];

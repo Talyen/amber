@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import bundledOperating from "../data/generated/operating-valuation-universe.json" with { type: "json" };
 import bundledBanks from "../data/generated/bank-valuations.json" with { type: "json" };
 import { valueBank } from "./bank-valuation/model.ts";
@@ -10,7 +11,7 @@ export type ValuationSnapshot = {
   bank: typeof bundledBanks;
 };
 
-let lastVerified: ValuationSnapshot | null = null;
+let lastVerified: { digest: string; snapshot: ValuationSnapshot } | undefined;
 let nextAttempt = 0;
 let pending: Promise<ValuationSnapshot | null> | undefined;
 
@@ -63,15 +64,17 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
   for (const row of [...snapshot.bank.valuations, ...snapshot.bank.unavailable]) {
     const id = `${row.ticker}/${row.issuerId}`;
     if (!/^[A-Z0-9.\-]+$/.test(row.ticker) || !/^\d{10}$/.test(row.issuerId) || bankIds.has(id) ||
-        !operatingTickers.has(row.ticker)) {
+        !identities.has(id)) {
       throw new Error("Invalid bank valuation identity.");
     }
     bankIds.add(id);
     if ("fairValue" in row) {
       const estimate = valueBank(row.bank);
+      const filedAt = Date.parse(row.filingAcceptedAt);
       if (row.status !== "valued" || !(row.fairValue > 0) || !(row.fiveYearTarget > 0) ||
           !(row.comparison?.price > 0) || row.valuationDate !== book.formationSession ||
-          row.comparison.date !== row.valuationDate || !estimate ||
+          row.comparison.date !== row.valuationDate || !Number.isFinite(filedAt) || filedAt >= Date.parse(book.cutoffUtc) ||
+          !estimate ||
           !close(row.fairValue, estimate.fairValue) || !close(row.fiveYearTarget, estimate.fiveYearTarget) ||
           !close(row.entryCeiling, estimate.entryCeiling) || !close(row.hurdleRate, estimate.hurdleRate) ||
           !close(row.bank.presentValueOfDistributions, estimate.presentValueOfDistributions) ||
@@ -90,7 +93,7 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
 /** All surfaces use the same atomic hosted snapshot, with bundled recovery data. */
 export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot | null> {
   if (process.env.NODE_ENV !== "production") return null;
-  if (Date.now() < nextAttempt) return lastVerified;
+  if (Date.now() < nextAttempt) return lastVerified?.snapshot ?? null;
   if (pending) return pending;
   pending = (async () => {
     const read = async (url: string) => {
@@ -101,7 +104,9 @@ export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot
       if (!response.ok) throw new Error(`Valuation snapshot request failed (${response.status}).`);
       const body = await response.text();
       if (body.length > 1_500_000) throw new Error("Valuation snapshot exceeds its size limit.");
-      return validateValuationSnapshot(JSON.parse(body));
+      const digest = createHash("sha256").update(body).digest("hex");
+      if (lastVerified?.digest === digest) return lastVerified;
+      return { digest, snapshot: validateValuationSnapshot(JSON.parse(body)) };
     };
     try {
       lastVerified = await read(snapshotUrl);
@@ -117,7 +122,7 @@ export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot
       }
       nextAttempt = Date.now() + 5 * 60 * 1000;
     }
-    return lastVerified;
+    return lastVerified?.snapshot ?? null;
   })();
   try {
     return await pending;

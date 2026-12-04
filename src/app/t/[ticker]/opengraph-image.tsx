@@ -1,9 +1,11 @@
 import { ImageResponse } from "next/og";
+import { OpenGraphFrame, openGraphSize, fallbackImage } from "@/components/OpenGraphFrame";
 import { getCompanySnapshot } from "@/data/repository";
 import { SITE_HOST } from "@/lib/site";
 import { getOfficialValuation } from "@/lib/official-valuation-reader";
 import {
-  computeCompanyValuation,
+  computeAnnualMetrics,
+  computeNetDilutionCagr,
   computeFinancialSectorMetrics,
   formatCurrencyCompact,
   formatPct,
@@ -13,10 +15,7 @@ import {
 
 export const revalidate = 86400;
 
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const size = openGraphSize;
 
 export const contentType = "image/png";
 
@@ -29,30 +28,12 @@ export default async function OpenGraphImage({
   const company = await getCompanySnapshot(ticker);
 
   if (!company) {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#0B0C0E",
-            color: "#F2F2F3",
-            fontSize: 48,
-            fontWeight: 600,
-          }}
-        >
-          Amber: High-Signal Fundamental Analysis
-        </div>
-      ),
-      { ...size }
-    );
+    return fallbackImage("Amber: High-Signal Fundamental Analysis", { fontSize: 48, fontWeight: 600 });
   }
 
   const official = await getOfficialValuation(company.ticker, company.cik);
-  const { latest, netDilutionCagr } = computeCompanyValuation(company);
+  const latest = computeAnnualMetrics(company.annuals.slice(-2)).at(-1)!;
+  const netDilutionCagr = computeNetDilutionCagr(company.annuals);
   const sectorNative = isFinancialInstitution(company);
   const reit = isReit(company);
   const sectorMetrics = sectorNative ? computeFinancialSectorMetrics(company) : null;
@@ -94,19 +75,7 @@ export default async function OpenGraphImage({
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#0B0C0E",
-          color: "#F2F2F3",
-          padding: "56px 64px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-        }}
-      >
+      <OpenGraphFrame>
         {/* Top Row: Ticker & Brand */}
         <div
           style={{
@@ -229,8 +198,8 @@ export default async function OpenGraphImage({
           </span>
           <span style={{ color: "#E5A03C", fontWeight: 700 }}>{`${SITE_HOST}/t/${company.ticker}`}</span>
         </div>
-      </div>
+      </OpenGraphFrame>
     ),
-    { ...size }
+    size
   );
 }

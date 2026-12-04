@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { searchCompanies } from "@/lib/company-search";
+import { createCompanySearch } from "@/lib/company-search";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, Download, FileSpreadsheet, Link2, Plus, Share2, X } from "lucide-react";
@@ -39,9 +39,7 @@ export function CompareStudio({
   );
 
   const [selectedTickers, setSelectedTickers] = useState<string[]>(
-    initialTickers && initialTickers.length > 0
-      ? initialTickers
-      : DEFAULT_COMPARE_TICKERS
+    () => (initialTickers?.length ? initialTickers : DEFAULT_COMPARE_TICKERS).filter(t => byTicker.has(t))
   );
   const [addQuery, setAddQuery] = useState("");
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
@@ -83,15 +81,13 @@ export function CompareStudio({
       if (!active) return;
       const params = new URLSearchParams(window.location.search);
       const raw = params.get("t");
-      if (raw) {
+      if (raw !== null) {
         const matchingTickers = raw
           .split(",")
           .map((t) => t.trim().toUpperCase())
           .filter((t) => byTicker.has(t));
         const parsed = [...new Set(matchingTickers)].slice(0, MAX_COMPARE_TICKERS);
-        if (parsed.length >= 1) {
-          setSelectedTickers(parsed);
-        }
+        setSelectedTickers(parsed);
       }
       setRestoredSelection(true);
     });
@@ -124,12 +120,10 @@ export function CompareStudio({
     [selectedTickers, byTicker]
   );
 
-  const suggestions = useMemo(() => {
-    const q = addQuery.trim().toLowerCase();
-    if (!q) return [];
-    const available = entries.filter((entry) => !selectedTickers.includes(entry.ticker));
-    return searchCompanies(available, q, 6, { includeSector: false });
-  }, [addQuery, entries, selectedTickers]);
+  const search = useMemo(() => createCompanySearch(entries, { includeSector: false }), [entries]);
+  const suggestions = useMemo(() => (
+    addQuery.trim() ? search(addQuery, 6, new Set(selectedTickers)) : []
+  ), [addQuery, search, selectedTickers]);
 
   async function copyExport(text: string, feedback: string) {
     setExportMenuOpen(false);
@@ -158,7 +152,7 @@ export function CompareStudio({
   const hasNegativeMargin = selectedItems.some((i) => (i.trueFcfMargin ?? 0) < 0);
   const maxSbcPct = Math.max(
     5,
-    ...selectedItems.map((i) => i.sbcPctRevenue)
+    ...selectedItems.map((i) => i.sbcPctRevenue ?? 0)
   );
   const hasNegativeGrowth = selectedItems.some(item => (item.impliedCagr ?? 0) < 0);
   const maxImplied = Math.max(
@@ -189,6 +183,7 @@ export function CompareStudio({
             <button
               type="button"
               onClick={() => setExportMenuOpen((prev) => !prev)}
+              disabled={selectedItems.length === 0}
               aria-expanded={exportMenuOpen}
               aria-haspopup="menu"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3.5 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
@@ -323,6 +318,7 @@ export function CompareStudio({
                       setActiveSuggestionIdx(0);
                     }}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                       if (e.key === "ArrowDown" && suggestions.length > 0) {
                         e.preventDefault();
                         setActiveSuggestionIdx((prev) => (prev + 1) % suggestions.length);
@@ -383,6 +379,7 @@ export function CompareStudio({
             {PRESETS.map((preset) => (
               <button
                 key={preset.label}
+                disabled={!preset.tickers.some(t => byTicker.has(t))}
                 type="button"
                 onClick={() =>
                   setSelectedTickers(
@@ -397,8 +394,14 @@ export function CompareStudio({
           </div>
         </section>
 
+        {selectedItems.length === 0 && (
+          <p role="status" className="mt-6 text-sm text-[var(--text-secondary)]">
+            No covered companies selected. Add a ticker or choose a preset to compare stocks.
+          </p>
+        )}
+
         {/* Visual Metric Comparison Cards */}
-        <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {selectedItems.length > 0 && <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* True FCF Margin */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
             <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
@@ -481,7 +484,7 @@ export function CompareStudio({
                     <div
                       className="h-full rounded-full bg-[var(--sbc)] transition-all duration-200"
                       style={{
-                        width: `${Math.min(100, (item.sbcPctRevenue / maxSbcPct) * 100)}%`,
+                        width: `${Math.min(100, ((item.sbcPctRevenue ?? 0) / maxSbcPct) * 100)}%`,
                       }}
                     />
                   </div>
@@ -526,10 +529,10 @@ export function CompareStudio({
               })}
             </div>
           </div>
-        </section>
+        </section>}
 
         {/* Full Side-by-Side Comparison Ledger */}
-        <section className="mt-6">
+        {selectedItems.length > 0 && <section className="mt-6">
           <div
             tabIndex={0}
             role="region"
@@ -656,7 +659,7 @@ export function CompareStudio({
               </tbody>
             </table>
           </div>
-        </section>
+        </section>}
 
         <CompareHistoryCharts
           tickers={selectedTickers}

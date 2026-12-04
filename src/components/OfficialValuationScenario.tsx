@@ -134,9 +134,11 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
 function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullable<Valued["bank"]> }) {
   const [roe, setRoe] = useState(String(bank.normalizedReturnOnTangibleEquity * 100));
   const [capital, setCapital] = useState(String(bank.minimumCapitalGrowth * 100));
-  const estimate = roe.trim() && capital.trim() ? valueBank({
+  const returnPct = Number(roe);
+  const validReturn = roe.trim() !== "" && returnPct >= 0 && returnPct <= 25;
+  const estimate = validReturn && capital.trim() ? valueBank({
     tangibleBookPerShare: bank.tangibleBookPerShare,
-    normalizedReturnOnTangibleEquity: Number(roe) / 100,
+    normalizedReturnOnTangibleEquity: returnPct / 100,
     payoutRatio: bank.payoutRatio,
     minimumCapitalGrowth: Number(capital) / 100,
   }) : null;
@@ -150,13 +152,14 @@ function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullabl
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="text-sm">Return on tangible equity (%)
           <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-            type="number" step="any" value={roe} onChange={(event) => setRoe(event.currentTarget.value)} />
+            type="number" min="0" max="25" step="any" aria-invalid={!validReturn} value={roe} onChange={(event) => setRoe(event.currentTarget.value)} />
         </label>
         <label className="text-sm">Minimum annual capital growth (%)
           <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
             type="number" min="0" max="20" step="any" value={capital} onChange={(event) => setCapital(event.currentTarget.value)} />
         </label>
       </div>
+      {!validReturn && <p role="status" className="mt-2 text-sm">Enter a return on tangible equity between 0% and 25%.</p>}
       <p className="mt-4 text-sm">Estimated value at {valuation.valuationDate}
         <strong className="ml-2">{estimate ? `$${estimate.fairValue.toFixed(2)} per share` : "Unavailable"}</strong>
       </p>

@@ -1,15 +1,13 @@
 import { ImageResponse } from "next/og";
-import { getSearchIndex } from "@/data/repository";
-import { resolveComparisonTickers, toComparisonEntry, type ComparisonEntry } from "@/lib/compare";
+import { OpenGraphFrame, openGraphSize, fallbackImage } from "@/components/OpenGraphFrame";
+import { getComparisonEntries } from "@/data/repository";
+import type { ComparisonEntry } from "@/lib/compare";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_HOST } from "@/lib/site";
 
 export const revalidate = 86400;
 
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const size = openGraphSize;
 
 export const contentType = "image/png";
 
@@ -19,35 +17,10 @@ export default async function CompareOpenGraphImage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const index = await getSearchIndex();
-  const byTicker = new Map(index.map((entry) => [entry.ticker, entry]));
-  const tickers = resolveComparisonTickers(slug, new Set(byTicker.keys()));
-  const matched = tickers
-    .map((t) => byTicker.get(t))
-    .filter((x): x is NonNullable<typeof x> => Boolean(x))
-    .map(toComparisonEntry);
+  const matched = await getComparisonEntries(slug);
 
   if (matched.length < 2) {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#0B0C0E",
-            color: "#F2F2F3",
-            fontSize: 44,
-            fontWeight: 600,
-          }}
-        >
-          Amber: Side-by-Side Equity Comparison
-        </div>
-      ),
-      { ...size }
-    );
+    return fallbackImage("Amber: Side-by-Side Equity Comparison", { fontSize: 44, fontWeight: 600 });
   }
 
   const rows: Array<{ label: string; format: (entry: ComparisonEntry) => string; accent?: boolean }> = [
@@ -62,19 +35,7 @@ export default async function CompareOpenGraphImage({
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#0B0C0E",
-          color: "#F2F2F3",
-          padding: "52px 64px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-        }}
-      >
+      <OpenGraphFrame style={{ padding: "52px 64px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ color: "#E5A03C", fontSize: 20, fontWeight: 700, letterSpacing: "0.06em" }}>
             HEAD-TO-HEAD COMPARISON
@@ -125,8 +86,8 @@ export default async function CompareOpenGraphImage({
           <span>{matched.length === 2 ? matched.map(({ name }) => name).join(" vs. ") : `${matched.length} companies`}</span>
           <span style={{ color: "#E5A03C", fontWeight: 700 }}>{`${SITE_HOST}/compare/${slug}`}</span>
         </div>
-      </div>
+      </OpenGraphFrame>
     ),
-    { ...size }
+    size
   );
 }

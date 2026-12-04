@@ -80,10 +80,9 @@ export async function PATCH(request: Request) {
 
   const handle = String(body?.handle ?? "")
     .trim()
-    .replace(/^@+/, "")
-    .slice(0, 28);
+    .replace(/^@+/, "");
 
-  if (handle.length < 2 || !/^[A-Za-z0-9_.-]+$/.test(handle)) {
+  if (!/^[A-Za-z0-9_.-]{2,28}$/.test(handle)) {
     return NextResponse.json(
       { error: "Handle must be 2–28 characters (letters, numbers, _, ., -)." },
       { status: 400 }

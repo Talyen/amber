@@ -1,0 +1,1393 @@
+{
+  "formation": "2017-06-30",
+  "rosterSource": "https://www.scalevp.com/blog/the-current-state-of-saas/",
+  "prices": [
+    "Nasdaq Data Link WIKI raw close",
+    "DoltHub post-no-preference/stocks, slqdfati3pid08mhdgcva29g1a5mfshh"
+  ],
+  "companies": [
+    {
+      "cik": "0001131096",
+      "end": "2016-12-31",
+      "filed": "2017-02-02",
+      "accession": "0001131096-17-000012",
+      "source": "https://www.sec.gov/Archives/edgar/data/1131096/000113109617000012/0001131096-17-000012-index.html",
+      "ticker": "ATHN",
+      "date": "2017-06-30",
+      "price": 140.55,
+      "sales": 1082.9,
+      "priorSales": 924.7,
+      "earlierSales": 752.6,
+      "growth": 0.17108251324753976,
+      "gross": 549.4,
+      "ebit": 26.6,
+      "net": 21.0,
+      "shares": 39.3,
+      "cash": 147.4,
+      "debt": 291.1,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            147.4
+          ]
+        ],
+        "debt": [
+          [
+            "Long-term debt",
+            18.3
+          ],
+          [
+            "Long-term debt, net of current portion",
+            272.8
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Capitalized software costs",
+          89.5
+        ],
+        [
+          "Purchases of property and equipment",
+          69
+        ]
+      ],
+      "cfo": 182.6,
+      "sbc": 66.5
+    },
+    {
+      "cik": "0001330421",
+      "end": "2017-04-30",
+      "filed": "2017-06-16",
+      "accession": "0001330421-17-000018",
+      "source": "https://www.sec.gov/Archives/edgar/data/1330421/000133042117000018/0001330421-17-000018-index.html",
+      "ticker": "BV",
+      "date": "2017-06-30",
+      "price": 4.95,
+      "sales": 201.235,
+      "priorSales": 199.766,
+      "earlierSales": 191.181,
+      "growth": 0.007353603716348189,
+      "gross": 124.83200000000001,
+      "ebit": -13.129,
+      "net": -15.941,
+      "shares": 83.051,
+      "cash": 91.18299999999999,
+      "debt": 32.0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            52.494
+          ],
+          [
+            "Short-term investments",
+            38.689
+          ]
+        ],
+        "debt": [
+          [
+            "Revolving line of credit",
+            32.0
+          ],
+          [
+            "Revolving line of credit",
+            0.0
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property, equipment and capitalized internal-use software development costs",
+          9.098
+        ]
+      ],
+      "cfo": 14.765,
+      "sbc": 16.282
+    },
+    {
+      "cik": "0001576169",
+      "end": "2016-12-31",
+      "filed": "2017-02-24",
+      "accession": "0001564590-17-002411",
+      "source": "https://www.sec.gov/Archives/edgar/data/1576169/000156459017002411/0001564590-17-002411-index.html",
+      "ticker": "BNFT",
+      "date": "2017-06-30",
+      "price": 36.35,
+      "sales": 233.335,
+      "priorSales": 185.143,
+      "earlierSales": 137.42000000000002,
+      "growth": 0.2602960954505438,
+      "gross": 112.654,
+      "ebit": -32.168,
+      "net": -40.058,
+      "shares": 29.589857,
+      "cash": 58.86,
+      "debt": 100.78399999999999,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            56.853
+          ],
+          [
+            "Marketable securities",
+            2.007
+          ]
+        ],
+        "debt": [
+          [
+            "Revolving line of credit, current portion",
+            20.0
+          ],
+          [
+            "Financing and capital lease obligations, current portion",
+            2.604
+          ],
+          [
+            "Revolving line of credit, net of current portion",
+            20.246
+          ],
+          [
+            "Financing and capital lease obligations, net of current portion",
+            57.934000000000005
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          12.705
+        ]
+      ],
+      "cfo": -22.826,
+      "sbc": 18.088
+    },
+    {
+      "cik": "0001372612",
+      "end": "2017-01-31",
+      "filed": "2017-03-24",
+      "accession": "0001564590-17-005227",
+      "source": "https://www.sec.gov/Archives/edgar/data/1372612/000156459017005227/0001564590-17-005227-index.html",
+      "ticker": "BOX",
+      "date": "2017-06-30",
+      "price": 18.24,
+      "sales": 398.605,
+      "priorSales": 302.704,
+      "earlierSales": 216.44,
+      "growth": 0.31681444579523244,
+      "gross": 286.475,
+      "ebit": -150.655,
+      "net": -151.787,
+      "shares": 127.469,
+      "cash": 177.391,
+      "debt": 75.44500000000001,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            177.391
+          ],
+          [
+            "Marketable securities",
+            0.0
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations, current",
+            13.748000000000001
+          ],
+          [
+            "Debt, non-current",
+            40.0
+          ],
+          [
+            "Capital lease obligations, non-current",
+            21.697
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          14.956
+        ]
+      ],
+      "cfo": -1.218,
+      "sbc": 78.372
+    },
+    {
+      "cik": "0001313275",
+      "end": "2016-12-31",
+      "filed": "2017-02-21",
+      "accession": "0001193125-17-049421",
+      "source": "https://www.sec.gov/Archives/edgar/data/1313275/000119312517049421/0001193125-17-049421-index.html",
+      "ticker": "BCOV",
+      "date": "2017-06-30",
+      "price": 6.2,
+      "sales": 150.266,
+      "priorSales": 134.706,
+      "earlierSales": 125.017,
+      "growth": 0.11551081614775893,
+      "gross": 94.419,
+      "ebit": -8.978,
+      "net": -9.986,
+      "shares": 33.189,
+      "cash": 36.813,
+      "debt": 0.489,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            36.813
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease liability",
+            0.489
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment, net of returns (Note 2)",
+          1.307
+        ],
+        [
+          "Capitalized internal-use software costs",
+          3.887
+        ]
+      ],
+      "cfo": 11.077,
+      "sbc": 6.012
+    },
+    {
+      "cik": "0001433714",
+      "end": "2016-12-31",
+      "filed": "2017-03-01",
+      "accession": "0001433714-17-000049",
+      "source": "https://www.sec.gov/Archives/edgar/data/1433714/000143371417000049/0001433714-17-000049-index.html",
+      "ticker": "CSLT",
+      "date": "2017-06-30",
+      "price": 4.15,
+      "sales": 101.7,
+      "priorSales": 75.315,
+      "earlierSales": 45.605000000000004,
+      "growth": 0.35032861979685337,
+      "gross": 67.139,
+      "ebit": -58.98,
+      "net": -58.548,
+      "shares": 100.798,
+      "cash": 114.60400000000001,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            48.722
+          ],
+          [
+            "Marketable securities",
+            65.882
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchase of property and equipment, net",
+          1.702
+        ]
+      ],
+      "cfo": -36.971,
+      "sbc": 22.012
+    },
+    {
+      "cik": "0001169652",
+      "end": "2016-12-31",
+      "filed": "2017-02-16",
+      "accession": "0001169652-17-000014",
+      "source": "https://www.sec.gov/Archives/edgar/data/1169652/000116965217000014/0001169652-17-000014-index.html",
+      "ticker": "ECOM",
+      "date": "2017-06-30",
+      "price": 11.55,
+      "sales": 113.2,
+      "priorSales": 100.58500000000001,
+      "earlierSales": 84.901,
+      "growth": 0.12541631455982505,
+      "gross": 85.58,
+      "ebit": -13.837,
+      "net": -8.007,
+      "shares": 25.604893,
+      "cash": 65.42,
+      "debt": 1.262,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            65.42
+          ]
+        ],
+        "debt": [
+          [
+            "Long-term capital leases, net of current portion",
+            1.262
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          1.7550000000000001
+        ]
+      ],
+      "cfo": 11.571,
+      "sbc": 13.262
+    },
+    {
+      "cik": "0001401680",
+      "end": "2016-12-31",
+      "filed": "2017-02-24",
+      "accession": "0001401680-17-000004",
+      "source": "https://www.sec.gov/Archives/edgar/data/1401680/000140168017000004/0001401680-17-000004-index.html",
+      "ticker": "CSOD",
+      "date": "2017-06-30",
+      "price": 35.75,
+      "sales": 423.124,
+      "priorSales": 339.651,
+      "earlierSales": 263.568,
+      "growth": 0.24576109006009106,
+      "gross": 287.372,
+      "ebit": -56.342,
+      "net": -66.837,
+      "shares": 55.595,
+      "cash": 302.091,
+      "debt": 238.435,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            83.3
+          ],
+          [
+            "Short-term investments",
+            218.791
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations, current portion",
+            0.0
+          ],
+          [
+            "Convertible notes, net",
+            238.435
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Capital expenditures",
+          6.228
+        ],
+        [
+          "Capitalized software costs",
+          16.409
+        ]
+      ],
+      "cfo": 35.252,
+      "sbc": 54.699
+    },
+    {
+      "cik": "0001288847",
+      "end": "2016-12-31",
+      "filed": "2017-02-28",
+      "accession": "0001288847-17-000038",
+      "source": "https://www.sec.gov/Archives/edgar/data/1288847/000128884717000038/0001288847-17-000038-index.html",
+      "ticker": "FIVN",
+      "date": "2017-06-30",
+      "price": 21.52,
+      "sales": 162.09,
+      "priorSales": 128.868,
+      "earlierSales": 103.102,
+      "growth": 0.25779867771673337,
+      "gross": 95.156,
+      "ebit": -6.542,
+      "net": -11.86,
+      "shares": 52.342,
+      "cash": 58.122,
+      "debt": 45.799,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            58.122
+          ]
+        ],
+        "debt": [
+          [
+            "Revolving line of credit",
+            0.0
+          ],
+          [
+            "Notes payable",
+            0.742
+          ],
+          [
+            "Capital leases",
+            6.23
+          ],
+          [
+            "Revolving line of credit \u2014 less current portion",
+            32.594
+          ],
+          [
+            "Notes payable \u2014 less current portion",
+            0.318
+          ],
+          [
+            "Capital leases \u2014 less current portion",
+            5.915
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          1.131
+        ]
+      ],
+      "cfo": 6.838,
+      "sbc": 9.643
+    },
+    {
+      "cik": "0001404655",
+      "end": "2016-12-31",
+      "filed": "2017-02-16",
+      "accession": "0001564590-17-001694",
+      "source": "https://www.sec.gov/Archives/edgar/data/1404655/000156459017001694/0001564590-17-001694-index.html",
+      "ticker": "HUBS",
+      "date": "2017-06-30",
+      "price": 65.75,
+      "sales": 270.967,
+      "priorSales": 181.943,
+      "earlierSales": 115.876,
+      "growth": 0.4892960982285659,
+      "gross": 209.102,
+      "ebit": -44.662,
+      "net": -45.562,
+      "shares": 35.197,
+      "cash": 114.35,
+      "debt": 1.0710000000000002,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            59.702
+          ],
+          [
+            "Short-term investments",
+            54.648
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations",
+            0.796
+          ],
+          [
+            "Capital lease obligations, net of current portion",
+            0.275
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          15.789
+        ],
+        [
+          "Capitalization of software development costs",
+          5.7490000000000006
+        ]
+      ],
+      "cfo": 19.366,
+      "sbc": 32.675
+    },
+    {
+      "cik": "0001102993",
+      "end": "2016-12-31",
+      "filed": "2017-03-10",
+      "accession": "0001102993-17-000005",
+      "source": "https://www.sec.gov/Archives/edgar/data/1102993/000110299317000005/0001102993-17-000005-index.html",
+      "ticker": "LPSN",
+      "date": "2017-06-30",
+      "price": 11.0,
+      "sales": 222.779,
+      "priorSales": 239.012,
+      "earlierSales": 209.931,
+      "growth": -0.0679170920288521,
+      "gross": 159.618,
+      "ebit": -19.409,
+      "net": -25.873,
+      "shares": 56.063777,
+      "cash": 50.889,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            50.889
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment, including capitalized software",
+          12.344
+        ]
+      ],
+      "cfo": 24.56,
+      "sbc": 9.736
+    },
+    {
+      "cik": "0001420302",
+      "end": "2016-12-31",
+      "filed": "2017-03-01",
+      "accession": "0001193125-17-063977",
+      "source": "https://www.sec.gov/Archives/edgar/data/1420302/000119312517063977/0001193125-17-063977-index.html",
+      "ticker": "LOGM",
+      "date": "2017-06-30",
+      "price": 104.5,
+      "sales": 336.068,
+      "priorSales": 271.6,
+      "earlierSales": 221.95600000000002,
+      "growth": 0.23736377025036792,
+      "gross": 290.567,
+      "ebit": 4.413,
+      "net": 2.638,
+      "shares": 25.305,
+      "cash": 196.466,
+      "debt": 30.0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            140.756
+          ],
+          [
+            "Marketable securities",
+            55.71
+          ]
+        ],
+        "debt": [
+          [
+            "Long-term debt",
+            30.0
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          14.015
+        ]
+      ],
+      "cfo": 92.315,
+      "sbc": 38.35
+    },
+    {
+      "cik": "0001389002",
+      "end": "2016-12-31",
+      "filed": "2017-03-01",
+      "accession": "0001564590-17-002964",
+      "source": "https://www.sec.gov/Archives/edgar/data/1389002/000156459017002964/0001564590-17-002964-index.html",
+      "ticker": "MRIN",
+      "date": "2017-06-30",
+      "price": 1.3,
+      "sales": 99.878,
+      "priorSales": 108.53,
+      "earlierSales": 99.354,
+      "growth": -0.07971989311711047,
+      "gross": 64.675,
+      "ebit": -15.945,
+      "net": -16.48,
+      "shares": 38.318,
+      "cash": 34.42,
+      "debt": 3.3960000000000004,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            34.42
+          ]
+        ],
+        "debt": [
+          [
+            "Current portion of long-term debt",
+            1.0150000000000001
+          ],
+          [
+            "Long-term debt, less current portion",
+            2.3810000000000002
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          1.207
+        ],
+        [
+          "Capitalization of internally developed software",
+          4.712
+        ]
+      ],
+      "cfo": 5.719,
+      "sbc": 10.295
+    },
+    {
+      "cik": "0001453814",
+      "end": "2016-12-31",
+      "filed": "2017-02-28",
+      "accession": "0001453814-17-000063",
+      "source": "https://www.sec.gov/Archives/edgar/data/1453814/000145381417000063/0001453814-17-000063-index.html",
+      "ticker": "MDSO",
+      "date": "2017-06-30",
+      "price": 78.2,
+      "sales": 463.38100000000003,
+      "priorSales": 392.50600000000003,
+      "earlierSales": 335.071,
+      "growth": 0.18057048809444942,
+      "gross": 350.772,
+      "ebit": 50.209,
+      "net": 28.983,
+      "shares": 55.492,
+      "cash": 374.80400000000003,
+      "debt": 263.401,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            93.519
+          ],
+          [
+            "Marketable securities",
+            281.285
+          ]
+        ],
+        "debt": [
+          [
+            "1.00% convertible senior notes, net",
+            263.401
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of furniture, fixtures and equipment",
+          25.656
+        ]
+      ],
+      "cfo": 88.769,
+      "sbc": 41.158
+    },
+    {
+      "cik": "0001470099",
+      "end": "2016-12-31",
+      "filed": "2017-02-14",
+      "accession": "0001558370-17-000593",
+      "source": "https://www.sec.gov/Archives/edgar/data/1470099/000155837017000593/0001558370-17-000593-index.html",
+      "ticker": "MOBL",
+      "date": "2017-06-30",
+      "price": 6.05,
+      "sales": 163.92600000000002,
+      "priorSales": 149.298,
+      "earlierSales": 132.29500000000002,
+      "growth": 0.09797853956516511,
+      "gross": 133.37800000000001,
+      "ebit": -66.343,
+      "net": -67.18,
+      "shares": 85.845,
+      "cash": 90.227,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            54.043
+          ],
+          [
+            "Short-term investments",
+            36.184
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchase of property and equipment",
+          2.93
+        ]
+      ],
+      "cfo": -11.729,
+      "sbc": 34.389
+    },
+    {
+      "cik": "0001448056",
+      "end": "2017-03-31",
+      "filed": "2017-05-18",
+      "accession": "0001448056-17-000010",
+      "source": "https://www.sec.gov/Archives/edgar/data/1448056/000144805617000010/0001448056-17-000010-index.html",
+      "ticker": "NEWR",
+      "date": "2017-06-30",
+      "price": 43.01,
+      "sales": 263.479,
+      "priorSales": 181.309,
+      "earlierSales": 110.391,
+      "growth": 0.45320419835750014,
+      "gross": 213.489,
+      "ebit": -61.343,
+      "net": -61.077,
+      "shares": 51.715,
+      "cash": 206.406,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            88.305
+          ],
+          [
+            "Short-term investments",
+            118.101
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          21.43
+        ],
+        [
+          "Capitalized software development costs",
+          4.029
+        ]
+      ],
+      "cfo": 18.928,
+      "sbc": 31.946
+    },
+    {
+      "cik": "0001212458",
+      "end": "2016-12-31",
+      "filed": "2017-02-23",
+      "accession": "0001628280-17-001642",
+      "source": "https://www.sec.gov/Archives/edgar/data/1212458/000162828017001642/0001628280-17-001642-index.html",
+      "ticker": "PFPT",
+      "date": "2017-06-30",
+      "price": 86.83,
+      "sales": 375.496,
+      "priorSales": 265.397,
+      "earlierSales": 195.607,
+      "growth": 0.4148464376010279,
+      "gross": 266.903,
+      "ebit": -85.581,
+      "net": -111.208,
+      "shares": 41.859,
+      "cash": 396.751,
+      "debt": 366.664,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            345.426
+          ],
+          [
+            "Short-term investments",
+            51.325
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations",
+            0.032
+          ],
+          [
+            "Convertible senior notes",
+            366.541
+          ],
+          [
+            "Long-term capital lease obligations",
+            0.091
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchase of property and equipment",
+          34.407000000000004
+        ]
+      ],
+      "cfo": 94.235,
+      "sbc": 78.696
+    },
+    {
+      "cik": "0001410384",
+      "end": "2016-12-31",
+      "filed": "2017-02-21",
+      "accession": "0001410384-17-000017",
+      "source": "https://www.sec.gov/Archives/edgar/data/1410384/000141038417000017/0001410384-17-000017-index.html",
+      "ticker": "QTWO",
+      "date": "2017-06-30",
+      "price": 36.95,
+      "sales": 150.224,
+      "priorSales": 108.867,
+      "earlierSales": 79.129,
+      "growth": 0.37988554842146827,
+      "gross": 72.795,
+      "ebit": -35.718,
+      "net": -36.354,
+      "shares": 39.649,
+      "cash": 97.12200000000001,
+      "debt": 0.0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            54.873000000000005
+          ],
+          [
+            "Investments",
+            42.249
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations, current portion",
+            0.0
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          14.349
+        ]
+      ],
+      "cfo": 3.394,
+      "sbc": 12.64
+    },
+    {
+      "cik": "0001286225",
+      "end": "2016-12-31",
+      "filed": "2017-03-01",
+      "accession": "0001286225-17-000010",
+      "source": "https://www.sec.gov/Archives/edgar/data/1286225/000128622517000010/0001286225-17-000010-index.html",
+      "ticker": "RP",
+      "date": "2017-06-30",
+      "price": 35.95,
+      "sales": 568.128,
+      "priorSales": 468.52,
+      "earlierSales": 404.551,
+      "growth": 0.21260138307863063,
+      "gross": 325.827,
+      "ebit": 31.244,
+      "net": 16.65,
+      "shares": 76.854,
+      "cash": 104.886,
+      "debt": 122.12599999999999,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            104.886
+          ]
+        ],
+        "debt": [
+          [
+            "Current portion of term loan, net",
+            5.469
+          ],
+          [
+            "Term loan, net",
+            116.657
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property, equipment, and software",
+          75.241
+        ]
+      ],
+      "cfo": 136.216,
+      "sbc": 36.852
+    },
+    {
+      "cik": "0001384905",
+      "end": "2016-12-31",
+      "filed": "2017-02-28",
+      "accession": "0001564590-17-002718",
+      "source": "https://www.sec.gov/Archives/edgar/data/1384905/000156459017002718/0001564590-17-002718-index.html",
+      "ticker": "RNG",
+      "date": "2017-06-30",
+      "price": 36.55,
+      "sales": 379.724,
+      "priorSales": 296.228,
+      "earlierSales": 219.887,
+      "growth": 0.28186396964500315,
+      "gross": 287.51300000000003,
+      "ebit": -25.952,
+      "net": -29.309,
+      "shares": 72.994,
+      "cash": 160.355,
+      "debt": 15.201999999999998,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            160.355
+          ]
+        ],
+        "debt": [
+          [
+            "Current portion of capital lease obligation",
+            0.181
+          ],
+          [
+            "Current portion of long-term debt",
+            14.528
+          ],
+          [
+            "Long-term debt",
+            0.312
+          ],
+          [
+            "Capital lease obligation",
+            0.181
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          14.236
+        ],
+        [
+          "Capitalized internal-use software",
+          2.162
+        ]
+      ],
+      "cfo": 29.708,
+      "sbc": 30.84
+    },
+    {
+      "cik": "0001108524",
+      "end": "2017-01-31",
+      "filed": "2017-03-06",
+      "accession": "0001108524-17-000006",
+      "source": "https://www.sec.gov/Archives/edgar/data/1108524/000110852417000006/0001108524-17-000006-index.html",
+      "ticker": "CRM",
+      "date": "2017-06-30",
+      "price": 86.6,
+      "sales": 8391.984,
+      "priorSales": 6667.216,
+      "earlierSales": 5373.586,
+      "growth": 0.2586938836239894,
+      "gross": 6157.945,
+      "ebit": 64.228,
+      "net": 179.632,
+      "shares": 687.797,
+      "cash": 2208.8869999999997,
+      "debt": 2008.391,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            1606.549
+          ],
+          [
+            "Marketable securities",
+            602.338
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible 0.25% senior notes, net",
+            1116.3600000000001
+          ],
+          [
+            "Term loan",
+            497.221
+          ],
+          [
+            "Loan assumed on 50 Fremont",
+            198.268
+          ],
+          [
+            "Revolving credit facility",
+            196.542
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Capital expenditures",
+          463.958
+        ]
+      ],
+      "cfo": 2162.198,
+      "sbc": 820.367
+    },
+    {
+      "cik": "0001373715",
+      "end": "2016-12-31",
+      "filed": "2017-02-28",
+      "accession": "0001373715-17-000026",
+      "source": "https://www.sec.gov/Archives/edgar/data/1373715/000137371517000026/0001373715-17-000026-index.html",
+      "ticker": "NOW",
+      "date": "2017-06-30",
+      "price": 106.0,
+      "sales": 1390.513,
+      "priorSales": 1005.48,
+      "earlierSales": 682.563,
+      "growth": 0.3829345188367743,
+      "gross": 991.831,
+      "ebit": -422.808,
+      "net": -451.804,
+      "shares": 164.533823,
+      "cash": 899.3620000000001,
+      "debt": 507.812,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            401.238
+          ],
+          [
+            "Short-term investments",
+            498.124
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible senior notes, net",
+            507.812
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          105.562
+        ]
+      ],
+      "cfo": 159.921,
+      "sbc": 317.58
+    },
+    {
+      "cik": "0001092699",
+      "end": "2016-12-31",
+      "filed": "2017-02-27",
+      "accession": "0001193125-17-059313",
+      "source": "https://www.sec.gov/Archives/edgar/data/1092699/000119312517059313/0001193125-17-059313-index.html",
+      "ticker": "SPSC",
+      "date": "2017-06-30",
+      "price": 63.76,
+      "sales": 193.29500000000002,
+      "priorSales": 158.518,
+      "earlierSales": 127.947,
+      "growth": 0.21938833444782313,
+      "gross": 128.949,
+      "ebit": 7.517,
+      "net": 5.71,
+      "shares": 16.947,
+      "cash": 138.953,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            115.877
+          ],
+          [
+            "Short-term marketable securities",
+            23.076
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          8.008000000000001
+        ]
+      ],
+      "cfo": 18.765,
+      "sbc": 8.023
+    },
+    {
+      "cik": "0001016125",
+      "end": "2016-12-31",
+      "filed": "2017-02-24",
+      "accession": "0001016125-17-000046",
+      "source": "https://www.sec.gov/Archives/edgar/data/1016125/000101612517000046/0001016125-17-000046-index.html",
+      "ticker": "ULTI",
+      "date": "2017-06-30",
+      "price": 210.06,
+      "sales": 781.291,
+      "priorSales": 618.081,
+      "earlierSales": 505.93600000000004,
+      "growth": 0.2640592414262857,
+      "gross": 481.182,
+      "ebit": 41.684,
+      "net": 30.253,
+      "shares": 28.976,
+      "cash": 89.314,
+      "debt": 9.041,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            73.773
+          ],
+          [
+            "Investments in marketable securities",
+            15.541
+          ]
+        ],
+        "debt": [
+          [
+            "Capital lease obligations",
+            5.056
+          ],
+          [
+            "Other borrowings",
+            0.0
+          ],
+          [
+            "Capital lease obligations",
+            3.985
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment, including capitalized software development",
+          69.415
+        ]
+      ],
+      "cfo": 159.521,
+      "sbc": 113.877
+    },
+    {
+      "cik": "0001505155",
+      "end": "2016-12-31",
+      "filed": "2017-03-30",
+      "accession": "0001628280-17-003190",
+      "source": "https://www.sec.gov/Archives/edgar/data/1505155/000162828017003190/0001628280-17-003190-index.html",
+      "ticker": "UPLD",
+      "date": "2017-06-30",
+      "price": 21.99,
+      "sales": 74.767,
+      "priorSales": 69.911,
+      "earlierSales": 64.574,
+      "growth": 0.06945974167155367,
+      "gross": 47.202,
+      "ebit": -8.524,
+      "net": -13.513,
+      "shares": 16.472799,
+      "cash": 28.758,
+      "debt": 47.929,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            28.758
+          ]
+        ],
+        "debt": [
+          [
+            "Current maturities of notes payable (includes unamortized discount of $329 and $250 at December 31, 2016 and December 31, 2015, respectively)",
+            2.19
+          ],
+          [
+            "Notes payable, less current maturities (includes unamortized discount of $1,113 and $758 at December 31, 2016 and December 31, 2015, respectively",
+            45.739000000000004
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Purchase of property and equipment",
+          0.67
+        ]
+      ],
+      "cfo": 3.875,
+      "sbc": 4.333
+    },
+    {
+      "cik": "0001393052",
+      "end": "2017-01-31",
+      "filed": "2017-03-30",
+      "accession": "0001564590-17-005637",
+      "source": "https://www.sec.gov/Archives/edgar/data/1393052/000156459017005637/0001564590-17-005637-index.html",
+      "ticker": "VEEV",
+      "date": "2017-06-30",
+      "price": 61.31,
+      "sales": 544.043,
+      "priorSales": 409.221,
+      "earlierSales": 313.222,
+      "growth": 0.3294601205705474,
+      "gross": 370.362,
+      "ebit": 107.968,
+      "net": 68.804,
+      "shares": 135.698,
+      "cash": 518.8720000000001,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            217.606
+          ],
+          [
+            "Short-term investments",
+            301.266
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          6.923
+        ],
+        [
+          "Capitalized internal-use software development costs",
+          0.584
+        ]
+      ],
+      "cfo": 144.011,
+      "sbc": 40.798
+    },
+    {
+      "cik": "0001327811",
+      "end": "2017-01-31",
+      "filed": "2017-03-20",
+      "accession": "0001327811-17-000008",
+      "source": "https://www.sec.gov/Archives/edgar/data/1327811/000132781117000008/0001327811-17-000008-index.html",
+      "ticker": "WDAY",
+      "date": "2017-06-30",
+      "price": 97.0,
+      "sales": 1569.407,
+      "priorSales": 1162.346,
+      "earlierSales": 787.86,
+      "growth": 0.3502063929329131,
+      "gross": 1085.8619999999999,
+      "ebit": -376.665,
+      "net": -408.278,
+      "shares": 198.214,
+      "cash": 1996.7450000000001,
+      "debt": 534.423,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            539.923
+          ],
+          [
+            "Marketable securities",
+            1456.8220000000001
+          ]
+        ],
+        "debt": [
+          [
+            "Convertible senior notes, net",
+            534.423
+          ]
+        ]
+      },
+      "capexRows": [
+        [
+          "Owned real estate projects",
+          106.997
+        ],
+        [
+          "Capital expenditures, excluding owned real estate projects",
+          120.813
+        ]
+      ],
+      "cfo": 348.655,
+      "sbc": 372.272
+    },
+    {
+      "cik": "0001463172",
+      "end": "2016-12-31",
+      "filed": "2017-02-27",
+      "accession": "0001628280-17-001792",
+      "source": "https://www.sec.gov/Archives/edgar/data/1463172/000162828017001792/0001628280-17-001792-index.html",
+      "ticker": "ZEN",
+      "date": "2017-06-30",
+      "price": 27.78,
+      "sales": 311.999,
+      "priorSales": 208.768,
+      "earlierSales": 127.049,
+      "growth": 0.49447712293071744,
+      "gross": 218.09900000000002,
+      "ebit": -104.326,
+      "net": -103.799,
+      "shares": 93.161,
+      "cash": 224.86700000000002,
+      "debt": 0,
+      "balanceRows": {
+        "cash": [
+          [
+            "Cash and cash equivalents",
+            93.677
+          ],
+          [
+            "Marketable securities",
+            131.19
+          ]
+        ],
+        "debt": []
+      },
+      "capexRows": [
+        [
+          "Purchases of property and equipment",
+          20.647000000000002
+        ],
+        [
+          "Internal-use software development costs",
+          6.3100000000000005
+        ]
+      ],
+      "cfo": 24.522,
+      "sbc": 73.779
+    }
+  ],
+  "excluded": {
+    "JIVE": "no verified entry quote",
+    "CTCT": "no recent domestic annual filing at formation",
+    "CVT": "no recent domestic annual filing at formation",
+    "TRAK": "no recent domestic annual filing at formation",
+    "DWRE": "no recent domestic annual filing at formation",
+    "FLTX": "outside US domestic scope",
+    "IL": "no recent domestic annual filing at formation",
+    "MKTO": "no recent domestic annual filing at formation",
+    "N": "no recent domestic annual filing at formation",
+    "OPWR": "no recent domestic annual filing at formation",
+    "RALY": "no recent domestic annual filing at formation",
+    "SQI": "no recent domestic annual filing at formation",
+    "TXTR": "no recent domestic annual filing at formation",
+    "WIX": "outside US domestic scope",
+    "XRO": "outside US domestic scope",
+    "YDLE": "no recent domestic annual filing at formation"
+  }
+}

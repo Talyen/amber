@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { createWatchlistSync, type SavedWatchlist } from "@/lib/watchlist-sync";
 
@@ -98,10 +98,11 @@ export function useWatchlist() {
     [canEdit, userId]
   );
 
+  const tickerSet = useMemo(() => new Set(tickers), [tickers]);
   const has = useCallback(
-    (rawTicker: string) => tickers.includes(rawTicker.trim().toUpperCase()),
-    [tickers]
+    (rawTicker: string) => tickerSet.has(rawTicker.trim().toUpperCase()),
+    [tickerSet]
   );
 
-  return { tickers, toggle, has, ready, canEdit };
+  return useMemo(() => ({ tickers, toggle, has, ready, canEdit }), [tickers, toggle, has, ready, canEdit]);
 }

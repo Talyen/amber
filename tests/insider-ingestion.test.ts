@@ -112,21 +112,21 @@ test("the SEC fallback skips unavailable Form 4 documents and keeps scanning old
   assert.deepEqual(waits, [150, 150, 150]);
 });
 
-function openInsiderPurchase(nameCell: string, shares: string) {
+function openInsiderPurchase(nameCell: string, shares: string, price = "$100", value = "$100,050", title = "Dir") {
   const cells = Array<string>(13).fill("");
   cells[1] = `<a href="/Archives/edgar/data/100/${accession.replaceAll("-", "")}/file.xml">${filingDate}</a>`;
   cells[3] = "<a>EXAMPLE</a>";
   cells[5] = nameCell;
-  cells[6] = "Dir";
-  cells[8] = "$100";
+  cells[6] = title;
+  cells[8] = price;
   cells[9] = shares;
-  cells[12] = "$100,050";
+  cells[12] = value;
   const html = `<tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`;
   return parseOpenInsiderHtml(html, new Set(["EXAMPLE"]), "Buy")[0];
 }
 
-test("OpenInsider fractional quantities round after parsing the decimal", () => {
-  assert.equal(openInsiderPurchase("Doe Jane", "+1,000.50").shares, 1001);
+test("OpenInsider retains reported fractional share quantities", () => {
+  assert.equal(openInsiderPurchase("Doe Jane", "+1,000.50").shares, 1000.5);
 });
 
 test("OpenInsider quoted tooltips are excluded from the reporting owner name", () => {
@@ -143,4 +143,16 @@ test("a non-officer Form 4 owner is identified by the reported relationship", ()
   )[0].insiderTitle;
   assert.equal(title("<isTenPercentOwner>true</isTenPercentOwner>"), "10% Owner");
   assert.equal(title("<isOther>1</isOther><otherText>Former Director</otherText>"), "Former Director");
+});
+
+test("OpenInsider reads displayed prices and trade values from formatted HTML cells", () => {
+  const trade = openInsiderPurchase("Doe Jane", "1,000",
+    '<span class="number2">$100</span>', '<span title="2026 filing">+$100,000</span>');
+  assert.equal(trade.pricePerShare, 100);
+  assert.equal(trade.totalValue, 0.1);
+});
+
+test("an absent OpenInsider title does not assign a directorship", () => {
+  assert.equal(openInsiderPurchase("Doe Jane", "1,000", "$100", "$100,000", "").insiderTitle, "Reporting Owner");
+  assert.equal(openInsiderPurchase("Doe Jane", "1,000").insiderTitle, "Director");
 });

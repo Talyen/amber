@@ -1,29 +1,15 @@
 import { ImageResponse } from "next/og";
+import { OpenGraphFrame, openGraphSize } from "@/components/OpenGraphFrame";
 import { SITE_HOST } from "@/lib/site";
 
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const size = openGraphSize;
 
 export const contentType = "image/png";
 
 export default function ArenaOpenGraphImage() {
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#0B0C0E",
-          color: "#F2F2F3",
-          padding: "56px 64px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-        }}
-      >
+      <OpenGraphFrame>
         <div
           style={{
             display: "flex",
@@ -127,8 +113,8 @@ export default function ArenaOpenGraphImage() {
           <span>Amber Portfolio Arena · Monthly | Yearly | All-Time</span>
           <span style={{ color: "#E5A03C", fontWeight: 700 }}>{`${SITE_HOST}/arena`}</span>
         </div>
-      </div>
+      </OpenGraphFrame>
     ),
-    { ...size }
+    size
   );
 }

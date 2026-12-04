@@ -1,16 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import operating from "../src/data/generated/operating-valuation-universe.json" with { type: "json" };
+import companies from "../src/data/generated/companies.json" with { type: "json" };
 import bank from "../src/data/generated/bank-valuations.json" with { type: "json" };
-import { validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
+import { getRefreshedValuationSnapshot, validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
 import { getRefreshedOperatingCompanyShadowLookup } from "../src/lib/operating-valuation/company-shadow.ts";
 
 const snapshot = { schemaVersion: 1 as const, operating, bank };
 
 test("complete valuation snapshot covers the live universe and retains verified earlier values", () => {
   const verified = validateValuationSnapshot(snapshot);
-  assert.equal(verified.operating.valued.length + verified.operating.withheld.length, 745);
+  const roster = [...verified.operating.valued, ...verified.operating.withheld];
+  assert.deepEqual(roster.map(row => row.ticker).sort(), companies.map(row => row.ticker).sort());
   const lookup = getRefreshedOperatingCompanyShadowLookup(verified);
+  assert.equal(lookup("TSM", "1046179")?.status, "valued");
+  assert.equal(lookup("ANT", "2130357")?.status, "withheld");
   assert.equal(lookup("AAPL", "320193")?.status, "valued");
   assert.equal(lookup("GOOGL", "1652044")?.status, "valued");
   assert.equal(lookup("GOOGL", "1652044")?.formationSession, "2026-12-01");
@@ -23,4 +27,37 @@ test("rejects a partial or internally inconsistent published snapshot", () => {
   const damaged = structuredClone(snapshot);
   damaged.operating.valued[0].targets[1].currentEquivalentUsdPerShare *= 2;
   assert.throws(() => validateValuationSnapshot(damaged));
+});
+
+test("rejects a bank record belonging to a different issuer from its operating-universe ticker", () => {
+  const changed = structuredClone(snapshot);
+  changed.bank.valuations[0].issuerId = "0000000001";
+  assert.throws(() => validateValuationSnapshot(changed));
+});
+
+test("rejects bank estimates based on filings unavailable at the valuation cutoff", () => {
+  const changed = structuredClone(snapshot);
+  changed.bank.valuations[0].filingAcceptedAt = new Date(Date.parse(operating.cutoffUtc) + 1000).toISOString();
+  assert.throws(() => validateValuationSnapshot(changed));
+});
+
+test("identical hosted bytes reuse the verified snapshot and same-date corrections replace it", async t => {
+  const env = process.env as Record<string, string | undefined>;
+  const previousEnv = env.NODE_ENV;
+  env.NODE_ENV = "production";
+  t.after(() => {
+    if (previousEnv === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = previousEnv;
+  });
+  let body = JSON.stringify(snapshot);
+  t.mock.method(globalThis, "fetch", async () => new Response(body));
+  const original = await getRefreshedValuationSnapshot();
+  assert.ok(original);
+  assert.equal(await getRefreshedValuationSnapshot(), original);
+
+  const corrected = structuredClone(snapshot);
+  corrected.bank.unavailable[0].reason += " Updated filing review.";
+  body = JSON.stringify(corrected);
+  const refreshed = await getRefreshedValuationSnapshot();
+  assert.equal(refreshed?.bank.unavailable[0].reason, corrected.bank.unavailable[0].reason);
 });

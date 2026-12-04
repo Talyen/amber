@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { getSearchIndex } from "@/data/repository";
+import { getFundamentalsIndex } from "@/data/repository";
 import type { SearchIndexEntry } from "@/data/search-index";
 import { getTrendingTickers, type TrendingTickerItem } from "@/lib/trending";
 
@@ -18,7 +18,12 @@ function decodeXml(str: string): string {
   return str
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&amp;/g, "&")
-    .replace(/&apos;|&#39;|&#x27;/g, "'")
+    .replace(/&#(?:x([0-9a-f]+)|(\d+));/gi, (entity, hex: string | undefined, decimal: string) => {
+      const code = hex ? parseInt(hex, 16) : Number(decimal);
+      return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+        ? String.fromCodePoint(code) : entity;
+    })
+    .replace(/&apos;/g, "'")
     .replace(/&quot;|&#34;/g, '"')
     .replace(/&rsquo;|&#8217;/g, "'")
     .replace(/&lsquo;|&#8216;/g, "'")
@@ -84,6 +89,7 @@ function classifyPublisher(
   rawSource: string
 ): { canonical: string; tier: 1 | 2 } | null {
   const key = rawSource
+    .replace(/[‘’]/g, "'")
     .toLowerCase()
     .replace(/^www\./, "")
     .trim();
@@ -259,35 +265,52 @@ function extractBrandPhrase(rawName: string): string {
   return words[0];
 }
 
-function buildDynamicBrandMatchers(
-  entries: SearchIndexEntry[]
-): Array<[RegExp, string]> {
-  const out: Array<[RegExp, string]> = [...EXPLICIT_BRAND_PATTERNS];
-  const coveredTickers = new Set(EXPLICIT_BRAND_PATTERNS.map(([, t]) => t));
+function buildBrandMatcher(entries: readonly SearchIndexEntry[], byTicker: ReadonlyMap<string, SearchIndexEntry>) {
+  const explicit = EXPLICIT_BRAND_PATTERNS.filter(([, ticker]) => byTicker.has(ticker));
+  const covered = new Set(explicit.map(([, ticker]) => ticker));
+  const byWord = new Map<string, number[]>();
+  const phrases: Array<[RegExp, number]> = [];
 
-  for (const e of entries) {
-    if (coveredTickers.has(e.ticker)) continue;
-    const phrase = extractBrandPhrase(e.name);
-    if (phrase.length < 4) continue;
-    if (STOPWORD_BRANDS.has(phrase.toLowerCase())) continue;
-    out.push([new RegExp(`\\b${escapeRegex(phrase)}\\b`, "i"), e.ticker]);
+  for (const [index, entry] of entries.entries()) {
+    if (covered.has(entry.ticker)) continue;
+    const phrase = extractBrandPhrase(entry.name);
+    const key = phrase.toLowerCase();
+    if (phrase.length < 4 || STOPWORD_BRANDS.has(key)) continue;
+    if (/^\w+$/.test(phrase)) {
+      const indices = byWord.get(key);
+      if (indices) indices.push(index);
+      else byWord.set(key, [index]);
+    } else {
+      phrases.push([new RegExp(`\\b${escapeRegex(phrase)}\\b`, "i"), index]);
+    }
   }
-  return out;
+
+  return (title: string) => {
+    const matched = new Set<string>();
+    for (const [pattern, ticker] of explicit) {
+      if (pattern.test(title)) matched.add(ticker);
+    }
+    const indices: number[] = [];
+    for (const word of title.match(/\w+/g) ?? []) {
+      const found = byWord.get(word.toLowerCase());
+      if (found) indices.push(...found);
+    }
+    for (const [pattern, index] of phrases) {
+      if (pattern.test(title)) indices.push(index);
+    }
+    // Ticker chips use universe order even when the headline names companies in a different order.
+    for (const index of indices.sort((a, b) => a - b)) matched.add(entries[index].ticker);
+    return matched;
+  };
 }
 
 function detectTickersInHeadline(
   title: string,
-  validTickers: Set<string>,
-  brandMatchers: Array<[RegExp, string]>
+  validTickers: ReadonlyMap<string, SearchIndexEntry>,
+  matchBrands: ReturnType<typeof buildBrandMatcher>,
 ): string[] {
-  const matched = new Set<string>();
-
-  // 1. Match explicit brand names
-  for (const [regex, ticker] of brandMatchers) {
-    if (validTickers.has(ticker) && regex.test(title)) {
-      matched.add(ticker);
-    }
-  }
+  // Match publisher typography without changing the headline shown in the wire.
+  const matched = matchBrands(title.replace(/[‘’]/g, "'"));
 
   // A company name at the end of a headline ("FTC sues Visa") needs no financial suffix.
   if (validTickers.has("V") && /\bVisa\b/.test(title) &&
@@ -297,7 +320,7 @@ function detectTickersInHeadline(
 
   // 2. Match explicit ticker notation: $NVDA, (NVDA), (NASDAQ: NVDA), (NVDA.O), or "TICKER Stock / Shares"
   const explicitNotation = title.matchAll(
-    /(?:\$([A-Z]{1,5})\b|\((?:NASDAQ|NYSE|AMEX)?\s*:?\s*([A-Z]{1,5})(?:\.[A-Z])?\)|\b([A-Z]{2,5})\s+(?:Stock|Shares)\b)/g
+    /(?:\$([A-Z]{1,5})\b|\((?:NASDAQ|NYSE|AMEX)?\s*:?\s*([A-Z]{1,5})(?:\.[A-Z])?\)|\b([A-Z]{2,5})\s+(?:[Ss]tock|[Ss]hares|STOCK|SHARES)\b)/g
   );
   for (const m of explicitNotation) {
     const sym = (m[1] || m[2] || m[3] || "").toUpperCase();
@@ -332,10 +355,8 @@ function detectTickersInHeadline(
 async function fetchCuratedGoogleNewsBatch(
   tickers: string[],
   byTicker: Map<string, SearchIndexEntry>,
-  validSet: Set<string>,
-  brandMatchers: Array<[RegExp, string]>
-): Promise<HeadlineItem[]> {
-  if (tickers.length === 0) return [];
+  matchBrands: ReturnType<typeof buildBrandMatcher>
+): Promise<HeadlineItem[] | null> {
   const requestedSet = new Set(tickers);
   try {
     const terms = tickers.slice(0, 6).map((t) => {
@@ -354,50 +375,48 @@ async function fetchCuratedGoogleNewsBatch(
 
     const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; AmberFinance/1.0)" },
+      signal: AbortSignal.timeout(8000),
       next: { revalidate: 900 },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const xml = await res.text();
+    if (!/<channel[\s/>]/i.test(xml)) return null;
     const out: HeadlineItem[] = [];
     const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
     let match: RegExpExecArray | null;
 
-    while ((match = itemRegex.exec(xml)) !== null && out.length < 24) {
+    while (out.length < 24 && (match = itemRegex.exec(xml)) !== null) {
       const block = match[1];
-      const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/i);
-      const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/i);
-      const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
       const sourceMatch = block.match(/<source[^>]*>([\s\S]*?)<\/source>/i);
-
-      let title = titleMatch ? decodeXml(titleMatch[1]) : "";
-      const link = linkMatch ? decodeXml(linkMatch[1]) : "";
-      const pubDate = dateMatch ? decodeXml(dateMatch[1]) : "";
-      const rawSource = sourceMatch ? decodeXml(sourceMatch[1]) : "";
+      if (!sourceMatch) continue;
+      const rawSource = decodeXml(sourceMatch[1]);
+      const pub = classifyPublisher(rawSource);
+      if (!pub || SLOP_HEADLINE_RE.test(rawSource)) continue;
 
       // Strip trailing " - Publisher Name" and "Exclusive | " prefixes
+      const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/i);
+      if (!titleMatch) continue;
+      let title = decodeXml(titleMatch[1]);
       const suffix = title.match(/\s+-\s+([^-]+)$/);
-      const pub = classifyPublisher(rawSource);
-      if (suffix && pub && classifyPublisher(suffix[1])?.canonical === pub.canonical) {
+      if (suffix && classifyPublisher(suffix[1])?.canonical === pub.canonical) {
         title = title.slice(0, suffix.index).trim();
       }
       title = title.replace(/^(?:Exclusive|FirstFT|Essay)\s*[|:]\s*/i, "").trim();
 
-      if (!title || !link || !rawSource) continue;
+      if (!title || SLOP_HEADLINE_RE.test(title)) continue;
 
-      // Enforce Tier-1 / Tier-2 editorial publisher allowlist and anti-slop filter
-      if (!pub) continue;
-      if (SLOP_HEADLINE_RE.test(title) || SLOP_HEADLINE_RE.test(rawSource)) {
-        continue;
-      }
-
-      const detected = detectTickersInHeadline(title, validSet, brandMatchers);
+      const detected = detectTickersInHeadline(title, byTicker, matchBrands);
       const relevant = detected.filter((t) => requestedSet.has(t));
       if (relevant.length === 0) continue;
 
+      const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/i);
+      const link = linkMatch ? decodeXml(linkMatch[1]) : "";
+      if (!link) continue;
+      const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
       out.push({
         title,
         link,
-        pubDate,
+        pubDate: dateMatch ? decodeXml(dateMatch[1]) : "",
         source: pub.canonical,
         tier: pub.tier,
         tickers: [...relevant, ...detected.filter(t => !requestedSet.has(t))].slice(0, 4),
@@ -405,7 +424,7 @@ async function fetchCuratedGoogleNewsBatch(
     }
     return out;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -413,11 +432,9 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
   items: HeadlineItem[];
   trending: TrendingTickerItem[];
 }> {
-  const entries = await getSearchIndex();
+  const entries = await getFundamentalsIndex();
   const byTicker = new Map(entries.map((e) => [e.ticker, e]));
-  const validSet = new Set(entries.map((e) => e.ticker));
-  const brandMatchers = buildDynamicBrandMatchers(entries);
-  const trending = await getTrendingTickers(entries);
+  const trendingPromise = getTrendingTickers(entries);
 
   let targetTickers: string[];
   if (rawTickers && rawTickers.trim().length > 0) {
@@ -426,13 +443,13 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
         rawTickers
           .split(",")
           .map((t) => t.trim().toUpperCase())
-          .filter((t) => validSet.has(t))
+          .filter((t) => byTicker.has(t))
       ),
     ]
       .sort()
       .slice(0, 18);
   } else {
-    const trendingSyms = trending.map((t) => t.ticker);
+    const trendingSyms = (await trendingPromise).map((t) => t.ticker);
     const core = [
       "NVDA",
       "AAPL",
@@ -455,36 +472,19 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
   }
 
   if (targetTickers.length === 0) {
-    return { items: [], trending };
+    return { items: [], trending: await trendingPromise };
   }
 
   // Split into 3 parallel 6-ticker batches so Google News returns broad coverage across all companies
-  const batch1 = targetTickers.slice(0, 6);
-  const batch2 = targetTickers.slice(6, 12);
-  const batch3 = targetTickers.slice(12, 18);
-
-  const [news1, news2, news3] = await Promise.all([
-    fetchCuratedGoogleNewsBatch(batch1, byTicker, validSet, brandMatchers),
-    batch2.length > 0
-      ? fetchCuratedGoogleNewsBatch(batch2, byTicker, validSet, brandMatchers)
-      : Promise.resolve([]),
-    batch3.length > 0
-      ? fetchCuratedGoogleNewsBatch(batch3, byTicker, validSet, brandMatchers)
-      : Promise.resolve([]),
+  const matchBrands = buildBrandMatcher(entries, byTicker);
+  const batches = [targetTickers.slice(0, 6), targetTickers.slice(6, 12), targetTickers.slice(12, 18)];
+  const [trending, results] = await Promise.all([
+    trendingPromise,
+    Promise.all(batches.filter(batch => batch.length > 0)
+      .map(batch => fetchCuratedGoogleNewsBatch(batch, byTicker, matchBrands))),
   ]);
-
-  // Deduplicate repeated headlines across batches.
-  const seenKeys = new Set<string>();
-  const deduped: HeadlineItem[] = [];
-
-  for (const item of [...news1, ...news2, ...news3]) {
-    const normKey = item.title
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    if (!normKey || seenKeys.has(normKey)) continue;
-    seenKeys.add(normKey);
-    deduped.push(item);
-  }
+  const available = results.filter(batch => batch !== null);
+  if (!available.length) throw new Error("Market headlines are temporarily unavailable.");
 
   // Sort by Tier-1 authority + recency
   const now = Date.now();
@@ -494,43 +494,45 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
     const ageHours = Math.max(0, (now - published) / 3600000);
     return (item.tier === 1 ? 18 : 0) - ageHours;
   }
-  deduped.sort((a, b) => score(b) - score(a));
+  const ranked = available.flat()
+    .map(item => ({ item, score: score(item) }))
+    .sort((a, b) => b.score - a.score);
 
-  // When browsing multiple tickers (All Market or multi-stock Watchlist),
-  // diversify the top stories so a single mega-cap doesn't monopolize all lead slots.
-  const undated = deduped.filter(item => !Number.isFinite(Date.parse(item.pubDate)));
-  const dated = deduped.filter(item => Number.isFinite(Date.parse(item.pubDate)));
-  const isSingleTicker = targetTickers.length === 1;
-  let finalItems: HeadlineItem[];
-  if (isSingleTicker) {
-    finalItems = deduped.slice(0, 16);
-  } else {
-    const primaryPass: HeadlineItem[] = [];
-    const overflowPass: HeadlineItem[] = [];
-    const countByPrimaryTicker = new Map<string, number>();
+  const seenKeys = new Set<string>();
+  const primary: HeadlineItem[] = [];
+  const overflow: HeadlineItem[] = [];
+  const undated: HeadlineItem[] = [];
+  const countByTicker = new Map<string, number>();
+  const singleTicker = targetTickers.length === 1;
+  const limit = singleTicker ? 16 : 17;
 
-    for (const item of dated) {
-      const leadSym = item.tickers[0] ?? "MARKET";
-      const curCount = countByPrimaryTicker.get(leadSym) ?? 0;
-      const cap = primaryPass.length < 5 ? 1 : 2;
-      if (curCount < cap) {
-        countByPrimaryTicker.set(leadSym, curCount + 1);
-        primaryPass.push(item);
-      } else {
-        overflowPass.push(item);
+  for (const { item, score } of ranked) {
+    const key = item.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    if (!key || seenKeys.has(key)) continue;
+    seenKeys.add(key);
+
+    // Keep the first five multi-company stories diverse and use undated items last.
+    if (!singleTicker) {
+      if (score === -Infinity) {
+        undated.push(item);
+        continue;
       }
+      const ticker = item.tickers[0] ?? "MARKET";
+      const count = countByTicker.get(ticker) ?? 0;
+      if (count >= (primary.length < 5 ? 1 : 2)) {
+        overflow.push(item);
+        continue;
+      }
+      countByTicker.set(ticker, count + 1);
     }
-    finalItems = [...primaryPass, ...overflowPass, ...undated].slice(0, 17);
+    primary.push(item);
+    if (primary.length === limit) return { items: primary, trending };
   }
-
-  return {
-    items: finalItems,
-    trending,
-  };
+  return { items: primary.concat(overflow, undated).slice(0, limit), trending };
 }
 
 export const getCachedMarketNews = unstable_cache(
   async () => fetchCuratedNews(null),
-  ["amber-market-news-v2"],
+  ["amber-market-news-v3"],
   { revalidate: 900, tags: ["trending", "companies"] }
 );

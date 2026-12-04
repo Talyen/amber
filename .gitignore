@@ -37,3 +37,7 @@ next-env.d.ts
 
 # Historical valuation research
 /.valuation-backtest/
+
+# Python bytecode from research scripts
+__pycache__/
+*.pyc

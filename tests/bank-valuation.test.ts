@@ -74,3 +74,27 @@ assert [item['accession'] for item in bank['annual_filings'](tags, '2026-12-02')
 `;
   execFileSync("python3", ["-B", "-c", script]);
 });
+
+test("bank payout matches the original filing and weights three years by common earnings", () => {
+  const script = `
+import runpy
+bank = runpy.run_path('scripts/valuation-bank-packet.py')
+tag = 'PaymentsOfDividendsCommonStock'
+period = dict(accn='annual', start='2024-01-01', end='2024-12-31', val=0)
+facts = [period, dict(period, accn='later', val=40), dict(period, start='2024-10-01', val=30)]
+tags = {tag: {'units': {'USD': facts, 'shares': [dict(period, val=100)]}}}
+def dividend():
+    return bank['fact'](tags, [tag], 'USD', 'annual', '2024-12-31', '2024-01-01')
+assert dividend()['value'] == 0
+facts.append(dict(period, val=20))
+assert dividend() is None
+def payout(cash, income):
+    return bank['historical_payout']([dict(commonDividendsPaidUsd=c, commonEarningsUsd=e) for c, e in zip(cash, income)])
+assert payout([0, 20, 40], [-10, 50, 110]) == (0.4, 'three-year-common-dividends-paid')
+assert payout([0, 0, 0], [10, 10, 10])[0] == 0
+for cash, income in [([0, None, 0], [10]*3), ([0, -1, 0], [10]*3), ([10]*3, [-10]*3),
+                     ([11]*3, [10]*3), ([1, 1], [10, 10])]:
+    assert payout(cash, income) == (0.45, 'default')
+`;
+  execFileSync("python3", ["-B", "-c", script]);
+});

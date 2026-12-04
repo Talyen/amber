@@ -1,3 +1,4 @@
+import { parseFilingDateUtc } from "./filing-calendar.ts";
 import type { SearchIndexEntry } from "../data/search-index.ts";
 import type {
   MarketFilingDiffItem,
@@ -25,9 +26,8 @@ function isBoilerplateEightK(diff: MarketFilingDiffItem): boolean {
 }
 
 function ageInDays(dateStr: string, nowMs: number): number {
-  const parsed = Date.parse(dateStr);
-  if (!Number.isFinite(parsed)) return 365;
-  return Math.max(0, (nowMs - parsed) / MS_PER_DAY);
+  const parsed = parseFilingDateUtc(dateStr);
+  return parsed === null ? NaN : (nowMs - parsed) / MS_PER_DAY;
 }
 
 function marketCapScore(marketCapM: number): number {
@@ -41,10 +41,8 @@ function scoreFilingDiff(
   diff: MarketFilingDiffItem,
   marketCapM: number,
   trendingRank: number | undefined,
-  nowMs: number
+  age: number
 ): number {
-  const age = ageInDays(diff.filingDate, nowMs);
-
   let score = 0;
 
   // Recency is primary: avoid surfacing stale filings over fresh ones
@@ -80,10 +78,8 @@ function scoreInsiderBuy(
   trade: MarketInsiderFeedItem,
   marketCapM: number,
   trendingRank: number | undefined,
-  nowMs: number
+  age: number
 ): number {
-  const age = ageInDays(trade.filingDate, nowMs);
-
   let score = 0;
 
   // Recency
@@ -144,49 +140,28 @@ export function selectFeaturedSignals({
 
   // Rank insider buys first so a standout C-suite / large-cap buy isn't blocked,
   // while keeping tickers distinct across all 3 cards.
-  const qualifyingBuys = insiders.filter(
-    (i) => i.transactionType === "Buy" && i.totalValue >= 0.2 && ageInDays(i.filingDate, nowMs) <= 60
-  );
+  let featuredInsiderBuy: MarketInsiderFeedItem | null = null;
+  let bestBuyScore = -Infinity;
+  for (const trade of insiders) {
+    if (trade.transactionType !== "Buy" || !(trade.totalValue >= 0.2)) continue;
+    const age = ageInDays(trade.filingDate, nowMs);
+    if (!(age >= 0 && age <= 60)) continue;
+    const score = scoreInsiderBuy(trade, marketCapByTicker.get(trade.ticker) ?? 0, trendingRank.get(trade.ticker), age);
+    if (score > bestBuyScore || (score === bestBuyScore && featuredInsiderBuy && (
+      trade.filingDate > featuredInsiderBuy.filingDate ||
+      (trade.filingDate === featuredInsiderBuy.filingDate && trade.totalValue > featuredInsiderBuy.totalValue)
+    ))) {
+      featuredInsiderBuy = trade;
+      bestBuyScore = score;
+    }
+  }
 
-  const rankedBuys = qualifyingBuys.sort((a, b) => {
-    const scoreDiff =
-      scoreInsiderBuy(
-        b,
-        marketCapByTicker.get(b.ticker) ?? 0,
-        trendingRank.get(b.ticker),
-        nowMs
-      ) -
-      scoreInsiderBuy(
-        a,
-        marketCapByTicker.get(a.ticker) ?? 0,
-        trendingRank.get(a.ticker),
-        nowMs
-      );
-    if (scoreDiff !== 0) return scoreDiff;
-    return (
-      b.filingDate.localeCompare(a.filingDate) || b.totalValue - a.totalValue
-    );
-  });
-
-  const featuredInsiderBuy = rankedBuys[0] ?? null;
-
-  const rankedDiffs = [...diffs].sort((a, b) => {
-    const scoreDiff =
-      scoreFilingDiff(
-        b,
-        marketCapByTicker.get(b.ticker) ?? 0,
-        trendingRank.get(b.ticker),
-        nowMs
-      ) -
-      scoreFilingDiff(
-        a,
-        marketCapByTicker.get(a.ticker) ?? 0,
-        trendingRank.get(a.ticker),
-        nowMs
-      );
-    if (scoreDiff !== 0) return scoreDiff;
-    return b.filingDate.localeCompare(a.filingDate);
-  });
+  const rankedDiffs = diffs.flatMap((diff) => {
+    const age = ageInDays(diff.filingDate, nowMs);
+    if (!(age >= 0)) return [];
+    const score = scoreFilingDiff(diff, marketCapByTicker.get(diff.ticker) ?? 0, trendingRank.get(diff.ticker), age);
+    return [{ diff, score }];
+  }).sort((a, b) => b.score - a.score || b.diff.filingDate.localeCompare(a.diff.filingDate));
 
   const targetDiffCount = featuredInsiderBuy ? 2 : 3;
   const featuredDiffs: MarketFilingDiffItem[] = [];
@@ -198,7 +173,7 @@ export function selectFeaturedSignals({
   const usedHeadlines = new Set<string>();
   const deferredDuplicates: MarketFilingDiffItem[] = [];
 
-  for (const diff of rankedDiffs) {
+  for (const { diff } of rankedDiffs) {
     if (featuredDiffs.length >= targetDiffCount) break;
     if (usedTickers.has(diff.ticker)) continue;
     const normHeadline = diff.headline.trim().toLowerCase();

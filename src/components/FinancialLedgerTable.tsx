@@ -34,7 +34,7 @@ export function FinancialLedgerTable({
           id="ledger-caption"
           className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]"
         >
-          {ticker} {isQuarterly ? "Quarterly " : ""}{showFcf ? "Cash Flow & Dilution" : "SBC & Dilution"} Ledger (SEC {filingType === "20-F" || filingType === "40-F" ? filingType : "10-K / 10-Q"})
+          {ticker} {isQuarterly ? "Quarterly " : ""}{showFcf ? "Cash Flow & Dilution" : "SBC & Dilution"} Ledger (SEC {filingType !== "10-K" && filingType !== "10-Q" ? filingType : "10-K / 10-Q"})
         </h3>
         <div className="flex items-center gap-3">
           <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
@@ -124,7 +124,7 @@ export function FinancialLedgerTable({
                       data-label="True Margin"
                       className="font-mono-num text-[var(--text-secondary)]"
                     >
-                      {formatPct(row.trueFcfMargin)}
+                      {formatPct(row.revenue > 0 ? row.trueFcfMargin : null)}
                     </td>
                   </>
                 )}

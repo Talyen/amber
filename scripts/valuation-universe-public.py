@@ -29,6 +29,11 @@ def latest_close(calendar):
         day -= timedelta(days=1)
 
 
+def read_hashed_json(path):
+    raw = path.read_bytes()
+    return json.loads(raw), hashlib.sha256(raw).hexdigest()
+
+
 def collect(destination, companies_file, day=None, limit=None, live_index=None):
     if destination.exists():
         raise FileExistsError("Use a new packet directory for each public capture.")
@@ -45,27 +50,26 @@ def collect(destination, companies_file, day=None, limit=None, live_index=None):
         raise ValueError("Invalid SEC directory response size.")
     directory = json.loads(raw)
     fields = directory["fields"]
-    listed = [dict(zip(fields, row, strict=True)) for row in directory["data"]]
-    by_cik = {}
+    listing_counts = {}
     by_ticker = {}
-    for row in listed:
+    for values in directory["data"]:
+        row = dict(zip(fields, values, strict=True))
         ticker = row["ticker"].upper().replace(".", "-")
         cik = str(row["cik"]).zfill(10)
-        by_cik.setdefault(cik, []).append(row)
+        listing_counts[cik] = listing_counts.get(cik, 0) + 1
         by_ticker.setdefault(ticker, []).append(row)
-    bundled_companies = json.loads(companies_file.read_text())
+    companies, companies_hash = read_hashed_json(companies_file)
+    live_index_hash = None
     if live_index:
-        known = {row["ticker"].upper().replace(".", "-"): row for row in bundled_companies}
-        companies = []
-        for row in json.loads(live_index.read_text()):
+        known_ciks = {row["ticker"].upper().replace(".", "-"): row.get("cik") for row in companies}
+        companies, live_index_hash = read_hashed_json(live_index)
+        for row in companies:
             ticker = row["ticker"].upper().replace(".", "-")
             matches = by_ticker.get(ticker, [])
-            cik = known.get(ticker, {}).get("cik")
+            cik = known_ciks.get(ticker)
             if cik is None and len(matches) == 1:
                 cik = matches[0]["cik"]
-            companies.append(row | {"cik": cik})
-    else:
-        companies = bundled_companies
+            row["cik"] = cik
     roster, excluded = [], []
     seen = set()
     for company in companies:
@@ -85,7 +89,7 @@ def collect(destination, companies_file, day=None, limit=None, live_index=None):
         else:
             roster.append({"ticker": ticker, "cik": cik, "name": company["name"],
                            "exchange": matches[0]["exchange"], "securityId": matches[0]["exchange"] + ":" + ticker,
-                           "listedClassCount": len(by_cik[cik]),
+                           "listedClassCount": listing_counts[cik],
                            "universeMarketCapUsdMillions": company["marketCap"]})
     if limit is not None:
         roster = roster[:limit]
@@ -96,8 +100,8 @@ def collect(destination, companies_file, day=None, limit=None, live_index=None):
         "formation": day, "cutoffUtc": cutoff.isoformat(), "universe": len(companies),
         "roster": len(roster), "limit": limit, "excluded": excluded, "directoryUrl": SEC_DIRECTORY,
         "directorySha256": hashlib.sha256(raw).hexdigest(),
-        "companiesSha256": hashlib.sha256(companies_file.read_bytes()).hexdigest(),
-        "liveIndexSha256": hashlib.sha256(live_index.read_bytes()).hexdigest() if live_index else None,
+        "companiesSha256": companies_hash,
+        "liveIndexSha256": live_index_hash,
     }, indent=2) + "\n")
     PUBLIC["capture"](destination, roster, day, cutoff, 125)
 

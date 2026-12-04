@@ -9,9 +9,11 @@ import {
   getArenaPortfoliosByHandle,
   getArenaEntryBenchmarks,
 } from "@/data/arena-repository";
-import { getSearchIndex } from "@/data/repository";
+import { getFundamentalsIndex } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
+import { arenaMonth, compareProfileEntries, isCurrentArenaEntry } from "@/lib/arena-period";
+import { roundWeightsToHundred } from "@/lib/arena-weights";
 import { formatPct, isScenarioLens, scenarioIrrLabel } from "@/lib/finance";
 import {
   computePresetExpectedReturn,
@@ -84,7 +86,7 @@ export default async function InvestorProfilePage({
           .orderBy(desc(userValuationPresets.updatedAt))
           .limit(12);
         if (rows.length > 0) {
-          const index = await getSearchIndex();
+          const index = await getFundamentalsIndex();
           const byTicker = new Map(index.map((e) => [e.ticker, e]));
           publishedTheses = rows.map((row) => {
             const entry = byTicker.get(row.ticker);
@@ -123,19 +125,18 @@ export default async function InvestorProfilePage({
     }
   }
 
-  if (entries.length === 0 && publishedTheses.length === 0) notFound();
+  if (entries.length === 0 && !profileOwner) notFound();
   const benchmarks = entries.length > 0 ? await getArenaEntryBenchmarks(entries) : {};
 
-  const liveEntries = entries
-    .filter((e) => !e.isFinalized)
-    .sort((a, b) => a.lockedAt.localeCompare(b.lockedAt));
-  const archivedEntries = entries
-    .filter((e) => e.isFinalized)
-    .sort((a, b) => b.periodKey.localeCompare(a.periodKey));
-
-  const primary = liveEntries[0] ?? entries[0] ?? null;
+  const month = arenaMonth(new Date());
+  const orderedEntries = [...entries].sort((a, b) => compareProfileEntries(a, b, month));
+  const pastEntries = orderedEntries.filter(entry => !isCurrentArenaEntry(entry, month));
+  const primary = orderedEntries[0];
+  const weights = roundWeightsToHundred(primary?.positions.map((position) => position.weightPct) ?? []);
+  const portfolioLabel = primary && isCurrentArenaEntry(primary, month) ? "Active Portfolio"
+    : primary?.isFinalized ? "Archived Portfolio" : "Portfolio Awaiting Final Score";
   const displayHandle = primary?.handle ?? profileOwner?.handle ?? handle;
-  const displayAvatar = primary?.avatarIcon ?? profileOwner?.avatarIcon ?? "compass";
+  const displayAvatar = profileOwner?.avatarIcon ?? primary?.avatarIcon ?? "compass";
   const spyForPrimary = primary ? benchmarks[primary.id] : undefined;
   const beatCount = entries.filter(
     (e) =>
@@ -178,7 +179,7 @@ export default async function InvestorProfilePage({
               </div>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 {primary
-                  ? `${primary.title}, ${primary.positions.length} active holdings${
+                  ? `${primary.title}, ${primary.positions.length} holdings${
                       beatCount > 0 ? `, beat S&P 500 in ${beatCount} period${beatCount > 1 ? "s" : ""}` : ""
                     }`
                   : `${publishedTheses.length} published valuation ${publishedTheses.length === 1 ? "thesis" : "theses"}`}
@@ -191,7 +192,7 @@ export default async function InvestorProfilePage({
               href={`/arena/${primary.id}`}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] ring-1 ring-inset ring-white/15 transition-colors hover:bg-[var(--cta-bg-hover)]"
             >
-              View Active Portfolio
+              View {portfolioLabel}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           )}
@@ -203,7 +204,7 @@ export default async function InvestorProfilePage({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                  Active Portfolio ({primary.periodKey})
+                  {portfolioLabel} ({primary.periodKey})
                 </div>
                 <h2 className="mt-1 text-base font-semibold text-[var(--text-primary)]">
                   {primary.title}
@@ -231,7 +232,7 @@ export default async function InvestorProfilePage({
             </div>
 
             <div className="mt-4 flex flex-wrap gap-1.5">
-              {primary.positions.map((pos) =>
+              {primary.positions.map((pos, index) =>
                 pos.ticker === "SPY" ? (
                   <span
                     key={pos.ticker}
@@ -240,7 +241,7 @@ export default async function InvestorProfilePage({
                     <strong className="text-[var(--text-primary)]">
                       {pos.ticker}
                     </strong>{" "}
-                    {Math.round(pos.weightPct)}%
+                    {weights[index]}%
                   </span>
                 ) : (
                   <Link
@@ -251,7 +252,7 @@ export default async function InvestorProfilePage({
                     <strong className="text-[var(--text-primary)]">
                       {pos.ticker}
                     </strong>{" "}
-                    {Math.round(pos.weightPct)}%
+                    {weights[index]}%
                   </Link>
                 )
               )}
@@ -298,7 +299,7 @@ export default async function InvestorProfilePage({
                   </div>
                   <div className="font-mono-num mt-1.5 text-[11px] text-[var(--text-muted)]">
                     {item.lens.toUpperCase()} · {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x exit
-                    {item.fairValueToday !== null ? ` · Thesis value $${item.fairValueToday.toFixed(0)}` : ""}
+                    {item.fairValueToday !== null ? ` · Thesis value $${item.fairValueToday.toFixed(2)}` : ""}
                   </div>
                   {item.thesisNote && (
                     <p className="mt-2 text-xs text-[var(--text-secondary)] line-clamp-2">
@@ -312,14 +313,14 @@ export default async function InvestorProfilePage({
         )}
 
         {/* Track Record / Past Periods */}
-        {archivedEntries.length > 0 && (
+        {pastEntries.length > 0 && (
           <section className="mt-8">
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-primary)]">
               <Trophy className="h-4 w-4 text-[var(--amber)]" />
-              Past Period Finishes
+              Past Periods
             </h2>
             <div className="mt-3 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-              {archivedEntries.map((item) => {
+              {pastEntries.map((item) => {
                 const spy = benchmarks[item.id];
                 const beat = typeof spy === "number" && item.totalReturnPct > spy;
                 return (
@@ -333,7 +334,7 @@ export default async function InvestorProfilePage({
                         {item.periodKey}
                       </span>
                       <span className="text-[var(--text-secondary)]">
-                        {item.title}
+                        {item.title}{!item.isFinalized && " · Awaiting final score"}
                       </span>
                       {beat && (
                         <span className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--positive)] ring-1 ring-inset ring-[var(--border)]">

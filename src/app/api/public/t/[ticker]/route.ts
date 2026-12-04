@@ -19,10 +19,12 @@ export async function GET(
         "Verify the ticker symbol or query /api/v1/screener for covered companies.");
     }
 
-    const insiderTrades = await getInsiderTradesForTickers([company.ticker], 5, true);
-    const lookups = await getValuationLookups();
-    const operating = lookups.operating(company.ticker, company.cik);
-    const payload = buildPublicCompanyPayload(company, insiderTrades, operating, lookups.official(company.ticker, company.cik));
+    const [insiderTrades, lookups] = await Promise.all([
+      getInsiderTradesForTickers([company.ticker], 5, true),
+      getValuationLookups(),
+    ]);
+    const { operating, official } = lookups.company(company.ticker, company.cik);
+    const payload = buildPublicCompanyPayload(company, insiderTrades, operating, official);
     const format = new URL(request.url).searchParams.get("format");
     const wantsMarkdown = format === "markdown" ||
       (format !== "json" && prefersMarkdown(request.headers.get("accept")));

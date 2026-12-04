@@ -114,6 +114,8 @@ async function run() {
   let seededAnnualCount = 0;
   const fresh = validSnapshots.filter((company) => !company.edgarFallback);
   const fallback = validSnapshots.filter((company) => company.edgarFallback);
+  const columns = Object.entries(getTableColumns(annualFinancials));
+  const incomingColumns = columns.map(([, column]) => sql`incoming.${sql.identifier(column.name)}`);
   for (const batch of [...chunk(fresh, 30), ...chunk(fallback, 30)]) {
     const companyRows = batch.map((c) => ({
       ticker: c.ticker,
@@ -169,10 +171,9 @@ async function run() {
     );
 
     const insertCompanies = db.insert(companies).values(companyRows);
-    const insertAnnuals = db.insert(annualFinancials).values(annualRows);
     if (batch[0].edgarFallback) {
       // A concurrent insert aborts this whole batch, preserving the newer row.
-      await db.batch([insertCompanies, insertAnnuals]);
+      await db.batch([insertCompanies, db.insert(annualFinancials).values(annualRows)]);
       seededCompanyCount += batch.length;
       seededAnnualCount += annualRows.length;
       continue;
@@ -205,11 +206,9 @@ async function run() {
       },
     });
 
-    const columns = Object.entries(getTableColumns(annualFinancials));
     const records = annualRows.map((row) => Object.fromEntries(
       columns.map(([key, column]) => [column.name, row[key as keyof typeof row]])
     ));
-    const incomingColumns = columns.map(([, column]) => sql`incoming.${sql.identifier(column.name)}`);
     const written = db.insert(annualFinancials).select(sql`
       select ${sql.join(incomingColumns, sql`, `)}
       from incoming join accepted on incoming.ticker = accepted.ticker

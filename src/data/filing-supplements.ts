@@ -16,6 +16,12 @@ type FilingSupplement = {
 // Amounts in USD or shares, in millions. These items are missing from the
 // standard consolidated tags in SEC Company Facts. Match by CIK and period.
 export const FILING_SUPPLEMENTS: Record<string, Record<string, FilingSupplement>> = {
+  // Post-IPO Class A and economically outstanding Class N shares, including the exercised overallotment.
+  // Retain the pre-IPO period's weighted share count for its reported earnings.
+  // https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm
+  "0002130357": {
+    "2026-09-30": { valuationShares: 12519.801314, earningsOnReportedShares: true },
+  },
   // Consolidated net sales from General Mills’ statements of earnings.
   // https://www.sec.gov/Archives/edgar/data/40704/000119312524168943/d764890d10k.htm
   "0000040704": {

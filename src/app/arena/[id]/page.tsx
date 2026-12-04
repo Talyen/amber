@@ -144,16 +144,18 @@ export default async function ArenaDetailPage({
           />
         )}
 
-        {typeof portfolio.weightedTrueFcfMargin === "number" && (
+        {[portfolio.weightedTrueFcfMargin, portfolio.weightedSbcPct, portfolio.weightedDilutionCagr, portfolio.weightedImpliedCagr].some(v => v !== undefined) && (
           <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-              <div className="text-[11px] text-[var(--text-muted)]">
-                Weighted True FCF Margin
+            {typeof portfolio.weightedTrueFcfMargin === "number" && (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  Weighted True FCF Margin
+                </div>
+                <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
+                  {formatPct(portfolio.weightedTrueFcfMargin)}
+                </div>
               </div>
-              <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
-                {formatPct(portfolio.weightedTrueFcfMargin)}
-              </div>
-            </div>
+            )}
             {typeof portfolio.weightedSbcPct === "number" && (
               <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
                 <div className="text-[11px] text-[var(--text-muted)]">

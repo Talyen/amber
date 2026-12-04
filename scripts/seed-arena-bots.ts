@@ -255,122 +255,52 @@ async function run() {
     for (const bot of BOTS) {
       const id = `bot-${bot.slug}${period.idSuffix}`;
 
+      let finalReturnPct: number | null = null;
+      let positions: (typeof arenaPositions.$inferInsert)[] = [];
       if (bot.isIndexBenchmark) {
         const spyMap = monthlyByTicker.get("SPY") ?? {};
-        const entryPrice = spyMap[period.entryYm];
-        const exitPrice = period.exitYm ? spyMap[period.exitYm] : undefined;
-        const finalReturnPct =
-          period.exitYm && entryPrice && exitPrice && entryPrice > 0
-            ? Number((((exitPrice - entryPrice) / entryPrice) * 100).toFixed(2))
-            : null;
-
-        await db
-          .insert(arenaPortfolios)
-          .values({
-            id,
-            handle: bot.handle,
-            title: bot.title,
-            thesis: bot.thesis,
-            isBot: 1,
-            botTheme: bot.botTheme,
-            avatarIcon: bot.avatarIcon,
-            periodKey: period.key,
-            finalReturnPct,
-            lockedAt: period.lockedAt,
-          })
-          .onConflictDoUpdate({
-            target: arenaPortfolios.id,
-            set: {
-              handle: sql`excluded.handle`,
-              title: sql`excluded.title`,
-              thesis: sql`excluded.thesis`,
-              botTheme: sql`excluded.bot_theme`,
-              avatarIcon: sql`excluded.avatar_icon`,
-              periodKey: sql`excluded.period_key`,
-              finalReturnPct: sql`excluded.final_return_pct`,
-              lockedAt: sql`excluded.locked_at`,
-            },
-          });
-
-        await db
-          .delete(arenaPositions)
-          .where(eq(arenaPositions.portfolioId, id));
-        seeded++;
-        continue;
+        const entry = spyMap[period.entryYm];
+        const exit = period.exitYm ? spyMap[period.exitYm] : undefined;
+        if (entry && exit && entry > 0) {
+          finalReturnPct = Number((((exit - entry) / entry) * 100).toFixed(2));
+        }
+      } else {
+        const tickers = bot.tickers.filter((ticker) => livePriceMap.has(ticker));
+        if (tickers.length < 3) continue;
+        const weightPct = Number((100 / tickers.length).toFixed(2));
+        let returnSum = 0;
+        positions = tickers.map((ticker) => {
+          const monthly = monthlyByTicker.get(ticker) ?? {};
+          const live = livePriceMap.get(ticker)!;
+          const entryPrice = monthly[period.entryYm] ?? live;
+          const exitPrice = period.exitYm ? (monthly[period.exitYm] ?? live) : live;
+          returnSum += entryPrice > 0 ? ((exitPrice - entryPrice) / entryPrice) * 100 : 0;
+          return { id: `${id}:${ticker}`, portfolioId: id, ticker, weightPct, entryPrice };
+        });
+        if (period.exitYm) finalReturnPct = Number((returnSum / tickers.length).toFixed(2));
       }
 
-      const validTickers = bot.tickers.filter((t) => livePriceMap.has(t));
-      if (validTickers.length < 3) continue;
-
-      const weight = Number((100 / validTickers.length).toFixed(2));
-
-      const posEntries = validTickers.map((ticker) => {
-        const mMap = monthlyByTicker.get(ticker) ?? {};
-        const live = livePriceMap.get(ticker)!;
-        const entryPrice = mMap[period.entryYm] ?? live;
-        const exitPrice = period.exitYm ? (mMap[period.exitYm] ?? live) : live;
-        const ret =
-          entryPrice > 0 ? ((exitPrice - entryPrice) / entryPrice) * 100 : 0;
-        return { ticker, entryPrice, ret };
+      const portfolio = db.insert(arenaPortfolios).values({
+        id, handle: bot.handle, title: bot.title, thesis: bot.thesis, isBot: 1, botTheme: bot.botTheme,
+        avatarIcon: bot.avatarIcon, periodKey: period.key, finalReturnPct, lockedAt: period.lockedAt,
+      }).onConflictDoUpdate({
+        target: arenaPortfolios.id,
+        set: {
+          handle: sql`excluded.handle`, title: sql`excluded.title`, thesis: sql`excluded.thesis`,
+          botTheme: sql`excluded.bot_theme`, avatarIcon: sql`excluded.avatar_icon`,
+          periodKey: sql`excluded.period_key`, finalReturnPct: sql`excluded.final_return_pct`,
+          lockedAt: sql`excluded.locked_at`,
+        },
       });
-
-      const finalReturnPct = period.exitYm
-        ? Number(
-            (
-              posEntries.reduce((s, p) => s + p.ret, 0) / posEntries.length
-            ).toFixed(2)
-          )
-        : null;
-
-      await db
-        .insert(arenaPortfolios)
-        .values({
-          id,
-          handle: bot.handle,
-          title: bot.title,
-          thesis: bot.thesis,
-          isBot: 1,
-          botTheme: bot.botTheme,
-          avatarIcon: bot.avatarIcon,
-          periodKey: period.key,
-          finalReturnPct,
-          lockedAt: period.lockedAt,
-        })
-        .onConflictDoUpdate({
-          target: arenaPortfolios.id,
-          set: {
-            handle: sql`excluded.handle`,
-            title: sql`excluded.title`,
-            thesis: sql`excluded.thesis`,
-            botTheme: sql`excluded.bot_theme`,
-            avatarIcon: sql`excluded.avatar_icon`,
-            periodKey: sql`excluded.period_key`,
-            finalReturnPct: sql`excluded.final_return_pct`,
-            lockedAt: sql`excluded.locked_at`,
-          },
+      const clearPositions = db.delete(arenaPositions).where(eq(arenaPositions.portfolioId, id));
+      if (positions.length) {
+        const writePositions = db.insert(arenaPositions).values(positions).onConflictDoUpdate({
+          target: arenaPositions.id,
+          set: { weightPct: sql`excluded.weight_pct`, entryPrice: sql`excluded.entry_price` },
         });
-
-      await db
-        .delete(arenaPositions)
-        .where(eq(arenaPositions.portfolioId, id));
-
-      for (const p of posEntries) {
-        await db
-          .insert(arenaPositions)
-          .values({
-            id: `${id}:${p.ticker}`,
-            portfolioId: id,
-            ticker: p.ticker,
-            weightPct: weight,
-            entryPrice: p.entryPrice,
-          })
-          .onConflictDoUpdate({
-            target: arenaPositions.id,
-            set: {
-              weightPct: sql`excluded.weight_pct`,
-              entryPrice: sql`excluded.entry_price`,
-            },
-          });
+        await db.batch([portfolio, clearPositions, writePositions]);
+      } else {
+        await db.batch([portfolio, clearPositions]);
       }
       seeded++;
     }

@@ -35,7 +35,7 @@ export function SundaySignalSignup() {
       <p className="mt-1 text-xs text-[var(--text-muted)]">A weekly email with SEC filing changes, insider buys, and one Amber research insight.</p>
       <label htmlFor="sunday-signal-email" className="mt-3 block text-xs font-medium text-[var(--text-secondary)]">Email address</label>
       <div className="mt-1.5 flex flex-wrap gap-2">
-        <input id="sunday-signal-email" name="email" type="email" autoComplete="email" required maxLength={254}
+        <input id="sunday-signal-email" name="email" type="email" autoComplete="email" readOnly={pending} required maxLength={254}
           className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text-primary)]" />
         <button type="submit" disabled={pending}
           className="rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--amber)] disabled:opacity-60">

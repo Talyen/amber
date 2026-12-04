@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { SearchIndexEntry } from "@/data/search-index";
 import type { SectorBenchmark } from "@/data/repository";
@@ -14,7 +14,7 @@ interface SectorQuadrantChartProps {
   sector: string;
   sectorSlug: string;
   medianImplied: number | null;
-  entries: SearchIndexEntry[];
+  points: Pick<SearchIndexEntry, "ticker" | "name" | "marketCap" | "trueFcfMargin" | "impliedCagr">[];
   benchmark: SectorBenchmark | null;
 }
 
@@ -22,29 +22,11 @@ export function SectorQuadrantChart({
   sector,
   sectorSlug,
   medianImplied,
-  entries,
+  points,
   benchmark,
 }: SectorQuadrantChartProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hovered, setHovered] = useState<string | null>(null);
-
-  // Plot top 28 companies by market cap that have valid True FCF % and Implied 10Y Growth
-  const points = useMemo(() => {
-    return entries
-      .filter(
-        (e) =>
-          !e.scenarioBasis.equityLensOnly &&
-          e.impliedCagr !== null &&
-          Number.isFinite(e.impliedCagr) &&
-          Number.isFinite(e.trueFcfMargin) &&
-          e.impliedCagr >= -15 &&
-          e.impliedCagr <= 45 &&
-          e.trueFcfMargin >= -25 &&
-          e.trueFcfMargin <= 65
-      )
-      .sort((a, b) => b.marketCap - a.marketCap)
-      .slice(0, 28);
-  }, [entries]);
 
   if (points.length < 4 || medianImplied === null) return null;
 

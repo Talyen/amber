@@ -1,5 +1,7 @@
 import type { SavedScreenFiltersJson } from "../db/schema.ts";
 
+export const MAX_SAVED_SCREENS = 15;
+
 export interface SavedScreen {
   id: string;
   name: string;
@@ -7,7 +9,7 @@ export interface SavedScreen {
   updatedAt: string;
 }
 
-const FILTER_KEYS: Array<Exclude<keyof SavedScreenFiltersJson, "group">> = [
+const FILTER_KEYS: Array<Exclude<keyof SavedScreenFiltersJson, "group" | "view">> = [
   "sector",
   "fcf",
   "sbc",
@@ -25,6 +27,15 @@ export function normalizeSavedScreenFilters(raw: unknown): SavedScreenFiltersJso
   if (!raw || typeof raw !== "object") return {};
   const obj = raw as Record<string, unknown>;
   const out: SavedScreenFiltersJson = obj.group === "sector" ? { group: "sector" } : {};
+  if (obj.view && typeof obj.view === "object") {
+    const view = obj.view as Record<string, unknown>;
+    if (typeof view.lens === "string" && view.lens.length <= 64 &&
+        typeof view.sort === "string" && view.sort.length <= 64 &&
+        (view.dir === "asc" || view.dir === "desc") && typeof view.query === "string" &&
+        typeof view.watchlist === "boolean") {
+      out.view = { lens: view.lens, sort: view.sort, dir: view.dir, query: view.query, watchlist: view.watchlist };
+    }
+  }
   for (const key of FILTER_KEYS) {
     const val = obj[key];
     if (typeof val !== "string") continue;
@@ -69,7 +80,7 @@ export function readLocalSavedScreens(userId?: string | null): SavedScreen[] {
 export function writeLocalSavedScreens(screens: SavedScreen[], userId?: string | null) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(localStorageKey(userId), JSON.stringify(screens.slice(0, 15)));
+    window.localStorage.setItem(localStorageKey(userId), JSON.stringify(screens.slice(0, MAX_SAVED_SCREENS)));
   } catch {
     // Ignore storage quota failures
   }

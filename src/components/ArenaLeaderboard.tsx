@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Bot, Calendar, Info, Trophy } from "lucide-react";
-import type { ArenaPortfolioView } from "@/data/arena-repository";
+import type { ArenaLeaderboardEntry } from "@/data/arena-repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CommunityThesesPanel } from "@/components/CommunityThesesPanel";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { formatPct } from "@/lib/finance";
+import { compareProfileEntries } from "@/lib/arena-period";
 import { roundWeightsToHundred } from "@/lib/arena-weights";
 
 interface ArenaLeaderboardProps {
-  portfolios: ArenaPortfolioView[];
+  currentMonth: string;
+  portfolios: ArenaLeaderboardEntry[];
   benchmarks: Record<string, number>;
   entryBenchmarks: Record<string, number>;
 }
@@ -42,6 +44,7 @@ function formatMonthKey(ym: string): string {
 }
 
 export function ArenaLeaderboard({
+  currentMonth,
   portfolios,
   benchmarks,
   entryBenchmarks,
@@ -72,59 +75,51 @@ export function ArenaLeaderboard({
     return [...set].sort((a, b) => b.localeCompare(a));
   }, [portfolios]);
 
+  const currentYear = currentMonth.slice(0, 4);
   const [selectedMonth, setSelectedMonth] = useState<string>(
-    availableMonths[0] ?? "2026-11"
+    availableMonths[0] ?? currentMonth
   );
   const [selectedYear, setSelectedYear] = useState<string>(
-    availableYears[0] ?? "2026"
+    availableYears[0] ?? currentYear
   );
 
-  const topTen = useMemo(() => {
+  const { topTen, allFinalized } = useMemo(() => {
     const byType = portfolios.filter((p) => {
       if (typeFilter === "community" && p.isBot) return false;
       if (typeFilter === "bots" && !p.isBot) return false;
       return true;
     });
 
-    let scoped: ArenaPortfolioView[];
+    let scoped: ArenaLeaderboardEntry[];
     if (timeframe === "monthly") {
-      const isLatestMonth = selectedMonth === availableMonths[0];
-      scoped = byType.filter(
-        (p) =>
-          p.periodKey === selectedMonth ||
-          (isLatestMonth && !p.isBot && !p.isFinalized)
-      );
+      scoped = byType.filter((p) => p.periodKey === selectedMonth);
     } else if (timeframe === "yearly") {
-      const isLatestYear = selectedYear === availableYears[0];
-      // Match dedicated yearly entries plus community entries locked that year (or still active in the current year)
       scoped = byType.filter(
-        (p) =>
-          p.periodKey === selectedYear ||
-          (!p.isBot && p.periodKey.startsWith(`${selectedYear}-`)) ||
-          (isLatestYear && !p.isBot && !p.isFinalized)
+        (p) => p.periodKey === selectedYear ||
+          (!p.isBot && p.periodKey.startsWith(`${selectedYear}-`))
       );
     } else {
-      // All-Time: deduplicate by handle so each bot/user appears once (preferring longest-running live entry)
-      const liveOnly = byType.filter((p) => !p.isFinalized);
-      const byHandle = new Map<string, ArenaPortfolioView>();
-      for (const p of liveOnly) {
+      // Show the same portfolio featured on the investor profile.
+      const byHandle = new Map<string, ArenaLeaderboardEntry>();
+      for (const p of byType) {
         const key = p.handle.toLowerCase();
         const existing = byHandle.get(key);
-        if (!existing || p.lockedAt < existing.lockedAt) {
+        if (!existing || compareProfileEntries(p, existing, currentMonth) < 0) {
           byHandle.set(key, p);
         }
       }
       scoped = [...byHandle.values()];
     }
 
-    return [...scoped]
-      .sort((a, b) => b.totalReturnPct - a.totalReturnPct)
-      .slice(0, 10);
-  }, [portfolios, timeframe, typeFilter, selectedMonth, selectedYear, availableMonths, availableYears]);
+    return {
+      topTen: scoped.sort((a, b) => b.totalReturnPct - a.totalReturnPct).slice(0, 10),
+      allFinalized: scoped.every((entry) => entry.isFinalized),
+    };
+  }, [portfolios, timeframe, typeFilter, selectedMonth, selectedYear, currentMonth]);
 
   const isViewingArchive =
-    (timeframe === "monthly" && selectedMonth !== availableMonths[0]) ||
-    (timeframe === "yearly" && selectedYear !== availableYears[0]);
+    (timeframe === "monthly" && selectedMonth < currentMonth) ||
+    (timeframe === "yearly" && selectedYear < currentYear);
 
   // Keep the calendar-period benchmark in the header.
   const activeBenchmarkKey =
@@ -134,7 +129,6 @@ export function ArenaLeaderboard({
         ? selectedYear
         : null;
   const spyBenchmark = activeBenchmarkKey ? benchmarks[activeBenchmarkKey] : undefined;
-  const rowBenchmarks = activeBenchmarkKey ? entryBenchmarks : {};
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
@@ -251,14 +245,14 @@ export function ArenaLeaderboard({
                 onChange={(e) => setSelectedMonth(e.target.value)}
                 className="font-mono-num h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0 text-xs leading-normal font-medium text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
               >
-                {availableMonths.map((ym, i) => (
+                {availableMonths.map((ym) => (
                   <option key={ym} value={ym}>
-                    {formatMonthKey(ym)}{i === 0 ? " (Live)" : ""}
+                    {formatMonthKey(ym)}{ym === currentMonth ? " (Live)" : ""}
                   </option>
                 ))}
               </select>
             ) : (
-              availableMonths.map((ym, i) => {
+              availableMonths.map((ym) => {
                 const active = ym === selectedMonth;
                 return (
                   <button
@@ -272,7 +266,7 @@ export function ArenaLeaderboard({
                     }`}
                   >
                     {formatMonthKey(ym)}
-                    {i === 0 ? " (Live)" : ""}
+                    {ym === currentMonth ? " (Live)" : ""}
                   </button>
                 );
               })
@@ -286,7 +280,7 @@ export function ArenaLeaderboard({
               <Calendar className="h-3 w-3" />
               Year:
             </span>
-            {availableYears.map((yr, i) => {
+            {availableYears.map((yr) => {
               const active = yr === selectedYear;
               return (
                 <button
@@ -300,7 +294,7 @@ export function ArenaLeaderboard({
                   }`}
                 >
                   {yr}
-                  {i === 0 ? " (Live)" : " Winners"}
+                  {yr === currentYear ? " (Live)" : ""}
                 </button>
               );
             })}
@@ -364,14 +358,14 @@ export function ArenaLeaderboard({
                       <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                         {p.title}
                       </span>
-                      {idx === 0 && isViewingArchive && (
+                      {idx === 0 && isViewingArchive && allFinalized && (
                         <span className="inline-flex items-center gap-1 rounded bg-[var(--amber-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
                           <Trophy className="h-3 w-3" />
                           Period Winner
                         </span>
                       )}
-                      {typeof rowBenchmarks[p.id] === "number" &&
-                        p.totalReturnPct > rowBenchmarks[p.id] && (
+                      {typeof entryBenchmarks[p.id] === "number" &&
+                        p.totalReturnPct > entryBenchmarks[p.id] && (
                           <span className="inline-flex rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--positive)] ring-1 ring-inset ring-[var(--border)]">
                             Beat SPY
                           </span>
@@ -410,14 +404,16 @@ export function ArenaLeaderboard({
                       })()}
                     </div>
 
-                    {typeof p.weightedTrueFcfMargin === "number" && (
+                    {[p.weightedTrueFcfMargin, p.weightedSbcPct, p.weightedImpliedCagr].some(v => v !== undefined) && (
                       <div className="font-mono-num mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--text-muted)]">
-                        <span>
-                          True FCF Margin{" "}
-                          <strong className="text-[var(--text-secondary)]">
-                            {formatPct(p.weightedTrueFcfMargin)}
-                          </strong>
-                        </span>
+                        {typeof p.weightedTrueFcfMargin === "number" && (
+                          <span>
+                            True FCF Margin{" "}
+                            <strong className="text-[var(--text-secondary)]">
+                              {formatPct(p.weightedTrueFcfMargin)}
+                            </strong>
+                          </span>
+                        )}
                         {typeof p.weightedSbcPct === "number" && (
                           <span>
                             SBC{" "}
@@ -455,9 +451,9 @@ export function ArenaLeaderboard({
                     >
                       {formatPct(p.totalReturnPct, true)}
                     </div>
-                    {typeof rowBenchmarks[p.id] === "number" && (
+                    {typeof entryBenchmarks[p.id] === "number" && (
                       <div className="font-mono-num mt-0.5 text-[11px] text-[var(--text-muted)]">
-                        {formatPct(p.totalReturnPct - rowBenchmarks[p.id], true)} vs SPY
+                        {formatPct(p.totalReturnPct - entryBenchmarks[p.id], true)} vs SPY
                       </div>
                     )}
                   </div>

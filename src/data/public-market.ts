@@ -1,20 +1,35 @@
 import {
   getFilingDiffsForTickers,
-  getInsiderBuyTickers,
+  getInsiderBuySummaries,
   getInsiderTradesForTickers,
-  getMaterialEventTickers,
+  getMaterialEventSummaries,
   getRecentFilingDiffs,
   getRecentMarketInsiders,
+  getSearchIndexSource,
 } from "@/data/repository";
+import { screenCompaniesForAgent, sectorSlug, type AgentScreenerFilters } from "@/lib/agentic-data";
 import type { LensFilterContext } from "@/lib/insights";
 
 export async function getPublicLensContext(lens?: string): Promise<LensFilterContext | undefined> {
   if (lens === "insider-buys") {
-    return { insiderBuyTickers: new Set(await getInsiderBuyTickers()) };
+    const insiderBuySummaries = await getInsiderBuySummaries();
+    return { insiderBuySummaries, insiderBuyTickers: new Set(Object.keys(insiderBuySummaries)) };
   }
   if (lens === "material-events") {
-    return { materialEventTickers: new Set(await getMaterialEventTickers()) };
+    const materialEventSummaries = await getMaterialEventSummaries();
+    return { materialEventSummaries, materialEventTickers: new Set(Object.keys(materialEventSummaries)) };
   }
+}
+
+export async function getPublicScreener(filters: AgentScreenerFilters) {
+  const [{ rows, withValuation }, context] = await Promise.all([
+    getSearchIndexSource(),
+    getPublicLensContext(filters.lens),
+  ]);
+  const result = screenCompaniesForAgent(rows, filters, context, withValuation);
+  const sector = filters.sector?.toLowerCase();
+  const matchedSector = sector && rows.find(row => row.sector.toLowerCase() === sector || sectorSlug(row.sector) === sector)?.sector;
+  return { result, sector: matchedSector ?? filters.sector };
 }
 
 export function isPublicSignalType(type: unknown): type is "all" | "diffs" | "insiders" {

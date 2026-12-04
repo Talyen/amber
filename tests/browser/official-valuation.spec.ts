@@ -8,7 +8,10 @@ for (const ticker of ["NVDA", "AAPL", "ZION"]) {
     expect(officialValuation.status).toBe("valued");
 
     await page.goto(`/t/${ticker}/valuation`);
-    const input = page.getByLabel(ticker === "ZION" ? "Return on tangible equity (%)" : ticker === "AAPL" ? "Annual operating earnings per share growth (%)" : "Annual revenue growth (%)");
+    const assumption = officialValuation.bank ? "Return on tangible equity (%)"
+      : officialValuation.operating?.annualizedOperatingEarningsPerShare
+        ? "Annual operating earnings per share growth (%)" : "Annual revenue growth (%)";
+    const input = page.getByLabel(assumption);
     const section = input.locator("xpath=ancestor::section[1]");
     await expect(section).toContainText(`$${officialValuation.fairValue.toFixed(2)} per share`);
     await input.fill("5");

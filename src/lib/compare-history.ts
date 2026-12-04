@@ -4,7 +4,7 @@ export interface CompareHistoryPoint {
   fiscalYear: string;
   revenue: number;
   trueFcfMargin: number | null;
-  sbcPctRevenue: number;
+  sbcPctRevenue: number | null;
   dilutedShares: number;
 }
 
@@ -44,8 +44,8 @@ export function buildCompareCompanyHistory(
     points: computeAnnualMetrics(fiscalYears).map((row) => ({
       fiscalYear: row.fiscalYear,
       revenue: row.revenue,
-      trueFcfMargin: equityLensOnly ? null : Number(row.trueFcfMargin.toFixed(1)),
-      sbcPctRevenue: Number(row.sbcPctRevenue.toFixed(1)),
+      trueFcfMargin: equityLensOnly || row.revenue <= 0 ? null : Number(row.trueFcfMargin.toFixed(1)),
+      sbcPctRevenue: row.revenue > 0 ? Number(row.sbcPctRevenue.toFixed(1)) : null,
       dilutedShares: row.dilutedShares,
     })),
   };

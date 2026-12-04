@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import { getCompanySnapshot, getInsiderTradesForTickers, getSearchIndex } from "@/data/repository";
-import { getPublicLensContext, getPublicSignals, isPublicSignalType } from "@/data/public-market";
+import { getCompanySnapshot, getFundamentalsIndex, getInsiderTradesForTickers } from "@/data/repository";
+import { getPublicScreener, getPublicSignals, isPublicSignalType } from "@/data/public-market";
 import { MAX_COMPARE_TICKERS, toComparisonEntry } from "@/lib/compare";
 import { mediaTypeQuality } from "@/lib/http-accept";
 import {
   buildPublicCompanyPayload,
   formatCompanyMarkdown,
   parseAgentScreenerFilters,
-  screenCompaniesForAgent,
 } from "@/lib/agentic-data";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -217,10 +216,12 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
           content: [{ type: "text", text: `Ticker ${ticker} not found in Amber coverage.` }],
         });
       }
-      const insiders = await getInsiderTradesForTickers([company.ticker], 5, true);
-      const lookups = await getValuationLookups();
-      const operating = lookups.operating(company.ticker, company.cik);
-      const payload = buildPublicCompanyPayload(company, insiders, operating, lookups.official(company.ticker, company.cik));
+      const [insiders, lookups] = await Promise.all([
+        getInsiderTradesForTickers([company.ticker], 5, true),
+        getValuationLookups(),
+      ]);
+      const { operating, official } = lookups.company(company.ticker, company.cik);
+      const payload = buildPublicCompanyPayload(company, insiders, operating, official);
       return rpcOk(id, {
         content: [{ type: "text", text: formatCompanyMarkdown(payload) }],
       });
@@ -230,8 +231,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       const parsed = parseAgentScreenerFilters((key) => args[key], "json");
       if ("error" in parsed) return rpcError(id, -32602, parsed.error);
       const { filters } = parsed;
-      const [entries, lensContext] = await Promise.all([getSearchIndex(), getPublicLensContext(filters.lens)]);
-      const result = screenCompaniesForAgent(entries, { limit: 15, ...filters }, lensContext);
+      const { result } = await getPublicScreener({ limit: 15, ...filters });
       return rpcOk(id, {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
       });
@@ -245,7 +245,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       }
       const tickers = rawTickers.map((ticker: string) => ticker.trim().toUpperCase());
       if (new Set(tickers).size !== tickers.length) return rpcError(id, -32602, "Provide distinct tickers.");
-      const entries = await getSearchIndex();
+      const entries = await getFundamentalsIndex();
       const byTicker = new Map(entries.map((entry) => [entry.ticker, entry]));
       const missing = tickers.filter((ticker) => !byTicker.has(ticker));
       if (missing.length) return rpcError(id, -32602, `Ticker coverage unavailable for ${missing.join(", ")}.`);
@@ -265,7 +265,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
                   sector: c.sector,
                   market_cap_m: Math.round(c.marketCap),
                   true_fcf_margin_pct: c.trueFcfMargin,
-                  sbc_pct_revenue: Number(c.sbcPctRevenue.toFixed(2)),
+                  sbc_pct_revenue: c.sbcPctRevenue === null ? null : Number(c.sbcPctRevenue.toFixed(2)),
                   net_dilution_4y_cagr_pct: Number(c.netDilutionCagr.toFixed(2)),
                   implied_10y_revenue_cagr_pct: c.impliedCagr !== null ? Number(c.impliedCagr.toFixed(2)) : null,
                   url: `${SITE_URL}/t/${c.ticker}`,

@@ -10,18 +10,17 @@ interface TrueFcfWaterfallProps {
 
 export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
   const maxAbs = Math.max(
-    1,
     Math.abs(period.operatingCashFlow),
     Math.abs(period.capex),
     Math.abs(period.reportedFcf),
     Math.abs(period.sbc),
     Math.abs(period.trueFcf)
-  );
+  ) || 1;
 
   const steps = [
     {
       label: "Operating Cash",
-      sub: `${formatPct((period.operatingCashFlow / period.revenue) * 100)} of rev`,
+      sub: `${formatPct(period.revenue > 0 ? (period.operatingCashFlow / period.revenue) * 100 : null)} of rev`,
       value: period.operatingCashFlow,
       sign: "",
       color: "var(--text-primary)",
@@ -30,7 +29,7 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
     },
     {
       label: "CapEx",
-      sub: `${formatPct((period.capex / period.revenue) * 100)} of rev`,
+      sub: `${formatPct(period.revenue > 0 ? (period.capex / period.revenue) * 100 : null)} of rev`,
       value: -period.capex,
       sign: "−",
       color: "var(--text-secondary)",
@@ -39,7 +38,7 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
     },
     {
       label: "Reported FCF",
-      sub: `${formatPct(period.reportedFcfMargin)} margin`,
+      sub: `${formatPct(period.revenue > 0 ? period.reportedFcfMargin : null)} margin`,
       value: period.reportedFcf,
       sign: "=",
       color: "var(--text-primary)",
@@ -49,8 +48,8 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
     {
       label: "Stock Comp",
       sub: period.sbcPctReportedFcf === null
-        ? `${formatPct(period.sbcPctRevenue)} of rev`
-        : `${formatPct(period.sbcPctRevenue)} of rev · ${formatPct(period.sbcPctReportedFcf, false, 0)} of FCF`,
+        ? `${formatPct(period.revenue > 0 ? period.sbcPctRevenue : null)} of rev`
+        : `${formatPct(period.revenue > 0 ? period.sbcPctRevenue : null)} of rev · ${formatPct(period.sbcPctReportedFcf, false, 0)} of FCF`,
       value: -period.sbc,
       sign: "−",
       color: "var(--sbc)",
@@ -59,7 +58,7 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
     },
     {
       label: "True FCF",
-      sub: `${formatPct(period.trueFcfMargin)} margin`,
+      sub: `${formatPct(period.revenue > 0 ? period.trueFcfMargin : null)} margin`,
       value: period.trueFcf,
       sign: "=",
       color: period.trueFcf >= 0 ? "var(--amber)" : "var(--negative)",
@@ -81,10 +80,7 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
 
       <div className="mt-4 space-y-3">
         {steps.map((step) => {
-          const widthPct = Math.max(
-            2,
-            Math.min(100, (Math.abs(step.value) / maxAbs) * 100)
-          );
+          const widthPct = (Math.abs(step.value) / maxAbs) * 100;
           return (
             <div
               key={step.label}

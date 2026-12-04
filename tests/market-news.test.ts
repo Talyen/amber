@@ -4,11 +4,12 @@ import { after, test, type TestContext } from "node:test";
 
 const companies = [
   ["NVDA", "Nvidia"], ["AAPL", "Apple"], ["MSFT", "Microsoft"], ["AMZN", "Amazon"],
-  ["TSLA", "Tesla"], ["V", "Visa Inc."],
+  ["TSLA", "Tesla"], ["V", "Visa Inc."], ["LMT", "Lockheed Martin"], ["MCD", "McDonald's"],
+  ["WLA", "Willow Technologies"], ["TXA", "Texas Alder Holdings"], ["WLB", "Willow Group"],
 ].map(([ticker, name]) => ({ ticker, name }));
 const modules = new Map([
   ["next/cache", "export const unstable_cache = fn => fn"],
-  ["@/data/repository", `export const getSearchIndex = () => ${JSON.stringify(companies)}`],
+  ["@/data/repository", `export const getFundamentalsIndex = () => ${JSON.stringify(companies)}`],
   ["@/lib/trending", "export const getTrendingTickers = () => []"],
 ]);
 const hooks = registerHooks({
@@ -62,4 +63,54 @@ test("unknown publication dates do not outrank dated articles from the same publ
     { title: "Apple publishes results", date: new Date(Date.now() - 3600000).toUTCString() },
   ]);
   assert.equal(items[0].title, "Apple publishes results");
+});
+
+test("an undated duplicate cannot displace a dated copy of the same headline", async t => {
+  const title = "Apple announces quarterly results";
+  const date = "Tue, 01 Dec 2026 15:00:00 GMT";
+  const items = await headlines(t, "AAPL", [{ title }, { title, date }]);
+  assert.deepEqual(items.map(item => item.pubDate), [date]);
+});
+
+test("ticker notation works in sentence-case stock headlines", async t => {
+  const titles = ["LMT shares rise after earnings", "LMT stock falls in late trading"];
+  const items = await headlines(t, "LMT", titles.map(title => ({ title })));
+  assert.deepEqual(items.map(item => item.title), titles);
+});
+
+test("word and phrase matches keep universe order and respect word boundaries", async t => {
+  const items = await headlines(t, "WLA,WLB,TXA", [
+    { title: "Texas Alder partners with WILLOW and expands Willow's plant" },
+    { title: "Pussywillow and Texas Alderwood announce earnings" },
+  ]);
+  assert.deepEqual(items.map(item => item.tickers), [["WLA", "TXA", "WLB"]]);
+});
+
+test("typographic apostrophes preserve company matches and the published headline", async t => {
+  const title = "McDonald’s reports higher quarterly sales";
+  const items = await headlines(t, "MCD", [{ title }]);
+  assert.deepEqual(items.map(item => [item.title, item.tickers]), [[title, ["MCD"]]]);
+});
+
+test("failed news batches can be retried and an empty RSS feed is a successful response", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  await assert.rejects(fetchCuratedNews("AAPL"), /temporarily unavailable/);
+  fetch.mock.mockImplementation(async () => new Response("<rss><channel></channel></rss>"));
+  assert.deepEqual((await fetchCuratedNews("AAPL")).items, []);
+});
+
+test("usable news from a second batch survives a first-batch outage", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => ++calls === 1
+    ? new Response(null, { status: 503 })
+    : new Response("<rss><channel><item><title>Visa announces earnings</title><link>https://example.org/v</link><source>Reuters</source></item></channel></rss>"));
+  assert.deepEqual((await fetchCuratedNews("AAPL,AMZN,LMT,MSFT,NVDA,TSLA,V")).items.map(row => row.tickers), [["V"]]);
+});
+
+test("numeric XML entities and publisher typography preserve covered news", async t => {
+  t.mock.method(globalThis, "fetch", async () => new Response(
+    "<rss><channel><item><title>McDonald&amp;#x2019;s reports earnings - Barron’s</title><link>https://example.org/mcd</link><source>Barron’s</source></item></channel></rss>"
+  ));
+  const [item] = (await fetchCuratedNews("MCD")).items;
+  assert.deepEqual([item?.source, item?.title], ["Barron's", "McDonald’s reports earnings"]);
 });

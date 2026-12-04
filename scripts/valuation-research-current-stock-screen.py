@@ -18,12 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 RESEARCH = ROOT / "research" / "valuation"
 REGISTER = RESEARCH / "fair-value-current-stock-screen-2026-11-30-registration.json"
 ECONOMICS = runpy.run_path(str(Path(__file__).with_name("valuation-research-business-economics.py")))
-INCUMBENT = runpy.run_path(str(Path(__file__).with_name("valuation-research-december-2020-formation.py")))
+OPERATING = runpy.run_path(str(Path(__file__).with_name("valuation-research-operating-per-share.py")))
 NORMAL = ECONOMICS["NORMAL"]
-OPERATING = INCUMBENT["OPERATING"]
-EARLIER = INCUMBENT["FUND"]
-POWER = EARLIER["POWER"]
-READ, HASH = INCUMBENT["READ"], INCUMBENT["HASH"]
+# Frozen review scripts also access FINANCE and route_companies through EARLIER.
+EARLIER = runpy.run_path(str(Path(__file__).with_name("valuation-business-routing.py")))
+POWER = runpy.run_path(str(Path(__file__).with_name("valuation-research-earnings-power.py")))
+READ, HASH = OPERATING["READ"], OPERATING["HASH"]
 ZONE = ZoneInfo("America/New_York")
 REVENUE = ("RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet", "Revenues",
            "RegulatedAndUnregulatedOperatingRevenue", "OperatingRevenue",
@@ -419,9 +419,7 @@ def run(directory, class_path, sponsor_file, *, earnings_releases=None, dividend
         raw_facts[cik] = tree
         originals[cik] = row
     assert len(qualified) >= rules["minimumReferenceIssuers"]
-    rows = INCUMBENT["forecast_formation"](day, qualified, READ(INCUMBENT["MODEL"]),
-                                           READ(RESEARCH / "fair-value-priced-growth-score.json")["models"],
-                                           READ(RESEARCH / "fair-value-operating-per-share-score.json")["assumptions"])
+    rows = OPERATING["forecast_current_operators"](qualified, day)
     cash = normalized_cash(day, rows, originals, raw_facts)
     book = ECONOMICS["forecast_formation"](day, rows, originals, cash, raw_facts, READ(ECONOMICS["REGISTER"]), verified_debt=True)
     summary = company_summary(book, raw_facts, day)

@@ -59,13 +59,12 @@ export async function POST(request: Request) {
 
   const handle = String(body?.handle ?? "")
     .trim()
-    .replace(/^@+/, "")
-    .slice(0, 28);
+    .replace(/^@+/, "");
   const title = String(body?.title ?? "").trim().slice(0, 64);
   const thesis = String(body?.thesis ?? "").trim().slice(0, 220);
   const avatarIcon = normalizeAvatarId(body?.avatarIcon);
 
-  if (handle.length < 2 || !/^[A-Za-z0-9_.-]+$/.test(handle)) {
+  if (!/^[A-Za-z0-9_.-]{2,28}$/.test(handle)) {
     return NextResponse.json(
       { error: "Handle must be 2–28 characters (letters, numbers, _, ., -)." },
       { status: 400 }
@@ -195,7 +194,7 @@ export async function POST(request: Request) {
       const result = await db.execute(sql`
         with updated as (
           update ${arenaPortfolios}
-          set handle = ${handle}, title = ${title}, thesis = ${thesis || existing.thesis},
+          set handle = ${handle}, title = ${title}, thesis = ${body?.thesis === undefined ? existing.thesis : thesis},
             avatar_icon = ${avatarIcon}, nav = ${newNav}, period_key = ${periodKey},
             last_rebalanced_at = ${rebalancedAt}::timestamptz
           where ${eq(arenaPortfolios.id, existing.id)} and ${activeEntry}

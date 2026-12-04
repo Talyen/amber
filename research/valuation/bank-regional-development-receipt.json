@@ -1,0 +1,908 @@
+{
+  "schemaVersion": 2,
+  "panelSha256": "fc0bab24ac8f7cbb09630d3f7405c51d7ed1189f001284177e0f248ff14c90c1",
+  "scope": "Regional-bank development check. All 122 common equity holdings on KRE's March 31, 2020 roster, filed May 29. June 30, 2020 forecasts use verified issuer identities and formation closes and exclude previously tested issuers. Missing inputs and unconfirmed terminal prices remain in excluded.",
+  "source": "SEC EDGAR N-PORT, original 10-Q and 10-K Company Facts and same-class Yahoo Finance USD closes. For each scored ISIN the 2025-06-30 close agrees within $0.011 with the fund's independently filed USD position value divided by shares. Five-year share price excludes dividends.",
+  "rows": [
+    {
+      "ticker": "BPOP",
+      "cik": "0000763901",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0001193125-20-139100",
+      "filingDate": "2020-05-11",
+      "formationPrice": 37.16999816894531,
+      "actualPrice": 110.20999908447266,
+      "fixedPayoutTarget": 84.46552191749971,
+      "payoutRatio": 0.45,
+      "fiveYearTarget": 84.46552191749971,
+      "tangibleBookPerShare": 56.169966416484655,
+      "errors": {
+        "fixedPayout": 69.26144319394093,
+        "bankModel": 69.26144319394093,
+        "fixed8": 149.5697602877073,
+        "fixed10": 135.4515679677073,
+        "tangibleBook": 145.38615908014012
+      }
+    },
+    {
+      "ticker": "BANR",
+      "cik": "0000946673",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0000946673-20-000007",
+      "filingDate": "2020-05-07",
+      "formationPrice": 38,
+      "actualPrice": 64.1500015258789,
+      "fixedPayoutTarget": 52.01297694619397,
+      "payoutRatio": 0.45,
+      "fiveYearTarget": 52.01297694619397,
+      "tangibleBookPerShare": 34.17446081274618,
+      "errors": {
+        "fixedPayout": 31.93953836759193,
+        "bankModel": 31.93953836759193,
+        "fixed8": 21.882985809154967,
+        "fixed10": 7.7647934891549655,
+        "tangibleBook": 78.88300187666506
+      }
+    },
+    {
+      "ticker": "FRME",
+      "cik": "0000712534",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0000712534-20-000133",
+      "filingDate": "2020-05-08",
+      "formationPrice": 27.56999969482422,
+      "actualPrice": 38.29999923706055,
+      "fixedPayoutTarget": 36.68508950794923,
+      "payoutRatio": 0.29727237418060426,
+      "fiveYearTarget": 40.389881153561994,
+      "tangibleBookPerShare": 22.332588094568422,
+      "errors": {
+        "fixedPayout": 5.857489107678477,
+        "bankModel": 7.58027544299823,
+        "fixed8": 8.013693929517514,
+        "fixed10": 22.131886249517514,
+        "tangibleBook": 57.915891618561474
+      }
+    },
+    {
+      "ticker": "ASB",
+      "cik": "0000007789",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0000007789-20-000032",
+      "filingDate": "2020-05-11",
+      "formationPrice": 13.680000305175781,
+      "actualPrice": 24.389999389648438,
+      "fixedPayoutTarget": 23.14825412866819,
+      "payoutRatio": 0.3438439018451731,
+      "fiveYearTarget": 24.587711718555415,
+      "tangibleBookPerShare": 14.637503010028192,
+      "errors": {
+        "fixedPayout": 9.077085038590523,
+        "bankModel": 1.4452655299442758,
+        "fixed8": 31.356657565264328,
+        "fixed10": 17.238465245264337,
+        "tangibleBook": 71.29017662324483
+      }
+    },
+    {
+      "ticker": "EFSC",
+      "cik": "0001025835",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0001025835-20-000035",
+      "filingDate": "2020-05-06",
+      "formationPrice": 31.1200008392334,
+      "actualPrice": 55.099998474121094,
+      "fixedPayoutTarget": 36.978242876033384,
+      "payoutRatio": 0.13914591580969338,
+      "fiveYearTarget": 44.04181196656868,
+      "tangibleBookPerShare": 23.374755423158312,
+      "errors": {
+        "fixedPayout": 58.231860891344745,
+        "bankModel": 35.53401738219496,
+        "fixed8": 30.123737911913278,
+        "fixed10": 16.005545591913283,
+        "tangibleBook": 101.94486566647629
+      }
+    },
+    {
+      "ticker": "CFR",
+      "cik": "0000039263",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0000039263-20-000027",
+      "filingDate": "2020-04-30",
+      "formationPrice": 74.70999908447266,
+      "actualPrice": 128.5399932861328,
+      "fixedPayoutTarget": 83.98306996074825,
+      "payoutRatio": 0.3929237280950716,
+      "fiveYearTarget": 87.15128229852299,
+      "tangibleBookPerShare": 50.66855365194093,
+      "errors": {
+        "fixedPayout": 59.63983920680443,
+        "bankModel": 55.39915874020114,
+        "fixed8": 25.119119587186738,
+        "fixed10": 11.00092726718673,
+        "tangibleBook": 104.23161636790368
+      }
+    },
+    {
+      "ticker": "PNFP",
+      "cik": "0001115055",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0001115055-20-000040",
+      "filingDate": "2020-05-08",
+      "formationPrice": 41.9900016784668,
+      "actualPrice": 110.41000366210938,
+      "fixedPayoutTarget": 55.02091862030998,
+      "payoutRatio": 0.14041462123309373,
+      "fiveYearTarget": 67.03572909721278,
+      "tangibleBookPerShare": 33.20193931398417,
+      "errors": {
+        "fixedPayout": 131.91017582217407,
+        "bankModel": 103.29667261513751,
+        "fixed8": 116.01074852073606,
+        "fixed10": 101.89255620073605,
+        "tangibleBook": 183.87249645602859
+      }
+    },
+    {
+      "ticker": "CUBI",
+      "cik": "0001488813",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0001488813-20-000134",
+      "filingDate": "2020-05-11",
+      "formationPrice": 12.020000457763672,
+      "actualPrice": 58.7400016784668,
+      "fixedPayoutTarget": 34.44311488345907,
+      "payoutRatio": 0.45,
+      "fiveYearTarget": 34.44311488345907,
+      "tangibleBookPerShare": 23.269602637125246,
+      "errors": {
+        "fixedPayout": 202.1371536580472,
+        "bankModel": 202.1371536580472,
+        "fixed8": 341.75271179955087,
+        "fixed10": 327.6345194795509,
+        "tangibleBook": 295.0948227163449
+      }
+    },
+    {
+      "ticker": "CHCO",
+      "cik": "0000726854",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0000726854-20-000082",
+      "filingDate": "2020-05-07",
+      "formationPrice": 65.16999816894531,
+      "actualPrice": 122.41999816894531,
+      "fixedPayoutTarget": 57.52135765633856,
+      "payoutRatio": 0.45,
+      "fiveYearTarget": 57.52135765633856,
+      "tangibleBookPerShare": 35.011836176517434,
+      "errors": {
+        "fixedPayout": 99.58361567598162,
+        "bankModel": 99.58361567598162,
+        "fixed8": 40.91436373097086,
+        "fixed10": 26.79617141097087,
+        "tangibleBook": 134.123315096362
+      }
+    },
+    {
+      "ticker": "RF",
+      "cik": "0001281761",
+      "formation": "2020-06-30",
+      "outcome": "2025-06-30",
+      "accession": "0001281761-20-000048",
+      "filingDate": "2020-05-06",
+      "formationPrice": 11.119999885559082,
+      "actualPrice": 23.520000457763672,
+      "fixedPayoutTarget": 18.75057012617359,
+      "payoutRatio": 0.3127132135546964,
+      "fiveYearTarget": 20.393497071790467,
+      "tangibleBookPerShare": 11.54447783719769,
+      "errors": {
+        "fixedPayout": 42.89056097728808,
+        "bankModel": 28.11603793299871,
+        "fixed8": 64.5779899802389,
+        "fixed10": 50.459797660238905,
+        "tangibleBook": 107.69354985441967
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "securityId": "ISIN:US35352P1049",
+      "ticker": "FSB",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US1491501045",
+      "ticker": "CATY",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US1438731077",
+      "ticker": "CARO",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US3602711000",
+      "ticker": "FULT",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US05990K1060",
+      "ticker": "BANC",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US89679E3009",
+      "ticker": "TBK",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US32051X1081",
+      "ticker": "FHB",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US32055Y2019",
+      "ticker": "FIBK",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US4104952043",
+      "ticker": "HAFC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US8287302009",
+      "ticker": "SFNC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US8404411097",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US04911A1079",
+      "ticker": "AUB",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US9897011071",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US8117078019",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US1011191053",
+      "ticker": "BPFH",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US89678F1003",
+      "ticker": "TSC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US3025201019",
+      "ticker": "FNB",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US1255818015",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US06652K1034",
+      "ticker": "BKU",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US12481V1044",
+      "ticker": "CBTX",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US90984P3038",
+      "ticker": "UCBI",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US4538361084",
+      "ticker": "INDB",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US82669G1040",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US5977421057",
+      "ticker": "MSBI",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US3189101062",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US0482692037",
+      "ticker": "ACBI",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US84470P1093",
+      "ticker": "SBSI",
+      "reason": "annual history incomplete"
+    },
+    {
+      "ticker": "KEY",
+      "cik": "0000091576",
+      "securityId": "ISIN:US4932671088",
+      "formation": {
+        "date": "2020-06-30",
+        "close": 12.180000305175781
+      },
+      "financialPeriod": "2020-03-31",
+      "accession": "0000091576-20-000014",
+      "filingAcceptedAt": "2020-05-01T20:29:00-04:00",
+      "tangibleBookPerShare": 12.928980664268062,
+      "normalizedReturnOnTangibleEquity": 0.13707679806997133,
+      "payoutRatio": 0.45,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 17411000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 1900000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 2900000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 975405589,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2020-04-27",
+        "splitFactor": 1,
+        "annualReturns": [
+          0.13767315373502167,
+          0.1610233931207228,
+          0.11253384735416953
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2019-12-31",
+            "accession": "0000091576-20-000007",
+            "filed": "2020-02-26"
+          },
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0000091576-19-000009",
+            "filed": "2019-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000091576-18-000011",
+            "filed": "2018-02-26"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000091576-17-000013",
+            "filed": "2017-02-28"
+          }
+        ],
+        "payoutSource": "default",
+        "payoutPeriods": [
+          {
+            "accession": "0000091576-20-000007",
+            "periodEnd": "2019-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 1620000000
+          },
+          {
+            "accession": "0000091576-19-000009",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 1800000000
+          },
+          {
+            "accession": "0000091576-18-000011",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 1226000000
+          }
+        ]
+      },
+      "reason": "same-class terminal price unconfirmed"
+    },
+    {
+      "securityId": "ISIN:US9099071071",
+      "ticker": "UBSI",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US37637Q1058",
+      "ticker": "GBCI",
+      "reason": "annual history incomplete"
+    },
+    {
+      "securityId": "ISIN:US7127041058",
+      "ticker": "PBCT",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US15201P1093",
+      "ticker": "CSFL",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US6934751057",
+      "ticker": "PNC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US3167731005",
+      "ticker": "FITB",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US31946M1036",
+      "ticker": "FCNCA",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US9478901096",
+      "ticker": "WBS",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:PR3186727065",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US55261F1049",
+      "ticker": "MTB",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US69478X1054",
+      "ticker": "PPBI",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US4327481010",
+      "ticker": "HTH",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US42722X1063",
+      "ticker": "HFWA",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US46146L1017",
+      "ticker": "ISBC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US4590441030",
+      "ticker": "IBOC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US1547604090",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US2005251036",
+      "ticker": "CBSH",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US5116371007",
+      "ticker": "LBAI",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US32020R1095",
+      "ticker": "FFIN",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US33616C1009",
+      "ticker": "FRC",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US88224Q1076",
+      "ticker": "TCBI",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US6800331075",
+      "ticker": "ONB",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US89832Q1094",
+      "ticker": "TFC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US9152711001",
+      "ticker": "UVSP",
+      "reason": "annual history incomplete"
+    },
+    {
+      "securityId": "ISIN:US0846801076",
+      "ticker": "BHLB",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US7046991078",
+      "ticker": "PGC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US4101201097",
+      "ticker": "HWC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US7436061052",
+      "ticker": "PB",
+      "reason": "annual history incomplete"
+    },
+    {
+      "securityId": "ISIN:US6337071046",
+      "ticker": "NBHC",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US1746101054",
+      "ticker": "CFG",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US78486Q1013",
+      "ticker": "SIVB",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US8984021027",
+      "ticker": "TRMK",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US3205171057",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US53803X1054",
+      "ticker": "LOB",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US0625401098",
+      "ticker": "BOH",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US3202091092",
+      "ticker": "FFBC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US9234511080",
+      "ticker": "VBTX",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US8723071036",
+      "ticker": "TCF",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:PR67103X1020",
+      "ticker": "OFG",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US1266001056",
+      "ticker": "CVBF",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US2036071064",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US03076K1088",
+      "ticker": "ABCB",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US2003401070",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US27579R1041",
+      "ticker": "EWBC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US3198291078",
+      "ticker": "FCF",
+      "reason": "annual history incomplete"
+    },
+    {
+      "securityId": "ISIN:US2689481065",
+      "ticker": "EGBN",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US29460X1090",
+      "ticker": "EQBK",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US4461501045",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US43940T1097",
+      "ticker": "HOPE",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US2539221083",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US9197941076",
+      "ticker": "VLY",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US9576381092",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US9570901036",
+      "ticker": "WABC",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US11373M1071",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US12739A1007",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US05561Q2012",
+      "ticker": "BOKF",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US32026V1044",
+      "ticker": "FFWM",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US20786W1071",
+      "ticker": "CNOB",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US05971J1025",
+      "ticker": "BXS",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US4508281080",
+      "ticker": "IBKC",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US9042141039",
+      "ticker": "UMPQ",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US4368932004",
+      "ticker": "HOMB",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US74727A1043",
+      "ticker": "QCRH",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US87161C5013",
+      "ticker": "SNV",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US05969A1051",
+      "ticker": "TBBK",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US3914161043",
+      "ticker": "GWB",
+      "reason": "annual history incomplete"
+    },
+    {
+      "securityId": "ISIN:US9027881088",
+      "ticker": "UMBF",
+      "reason": "annual history incomplete"
+    },
+    {
+      "securityId": "ISIN:US8003631038",
+      "ticker": "SASR",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US4538386099",
+      "ticker": "IBCP",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US06417N1037",
+      "ticker": "OZK",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US6952631033",
+      "ticker": "PACW",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US1972361026",
+      "ticker": "COLB",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US81768T1088",
+      "ticker": "SFBS",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US7403674044",
+      "ticker": null,
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US4269271098",
+      "ticker": "HTBK",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US01748H1077",
+      "ticker": "ABTX",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US30257X1046",
+      "ticker": "FBK",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US6840001027",
+      "ticker": "OPB",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US97650W1080",
+      "ticker": "WTFC",
+      "reason": "already tested"
+    },
+    {
+      "securityId": "ISIN:US3208671046",
+      "ticker": "FMBI",
+      "reason": "dated identity or close unavailable"
+    },
+    {
+      "securityId": "ISIN:US42234Q1022",
+      "ticker": "HTLF",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US45384B1061",
+      "ticker": "IBTX",
+      "reason": "Complete preferred stock and intangible balances are unavailable in the filing."
+    },
+    {
+      "securityId": "ISIN:US75970E1073",
+      "ticker": "RNST",
+      "reason": "annual history incomplete"
+    },
+    {
+      "securityId": "ISIN:US85917A1007",
+      "ticker": "STL",
+      "reason": "dated identity or close unavailable"
+    }
+  ],
+  "summary": {
+    "observations": 10,
+    "changedForecasts": 6,
+    "equalDateRootMeanSquaredErrorPctOfEntry": {
+      "bankModel": 85.11498324949233,
+      "fixedPayout": 91.04837473883381,
+      "fixed8": 127.09585320663084,
+      "fixed10": 118.55897249561541,
+      "tangibleBook": 144.05908585999202
+    },
+    "companies": 10,
+    "formationDates": 1,
+    "equalDateAbsoluteErrorPctOfEntry": {
+      "bankModel": 63.42931785390364,
+      "fixedPayout": 71.05287619394419,
+      "fixed8": 82.93217691222408,
+      "fixed10": 71.63762305622407,
+      "tangibleBook": 128.04358953561464
+    },
+    "byDate": [
+      {
+        "date": "2020-06-30",
+        "count": 10,
+        "squaredError": {
+          "bankModel": 7244.56037356136,
+          "fixedPayout": 8289.806542583112,
+          "fixed8": 16153.355902321453,
+          "fixed10": 14056.22995921609,
+          "tangibleBook": 20753.020218816553
+        },
+        "absoluteErrorPctOfEntry": {
+          "bankModel": 63.42931785390364,
+          "fixedPayout": 71.05287619394419,
+          "fixed8": 82.93217691222408,
+          "fixed10": 71.63762305622407,
+          "tangibleBook": 128.04358953561464
+        }
+      }
+    ]
+  }
+}

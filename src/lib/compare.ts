@@ -1,17 +1,24 @@
 import type { SearchIndexEntry } from "../data/search-index.ts";
 
+function toComparisonValuation(value: NonNullable<SearchIndexEntry["officialValuation"]>) {
+  if (value.status === "unavailable") return { status: value.status, reason: value.reason };
+  const { status, fairValue, fiveYearTarget, valuationDate } = value;
+  return { status, fairValue, fiveYearTarget, valuationDate };
+}
+
 export function toComparisonEntry(entry: SearchIndexEntry) {
   const {
     ticker, name, sector, marketCap, revenue, sbc, sbcPctRevenue,
     netDilutionCagr, impliedCagr, scenarioBasis,
   } = entry;
   return {
-    ticker, name, sector, marketCap, revenue, sbc, sbcPctRevenue,
+    ticker, name, sector, marketCap, revenue, sbc,
+    sbcPctRevenue: revenue > 0 ? sbcPctRevenue : null,
     netDilutionCagr, impliedCagr,
-    ...(entry.officialValuation ? { officialValuation: entry.officialValuation } : {}),
+    ...(entry.officialValuation ? { officialValuation: toComparisonValuation(entry.officialValuation) } : {}),
     reportedFcf: scenarioBasis.equityLensOnly ? null : entry.reportedFcf,
     trueFcf: scenarioBasis.equityLensOnly ? null : entry.trueFcf,
-    trueFcfMargin: scenarioBasis.equityLensOnly ? null : entry.trueFcfMargin,
+    trueFcfMargin: scenarioBasis.equityLensOnly || revenue <= 0 ? null : entry.trueFcfMargin,
   };
 }
 
@@ -41,7 +48,7 @@ export const POPULAR_COMPARE_SLUGS = [
 
 export function resolveComparisonTickers(
   slug: string,
-  available: ReadonlySet<string>
+  available: Pick<ReadonlySet<string>, "has">
 ): string[] {
   const tickers = slug.split(/-vs-/i).map((ticker) => ticker.trim().toUpperCase());
   if (tickers.length < 2 || tickers.length > MAX_COMPARE_TICKERS || new Set(tickers).size !== tickers.length) {

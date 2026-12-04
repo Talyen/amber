@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { GitCompareArrows } from "lucide-react";
-import type { SearchIndexEntry } from "@/data/search-index";
+import type { SearchIndexEntry, SectorPeer } from "@/data/search-index";
 import type { SectorBenchmark } from "@/data/repository";
 import {
   formatCurrencyCompact,
@@ -30,7 +30,7 @@ export interface CurrentCompanyPeerRow {
 
 interface SectorPeersTableProps {
   current: CurrentCompanyPeerRow;
-  peers: SearchIndexEntry[];
+  peers: SectorPeer[];
   sectorBenchmark?: SectorBenchmark | null;
 }
 
@@ -75,21 +75,7 @@ export function SectorPeersTable({
       priceToFfo: current.priceToFfo ?? null,
       shareholderYieldPct: current.shareholderYieldPct ?? null,
     },
-    ...peers.map((p) => ({
-      ticker: p.ticker,
-      name: p.name,
-      isCurrent: false,
-      marketCap: p.marketCap,
-      revenueCagr: p.revenueCagr ?? null,
-      trueFcfMargin: p.scenarioBasis.equityLensOnly ? null : p.trueFcfMargin,
-      sbcPctRevenue: p.sbcPctRevenue,
-      netDilutionCagr: p.netDilutionCagr,
-      impliedCagr: p.impliedCagr,
-      priceToTbv: p.priceToTbv ?? null,
-      rotcePct: p.rotcePct ?? null,
-      priceToFfo: p.priceToFfo ?? null,
-      shareholderYieldPct: p.shareholderYieldPct ?? null,
-    })),
+    ...peers.map((peer) => ({ ...peer, isCurrent: false })),
   ];
 
   return (

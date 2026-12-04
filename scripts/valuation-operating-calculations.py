@@ -1,4 +1,4 @@
-"""Capture SEC calculation linkbases for filings missing comparable operating income."""
+"""Capture SEC calculations for missing operating income or competing revenue measures."""
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -8,12 +8,14 @@ import json
 from pathlib import Path
 import re
 import runpy
+import zlib
 from urllib.error import HTTPError
 from xml.etree import ElementTree as XML
 
 SCRIPTS = Path(__file__).resolve().parent
 PUBLIC = runpy.run_path(str(SCRIPTS / "valuation-research-company-public-packet.py"))
 CURRENT = runpy.run_path(str(SCRIPTS / "valuation-research-current-stock-screen.py"))
+competing_revenue_facts = runpy.run_path(str(SCRIPTS / "valuation-consolidated-revenue.py"))["competing_revenue_facts"]
 
 
 def digest(raw):
@@ -61,6 +63,20 @@ def linked_calculation(instance, folder, fetch):
     return None
 
 
+def matching_cover(public, files, cik, accession, url):
+    name = f"covers/{cik}.xml.gz"
+    receipt = files.get(name)
+    if not receipt or receipt.get("url") != url or receipt.get("accession") != accession or not receipt.get("sha256"):
+        return None
+    try:
+        compressed = (public / name).read_bytes()
+        raw = gzip.decompress(compressed)
+    except (OSError, EOFError, zlib.error):
+        return None
+    if digest(raw) == receipt["sha256"]:
+        return raw, compressed
+
+
 def capture_calculations(packet):
     packet = Path(packet)
     public = packet / "public"
@@ -90,8 +106,9 @@ def capture_calculations(packet):
         if not filing:
             continue
         tree = docs[1]["facts"].get("us-gaap", {})
-        periods, _, _, _ = CURRENT["filing_inputs"](tree, filing, universe["formation"])
-        if periods is None:
+        periods, shares, net, _ = CURRENT["filing_inputs"](tree, filing, universe["formation"])
+        if periods is None or (shares and net is not None and net > 0 and periods["current"]["operatingIncome"] > 0
+                               and competing_revenue_facts(tree, filing, periods, CURRENT["REVENUE"])):
             candidates.append((row, filing))
 
     def capture(candidate):
@@ -123,7 +140,9 @@ def capture_calculations(packet):
                     continue
             filename = re.sub(r"\.html?$", suffix, document, flags=re.IGNORECASE)
             url = folder + filename
-            raw = fetch(url)
+            # The cover capture can already contain this exact filing instance.
+            cover = matching_cover(public, manifest["files"], cik, filing["accession"], url) if kind == "calculation-instances" else None
+            raw, compressed = cover if cover is not None else (fetch(url), None)
             if raw is None and kind == "calculations" and instance:
                 alternate = linked_calculation(instance, folder, fetch)
                 if alternate:
@@ -134,7 +153,7 @@ def capture_calculations(packet):
             if kind == "calculation-instances":
                 instance = raw
             (public / kind).mkdir(exist_ok=True)
-            (public / name).write_bytes(gzip.compress(raw, mtime=0))
+            (public / name).write_bytes(compressed if compressed is not None else gzip.compress(raw, mtime=0))
             entries.append((name, {"url": url, "sha256": digest(raw), "accession": filing["accession"]}))
         return entries
 

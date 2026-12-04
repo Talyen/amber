@@ -14,7 +14,8 @@ export function MetricHint({
   description,
   align = "center",
 }: MetricHintProps) {
-  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"closed" | "preview" | "pinned">("closed");
+  const open = mode !== "closed";
   const containerRef = useRef<HTMLSpanElement>(null);
   const tipId = useId();
 
@@ -22,11 +23,11 @@ export function MetricHint({
     if (!open) return;
     function onPointerDown(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
+        setMode("closed");
       }
     }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") setMode("closed");
     }
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -52,10 +53,12 @@ export function MetricHint({
         aria-describedby={open ? tipId : undefined}
         onClick={(e) => {
           e.stopPropagation();
-          setOpen((prev) => !prev);
+          setMode(prev => prev === "pinned" ? "closed" : "pinned");
         }}
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
+        onFocus={() => setMode(prev => prev === "closed" ? "preview" : prev)}
+        onBlur={() => setMode("closed")}
+        onMouseEnter={() => setMode(prev => prev === "closed" ? "preview" : prev)}
+        onMouseLeave={() => setMode(prev => prev === "preview" ? "closed" : prev)}
         className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:text-[var(--amber)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--amber)] cursor-pointer"
       >
         <HelpCircle className="h-3 w-3" aria-hidden="true" />

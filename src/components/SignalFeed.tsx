@@ -26,6 +26,7 @@ import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RssFeedBanner } from "@/components/RssFeedBanner";
 import { UpcomingFilingsPanel } from "@/components/UpcomingFilingsPanel";
+import { CROSS_FILING_THEMES } from "@/lib/filing-themes";
 import { computeUpcomingFilings } from "@/lib/filing-calendar";
 import { formatCurrencyCompact, formatPct, type PeriodicFilingType } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
@@ -68,43 +69,6 @@ const STARTER_PACKS: Array<{ id: string; label: string; tickers: string[] }> = [
   { id: "ai-semis", label: "AI & Semis", tickers: ["NVDA", "AMD", "AVGO", "TSM", "ASML", "ANET"] },
   { id: "cloud", label: "Cloud & Cyber", tickers: ["CRWD", "PANW", "DDOG", "SNOW", "NET", "NOW"] },
   { id: "compounders", label: "Quality Compounders", tickers: ["COST", "V", "MA", "SPGI", "FICO", "CTAS"] },
-];
-
-const CROSS_FILING_THEMES: Array<{
-  id: string;
-  label: string;
-  pattern: RegExp;
-}> = [
-  {
-    id: "tariffs",
-    label: "Tariffs & Trade",
-    pattern: /\b(tariff|trade war|duties|customs|import|geopolitical|china)\b/i,
-  },
-  {
-    id: "ai-capex",
-    label: "AI & CapEx Surge",
-    pattern: /\b(artificial intelligence|\bai\b|capex|capital expenditure|data center|infrastructure|gpu|compute)\b/i,
-  },
-  {
-    id: "customer-conc",
-    label: "Customer Concentration",
-    pattern: /\b(customer concentration|single customer|largest customer|top customer|revenue concentration|accounted for \d+%)\b/i,
-  },
-  {
-    id: "regulatory",
-    label: "Export & Regulatory",
-    pattern: /\b(export control|antitrust|litigation|regulatory|investigation|doj|ftc|sec inquiry|restatement)\b/i,
-  },
-  {
-    id: "margins",
-    label: "Margins & Demand",
-    pattern: /\b(margin pressure|pricing pressure|slowdown|decelerat|demand|inventory|impairment|restructuring)\b/i,
-  },
-  {
-    id: "leadership",
-    label: "Leadership & Comp",
-    pattern: /\b(ceo|cfo|executive|departure|resign|board|compensation|stock-based|sbc|dilution)\b/i,
-  },
 ];
 
 function cleanEntity(str: string): string {
@@ -168,7 +132,7 @@ export function SignalFeed({
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [showAllDiffs, setShowAllDiffs] = useState(false);
-  const [news, setNews] = useState<{ url: string; items: HeadlineItem[] } | null>(() =>
+  const [news, setNews] = useState<{ url: string; items: HeadlineItem[]; failed?: boolean } | null>(() =>
     initialHeadlines.length > 0
       ? { url: "/api/watchlist-news?scope=market", items: initialHeadlines }
       : null
@@ -178,6 +142,16 @@ export function SignalFeed({
   const [nowMs] = useState(() => Date.now());
   const hasWatchlist = watchlist.tickers.length > 0;
   const watchlistOnly = scope === "watchlist" || (scope === null && hasWatchlist);
+
+  function selectTicker(ticker: string | null) {
+    setSelectedTheme(null);
+    setSelectedTicker(ticker);
+  }
+
+  function selectScope(next: FeedScope) {
+    selectTicker(null);
+    setScope(next);
+  }
 
   const entryByTicker = useMemo(
     () => new Map(entries.map((e) => [e.ticker, e])),
@@ -206,15 +180,17 @@ export function SignalFeed({
         : [];
   const loadingNews =
     newsQueryUrl !== null &&
-    news?.url !== newsQueryUrl &&
-    !(newsQueryUrl === "/api/watchlist-news?scope=market" && initialHeadlines.length > 0);
+    news?.url !== newsQueryUrl;
 
   useEffect(() => {
     if (!newsQueryUrl) return;
     if (news?.url === newsQueryUrl) return;
     const controller = new AbortController();
     fetch(newsQueryUrl, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
+      .then(res => {
+        if (!res.ok) throw new Error("Could not load market headlines.");
+        return res.json();
+      })
       .then(
         (
           data: {
@@ -223,14 +199,15 @@ export function SignalFeed({
           } | null
         ) => {
           if (controller.signal.aborted) return;
-          setNews({ url: newsQueryUrl, items: Array.isArray(data?.items) ? data.items : [] });
+          if (!Array.isArray(data?.items)) throw new Error("Invalid market headlines.");
+          setNews({ url: newsQueryUrl, items: data.items });
           if (Array.isArray(data?.trending) && data.trending.length > 0) {
             setTrending(data.trending);
           }
         }
       )
       .catch(() => {
-        if (!controller.signal.aborted) setNews({ url: newsQueryUrl, items: [] });
+        if (!controller.signal.aborted) setNews({ url: newsQueryUrl, items: [], failed: true });
       });
     return () => {
       controller.abort();
@@ -249,7 +226,7 @@ export function SignalFeed({
 
   const recentFilings = useMemo(
     () =>
-      [...entries]
+      entries
         .filter(
           (e) =>
             e.lastFilingDate &&
@@ -269,32 +246,16 @@ export function SignalFeed({
     );
   }, [insiders, watchlistOnly, watchlist, selectedTicker]);
 
-  const buyCount = useMemo(
-    () => scopedInsiders.filter((i) => i.transactionType === "Buy").length,
-    [scopedInsiders]
-  );
-  const sellCount = useMemo(
-    () => scopedInsiders.filter((i) => i.transactionType === "Sell").length,
-    [scopedInsiders]
-  );
-
-  const visibleInsiders = useMemo(() => {
-    if (filter === "insider-buys") {
-      return scopedInsiders.filter((i) => i.transactionType === "Buy");
-    }
-    if (filter === "insider-sells") {
-      return scopedInsiders.filter((i) => i.transactionType === "Sell");
-    }
-    const buys = scopedInsiders
-      .filter((i) => i.transactionType === "Buy")
-      .slice(0, 10);
-    const sells = scopedInsiders
-      .filter((i) => i.transactionType === "Sell")
-      .slice(0, 10);
-    return [...buys, ...sells].sort((a, b) =>
-      b.filingDate.localeCompare(a.filingDate)
-    );
-  }, [scopedInsiders, filter]);
+  const { buys, sells, mixed } = useMemo(() => {
+    const buys = scopedInsiders.filter(trade => trade.transactionType === "Buy");
+    const sells = scopedInsiders.filter(trade => trade.transactionType === "Sell");
+    const mixed = [...buys.slice(0, 10), ...sells.slice(0, 10)]
+      .sort((a, b) => b.filingDate.localeCompare(a.filingDate));
+    return { buys, sells, mixed };
+  }, [scopedInsiders]);
+  const buyCount = buys.length;
+  const sellCount = sells.length;
+  const visibleInsiders = filter === "insider-buys" ? buys : filter === "insider-sells" ? sells : mixed;
 
   const scopedDiffs = useMemo(() => {
     return diffs.filter(
@@ -318,31 +279,22 @@ export function SignalFeed({
       [scopedDiffs, scopedInsiders, entries, trendingSyms]
     );
 
-  const themeCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const theme of CROSS_FILING_THEMES) {
-      const uniqueTickers = new Set<string>();
-      for (const d of scopedDiffs) {
-        const hay = `${d.headline} ${d.summary} ${d.currentExcerpt} ${d.category}`;
-        if (theme.pattern.test(hay)) uniqueTickers.add(d.ticker);
+  const filingsByTheme = useMemo(() => {
+    const groups = CROSS_FILING_THEMES.map(theme => ({
+      theme, filings: [] as MarketFilingDiffItem[], tickers: new Set<string>(),
+    }));
+    for (const diff of scopedDiffs) {
+      const text = `${diff.headline} ${diff.summary} ${diff.currentExcerpt} ${diff.category}`;
+      for (const group of groups) {
+        if (group.theme.pattern.test(text)) {
+          group.filings.push(diff);
+          group.tickers.add(diff.ticker);
+        }
       }
-      map.set(theme.id, uniqueTickers.size);
     }
-    return map;
+    return new Map(groups.map(group => [group.theme.id, group]));
   }, [scopedDiffs]);
-
-  const matchingDiffs = useMemo(() => {
-    const activeTheme = selectedTheme
-      ? CROSS_FILING_THEMES.find((t) => t.id === selectedTheme) ?? null
-      : null;
-    return activeTheme
-      ? scopedDiffs.filter((d) =>
-          activeTheme.pattern.test(
-            `${d.headline} ${d.summary} ${d.currentExcerpt} ${d.category}`
-          )
-        )
-      : scopedDiffs;
-  }, [scopedDiffs, selectedTheme]);
+  const matchingDiffs = selectedTheme ? filingsByTheme.get(selectedTheme)?.filings ?? scopedDiffs : scopedDiffs;
   const visibleDiffs = showAllDiffs ? matchingDiffs : matchingDiffs.slice(0, 6);
 
   // Newspaper hierarchy: 1 Hero Lead + 2 Secondary Stories + 2-column Wire
@@ -398,10 +350,7 @@ export function SignalFeed({
               <button
                 type="button"
                 aria-pressed={watchlistOnly}
-                onClick={() => {
-                  setScope("watchlist");
-                  setSelectedTicker(null);
-                }}
+                onClick={() => selectScope("watchlist")}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer ${
                   watchlistOnly
                     ? "bg-[var(--amber-soft)] text-[var(--amber)]"
@@ -422,10 +371,7 @@ export function SignalFeed({
               <button
                 type="button"
                 aria-pressed={!watchlistOnly}
-                onClick={() => {
-                  setScope("market");
-                  setSelectedTicker(null);
-                }}
+                onClick={() => selectScope("market")}
                 className={`rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer ${
                   !watchlistOnly
                     ? "bg-[var(--amber-soft)] text-[var(--amber)]"
@@ -450,9 +396,7 @@ export function SignalFeed({
                   <button
                     key={item.ticker}
                     type="button"
-                    onClick={() =>
-                      setSelectedTicker(active ? null : item.ticker)
-                    }
+                    onClick={() => selectTicker(active ? null : item.ticker)}
                     title={item.name}
                     className={`font-mono-num inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
                       active
@@ -522,7 +466,7 @@ export function SignalFeed({
             <div className="mt-4">
               <button
                 type="button"
-                onClick={() => setScope("market")}
+                onClick={() => selectScope("market")}
                 className="text-xs font-medium text-[var(--amber)] hover:underline cursor-pointer"
               >
                 Or read the All Market edition
@@ -582,7 +526,10 @@ export function SignalFeed({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setFilter(tab.id)}
+                    onClick={() => {
+                      setSelectedTheme(null);
+                      setFilter(tab.id);
+                    }}
                     className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
@@ -597,7 +544,7 @@ export function SignalFeed({
               {selectedTicker && (
                 <button
                   type="button"
-                  onClick={() => setSelectedTicker(null)}
+                  onClick={() => selectTicker(null)}
                   className="ml-1 inline-flex items-center gap-1 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--amber)] cursor-pointer"
                 >
                   Filtered: {selectedTicker}
@@ -641,6 +588,11 @@ export function SignalFeed({
                         <div className="h-24 animate-pulse rounded-lg bg-[var(--surface)]" />
                       </div>
                     </div>
+                  ) : news?.failed && news.url === newsQueryUrl ? (
+                    <div className="py-10 text-center text-sm" role="status">
+                      <p>Market headlines are temporarily unavailable.</p>
+                      <button type="button" className="mt-2 font-semibold text-[var(--amber)]" onClick={() => setNews(null)}>Retry headlines</button>
+                    </div>
                   ) : !heroStory ? (
                     <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-10 text-center text-xs text-[var(--text-secondary)]">
                       <p>
@@ -653,7 +605,7 @@ export function SignalFeed({
                       {watchlistOnly && !selectedTicker && (
                         <button
                           type="button"
-                          onClick={() => setScope("market")}
+                          onClick={() => selectScope("market")}
                           className="mt-3 inline-flex h-8 items-center rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
                         >
                           Switch to All Market
@@ -968,7 +920,7 @@ export function SignalFeed({
             )}
 
             {/* SEC FILING CHANGES & 8-Ks (with integrated Topics filter) */}
-            {showDiffs && scopedDiffs.length > 0 && (
+            {showDiffs && (filter === "diffs" || scopedDiffs.length > 0) && (
               <section className="mt-8 border-t border-[var(--border)] pt-5">
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-2">
@@ -989,9 +941,9 @@ export function SignalFeed({
                       Topics:
                     </span>
                     {CROSS_FILING_THEMES.map((theme) => {
-                      const count = themeCounts.get(theme.id) ?? 0;
-                      if (count === 0) return null;
+                      const count = filingsByTheme.get(theme.id)?.tickers.size ?? 0;
                       const active = selectedTheme === theme.id;
+                      if (count === 0 && !active) return null;
                       return (
                         <button
                           key={theme.id}
@@ -1089,6 +1041,9 @@ export function SignalFeed({
                   })}
                 </div>
 
+                {matchingDiffs.length === 0 && (
+                  <p className="py-4 text-sm text-[var(--text-muted)]">No filing changes match this selection.</p>
+                )}
                 {matchingDiffs.length > 6 && (
                   <div className="mt-3 flex justify-center">
                     <button

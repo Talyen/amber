@@ -594,13 +594,8 @@ dialog.amber-dialog::backdrop {
   }
 }
 
-/* Skip layout/paint for off-screen table rows and feed cards */
+/* Skip layout/paint for off-screen table rows */
 .cv-row {
   content-visibility: auto;
   contain-intrinsic-size: auto 56px;
-}
-
-.cv-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 180px;
 }

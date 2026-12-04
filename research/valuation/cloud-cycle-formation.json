@@ -1,0 +1,1978 @@
+{
+  "2015": {
+    "companies": [
+      {
+        "ticker": "ATHN",
+        "cik": "0001131096",
+        "accession": "0001131096-15-000015",
+        "accepted": "2015-02-09 15:00:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 120.09,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 752.599,
+        "growth": 0.2648658914324802,
+        "ebit": 0.955,
+        "net": -3.119,
+        "shares": 37.862,
+        "cash": 114.73700000000001,
+        "debt": 208.75,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": null,
+          "priorGross": null,
+          "priorSales": 595.003,
+          "cfo": 149.105,
+          "sbc": 55.558,
+          "capex": 76.092,
+          "separateCapitalizedSpend": 53.477,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1131096/000113109615000015/athn-20141231x10k.htm"
+        }
+      },
+      {
+        "ticker": "CSOD",
+        "cik": "0001401680",
+        "accession": "0001401680-15-000006",
+        "accepted": "2015-02-27 17:28:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 30.84,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 263.568,
+        "growth": 0.42369915032220784,
+        "ebit": -49.916,
+        "net": -64.899,
+        "shares": 53.267,
+        "cash": 282.663,
+        "debt": 225.445,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 185.884,
+          "priorGross": 131.581,
+          "priorSales": 185.129,
+          "cfo": 33.009,
+          "sbc": 33.68,
+          "capex": 11.025,
+          "separateCapitalizedSpend": 9.529,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1401680/000140168015000006/a10-k20141231.htm"
+        }
+      },
+      {
+        "ticker": "CVT",
+        "cik": "0001122897",
+        "accession": "0001193125-15-093509",
+        "accepted": "2015-03-16 15:45:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 28.01,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 142.245,
+        "growth": 0.27991829830118053,
+        "ebit": -0.231,
+        "net": 1.794,
+        "shares": 40.97,
+        "cash": 167.58300000000003,
+        "debt": 0,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 99.824,
+          "priorGross": 78.874,
+          "priorSales": 111.136,
+          "cfo": 28.375,
+          "sbc": 4.371,
+          "capex": 18.838,
+          "separateCapitalizedSpend": 13.72,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1122897/000119312515093509/d831399d10k.htm"
+        }
+      },
+      {
+        "ticker": "TRAK",
+        "cik": "0001333513",
+        "accession": "0001144204-15-011777",
+        "accepted": "2015-02-24 21:48:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 42.43,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 854.415,
+        "growth": 0.7743606889648498,
+        "ebit": -12.177,
+        "net": -17.269,
+        "shares": 52.284,
+        "cash": 334.411,
+        "debt": 910.4689999999999,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 384.47499999999997,
+          "priorGross": 271.608,
+          "priorSales": 481.534,
+          "cfo": 30.39,
+          "sbc": 17.074,
+          "capex": 32.061,
+          "separateCapitalizedSpend": 53.549,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1333513/000114420415011777/v402458_10k.htm"
+        }
+      },
+      {
+        "ticker": "DWRE",
+        "cik": "0001301031",
+        "accession": "0001193125-15-073636",
+        "accepted": "2015-03-02 17:17:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 62.79,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 160.553,
+        "growth": 0.5059279269139136,
+        "ebit": -27.792,
+        "net": -27.053,
+        "shares": 34.806,
+        "cash": 243.707,
+        "debt": 0,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 118.505,
+          "priorGross": 78.597,
+          "priorSales": 106.614,
+          "cfo": 3.619,
+          "sbc": 26.63,
+          "capex": 9.162,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1301031/000119312515073636/d838302d10k.htm"
+        }
+      },
+      {
+        "ticker": "MKTO",
+        "cik": "0001490660",
+        "accession": "0001047469-15-002073",
+        "accepted": "2015-03-12 16:16:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 29.06,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 149.954,
+        "growth": 0.5633562000875747,
+        "ebit": -55.61,
+        "net": -54.955,
+        "shares": 40.385,
+        "cash": 112.644,
+        "debt": 5.372,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 99.153,
+          "priorGross": 57.939,
+          "priorSales": 95.918,
+          "cfo": -14.023,
+          "sbc": 25.12,
+          "capex": 8.378,
+          "separateCapitalizedSpend": 0.645,
+          "netRetentionPct": 109,
+          "retentionBasis": "Subscription dollar retention",
+          "source": "https://www.sec.gov/Archives/edgar/data/1490660/000104746915002073/a2222513z10-k.htm"
+        }
+      },
+      {
+        "ticker": "N",
+        "cik": "0001117106",
+        "accession": "0001117106-15-000011",
+        "accepted": "2015-03-02 17:02:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 95.19,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 556.284,
+        "growth": 0.3420344118810734,
+        "ebit": -83.331,
+        "net": -100.037,
+        "shares": 76.174,
+        "cash": 450.391,
+        "debt": 265.71,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 379.474,
+          "priorGross": 279.314,
+          "priorSales": 414.508,
+          "cfo": 74.92,
+          "sbc": 96.48,
+          "capex": 23.732,
+          "separateCapitalizedSpend": 2.578,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1117106/000111710615000011/a2014netsuiteform10-k.htm"
+        }
+      },
+      {
+        "ticker": "PFPT",
+        "cik": "0001212458",
+        "accession": "0001212458-15-000002",
+        "accepted": "2015-02-26 16:06:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 54.72,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 195.607,
+        "growth": 0.41815110453777593,
+        "ebit": -51.109,
+        "net": -64.239,
+        "shares": 37.381,
+        "cash": 214.986,
+        "debt": 162.325,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 129.928,
+          "priorGross": 96.369,
+          "priorSales": 137.931,
+          "cfo": 21.275,
+          "sbc": 31.004,
+          "capex": 14.988,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1212458/000121245815000002/proofpoint-12312014x10k.htm"
+        }
+      },
+      {
+        "ticker": "RP",
+        "cik": "0001286225",
+        "accession": "0001286225-15-000014",
+        "accepted": "2015-03-02 16:18:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 19.31,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 404.551,
+        "growth": 0.0730169592225387,
+        "ebit": -15.503,
+        "net": -10.274,
+        "shares": 76.991,
+        "cash": 26.936,
+        "debt": 20.0,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 229.68,
+          "priorGross": 228.701,
+          "priorSales": 377.022,
+          "cfo": 69.97200000000001,
+          "sbc": 37.050000000000004,
+          "capex": 37.062,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1286225/000128622515000014/rp-20141231x10k.htm"
+        }
+      },
+      {
+        "ticker": "RNG",
+        "cik": "0001384905",
+        "accession": "0001564590-15-001097",
+        "accepted": "2015-02-27 16:16:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 16.93,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 219.887,
+        "growth": 0.3699697828728077,
+        "ebit": -45.205,
+        "net": -48.34,
+        "shares": 66.818,
+        "cash": 141.661,
+        "debt": 24.576999999999998,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 143.114,
+          "priorGross": 98.986,
+          "priorSales": 160.505,
+          "cfo": -11.43,
+          "sbc": 15.516,
+          "capex": 17.965,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1384905/000156459015001097/rng-10k_20141231.htm"
+        }
+      },
+      {
+        "ticker": "CRM",
+        "cik": "0001108524",
+        "accession": "0001108524-15-000008",
+        "accepted": "2015-03-05 18:20:00.0",
+        "date": "2015-05-15",
+        "end": "2015-01-31",
+        "price": 72.4,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 5373.586,
+        "growth": 0.31996611154548393,
+        "ebit": -145.633,
+        "net": -262.688,
+        "shares": 624.148,
+        "cash": 995.429,
+        "debt": 1370.692,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 4084.316,
+          "priorGross": 3102.575,
+          "priorSales": 4071.003,
+          "cfo": 1173.714,
+          "sbc": 564.765,
+          "capex": 290.454,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1108524/000110852415000008/crm-2015131x10k.htm"
+        }
+      },
+      {
+        "ticker": "NOW",
+        "cik": "0001373715",
+        "accession": "0001373715-15-000067",
+        "accepted": "2015-02-27 08:27:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 75.71,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 682.563,
+        "growth": 0.6073542917696928,
+        "ebit": -151.835,
+        "net": -179.387,
+        "shares": 145.355543,
+        "cash": 668.791,
+        "debt": 443.764,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 433.787,
+          "priorGross": 269.391,
+          "priorSales": 424.65,
+          "cfo": 138.9,
+          "sbc": 154.319,
+          "capex": 54.379,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1373715/000137371515000067/now-20141231x10k.htm"
+        }
+      },
+      {
+        "ticker": "WDAY",
+        "cik": "0001327811",
+        "accession": "0001327811-15-000006",
+        "accepted": "2015-03-25 17:26:00.0",
+        "date": "2015-05-15",
+        "end": "2015-01-31",
+        "price": 90.08,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 787.86,
+        "growth": 0.6800941702314593,
+        "ebit": -215.702,
+        "net": -247.982,
+        "shares": 183.702,
+        "cash": 1857.709,
+        "debt": 490.501,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 523.057,
+          "priorGross": 292.128,
+          "priorSales": 468.938,
+          "cfo": 102.003,
+          "sbc": 156.048,
+          "capex": 103.646,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1327811/000132781115000006/wday-01312015x10k.htm"
+        }
+      },
+      {
+        "ticker": "ZEN",
+        "cik": "0001463172",
+        "accession": "0001564590-15-000725",
+        "accepted": "2015-02-17 17:16:00.0",
+        "date": "2015-05-15",
+        "end": "2014-12-31",
+        "price": 22.29,
+        "priceSource": "Nasdaq Data Link WIKI unadjusted close",
+        "sales": 127.049,
+        "growth": 0.763467277396072,
+        "ebit": -66.145,
+        "net": -67.415,
+        "shares": 53.571,
+        "cash": 122.469,
+        "debt": 6.952,
+        "peers": {
+          "n": 5,
+          "margin": [
+            0.039138387788570705,
+            0.059879846360920516,
+            0.10741081875968503
+          ],
+          "multiple": 8.24370882589063
+        },
+        "drivers": {
+          "gross": 81.002,
+          "priorGross": 47.514,
+          "priorSales": 72.045,
+          "cfo": 2.09,
+          "sbc": 32.139,
+          "capex": 21.665,
+          "separateCapitalizedSpend": 8.013,
+          "netRetentionPct": 120,
+          "retentionBasis": "Dollar-based net expansion, excludes Starter accounts",
+          "source": "https://www.sec.gov/Archives/edgar/data/1463172/000156459015000725/zen-10k_20141231.htm"
+        }
+      }
+    ],
+    "profitablePeers": [
+      "LOGM",
+      "MDSO",
+      "SPSC",
+      "ULTI",
+      "VEEV"
+    ],
+    "peerGrossMargins": {
+      "LOGM": 0.8705509200021626,
+      "MDSO": 0.7465611765864548,
+      "SPSC": 0.6874408934949627,
+      "ULTI": 0.5975004743682997,
+      "VEEV": 0.6307475209276487
+    },
+    "exclusions": {
+      "BV": "No recent comparable annual filing in packet",
+      "BNFT": "Below $1B on annual weighted-average shares",
+      "BOX": "Below $1B on annual weighted-average shares",
+      "BCOV": "Below $1B on annual weighted-average shares",
+      "CSLT": "Below $1B on annual weighted-average shares",
+      "ECOM": "Below $1B on annual weighted-average shares",
+      "CTCT": "Below $1B on annual weighted-average shares",
+      "FIVN": "Below $1B on annual weighted-average shares",
+      "FLTX": "Foreign issuer",
+      "HUBS": "Below $1B on annual weighted-average shares",
+      "IL": "Below $1B on annual weighted-average shares",
+      "JIVE": "Below $1B on annual weighted-average shares",
+      "LPSN": "Below $1B on annual weighted-average shares",
+      "MRIN": "Below $1B on annual weighted-average shares",
+      "MOBL": "Below $1B on annual weighted-average shares",
+      "NEWR": "No recent comparable annual filing in packet",
+      "OPWR": "Below $1B on annual weighted-average shares",
+      "QTWO": "Below $1B on annual weighted-average shares",
+      "RALY": "Below $1B on annual weighted-average shares",
+      "SQI": "Below $1B on annual weighted-average shares",
+      "TXTR": "Below $1B on annual weighted-average shares",
+      "UPLD": "Below $1B on annual weighted-average shares",
+      "WIX": "Foreign issuer",
+      "XRO": "Foreign issuer",
+      "YDLE": "Missing original daily price"
+    },
+    "universeSource": "https://www.scalevp.com/blog/the-current-state-of-saas",
+    "formationQuoteArchive": {
+      "wikiSha256": "adfd226694c6f3ec2c56b585d973764180a39a3ec516601721e90096dc1de94f",
+      "doltRevision": "slqdfati3pid08mhdgcva29g1a5mfshh"
+    },
+    "peerSourceFilings": {
+      "LOGM": "https://www.sec.gov/Archives/edgar/data/1420302/000119312515055090/d845471d10k.htm",
+      "MDSO": "https://www.sec.gov/Archives/edgar/data/1453814/000145381415000059/a10-kxq42014.htm",
+      "SPSC": "https://www.sec.gov/Archives/edgar/data/1092699/000119312515056499/d845442d10k.htm",
+      "ULTI": "https://www.sec.gov/Archives/edgar/data/1016125/000101612515000006/ulti-20141231x10k.htm",
+      "VEEV": "https://www.sec.gov/Archives/edgar/data/1393052/000156459015002300/veev-10k_20150131.htm"
+    }
+  },
+  "2021": {
+    "companies": [
+      {
+        "date": "2021-03-31",
+        "ticker": "CRWD",
+        "cik": "0001535527",
+        "security": "ISIN:US22788C1053",
+        "sic": 7372,
+        "end": "2021-01-31",
+        "accession": "0001535527-21-000007",
+        "accepted": "2021-03-18 17:02:00.0",
+        "sales": 874.438,
+        "growth": 0.8163988093383434,
+        "ebit": -92.529,
+        "net": -92.629,
+        "cash": 1918.608,
+        "debt": 738.029,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1535527/000153552721000007/R2.htm",
+        "shares": 217.756,
+        "price": 182.51,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 644.893,
+          "priorGross": 339.786,
+          "priorSales": 481.413,
+          "cfo": 356.566,
+          "sbc": 149.675,
+          "capex": 52.799,
+          "separateCapitalizedSpend": 10.864,
+          "netRetentionPct": 125,
+          "retentionBasis": "Subscription ARR",
+          "source": "https://www.sec.gov/Archives/edgar/data/1535527/000153552721000007/crwd-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "FSLY",
+        "cik": "0001517413",
+        "security": "ISIN:US31188V1008",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001517413-21-000030",
+        "accepted": "2021-03-01 17:00:00.0",
+        "sales": 290.874,
+        "growth": 0.45101814807794005,
+        "ebit": -107.212,
+        "net": -95.932,
+        "cash": 194.183,
+        "debt": 0.0,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1517413/000151741321000030/R2.htm",
+        "shares": 103.552,
+        "price": 67.28,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 170.867,
+          "priorGross": 112.14,
+          "priorSales": 200.462,
+          "cfo": -19.916,
+          "sbc": 64.433,
+          "capex": 29.569,
+          "separateCapitalizedSpend": 6.131,
+          "netRetentionPct": 114.5,
+          "retentionBasis": "Period-end NRR, excludes Signal Sciences",
+          "source": "https://www.sec.gov/Archives/edgar/data/1517413/000151741321000030/fsly-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "FIVN",
+        "cik": "0001288847",
+        "security": "ISIN:US3383071012",
+        "sic": 7374,
+        "end": "2020-12-31",
+        "accession": "0001288847-21-000029",
+        "accepted": "2021-02-26 21:25:00.0",
+        "sales": 434.908,
+        "growth": 0.32591476985177126,
+        "ebit": -12.305,
+        "net": -42.13,
+        "cash": 603.543,
+        "debt": 643.316,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1288847/000128884721000029/R2.htm",
+        "shares": 64.154,
+        "price": 156.33,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 254.624,
+          "priorGross": 193.495,
+          "priorSales": 328.006,
+          "cfo": 67.302,
+          "sbc": 64.747,
+          "capex": 30.422,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": 117,
+          "retentionBasis": "Net revenue definition",
+          "source": "https://www.sec.gov/Archives/edgar/data/1288847/000128884721000029/fivn-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "TWOU",
+        "cik": "0001459417",
+        "security": "ISIN:US90214J1016",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001459417-21-000003",
+        "accepted": "2021-02-25 17:25:00.0",
+        "sales": 774.533,
+        "growth": 0.34778508050693335,
+        "ebit": -178.935,
+        "net": -216.484,
+        "cash": 500.629,
+        "debt": 273.173,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1459417/000145941721000003/R2.htm",
+        "shares": 67.142976,
+        "price": 38.23,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": null,
+          "priorGross": null,
+          "priorSales": 574.671,
+          "cfo": 29.604,
+          "sbc": 82.042,
+          "capex": 6.517,
+          "separateCapitalizedSpend": 62.784,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1459417/000145941721000003/twou-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "PLAN",
+        "cik": "0001540755",
+        "security": "ISIN:US03272L1089",
+        "sic": 7372,
+        "end": "2021-01-31",
+        "accession": "0001564590-21-012868",
+        "accepted": "2021-03-12 16:06:00.0",
+        "sales": 447.755,
+        "growth": 0.2865709639045808,
+        "ebit": -153.779,
+        "net": -153.967,
+        "cash": 320.99,
+        "debt": 0,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1540755/000156459021012868/R2.htm",
+        "shares": 139.499,
+        "price": 53.85,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 338.776,
+          "priorGross": 257.245,
+          "priorSales": 348.022,
+          "cfo": -4.631,
+          "sbc": 103.626,
+          "capex": 5.68,
+          "separateCapitalizedSpend": 10.063,
+          "netRetentionPct": 114,
+          "retentionBasis": "ARR",
+          "source": "https://www.sec.gov/Archives/edgar/data/1540755/000156459021012868/plan-10k_20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "ZEN",
+        "cik": "0001463172",
+        "security": "ISIN:US98936J1016",
+        "sic": 7374,
+        "end": "2020-12-31",
+        "accession": "0001463172-21-000054",
+        "accepted": "2021-02-12 17:13:00.0",
+        "sales": 1029.564,
+        "growth": 0.26107768588562696,
+        "ebit": -155.899,
+        "net": -218.178,
+        "cash": 971.0229999999999,
+        "debt": 1067.964,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1463172/000146317221000054/R2.htm",
+        "shares": 115.24,
+        "price": 132.62,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 778.309,
+          "priorGross": 582.134,
+          "priorSales": 816.416,
+          "cfo": 26.428,
+          "sbc": 182.204,
+          "capex": 22.877,
+          "separateCapitalizedSpend": 15.646,
+          "netRetentionPct": 112,
+          "retentionBasis": "Recurring revenue",
+          "source": "https://www.sec.gov/Archives/edgar/data/1463172/000146317221000054/zen-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "TWLO",
+        "cik": "0001447669",
+        "security": "ISIN:US90138F1021",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001447669-21-000070",
+        "accepted": "2021-02-25 20:37:00.0",
+        "sales": 1761.776,
+        "growth": 0.552953454835218,
+        "ebit": -492.901,
+        "net": -490.979,
+        "cash": 3039.791,
+        "debt": 302.068,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1447669/000144766921000070/R2.htm",
+        "shares": 146.708663,
+        "price": 340.76,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 915.661,
+          "priorGross": 608.917,
+          "priorSales": 1134.468,
+          "cfo": 32.654,
+          "sbc": 360.936,
+          "capex": 25.805,
+          "separateCapitalizedSpend": 33.328,
+          "netRetentionPct": 137,
+          "retentionBasis": "Existing customer revenue",
+          "source": "https://www.sec.gov/Archives/edgar/data/1447669/000144766921000070/twlo-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "PD",
+        "cik": "0001568100",
+        "security": "ISIN:US69553P1003",
+        "sic": 7372,
+        "end": "2021-01-31",
+        "accession": "0001568100-21-000011",
+        "accepted": "2021-03-19 16:14:00.0",
+        "sales": 213.556,
+        "growth": 0.28376745556083227,
+        "ebit": -66.282,
+        "net": -68.903,
+        "cash": 560.278,
+        "debt": 217.528,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1568100/000156810021000011/R2.htm",
+        "shares": 79.614,
+        "price": 40.23,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 182.87,
+          "priorGross": 141.772,
+          "priorSales": 166.351,
+          "cfo": 10.095,
+          "sbc": 43.231,
+          "capex": 4.038,
+          "separateCapitalizedSpend": 0.81,
+          "netRetentionPct": 121,
+          "retentionBasis": "All customers",
+          "source": "https://www.sec.gov/Archives/edgar/data/1568100/000156810021000011/pd-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "QTWO",
+        "cik": "0001410384",
+        "security": "ISIN:US74736L1098",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001410384-21-000022",
+        "accepted": "2021-02-19 16:35:00.0",
+        "sales": 402.751,
+        "growth": 0.27661307704986626,
+        "ebit": -99.833,
+        "net": -137.62,
+        "cash": 539.055,
+        "debt": 557.468,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1410384/000141038421000022/R2.htm",
+        "shares": 52.019,
+        "price": 100.2,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 174.599,
+          "priorGross": 152.999,
+          "priorSales": 315.484,
+          "cfo": -2.89,
+          "sbc": 50.682,
+          "capex": 23.715,
+          "separateCapitalizedSpend": 0.952,
+          "netRetentionPct": 122,
+          "retentionBasis": "Prior installed customers",
+          "source": "https://www.sec.gov/Archives/edgar/data/1410384/000141038421000022/qtwo-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "SPT",
+        "cik": "0001517375",
+        "security": "ISIN:US85209W1099",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001517375-21-000009",
+        "accepted": "2021-02-24 16:03:00.0",
+        "sales": 132.949,
+        "growth": 0.29444925857049675,
+        "ebit": -32.002,
+        "net": -31.655,
+        "cash": 163.879,
+        "debt": 0,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1517375/000151737521000009/R2.htm",
+        "shares": 51.368737,
+        "price": 57.76,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 98.032,
+          "priorGross": 74.553,
+          "priorSales": 102.707,
+          "cfo": -11.352,
+          "sbc": 11.079,
+          "capex": 4.015,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": 110,
+          "retentionBasis": "All customers",
+          "source": "https://www.sec.gov/Archives/edgar/data/1517375/000151737521000009/spt-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "NET",
+        "cik": "0001477333",
+        "security": "ISIN:US18915M1071",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001477333-21-000009",
+        "accepted": "2021-02-25 16:27:00.0",
+        "sales": 431.059,
+        "growth": 0.5018326121342616,
+        "ebit": -106.768,
+        "net": -119.37,
+        "cash": 1032.096,
+        "debt": 383.275,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1477333/000147733321000009/R2.htm",
+        "shares": 299.774,
+        "price": 70.26,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 330.004,
+          "priorGross": 223.599,
+          "priorSales": 287.022,
+          "cfo": -17.129,
+          "sbc": 56.334,
+          "capex": 56.375,
+          "separateCapitalizedSpend": 18.587,
+          "netRetentionPct": 119,
+          "retentionBasis": "Paying customers",
+          "source": "https://www.sec.gov/Archives/edgar/data/1477333/000147733321000009/cloud-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "EVBG",
+        "cik": "0001437352",
+        "security": "ISIN:US29978A1043",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001564590-21-009422",
+        "accepted": "2021-02-26 16:09:00.0",
+        "sales": 271.141,
+        "growth": 0.34975259107336654,
+        "ebit": -72.214,
+        "net": -93.396,
+        "cash": 467.171,
+        "debt": 441.514,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1437352/000156459021009422/R2.htm",
+        "shares": 34.581144,
+        "price": 121.18,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 188.113,
+          "priorGross": 137.347,
+          "priorSales": 200.882,
+          "cfo": 15.803,
+          "sbc": 46.755,
+          "capex": 3.257,
+          "separateCapitalizedSpend": 9.651,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1437352/000156459021009422/evbg-10k_20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "WK",
+        "cik": "0001445305",
+        "security": "ISIN:US98139A1051",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001445305-21-000035",
+        "accepted": "2021-02-17 16:29:00.0",
+        "sales": 351.594,
+        "growth": 0.180277349768875,
+        "ebit": -37.802,
+        "net": -48.398,
+        "cash": 530.038,
+        "debt": 289.49,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1445305/000144530521000035/R2.htm",
+        "shares": 48.448166,
+        "price": 88.26,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 261.417,
+          "priorGross": 212.879,
+          "priorSales": 297.891,
+          "cfo": 33.243,
+          "sbc": 45.771,
+          "capex": 1.873,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": 109.5,
+          "retentionBasis": "Subscription and support, including add-ons",
+          "source": "https://www.sec.gov/Archives/edgar/data/1445305/000144530521000035/wk-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "COUP",
+        "cik": "0001385867",
+        "security": "ISIN:US22266L1061",
+        "sic": 7372,
+        "end": "2021-01-31",
+        "accession": "0001385867-21-000011",
+        "accepted": "2021-03-18 17:02:00.0",
+        "sales": 541.643,
+        "growth": 0.38982959516985316,
+        "ebit": -166.553,
+        "net": -180.117,
+        "cash": 606.3199999999999,
+        "debt": 1506.5929999999998,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1385867/000138586721000011/R2.htm",
+        "shares": 68.559,
+        "price": 254.48,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 319.942,
+          "priorGross": 250.503,
+          "priorSales": 389.719,
+          "cfo": 78.202,
+          "sbc": 149.423,
+          "capex": 11.492,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1385867/000138586721000011/coup-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "SQ",
+        "cik": "0001512673",
+        "security": "ISIN:US8522341036",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001512673-21-000008",
+        "accepted": "2021-02-23 16:20:00.0",
+        "sales": 9497.578,
+        "growth": 1.014973586506842,
+        "ebit": -18.815,
+        "net": 213.105,
+        "cash": 3853.17,
+        "debt": 2586.924,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1512673/000151267321000008/R2.htm",
+        "shares": 443.126,
+        "price": 227.05,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 2733.409,
+          "priorGross": 1889.685,
+          "priorSales": 4713.5,
+          "cfo": 381.603,
+          "sbc": 397.8,
+          "capex": 138.402,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1512673/000151267321000008/sq-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "DDOG",
+        "cik": "0001561550",
+        "security": "ISIN:US23804L1035",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001564590-21-009770",
+        "accepted": "2021-03-01 14:25:00.0",
+        "sales": 603.466,
+        "growth": 0.663448922211809,
+        "ebit": -13.773,
+        "net": -24.547,
+        "cash": 1517.4589999999998,
+        "debt": 575.864,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1561550/000156459021009770/R2.htm",
+        "shares": 300.35,
+        "price": 83.34,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 473.269,
+          "priorGross": 273.831,
+          "priorSales": 362.78,
+          "cfo": 109.091,
+          "sbc": 74.374,
+          "capex": 5.415,
+          "separateCapitalizedSpend": 20.468,
+          "netRetentionPct": 130,
+          "retentionBasis": "ARR, disclosed lower bound",
+          "source": "https://www.sec.gov/Archives/edgar/data/1561550/000156459021009770/ddog-10k_20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "WORK",
+        "cik": "0001764925",
+        "security": "ISIN:US83088V1026",
+        "sic": 7372,
+        "end": "2021-01-31",
+        "accession": "0001764925-21-000050",
+        "accepted": "2021-03-19 16:19:00.0",
+        "sales": 902.61,
+        "growth": 0.4317552369682529,
+        "ebit": -283.084,
+        "net": -300.422,
+        "cash": 1587.252,
+        "debt": 651.398,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1764925/000176492521000050/R2.htm",
+        "shares": 567.152,
+        "price": 40.63,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 780.918,
+          "priorGross": 533.231,
+          "priorSales": 630.422,
+          "cfo": 72.439,
+          "sbc": 227.363,
+          "capex": 10.232,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": 123,
+          "retentionBasis": "Paid customer recurring revenue",
+          "source": "https://www.sec.gov/Archives/edgar/data/1764925/000176492521000050/work-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "MDLA",
+        "cik": "0001540184",
+        "security": "ISIN:US5840211099",
+        "sic": 7370,
+        "end": "2021-01-31",
+        "accession": "0001540184-21-000004",
+        "accepted": "2021-03-22 06:18:00.0",
+        "sales": 477.221,
+        "growth": 0.18575123675965233,
+        "ebit": -138.028,
+        "net": -148.656,
+        "cash": 682.389,
+        "debt": 448.064,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1540184/000154018421000004/R2.htm",
+        "shares": 144.563,
+        "price": 27.89,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 306.537,
+          "priorGross": 257.274,
+          "priorSales": 402.463,
+          "cfo": 1.652,
+          "sbc": 104.805,
+          "capex": 20.822,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": 115,
+          "retentionBasis": "Trailing twelve months",
+          "source": "https://www.sec.gov/Archives/edgar/data/1540184/000154018421000004/mdla-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "SVMK",
+        "cik": "0001739936",
+        "security": "ISIN:US78489X1037",
+        "sic": 7370,
+        "end": "2020-12-31",
+        "accession": "0001564590-21-006682",
+        "accepted": "2021-02-18 16:29:00.0",
+        "sales": 375.61,
+        "growth": 0.22180983081832406,
+        "ebit": -81.581,
+        "net": -91.581,
+        "cash": 224.39,
+        "debt": 213.616,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1739936/000156459021006682/R2.htm",
+        "shares": 139.887,
+        "price": 18.32,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 291.693,
+          "priorGross": 230.897,
+          "priorSales": 307.421,
+          "cfo": 55.63,
+          "sbc": 79.167,
+          "capex": 0.782,
+          "separateCapitalizedSpend": 9.22,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1739936/000156459021006682/svmk-10k_20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "OKTA",
+        "cik": "0001660134",
+        "security": "ISIN:US6792951054",
+        "sic": 7372,
+        "end": "2021-01-31",
+        "accession": "0001660134-21-000007",
+        "accepted": "2021-03-04 16:03:00.0",
+        "sales": 835.424,
+        "growth": 0.42547524429800676,
+        "ebit": -204.159,
+        "net": -266.332,
+        "cash": 2556.191,
+        "debt": 1766.071,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1660134/000166013421000007/R2.htm",
+        "shares": 127.212,
+        "price": 220.43,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 617.743,
+          "priorGross": 426.685,
+          "priorSales": 586.067,
+          "cfo": 127.962,
+          "sbc": 196.181,
+          "capex": 13.083,
+          "separateCapitalizedSpend": 4.159,
+          "netRetentionPct": 121,
+          "retentionBasis": "Dollar-based net retention",
+          "source": "https://www.sec.gov/Archives/edgar/data/1660134/000166013421000007/okta-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "PS",
+        "cik": "0001725579",
+        "security": "ISIN:US72941B1061",
+        "sic": 7370,
+        "end": "2020-12-31",
+        "accession": "0001725579-21-000010",
+        "accepted": "2021-02-26 16:33:00.0",
+        "sales": 391.865,
+        "growth": 0.23651825439399188,
+        "ebit": -143.288,
+        "net": -128.08,
+        "cash": 399.615,
+        "debt": 497.305,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1725579/000172557921000010/R2.htm",
+        "shares": 111.798,
+        "price": 22.34,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 309.313,
+          "priorGross": 245.557,
+          "priorSales": 316.91,
+          "cfo": 9.09,
+          "sbc": 99.853,
+          "capex": 35.438,
+          "separateCapitalizedSpend": 7.809,
+          "netRetentionPct": 109,
+          "retentionBasis": "Business customers",
+          "source": "https://www.sec.gov/Archives/edgar/data/1725579/000172557921000010/ps-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "SMAR",
+        "cik": "0001366561",
+        "security": "ISIN:US83200N1037",
+        "sic": 7372,
+        "end": "2021-01-31",
+        "accession": "0001366561-21-000036",
+        "accepted": "2021-03-25 16:42:00.0",
+        "sales": 385.513,
+        "growth": 0.42317688144653376,
+        "ebit": -120.472,
+        "net": -114.979,
+        "cash": 442.2,
+        "debt": 0,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1366561/000136656121000036/R3.htm",
+        "shares": 120.663,
+        "price": 63.92,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 299.974,
+          "priorGross": 217.982,
+          "priorSales": 270.882,
+          "cfo": -15.648,
+          "sbc": 71.75,
+          "capex": 4.176,
+          "separateCapitalizedSpend": 7.608,
+          "netRetentionPct": 123,
+          "retentionBasis": "All customers",
+          "source": "https://www.sec.gov/Archives/edgar/data/1366561/000136656121000036/smar-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "HUBS",
+        "cik": "0001404655",
+        "security": "ISIN:US4435731009",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001564590-21-006083",
+        "accepted": "2021-02-16 16:38:00.0",
+        "sales": 883.026,
+        "growth": 0.3084580505586343,
+        "ebit": -50.828,
+        "net": -85.031,
+        "cash": 1251.196,
+        "debt": 478.936,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1404655/000156459021006083/R2.htm",
+        "shares": 44.757,
+        "price": 454.21,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 716.067,
+          "priorGross": 544.902,
+          "priorSales": 674.86,
+          "cfo": 88.913,
+          "sbc": 121.488,
+          "capex": 37.274,
+          "separateCapitalizedSpend": 21.599,
+          "netRetentionPct": 102.3,
+          "retentionBasis": "Annualized total subscription dollar retention",
+          "source": "https://www.sec.gov/Archives/edgar/data/1404655/000156459021006083/hubs-10k_20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "WDAY",
+        "cik": "0001327811",
+        "security": "ISIN:US98138H1014",
+        "sic": 7374,
+        "end": "2021-01-31",
+        "accession": "0001327811-21-000020",
+        "accepted": "2021-03-02 16:03:00.0",
+        "sales": 4317.996,
+        "growth": 0.1904468618545514,
+        "ebit": -248.599,
+        "net": -282.431,
+        "cash": 3535.6530000000002,
+        "debt": 1795.0140000000001,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1327811/000132781121000020/R2.htm",
+        "shares": 237.019,
+        "price": 248.43,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 3119.8639999999996,
+          "priorGross": 2561.9480000000003,
+          "priorSales": 3627.206,
+          "cfo": 1268.441,
+          "sbc": 1004.854,
+          "capex": 259.496,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1327811/000132781121000020/wday-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "RNG",
+        "cik": "0001384905",
+        "security": "ISIN:US76680R2067",
+        "sic": 7374,
+        "end": "2020-12-31",
+        "accession": "0001384905-21-000007",
+        "accepted": "2021-02-26 16:49:00.0",
+        "sales": 1183.657,
+        "growth": 0.3110112553690614,
+        "ebit": -113.239,
+        "net": -82.996,
+        "cash": 639.853,
+        "debt": 1406.4679999999998,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1384905/000138490521000007/R2.htm",
+        "shares": 88.684,
+        "price": 297.88,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 860.05,
+          "priorGross": 671.815,
+          "priorSales": 902.858,
+          "cfo": -35.191,
+          "sbc": 189.6,
+          "capex": 43.618,
+          "separateCapitalizedSpend": 38.113,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1384905/000138490521000007/rng-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "BL",
+        "cik": "0001666134",
+        "security": "ISIN:US09239B1098",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001666134-21-000004",
+        "accepted": "2021-02-25 16:06:00.0",
+        "sales": 351.737,
+        "growth": 0.21718412601738568,
+        "ebit": -19.891,
+        "net": -46.911,
+        "cash": 542.619,
+        "debt": 407.032,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1666134/000166613421000004/R2.htm",
+        "shares": 56.832,
+        "price": 108.4,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 282.765,
+          "priorGross": 230.001,
+          "priorSales": 288.976,
+          "cfo": 54.735,
+          "sbc": 49.69,
+          "capex": 6.513,
+          "separateCapitalizedSpend": 10.578,
+          "netRetentionPct": 106,
+          "retentionBasis": "Dollar-based net revenue",
+          "source": "https://www.sec.gov/Archives/edgar/data/1666134/000166613421000004/bl-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "TENB",
+        "cik": "0001660280",
+        "security": "ISIN:US88025T1025",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001660280-21-000027",
+        "accepted": "2021-02-22 19:43:00.0",
+        "sales": 440.221,
+        "growth": 0.24150699689215016,
+        "ebit": -36.433,
+        "net": -42.731,
+        "cash": 291.846,
+        "debt": 0,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1660280/000166028021000027/R2.htm",
+        "shares": 101.009,
+        "price": 36.185,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 362.667,
+          "priorGross": 293.768,
+          "priorSales": 354.586,
+          "cfo": 64.232,
+          "sbc": 59.573,
+          "capex": 20.277,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": 110,
+          "retentionBasis": "Trailing twelve months, approximate",
+          "source": "https://www.sec.gov/Archives/edgar/data/1660280/000166028021000027/tenb-20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "BOX",
+        "cik": "0001372612",
+        "security": "ISIN:US10316T1043",
+        "sic": 7372,
+        "end": "2021-01-31",
+        "accession": "0001564590-21-014377",
+        "accepted": "2021-03-19 16:10:00.0",
+        "sales": 770.77,
+        "growth": 0.10700826123424445,
+        "ebit": -37.642,
+        "net": -43.433,
+        "cash": 595.082,
+        "debt": 297.614,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1372612/000156459021014377/R2.htm",
+        "shares": 155.849,
+        "price": 22.96,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 546.032,
+          "priorGross": 480.687,
+          "priorSales": 696.264,
+          "cfo": 196.834,
+          "sbc": 154.292,
+          "capex": 9.052,
+          "separateCapitalizedSpend": 7.438,
+          "netRetentionPct": 102,
+          "retentionBasis": "Period end, approximate",
+          "source": "https://www.sec.gov/Archives/edgar/data/1372612/000156459021014377/box-10k_20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "PFPT",
+        "cik": "0001212458",
+        "security": "ISIN:US7434241037",
+        "sic": 7374,
+        "end": "2020-12-31",
+        "accession": "0001564590-21-006943",
+        "accepted": "2021-02-19 16:07:00.0",
+        "sales": 1050.01,
+        "growth": 0.18219074747520225,
+        "ebit": -95.196,
+        "net": -163.809,
+        "cash": 910.279,
+        "debt": 783.561,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1212458/000156459021006943/R2.htm",
+        "shares": 57.324,
+        "price": 125.79,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 774.551,
+          "priorGross": 651.976,
+          "priorSales": 888.19,
+          "cfo": 264.488,
+          "sbc": 186.699,
+          "capex": 72.42,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1212458/000156459021006943/pfpt-10k_20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "YEXT",
+        "cik": "0001614178",
+        "security": "ISIN:US98585N1063",
+        "sic": 7374,
+        "end": "2021-01-31",
+        "accession": "0001614178-21-000065",
+        "accepted": "2021-03-16 16:28:00.0",
+        "sales": 354.661,
+        "growth": 0.18683594965682704,
+        "ebit": -94.332,
+        "net": -94.692,
+        "cash": 230.411,
+        "debt": 0,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1614178/000161417821000065/R2.htm",
+        "shares": 119.690378,
+        "price": 14.48,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 268.257,
+          "priorGross": 221.799,
+          "priorSales": 298.829,
+          "cfo": 1.204,
+          "sbc": 72.294,
+          "capex": 65.111,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": 102,
+          "retentionBasis": "Dollar-based net retention",
+          "source": "https://www.sec.gov/Archives/edgar/data/1614178/000161417821000065/yext-20210131.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "AVLR",
+        "cik": "0001348036",
+        "security": "ISIN:US05338G1067",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001564590-21-008919",
+        "accepted": "2021-02-25 17:00:00.0",
+        "sales": 500.569,
+        "growth": 0.30894746888899927,
+        "ebit": -61.968,
+        "net": -49.183,
+        "cash": 673.593,
+        "debt": 0,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1348036/000156459021008919/R2.htm",
+        "shares": 80.985,
+        "price": 133.43,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 357.474,
+          "priorGross": 267.122,
+          "priorSales": 382.421,
+          "cfo": 42.618,
+          "sbc": 48.17,
+          "capex": 4.501,
+          "separateCapitalizedSpend": 4.159,
+          "netRetentionPct": 104,
+          "retentionBasis": "Period-end reported net revenue retention",
+          "source": "https://www.sec.gov/Archives/edgar/data/1348036/000156459021008919/avlr-10k_20201231.htm"
+        }
+      },
+      {
+        "date": "2021-03-31",
+        "ticker": "DBX",
+        "cik": "0001467623",
+        "security": "ISIN:US26210C1045",
+        "sic": 7372,
+        "end": "2020-12-31",
+        "accession": "0001467623-21-000012",
+        "accepted": "2021-02-19 16:12:00.0",
+        "sales": 1913.9,
+        "growth": 0.1520495997110698,
+        "ebit": -277.0,
+        "net": -256.3,
+        "cash": 1121.3,
+        "debt": 0,
+        "shareBasis": "annual weighted-average basic",
+        "balanceSource": "https://www.sec.gov/Archives/edgar/data/1467623/000146762321000012/R2.htm",
+        "shares": 414.3,
+        "price": 26.66,
+        "peers": {
+          "n": 10,
+          "sicDigits": null,
+          "margin": [
+            0.05517799001467172,
+            0.18725106475049125,
+            0.25561848153598954
+          ],
+          "multiple": 16.351643182987857
+        },
+        "drivers": {
+          "gross": 1499.3,
+          "priorGross": 1250.3,
+          "priorSales": 1661.3,
+          "cfo": 570.8,
+          "sbc": 261.5,
+          "capex": 80.1,
+          "separateCapitalizedSpend": 0,
+          "netRetentionPct": null,
+          "retentionBasis": null,
+          "source": "https://www.sec.gov/Archives/edgar/data/1467623/000146762321000012/dbx-20201231.htm"
+        }
+      }
+    ],
+    "profitablePeers": [
+      "NOW",
+      "RP",
+      "ZM",
+      "VEEV",
+      "ADBE",
+      "PYPL",
+      "CRM",
+      "PAYC",
+      "APPF",
+      "QLYS"
+    ],
+    "peerGrossMargins": {
+      "NOW": 0.7815872342948885,
+      "RP": 0.567298296739532,
+      "ZM": 0.6899755145268405,
+      "VEEV": 0.7208814055856756,
+      "ADBE": 0.8661796705004663,
+      "CRM": 0.7441182006399397,
+      "PAYC": 0.8531720847980946,
+      "APPF": 0.6161048326753876,
+      "QLYS": 0.7817243079873155
+    },
+    "exclusions": {
+      "BILL": "annual filing older than 185 days",
+      "DOMO": "annual filing older than 185 days",
+      "SHOP": "outside US issuer scope or non-equity",
+      "TEAM": "outside US issuer scope or non-equity",
+      "ZUO": "annual filing older than 185 days",
+      "ESTC": "outside US issuer scope or non-equity",
+      "-": "outside US issuer scope or non-equity",
+      "NEWR": "annual filing older than 185 days",
+      "MIME": "outside US issuer scope or non-equity",
+      "PCTY": "annual filing older than 185 days",
+      "WIX": "outside US issuer scope or non-equity",
+      "ZS": "annual filing older than 185 days",
+      "DOCU": "annual filing older than 185 days"
+    },
+    "universeSource": "https://www.sec.gov/Archives/edgar/data/1350487/000175272420248324/primary_doc.xml"
+  }
+}

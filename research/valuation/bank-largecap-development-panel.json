@@ -1,767 +1,1925 @@
 {
-  "scope": "Five surviving large US banks, annual June formations 2015-2021. Strict tagged tangible-equity and three-year average return inputs match the current bank method. SEC filings predate formation. Yahoo closes exclude dividends. Companies and periods overlap, and the sample excludes delisted companies. No independent corporate-action reconciliation.",
-  "source": "SEC Company Facts and Yahoo Finance chart",
+  "scope": "Five original large US banks and three additional US banks on Amber's December 2026 roster. June formations 2015-2021. Survivor-selected development sample with overlapping periods.",
+  "source": "SEC Company Facts, SEC submissions and archived Yahoo Finance USD share closes.",
   "rows": [
     {
       "ticker": "C",
       "cik": "0000831001",
+      "securityId": "NYSE:C",
       "formation": {
         "date": "2016-06-30",
         "close": 42.38999938964844
       },
+      "financialPeriod": "2016-03-31",
+      "accession": "0000831001-16-000241",
+      "filingAcceptedAt": "2016-05-02T20:49:25+00:00",
+      "tangibleBookPerShare": 62.59128976802662,
+      "normalizedReturnOnTangibleEquity": 0.07131235976605062,
+      "payoutRatio": 0.45,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 227522000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 17753000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 26068000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 2934929136,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2016-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.09259296193197845,
+          0.03942329220725657,
+          0.08192082515891685
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0000831001-16-000235",
+            "filed": "2016-02-26"
+          },
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0000831001-15-000043",
+            "filed": "2015-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2013-12-31",
+            "accession": "0001104659-14-015152",
+            "filed": "2014-03-03"
+          },
+          {
+            "form": "10-K",
+            "period": "2012-12-31",
+            "accession": "0001206774-13-000852",
+            "filed": "2013-03-01"
+          }
+        ],
+        "payoutSource": "default",
+        "payoutPeriods": [
+          {
+            "accession": "0000831001-16-000235",
+            "periodEnd": "2015-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 16249000000
+          },
+          {
+            "accession": "0000831001-15-000043",
+            "periodEnd": "2014-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 6691000000
+          },
+          {
+            "accession": "0001104659-14-015152",
+            "periodEnd": "2013-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 13216000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2021-06-30",
         "close": 70.75
-      },
-      "financialPeriod": "2015-12-31",
-      "financialFiled": "2016-02-26",
-      "accession": "0000831001-16-000235",
-      "tangibleBookPerShare": 60.740061702634414,
-      "normalizedReturnOnTangibleEquity": 0.07131235976605062,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2015-12-31",
-          "accession": "0000831001-16-000235",
-          "filed": "2016-02-26"
-        },
-        {
-          "period": "2014-12-31",
-          "accession": "0000831001-15-000043",
-          "filed": "2015-02-25"
-        },
-        {
-          "period": "2013-12-31",
-          "accession": "0001104659-14-015152",
-          "filed": "2014-03-03"
-        },
-        {
-          "period": "2012-12-31",
-          "accession": "0001206774-13-000852",
-          "filed": "2013-03-01"
-        }
-      ],
-      "annualReturns": [
-        0.09259296193197845,
-        0.03942329220725657,
-        0.08192082515891685
-      ],
-      "shareCount": {
-        "value": 2948120153,
-        "tag": "EntityCommonStockSharesOutstanding"
-      },
-      "shareDate": "2016-01-31"
+      }
     },
     {
       "ticker": "C",
       "cik": "0000831001",
+      "securityId": "NYSE:C",
       "formation": {
         "date": "2017-06-30",
         "close": 66.87999725341797
       },
+      "financialPeriod": "2017-03-31",
+      "accession": "0000831001-17-000048",
+      "filingAcceptedAt": "2017-05-01T20:36:21+00:00",
+      "tangibleBookPerShare": 65.95858920217198,
+      "normalizedReturnOnTangibleEquity": 0.06939423077506687,
+      "payoutRatio": 0.45,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 228132000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 19253000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 27278000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 2753257797,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2017-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.07616643818596561,
+          0.09259296193197845,
+          0.03942329220725657
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000831001-17-000038",
+            "filed": "2017-02-24"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0000831001-16-000235",
+            "filed": "2016-02-26"
+          },
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0000831001-15-000043",
+            "filed": "2015-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2013-12-31",
+            "accession": "0001104659-14-015152",
+            "filed": "2014-03-03"
+          }
+        ],
+        "payoutSource": "default",
+        "payoutPeriods": [
+          {
+            "accession": "0000831001-17-000038",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 13640000000
+          },
+          {
+            "accession": "0000831001-16-000235",
+            "periodEnd": "2015-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 16249000000
+          },
+          {
+            "accession": "0000831001-15-000043",
+            "periodEnd": "2014-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 6691000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2022-06-30",
         "close": 45.9900016784668
-      },
-      "financialPeriod": "2016-12-31",
-      "financialFiled": "2017-02-24",
-      "accession": "0000831001-17-000038",
-      "tangibleBookPerShare": 64.6383211256069,
-      "normalizedReturnOnTangibleEquity": 0.06939423077506687,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2016-12-31",
-          "accession": "0000831001-17-000038",
-          "filed": "2017-02-24"
-        },
-        {
-          "period": "2015-12-31",
-          "accession": "0000831001-16-000235",
-          "filed": "2016-02-26"
-        },
-        {
-          "period": "2014-12-31",
-          "accession": "0000831001-15-000043",
-          "filed": "2015-02-25"
-        },
-        {
-          "period": "2013-12-31",
-          "accession": "0001104659-14-015152",
-          "filed": "2014-03-03"
-        }
-      ],
-      "annualReturns": [
-        0.07616643818596561,
-        0.09259296193197845,
-        0.03942329220725657
-      ],
-      "shareCount": {
-        "value": 2770709339,
-        "tag": "EntityCommonStockSharesOutstanding"
-      },
-      "shareDate": "2017-01-31"
+      }
     },
     {
       "ticker": "C",
       "cik": "0000831001",
+      "securityId": "NYSE:C",
       "formation": {
         "date": "2018-06-29",
         "close": 66.91999816894531
       },
+      "financialPeriod": "2018-03-31",
+      "accession": "0000831001-18-000046",
+      "filingAcceptedAt": "2018-05-01T21:06:06+00:00",
+      "tangibleBookPerShare": 61.040807702352105,
+      "normalizedReturnOnTangibleEquity": 0.04017660205207723,
+      "payoutRatio": 0.45,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 201915000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 19156000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 27109000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 2549933493,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2018-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          -0.048229593961712364,
+          0.07616643818596561,
+          0.09259296193197845
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000831001-18-000040",
+            "filed": "2018-02-23"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000831001-17-000038",
+            "filed": "2017-02-24"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0000831001-16-000235",
+            "filed": "2016-02-26"
+          },
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0000831001-15-000043",
+            "filed": "2015-02-25"
+          }
+        ],
+        "payoutSource": "default",
+        "payoutPeriods": [
+          {
+            "accession": "0000831001-18-000040",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": -8048000000
+          },
+          {
+            "accession": "0000831001-17-000038",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 13640000000
+          },
+          {
+            "accession": "0000831001-16-000235",
+            "periodEnd": "2015-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 16249000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2023-06-30",
         "close": 46.040000915527344
-      },
-      "financialPeriod": "2017-12-31",
-      "financialFiled": "2018-02-23",
-      "accession": "0000831001-18-000040",
-      "tangibleBookPerShare": 60.170834197662714,
-      "normalizedReturnOnTangibleEquity": 0.04017660205207723,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2017-12-31",
-          "accession": "0000831001-18-000040",
-          "filed": "2018-02-23"
-        },
-        {
-          "period": "2016-12-31",
-          "accession": "0000831001-17-000038",
-          "filed": "2017-02-24"
-        },
-        {
-          "period": "2015-12-31",
-          "accession": "0000831001-16-000235",
-          "filed": "2016-02-26"
-        },
-        {
-          "period": "2014-12-31",
-          "accession": "0000831001-15-000043",
-          "filed": "2015-02-25"
-        }
-      ],
-      "annualReturns": [
-        -0.048229593961712364,
-        0.07616643818596561,
-        0.09259296193197845
-      ],
-      "shareCount": {
-        "value": 2570065748,
-        "tag": "EntityCommonStockSharesOutstanding"
-      },
-      "shareDate": "2018-01-31"
+      }
     },
     {
       "ticker": "C",
       "cik": "0000831001",
+      "securityId": "NYSE:C",
       "formation": {
         "date": "2019-06-28",
         "close": 70.02999877929688
       },
+      "financialPeriod": "2019-03-31",
+      "accession": "0000831001-19-000033",
+      "filingAcceptedAt": "2019-04-30T21:28:06+00:00",
+      "tangibleBookPerShare": 65.31507386173803,
+      "normalizedReturnOnTangibleEquity": 0.04573744999356132,
+      "payoutRatio": 0.45,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 196252000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 17980000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 27233000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 2312467721,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2019-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.10927550575643072,
+          -0.048229593961712364,
+          0.07616643818596561
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0000831001-19-000027",
+            "filed": "2019-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000831001-18-000040",
+            "filed": "2018-02-23"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000831001-17-000038",
+            "filed": "2017-02-24"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0000831001-16-000235",
+            "filed": "2016-02-26"
+          }
+        ],
+        "payoutSource": "default",
+        "payoutPeriods": [
+          {
+            "accession": "0000831001-19-000027",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 16672000000
+          },
+          {
+            "accession": "0000831001-18-000040",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": -8048000000
+          },
+          {
+            "accession": "0000831001-17-000038",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 13640000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2024-06-28",
         "close": 63.459999084472656
-      },
-      "financialPeriod": "2018-12-31",
-      "financialFiled": "2019-02-22",
-      "accession": "0000831001-19-000027",
-      "tangibleBookPerShare": 63.998504214103164,
-      "normalizedReturnOnTangibleEquity": 0.04573744999356132,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2018-12-31",
-          "accession": "0000831001-19-000027",
-          "filed": "2019-02-22"
-        },
-        {
-          "period": "2017-12-31",
-          "accession": "0000831001-18-000040",
-          "filed": "2018-02-23"
-        },
-        {
-          "period": "2016-12-31",
-          "accession": "0000831001-17-000038",
-          "filed": "2017-02-24"
-        },
-        {
-          "period": "2015-12-31",
-          "accession": "0000831001-16-000235",
-          "filed": "2016-02-26"
-        }
-      ],
-      "annualReturns": [
-        0.10927550575643072,
-        -0.048229593961712364,
-        0.07616643818596561
-      ],
-      "shareCount": {
-        "value": 2351523709,
-        "tag": "EntityCommonStockSharesOutstanding"
-      },
-      "shareDate": "2019-01-31"
+      }
     },
     {
       "ticker": "C",
       "cik": "0000831001",
+      "securityId": "NYSE:C",
       "formation": {
         "date": "2020-06-30",
         "close": 51.099998474121094
       },
+      "financialPeriod": "2020-03-31",
+      "accession": "0000831001-20-000044",
+      "filingAcceptedAt": "2020-05-04T21:27:21+00:00",
+      "tangibleBookPerShare": 71.34519579033861,
+      "normalizedReturnOnTangibleEquity": 0.06088972050230271,
+      "payoutRatio": 0.45,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 192331000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 17980000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 25824000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 2081808009,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2020-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.12162324971218977,
+          0.10927550575643072,
+          -0.048229593961712364
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2019-12-31",
+            "accession": "0000831001-20-000031",
+            "filed": "2020-02-21"
+          },
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0000831001-19-000027",
+            "filed": "2019-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000831001-18-000040",
+            "filed": "2018-02-23"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000831001-17-000038",
+            "filed": "2017-02-24"
+          }
+        ],
+        "payoutSource": "default",
+        "payoutPeriods": [
+          {
+            "accession": "0000831001-20-000031",
+            "periodEnd": "2019-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 18171000000
+          },
+          {
+            "accession": "0000831001-19-000027",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 16672000000
+          },
+          {
+            "accession": "0000831001-18-000040",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": -8048000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2025-06-30",
         "close": 85.12000274658203
-      },
-      "financialPeriod": "2019-12-31",
-      "financialFiled": "2020-02-21",
-      "accession": "0000831001-20-000031",
-      "tangibleBookPerShare": 70.40822686040927,
-      "normalizedReturnOnTangibleEquity": 0.06088972050230271,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2019-12-31",
-          "accession": "0000831001-20-000031",
-          "filed": "2020-02-21"
-        },
-        {
-          "period": "2018-12-31",
-          "accession": "0000831001-19-000027",
-          "filed": "2019-02-22"
-        },
-        {
-          "period": "2017-12-31",
-          "accession": "0000831001-18-000040",
-          "filed": "2018-02-23"
-        },
-        {
-          "period": "2016-12-31",
-          "accession": "0000831001-17-000038",
-          "filed": "2017-02-24"
-        }
-      ],
-      "annualReturns": [
-        0.12162324971218977,
-        0.10927550575643072,
-        -0.048229593961712364
-      ],
-      "shareCount": {
-        "value": 2106486793,
-        "tag": "EntityCommonStockSharesOutstanding"
-      },
-      "shareDate": "2020-01-31"
+      }
     },
     {
       "ticker": "C",
       "cik": "0000831001",
+      "securityId": "NYSE:C",
       "formation": {
         "date": "2021-06-30",
         "close": 70.75
       },
+      "financialPeriod": "2021-03-31",
+      "accession": "0000831001-21-000066",
+      "filingAcceptedAt": "2021-05-05T23:02:03+00:00",
+      "tangibleBookPerShare": 75.28757736314044,
+      "normalizedReturnOnTangibleEquity": 0.09882000488807308,
+      "payoutRatio": 0.45,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 202549000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 20280000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 26646000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 2067047519,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2021-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.06556125919559873,
+          0.12162324971218977,
+          0.10927550575643072
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2020-12-31",
+            "accession": "0000831001-21-000042",
+            "filed": "2021-02-26"
+          },
+          {
+            "form": "10-K",
+            "period": "2019-12-31",
+            "accession": "0000831001-20-000031",
+            "filed": "2020-02-21"
+          },
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0000831001-19-000027",
+            "filed": "2019-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000831001-18-000040",
+            "filed": "2018-02-23"
+          }
+        ],
+        "payoutSource": "default",
+        "payoutPeriods": [
+          {
+            "accession": "0000831001-21-000042",
+            "periodEnd": "2020-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 9879000000
+          },
+          {
+            "accession": "0000831001-20-000031",
+            "periodEnd": "2019-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 18171000000
+          },
+          {
+            "accession": "0000831001-19-000027",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": null,
+            "commonEarningsUsd": 16672000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2026-06-30",
         "close": 139.9600067138672
-      },
-      "financialPeriod": "2020-12-31",
-      "financialFiled": "2021-02-26",
-      "accession": "0000831001-21-000042",
-      "tangibleBookPerShare": 73.32519698465181,
-      "normalizedReturnOnTangibleEquity": 0.09882000488807308,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2020-12-31",
-          "accession": "0000831001-21-000042",
-          "filed": "2021-02-26"
-        },
-        {
-          "period": "2019-12-31",
-          "accession": "0000831001-20-000031",
-          "filed": "2020-02-21"
-        },
-        {
-          "period": "2018-12-31",
-          "accession": "0000831001-19-000027",
-          "filed": "2019-02-22"
-        },
-        {
-          "period": "2017-12-31",
-          "accession": "0000831001-18-000040",
-          "filed": "2018-02-23"
-        }
-      ],
-      "annualReturns": [
-        0.06556125919559873,
-        0.12162324971218977,
-        0.10927550575643072
-      ],
-      "shareCount": {
-        "value": 2087317952,
-        "tag": "EntityCommonStockSharesOutstanding"
-      },
-      "shareDate": "2021-01-31"
+      }
     },
     {
       "ticker": "USB",
       "cik": "0000036104",
+      "securityId": "NYSE:USB",
       "formation": {
         "date": "2015-06-30",
         "close": 43.400001525878906
       },
+      "financialPeriod": "2015-03-31",
+      "accession": "0001193125-15-174506",
+      "filingAcceptedAt": "2015-05-06T20:11:12+00:00",
+      "tangibleBookPerShare": 15.298626521966728,
+      "normalizedReturnOnTangibleEquity": 0.2404687477722364,
+      "payoutRatio": 0.28145053880615084,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 44277000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 4756000000,
+            "tag": "PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount"
+          },
+          "intangibles": {
+            "value": 12396000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 1773034982,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2015-04-30",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.2242393814640024,
+          0.24137556246331762,
+          0.25579129938938916
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0001193125-15-068728",
+            "filed": "2015-02-27"
+          },
+          {
+            "form": "10-K",
+            "period": "2013-12-31",
+            "accession": "0001193125-14-062530",
+            "filed": "2014-02-21"
+          },
+          {
+            "form": "10-K",
+            "period": "2012-12-31",
+            "accession": "0001193125-13-071069",
+            "filed": "2013-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2011-12-31",
+            "accession": "0001193125-12-075125",
+            "filed": "2012-02-23"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0001193125-15-068728",
+            "periodEnd": "2014-12-31",
+            "commonDividendsPaidUsd": 1726000000,
+            "commonEarningsUsd": 5583000000
+          },
+          {
+            "accession": "0001193125-14-062530",
+            "periodEnd": "2013-12-31",
+            "commonDividendsPaidUsd": 1576000000,
+            "commonEarningsUsd": 5552000000
+          },
+          {
+            "accession": "0001193125-13-071069",
+            "periodEnd": "2012-12-31",
+            "commonDividendsPaidUsd": 1347000000,
+            "commonEarningsUsd": 5383000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2020-06-30",
         "close": 36.81999969482422
-      },
-      "financialPeriod": "2014-12-31",
-      "financialFiled": "2015-02-27",
-      "accession": "0001193125-15-068728",
-      "tangibleBookPerShare": 14.54,
-      "normalizedReturnOnTangibleEquity": 0.2404687477722364,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2014-12-31",
-          "accession": "0001193125-15-068728",
-          "filed": "2015-02-27"
-        },
-        {
-          "period": "2013-12-31",
-          "accession": "0001193125-14-062530",
-          "filed": "2014-02-21"
-        },
-        {
-          "period": "2012-12-31",
-          "accession": "0001193125-13-071069",
-          "filed": "2013-02-22"
-        },
-        {
-          "period": "2011-12-31",
-          "accession": "0001193125-12-075125",
-          "filed": "2012-02-23"
-        }
-      ],
-      "annualReturns": [
-        0.2242393814640024,
-        0.24137556246331762,
-        0.25579129938938916
-      ],
-      "shareCount": {
-        "value": 1800000000,
-        "tag": "CommonStockSharesOutstanding"
-      },
-      "shareDate": "2014-12-31"
+      }
     },
     {
       "ticker": "USB",
       "cik": "0000036104",
+      "securityId": "NYSE:USB",
       "formation": {
         "date": "2016-06-30",
         "close": 40.33000183105469
       },
+      "financialPeriod": "2016-03-31",
+      "accession": "0001193125-16-581459",
+      "filingAcceptedAt": "2016-05-06T16:40:00+00:00",
+      "tangibleBookPerShare": 16.707569734891734,
+      "normalizedReturnOnTangibleEquity": 0.2243230724271608,
+      "payoutRatio": 0.30335065400465866,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 46755000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 5501000000,
+            "tag": "PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount"
+          },
+          "intangibles": {
+            "value": 12410000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 1726403089,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2016-04-30",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.20735427335416243,
+          0.2242393814640024,
+          0.24137556246331762
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0001193125-16-478568",
+            "filed": "2016-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0001193125-15-068728",
+            "filed": "2015-02-27"
+          },
+          {
+            "form": "10-K",
+            "period": "2013-12-31",
+            "accession": "0001193125-14-062530",
+            "filed": "2014-02-21"
+          },
+          {
+            "form": "10-K",
+            "period": "2012-12-31",
+            "accession": "0001193125-13-071069",
+            "filed": "2013-02-22"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0001193125-16-478568",
+            "periodEnd": "2015-12-31",
+            "commonDividendsPaidUsd": 1777000000,
+            "commonEarningsUsd": 5608000000
+          },
+          {
+            "accession": "0001193125-15-068728",
+            "periodEnd": "2014-12-31",
+            "commonDividendsPaidUsd": 1726000000,
+            "commonEarningsUsd": 5583000000
+          },
+          {
+            "accession": "0001193125-14-062530",
+            "periodEnd": "2013-12-31",
+            "commonDividendsPaidUsd": 1576000000,
+            "commonEarningsUsd": 5552000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2021-06-30",
         "close": 56.970001220703125
-      },
-      "financialPeriod": "2015-12-31",
-      "financialFiled": "2016-02-25",
-      "accession": "0001193125-16-478568",
-      "tangibleBookPerShare": 16.422941176470587,
-      "normalizedReturnOnTangibleEquity": 0.2243230724271608,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2015-12-31",
-          "accession": "0001193125-16-478568",
-          "filed": "2016-02-25"
-        },
-        {
-          "period": "2014-12-31",
-          "accession": "0001193125-15-068728",
-          "filed": "2015-02-27"
-        },
-        {
-          "period": "2013-12-31",
-          "accession": "0001193125-14-062530",
-          "filed": "2014-02-21"
-        },
-        {
-          "period": "2012-12-31",
-          "accession": "0001193125-13-071069",
-          "filed": "2013-02-22"
-        }
-      ],
-      "annualReturns": [
-        0.20735427335416243,
-        0.2242393814640024,
-        0.24137556246331762
-      ],
-      "shareCount": {
-        "value": 1700000000,
-        "tag": "CommonStockSharesOutstanding"
-      },
-      "shareDate": "2015-12-31"
+      }
     },
     {
       "ticker": "USB",
       "cik": "0000036104",
+      "securityId": "NYSE:USB",
       "formation": {
         "date": "2017-06-30",
         "close": 51.91999816894531
       },
+      "financialPeriod": "2017-03-31",
+      "accession": "0001193125-17-160671",
+      "filingAcceptedAt": "2017-05-05T19:11:29+00:00",
+      "tangibleBookPerShare": 17.63383152317298,
+      "normalizedReturnOnTangibleEquity": 0.20915393813814767,
+      "payoutRatio": 0.316626936829559,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 47798000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 5419000000,
+            "tag": "PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount"
+          },
+          "intangibles": {
+            "value": 12661000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 1685283199,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2017-04-30",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.19586815959627818,
+          0.20735427335416243,
+          0.2242393814640024
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0001193125-17-053947",
+            "filed": "2017-02-23"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0001193125-16-478568",
+            "filed": "2016-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0001193125-15-068728",
+            "filed": "2015-02-27"
+          },
+          {
+            "form": "10-K",
+            "period": "2013-12-31",
+            "accession": "0001193125-14-062530",
+            "filed": "2014-02-21"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0001193125-17-053947",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": 1810000000,
+            "commonEarningsUsd": 5589000000
+          },
+          {
+            "accession": "0001193125-16-478568",
+            "periodEnd": "2015-12-31",
+            "commonDividendsPaidUsd": 1777000000,
+            "commonEarningsUsd": 5608000000
+          },
+          {
+            "accession": "0001193125-15-068728",
+            "periodEnd": "2014-12-31",
+            "commonDividendsPaidUsd": 1726000000,
+            "commonEarningsUsd": 5583000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2022-06-30",
         "close": 46.02000045776367
-      },
-      "financialPeriod": "2016-12-31",
-      "financialFiled": "2017-02-23",
-      "accession": "0001193125-17-053947",
-      "tangibleBookPerShare": 17.147058823529413,
-      "normalizedReturnOnTangibleEquity": 0.20915393813814767,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2016-12-31",
-          "accession": "0001193125-17-053947",
-          "filed": "2017-02-23"
-        },
-        {
-          "period": "2015-12-31",
-          "accession": "0001193125-16-478568",
-          "filed": "2016-02-25"
-        },
-        {
-          "period": "2014-12-31",
-          "accession": "0001193125-15-068728",
-          "filed": "2015-02-27"
-        },
-        {
-          "period": "2013-12-31",
-          "accession": "0001193125-14-062530",
-          "filed": "2014-02-21"
-        }
-      ],
-      "annualReturns": [
-        0.19586815959627818,
-        0.20735427335416243,
-        0.2242393814640024
-      ],
-      "shareCount": {
-        "value": 1700000000,
-        "tag": "CommonStockSharesOutstanding"
-      },
-      "shareDate": "2016-12-31"
+      }
     },
     {
       "ticker": "USB",
       "cik": "0000036104",
+      "securityId": "NYSE:USB",
       "formation": {
         "date": "2018-06-29",
         "close": 50.02000045776367
       },
+      "financialPeriod": "2018-03-31",
+      "accession": "0001193125-18-150855",
+      "filingAcceptedAt": "2018-05-03T20:31:45+00:00",
+      "tangibleBookPerShare": 18.837598902729226,
+      "normalizedReturnOnTangibleEquity": 0.19998833908520652,
+      "payoutRatio": 0.3223261250730567,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 49187000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 5419000000,
+            "tag": "PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount"
+          },
+          "intangibles": {
+            "value": 12828000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 1642459857,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2018-04-30",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.19674258430517894,
+          0.19586815959627818,
+          0.20735427335416243
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0001193125-18-053893",
+            "filed": "2018-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0001193125-17-053947",
+            "filed": "2017-02-23"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0001193125-16-478568",
+            "filed": "2016-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0001193125-15-068728",
+            "filed": "2015-02-27"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0001193125-18-053893",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": 1928000000,
+            "commonEarningsUsd": 5913000000
+          },
+          {
+            "accession": "0001193125-17-053947",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": 1810000000,
+            "commonEarningsUsd": 5589000000
+          },
+          {
+            "accession": "0001193125-16-478568",
+            "periodEnd": "2015-12-31",
+            "commonDividendsPaidUsd": 1777000000,
+            "commonEarningsUsd": 5608000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2023-06-30",
         "close": 33.040000915527344
-      },
-      "financialPeriod": "2017-12-31",
-      "financialFiled": "2018-02-22",
-      "accession": "0001193125-18-053893",
-      "tangibleBookPerShare": 18.211176470588235,
-      "normalizedReturnOnTangibleEquity": 0.19998833908520652,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2017-12-31",
-          "accession": "0001193125-18-053893",
-          "filed": "2018-02-22"
-        },
-        {
-          "period": "2016-12-31",
-          "accession": "0001193125-17-053947",
-          "filed": "2017-02-23"
-        },
-        {
-          "period": "2015-12-31",
-          "accession": "0001193125-16-478568",
-          "filed": "2016-02-25"
-        },
-        {
-          "period": "2014-12-31",
-          "accession": "0001193125-15-068728",
-          "filed": "2015-02-27"
-        }
-      ],
-      "annualReturns": [
-        0.19674258430517894,
-        0.19586815959627818,
-        0.20735427335416243
-      ],
-      "shareCount": {
-        "value": 1700000000,
-        "tag": "CommonStockSharesOutstanding"
-      },
-      "shareDate": "2017-12-31"
+      }
     },
     {
       "ticker": "USB",
       "cik": "0000036104",
+      "securityId": "NYSE:USB",
       "formation": {
         "date": "2019-06-28",
         "close": 52.400001525878906
       },
+      "financialPeriod": "2019-03-31",
+      "accession": "0001193125-19-142913",
+      "filingAcceptedAt": "2019-05-09T19:45:55+00:00",
+      "tangibleBookPerShare": 20.84403339609989,
+      "normalizedReturnOnTangibleEquity": 0.2023827737275791,
+      "payoutRatio": 0.3188231433883846,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 52057000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 5984000000,
+            "tag": "PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount"
+          },
+          "intangibles": {
+            "value": 12888000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 1592062312,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2019-04-30",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.21453757728128015,
+          0.19674258430517894,
+          0.19586815959627818
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0001193125-19-047201",
+            "filed": "2019-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0001193125-18-053893",
+            "filed": "2018-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0001193125-17-053947",
+            "filed": "2017-02-23"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0001193125-16-478568",
+            "filed": "2016-02-25"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0001193125-19-047201",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": 2092000000,
+            "commonEarningsUsd": 6784000000
+          },
+          {
+            "accession": "0001193125-18-053893",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": 1928000000,
+            "commonEarningsUsd": 5913000000
+          },
+          {
+            "accession": "0001193125-17-053947",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": 1810000000,
+            "commonEarningsUsd": 5589000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2024-06-28",
         "close": 39.70000076293945
-      },
-      "financialPeriod": "2018-12-31",
-      "financialFiled": "2019-02-22",
-      "accession": "0001193125-19-047201",
-      "tangibleBookPerShare": 20.1775,
-      "normalizedReturnOnTangibleEquity": 0.2023827737275791,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2018-12-31",
-          "accession": "0001193125-19-047201",
-          "filed": "2019-02-22"
-        },
-        {
-          "period": "2017-12-31",
-          "accession": "0001193125-18-053893",
-          "filed": "2018-02-22"
-        },
-        {
-          "period": "2016-12-31",
-          "accession": "0001193125-17-053947",
-          "filed": "2017-02-23"
-        },
-        {
-          "period": "2015-12-31",
-          "accession": "0001193125-16-478568",
-          "filed": "2016-02-25"
-        }
-      ],
-      "annualReturns": [
-        0.21453757728128015,
-        0.19674258430517894,
-        0.19586815959627818
-      ],
-      "shareCount": {
-        "value": 1600000000,
-        "tag": "CommonStockSharesOutstanding"
-      },
-      "shareDate": "2018-12-31"
+      }
     },
     {
       "ticker": "USB",
       "cik": "0000036104",
+      "securityId": "NYSE:USB",
       "formation": {
         "date": "2020-06-30",
         "close": 36.81999969482422
       },
+      "financialPeriod": "2020-03-31",
+      "accession": "0001193125-20-136359",
+      "filingAcceptedAt": "2020-05-07T20:40:41+00:00",
+      "tangibleBookPerShare": 21.963247352618424,
+      "normalizedReturnOnTangibleEquity": 0.20432688649332884,
+      "payoutRatio": 0.3352178423236514,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 51532000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 5984000000,
+            "tag": "PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount"
+          },
+          "intangibles": {
+            "value": 12465000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 1506289096,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2020-04-30",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.2017004978935274,
+          0.21453757728128015,
+          0.19674258430517894
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2019-12-31",
+            "accession": "0001193125-20-043622",
+            "filed": "2020-02-20"
+          },
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0001193125-19-047201",
+            "filed": "2019-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0001193125-18-053893",
+            "filed": "2018-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0001193125-17-053947",
+            "filed": "2017-02-23"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0001193125-20-043622",
+            "periodEnd": "2019-12-31",
+            "commonDividendsPaidUsd": 2443000000,
+            "commonEarningsUsd": 6583000000
+          },
+          {
+            "accession": "0001193125-19-047201",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": 2092000000,
+            "commonEarningsUsd": 6784000000
+          },
+          {
+            "accession": "0001193125-18-053893",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": 1928000000,
+            "commonEarningsUsd": 5913000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2025-06-30",
         "close": 45.25
-      },
-      "financialPeriod": "2019-12-31",
-      "financialFiled": "2020-02-20",
-      "accession": "0001193125-20-043622",
-      "tangibleBookPerShare": 21.994,
-      "normalizedReturnOnTangibleEquity": 0.20432688649332884,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2019-12-31",
-          "accession": "0001193125-20-043622",
-          "filed": "2020-02-20"
-        },
-        {
-          "period": "2018-12-31",
-          "accession": "0001193125-19-047201",
-          "filed": "2019-02-22"
-        },
-        {
-          "period": "2017-12-31",
-          "accession": "0001193125-18-053893",
-          "filed": "2018-02-22"
-        },
-        {
-          "period": "2016-12-31",
-          "accession": "0001193125-17-053947",
-          "filed": "2017-02-23"
-        }
-      ],
-      "annualReturns": [
-        0.2017004978935274,
-        0.21453757728128015,
-        0.19674258430517894
-      ],
-      "shareCount": {
-        "value": 1500000000,
-        "tag": "CommonStockSharesOutstanding"
-      },
-      "shareDate": "2019-12-31"
+      }
     },
     {
       "ticker": "USB",
       "cik": "0000036104",
+      "securityId": "NYSE:USB",
       "formation": {
         "date": "2021-06-30",
         "close": 56.970001220703125
       },
+      "financialPeriod": "2021-03-31",
+      "accession": "0001193125-21-150169",
+      "filingAcceptedAt": "2021-05-04T20:56:02+00:00",
+      "tangibleBookPerShare": 21.71140424928169,
+      "normalizedReturnOnTangibleEquity": 0.18450688224498157,
+      "payoutRatio": 0.3939848788080943,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 51678000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 5968000000,
+            "tag": "PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount"
+          },
+          "intangibles": {
+            "value": 13367000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 1489677942,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2021-04-30",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.13728257156013726,
+          0.2017004978935274,
+          0.21453757728128015
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2020-12-31",
+            "accession": "0001193125-21-052547",
+            "filed": "2021-02-23"
+          },
+          {
+            "form": "10-K",
+            "period": "2019-12-31",
+            "accession": "0001193125-20-043622",
+            "filed": "2020-02-20"
+          },
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0001193125-19-047201",
+            "filed": "2019-02-22"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0001193125-18-053893",
+            "filed": "2018-02-22"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0001193125-21-052547",
+            "periodEnd": "2020-12-31",
+            "commonDividendsPaidUsd": 2552000000,
+            "commonEarningsUsd": 4621000000
+          },
+          {
+            "accession": "0001193125-20-043622",
+            "periodEnd": "2019-12-31",
+            "commonDividendsPaidUsd": 2443000000,
+            "commonEarningsUsd": 6583000000
+          },
+          {
+            "accession": "0001193125-19-047201",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": 2092000000,
+            "commonEarningsUsd": 6784000000
+          }
+        ]
+      },
       "outcome": {
         "date": "2026-06-30",
         "close": 60.400001525878906
+      }
+    },
+    {
+      "ticker": "FHN",
+      "cik": "0000036966",
+      "securityId": "NYSE:FHN",
+      "formation": {
+        "date": "2017-06-30",
+        "close": 17.420000076293945
       },
-      "financialPeriod": "2020-12-31",
-      "financialFiled": "2021-02-23",
-      "accession": "0001193125-21-052547",
-      "tangibleBookPerShare": 22.886666666666667,
-      "normalizedReturnOnTangibleEquity": 0.18450688224498157,
-      "payoutRatio": 0.45,
-      "annualFilings": [
-        {
-          "period": "2020-12-31",
-          "accession": "0001193125-21-052547",
-          "filed": "2021-02-23"
+      "financialPeriod": "2017-03-31",
+      "accession": "0001193125-17-162758",
+      "filingAcceptedAt": "2017-05-08T21:03:15+00:00",
+      "tangibleBookPerShare": 9.142377660649062,
+      "normalizedReturnOnTangibleEquity": 0.08454484496954744,
+      "payoutRatio": 0.3207504943096013,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 2445029000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 95624000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 211156000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
         },
-        {
-          "period": "2019-12-31",
-          "accession": "0001193125-20-043622",
-          "filed": "2020-02-20"
+        "shareCount": {
+          "value": 233883250,
+          "tag": "EntityCommonStockSharesOutstanding"
         },
-        {
-          "period": "2018-12-31",
-          "accession": "0001193125-19-047201",
-          "filed": "2019-02-22"
-        },
-        {
-          "period": "2017-12-31",
-          "accession": "0001193125-18-053893",
-          "filed": "2018-02-22"
-        }
-      ],
-      "annualReturns": [
-        0.13728257156013726,
-        0.2017004978935274,
-        0.21453757728128015
-      ],
-      "shareCount": {
-        "value": 1500000000,
-        "tag": "CommonStockSharesOutstanding"
+        "shareDate": "2017-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.10687863719405225,
+          0.03929456300031168,
+          0.10746133471427838
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000930413-17-000713",
+            "filed": "2017-02-27"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0000930413-16-005653",
+            "filed": "2016-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0000930413-15-000780",
+            "filed": "2015-02-24"
+          },
+          {
+            "form": "10-K",
+            "period": "2013-12-31",
+            "accession": "0000930413-14-000958",
+            "filed": "2014-02-27"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0000930413-17-000713",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": 63504000,
+            "commonEarningsUsd": 220846000
+          },
+          {
+            "accession": "0000930413-16-005653",
+            "periodEnd": "2015-12-31",
+            "commonDividendsPaidUsd": 53947000,
+            "commonEarningsUsd": 79679000
+          },
+          {
+            "accession": "0000930413-15-000780",
+            "periodEnd": "2014-12-31",
+            "commonDividendsPaidUsd": 47366000,
+            "commonEarningsUsd": 213323000
+          }
+        ]
       },
-      "shareDate": "2020-12-31"
+      "outcome": {
+        "date": "2022-06-30",
+        "close": 21.860000610351562
+      }
+    },
+    {
+      "ticker": "FHN",
+      "cik": "0000036966",
+      "securityId": "NYSE:FHN",
+      "formation": {
+        "date": "2018-06-29",
+        "close": 17.84000015258789
+      },
+      "financialPeriod": "2018-03-31",
+      "accession": "0000036966-18-000019",
+      "filingAcceptedAt": "2018-05-08T20:09:43+00:00",
+      "tangibleBookPerShare": 7.972515925749695,
+      "normalizedReturnOnTangibleEquity": 0.0712273196602312,
+      "payoutRatio": 0.42918188935281837,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 4277097000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 95624000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 1572916000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 327193702,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2018-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.06750875878632968,
+          0.10687863719405225,
+          0.03929456300031168
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000930413-18-000694",
+            "filed": "2018-02-28"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000930413-17-000713",
+            "filed": "2017-02-27"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0000930413-16-005653",
+            "filed": "2016-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2014-12-31",
+            "accession": "0000930413-15-000780",
+            "filed": "2015-02-24"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0000930413-18-000694",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": 79904000,
+            "commonEarningsUsd": 159315000
+          },
+          {
+            "accession": "0000930413-17-000713",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": 63504000,
+            "commonEarningsUsd": 220846000
+          },
+          {
+            "accession": "0000930413-16-005653",
+            "periodEnd": "2015-12-31",
+            "commonDividendsPaidUsd": 53947000,
+            "commonEarningsUsd": 79679000
+          }
+        ]
+      },
+      "outcome": {
+        "date": "2023-06-30",
+        "close": 11.270000457763672
+      }
+    },
+    {
+      "ticker": "FHN",
+      "cik": "0000036966",
+      "securityId": "NYSE:FHN",
+      "formation": {
+        "date": "2019-06-28",
+        "close": 14.930000305175781
+      },
+      "financialPeriod": "2019-03-31",
+      "accession": "0000036966-19-000013",
+      "filingAcceptedAt": "2019-05-08T20:08:11+00:00",
+      "tangibleBookPerShare": 9.112920941032284,
+      "normalizedReturnOnTangibleEquity": 0.12434999786702587,
+      "payoutRatio": 0.3069783232481287,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 4551090000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 95624000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 1581605000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 315361125,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2019-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.1986625976206957,
+          0.06750875878632968,
+          0.10687863719405225
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0000930413-19-000767",
+            "filed": "2019-02-28"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000930413-18-000694",
+            "filed": "2018-02-28"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000930413-17-000713",
+            "filed": "2017-02-27"
+          },
+          {
+            "form": "10-K",
+            "period": "2015-12-31",
+            "accession": "0000930413-16-005653",
+            "filed": "2016-02-25"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0000930413-19-000767",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": 138706000,
+            "commonEarningsUsd": 538842000
+          },
+          {
+            "accession": "0000930413-18-000694",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": 79904000,
+            "commonEarningsUsd": 159315000
+          },
+          {
+            "accession": "0000930413-17-000713",
+            "periodEnd": "2016-12-31",
+            "commonDividendsPaidUsd": 63504000,
+            "commonEarningsUsd": 220846000
+          }
+        ]
+      },
+      "outcome": {
+        "date": "2024-06-28",
+        "close": 15.770000457763672
+      }
+    },
+    {
+      "ticker": "FHN",
+      "cik": "0000036966",
+      "securityId": "NYSE:FHN",
+      "formation": {
+        "date": "2020-06-30",
+        "close": 9.960000038146973
+      },
+      "financialPeriod": "2020-03-31",
+      "accession": "0000036966-20-000019",
+      "filingAcceptedAt": "2020-05-08T20:37:47+00:00",
+      "tangibleBookPerShare": 9.962228073125738,
+      "normalizedReturnOnTangibleEquity": 0.13760744910116537,
+      "payoutRatio": 0.34398273404156715,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 4760149000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 95624000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 1557679000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 311862565,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2020-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.14665099089647077,
+          0.1986625976206957,
+          0.06750875878632968
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2019-12-31",
+            "accession": "0000930413-20-000605",
+            "filed": "2020-02-28"
+          },
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0000930413-19-000767",
+            "filed": "2019-02-28"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000930413-18-000694",
+            "filed": "2018-02-28"
+          },
+          {
+            "form": "10-K",
+            "period": "2016-12-31",
+            "accession": "0000930413-17-000713",
+            "filed": "2017-02-27"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0000930413-20-000605",
+            "periodEnd": "2019-12-31",
+            "commonDividendsPaidUsd": 171076000,
+            "commonEarningsUsd": 434708000
+          },
+          {
+            "accession": "0000930413-19-000767",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": 138706000,
+            "commonEarningsUsd": 538842000
+          },
+          {
+            "accession": "0000930413-18-000694",
+            "periodEnd": "2017-12-31",
+            "commonDividendsPaidUsd": 79904000,
+            "commonEarningsUsd": 159315000
+          }
+        ]
+      },
+      "outcome": {
+        "date": "2025-06-30",
+        "close": 21.200000762939453
+      }
+    },
+    {
+      "ticker": "FHN",
+      "cik": "0000036966",
+      "securityId": "NYSE:FHN",
+      "formation": {
+        "date": "2021-06-30",
+        "close": 17.280000686645508
+      },
+      "financialPeriod": "2021-03-31",
+      "accession": "0000036966-21-000024",
+      "filingAcceptedAt": "2021-05-06T20:43:00+00:00",
+      "tangibleBookPerShare": 10.304603332251284,
+      "normalizedReturnOnTangibleEquity": 0.17738457468375787,
+      "payoutRatio": 0.2961666341789424,
+      "inputEvidence": {
+        "tangibleEquity": {
+          "equity": {
+            "value": 8012000000,
+            "tag": "StockholdersEquity"
+          },
+          "preferred": {
+            "value": 470000000,
+            "tag": "PreferredStockValue"
+          },
+          "intangibles": {
+            "value": 1850000000,
+            "tags": [
+              "Goodwill",
+              "IntangibleAssetsNetExcludingGoodwill"
+            ]
+          }
+        },
+        "shareCount": {
+          "value": 552374489,
+          "tag": "EntityCommonStockSharesOutstanding"
+        },
+        "shareDate": "2021-03-31",
+        "splitFactor": 1.0,
+        "annualReturns": [
+          0.18684013553410708,
+          0.14665099089647077,
+          0.1986625976206957
+        ],
+        "annualFilings": [
+          {
+            "form": "10-K",
+            "period": "2020-12-31",
+            "accession": "0000036966-21-000012",
+            "filed": "2021-02-25"
+          },
+          {
+            "form": "10-K",
+            "period": "2019-12-31",
+            "accession": "0000930413-20-000605",
+            "filed": "2020-02-28"
+          },
+          {
+            "form": "10-K",
+            "period": "2018-12-31",
+            "accession": "0000930413-19-000767",
+            "filed": "2019-02-28"
+          },
+          {
+            "form": "10-K",
+            "period": "2017-12-31",
+            "accession": "0000930413-18-000694",
+            "filed": "2018-02-28"
+          }
+        ],
+        "payoutSource": "three-year-common-dividends-paid",
+        "payoutPeriods": [
+          {
+            "accession": "0000036966-21-000012",
+            "periodEnd": "2020-12-31",
+            "commonDividendsPaidUsd": 222000000,
+            "commonEarningsUsd": 822000000
+          },
+          {
+            "accession": "0000930413-20-000605",
+            "periodEnd": "2019-12-31",
+            "commonDividendsPaidUsd": 171076000,
+            "commonEarningsUsd": 434708000
+          },
+          {
+            "accession": "0000930413-19-000767",
+            "periodEnd": "2018-12-31",
+            "commonDividendsPaidUsd": 138706000,
+            "commonEarningsUsd": 538842000
+          }
+        ]
+      },
+      "outcome": {
+        "date": "2026-06-30",
+        "close": 25.639999389648438
+      }
     }
   ],
   "excluded": [
     [
       "JPM",
-      "2015-06-30",
+      2015,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "JPM",
-      "2016-06-30",
+      2016,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "JPM",
-      "2017-06-30",
+      2017,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "JPM",
-      "2018-06-29",
+      2018,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "JPM",
-      "2019-06-28",
+      2019,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "JPM",
-      "2020-06-30",
+      2020,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "JPM",
-      "2021-06-30",
+      2021,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "BAC",
-      "2015-06-30",
+      2015,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "BAC",
-      "2016-06-30",
+      2016,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "BAC",
-      "2017-06-30",
+      2017,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "BAC",
-      "2018-06-29",
+      2018,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "BAC",
-      "2019-06-28",
+      2019,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "BAC",
-      "2020-06-30",
+      2020,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "BAC",
-      "2021-06-30",
+      2021,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "WFC",
-      "2015-06-30",
+      2015,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "WFC",
-      "2016-06-30",
+      2016,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "WFC",
-      "2017-06-30",
+      2017,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "WFC",
-      "2018-06-29",
+      2018,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "WFC",
-      "2019-06-28",
+      2019,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "WFC",
-      "2020-06-30",
+      2020,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "WFC",
-      "2021-06-30",
+      2021,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ],
     [
       "C",
-      "2015-06-30",
+      2015,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "FHN",
+      2015,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "FHN",
+      2016,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WTFC",
+      2015,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WTFC",
+      2016,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WTFC",
+      2017,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WTFC",
+      2018,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WTFC",
+      2019,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WTFC",
+      2020,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "WTFC",
+      2021,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "ZION",
+      2015,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "ZION",
+      2016,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "ZION",
+      2017,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "ZION",
+      2018,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "ZION",
+      2019,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "ZION",
+      2020,
+      "Complete preferred stock and intangible balances are unavailable in the filing."
+    ],
+    [
+      "ZION",
+      2021,
       "Complete preferred stock and intangible balances are unavailable in the filing."
     ]
   ]

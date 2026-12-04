@@ -83,28 +83,36 @@ export function extractBusinessInstanceFacts(xml: string, cik: string, filing: F
 
   const entityMatches = (ctx: Context | undefined): ctx is Context =>
     Boolean(ctx?.entity && /^\d+$/.test(ctx.entity) && Number(ctx.entity) === Number(cik) && !ctx.typed);
-  const relevant = values.flatMap(row => {
+  const assetsByUnit = new Map<string, Set<number>>();
+  const segments: { tag: string; unit: string; value: number; axis: string; member: string }[] = [];
+  for (const row of values) {
     const ctx = contexts.get(row.contextId);
-    return entityMatches(ctx) && ctx.instant === filing.periodEnd && Number.isFinite(row.value)
-      ? [{ ...row, dimensions: ctx.dimensions }] : [];
-  });
+    if (!entityMatches(ctx) || ctx.instant !== filing.periodEnd || !Number.isFinite(row.value)) continue;
+    if (ctx.dimensions.length === 0 && row.tag === "Assets") {
+      const totals = assetsByUnit.get(row.unit);
+      if (totals) totals.add(row.value);
+      else assetsByUnit.set(row.unit, new Set([row.value]));
+    } else if (ctx.dimensions.length === 1) {
+      const { axis, member } = ctx.dimensions[0];
+      if (businessAxes.has(trailingName(axis)) &&
+          /(financialservices|financial|financing|finance|credit)member$/i.test(trailingName(member))) {
+        segments.push({ ...row, axis, member });
+      }
+    }
+  }
   const report = { periodEnd: filing.periodEnd, filedAt: filing.date, accession: filing.accessionNumber };
   const reit = reitDisclosures.find(row => {
     const ctx = contexts.get(row.contextId);
     return entityMatches(ctx) && ctx.dimensions.length === 0 && (ctx.instant ?? ctx.end) === filing.periodEnd;
   });
   let best: FinancingExposure | undefined;
-  for (const row of relevant) {
-    if (row.dimensions.length !== 1) continue;
-    const { axis, member } = row.dimensions[0];
-    if (!businessAxes.has(trailingName(axis)) ||
-        !/(financialservices|financial|financing|finance|credit)member$/i.test(trailingName(member))) continue;
-    const assets = new Set(relevant.filter(v => v.tag === "Assets" && v.dimensions.length === 0 && v.unit === row.unit).map(v => v.value));
-    if (assets.size !== 1) continue;
+  for (const row of segments) {
+    const assets = assetsByUnit.get(row.unit);
+    if (assets?.size !== 1) continue;
     const [total] = assets;
     const assetShare = row.value / total;
     if (assetShare <= 1 && (!best || assetShare > best.assetShare)) {
-      best = { ...report, tags: ["Assets", `${row.tag} [${axis}=${member}]`], assetShare };
+      best = { ...report, tags: ["Assets", `${row.tag} [${row.axis}=${row.member}]`], assetShare };
     }
   }
   return { financingExposure: best, reitTaxStatus: reit ? { ...report, tags: [reit.tag] } : undefined };

@@ -1,0 +1,993 @@
+{
+  "source": "https://www.sec.gov/Archives/edgar/data/1350487/000175272420248324/primary_doc.xml",
+  "rosterSha256": "a4662b0232a8a8aa79a8414273d37c57393c86c6eed745977746135bc2bc32d1",
+  "exclusions": {
+    "BILL": "annual filing older than 185 days",
+    "DOMO": "annual filing older than 185 days",
+    "SHOP": "outside US issuer scope or non-equity",
+    "TEAM": "outside US issuer scope or non-equity",
+    "ZUO": "annual filing older than 185 days",
+    "ESTC": "outside US issuer scope or non-equity",
+    "-": "outside US issuer scope or non-equity",
+    "NEWR": "annual filing older than 185 days",
+    "MIME": "outside US issuer scope or non-equity",
+    "PCTY": "annual filing older than 185 days",
+    "WIX": "outside US issuer scope or non-equity",
+    "ZS": "annual filing older than 185 days",
+    "DOCU": "annual filing older than 185 days"
+  },
+  "profitablePeerTickers": [
+    "NOW",
+    "RP",
+    "ZM",
+    "VEEV",
+    "ADBE",
+    "PYPL",
+    "CRM",
+    "PAYC",
+    "APPF",
+    "QLYS"
+  ],
+  "companies": [
+    {
+      "date": "2021-03-31",
+      "ticker": "CRWD",
+      "cik": "0001535527",
+      "security": "ISIN:US22788C1053",
+      "sic": 7372,
+      "end": "2021-01-31",
+      "accession": "0001535527-21-000007",
+      "accepted": "2021-03-18 17:02:00.0",
+      "sales": 874.438,
+      "growth": 0.8163988093383434,
+      "ebit": -92.529,
+      "net": -92.629,
+      "cash": 1918.608,
+      "debt": 738.029,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1535527/000153552721000007/R2.htm",
+      "shares": 217.756,
+      "price": 182.51,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "FSLY",
+      "cik": "0001517413",
+      "security": "ISIN:US31188V1008",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001517413-21-000030",
+      "accepted": "2021-03-01 17:00:00.0",
+      "sales": 290.874,
+      "growth": 0.45101814807794005,
+      "ebit": -107.212,
+      "net": -95.932,
+      "cash": 194.183,
+      "debt": 0.0,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1517413/000151741321000030/R2.htm",
+      "shares": 103.552,
+      "price": 67.28,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "FIVN",
+      "cik": "0001288847",
+      "security": "ISIN:US3383071012",
+      "sic": 7374,
+      "end": "2020-12-31",
+      "accession": "0001288847-21-000029",
+      "accepted": "2021-02-26 21:25:00.0",
+      "sales": 434.908,
+      "growth": 0.32591476985177126,
+      "ebit": -12.305,
+      "net": -42.13,
+      "cash": 603.543,
+      "debt": 643.316,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1288847/000128884721000029/R2.htm",
+      "shares": 64.154,
+      "price": 156.33,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "TWOU",
+      "cik": "0001459417",
+      "security": "ISIN:US90214J1016",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001459417-21-000003",
+      "accepted": "2021-02-25 17:25:00.0",
+      "sales": 774.533,
+      "growth": 0.34778508050693335,
+      "ebit": -178.935,
+      "net": -216.484,
+      "cash": 500.629,
+      "debt": 273.173,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1459417/000145941721000003/R2.htm",
+      "shares": 67.142976,
+      "price": 38.23,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "PLAN",
+      "cik": "0001540755",
+      "security": "ISIN:US03272L1089",
+      "sic": 7372,
+      "end": "2021-01-31",
+      "accession": "0001564590-21-012868",
+      "accepted": "2021-03-12 16:06:00.0",
+      "sales": 447.755,
+      "growth": 0.2865709639045808,
+      "ebit": -153.779,
+      "net": -153.967,
+      "cash": 320.99,
+      "debt": 0,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1540755/000156459021012868/R2.htm",
+      "shares": 139.499,
+      "price": 53.85,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "ZEN",
+      "cik": "0001463172",
+      "security": "ISIN:US98936J1016",
+      "sic": 7374,
+      "end": "2020-12-31",
+      "accession": "0001463172-21-000054",
+      "accepted": "2021-02-12 17:13:00.0",
+      "sales": 1029.564,
+      "growth": 0.26107768588562696,
+      "ebit": -155.899,
+      "net": -218.178,
+      "cash": 971.0229999999999,
+      "debt": 1067.964,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1463172/000146317221000054/R2.htm",
+      "shares": 115.24,
+      "price": 132.62,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "TWLO",
+      "cik": "0001447669",
+      "security": "ISIN:US90138F1021",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001447669-21-000070",
+      "accepted": "2021-02-25 20:37:00.0",
+      "sales": 1761.776,
+      "growth": 0.552953454835218,
+      "ebit": -492.901,
+      "net": -490.979,
+      "cash": 3039.791,
+      "debt": 302.068,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1447669/000144766921000070/R2.htm",
+      "shares": 146.708663,
+      "price": 340.76,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "PD",
+      "cik": "0001568100",
+      "security": "ISIN:US69553P1003",
+      "sic": 7372,
+      "end": "2021-01-31",
+      "accession": "0001568100-21-000011",
+      "accepted": "2021-03-19 16:14:00.0",
+      "sales": 213.556,
+      "growth": 0.28376745556083227,
+      "ebit": -66.282,
+      "net": -68.903,
+      "cash": 560.278,
+      "debt": 217.528,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1568100/000156810021000011/R2.htm",
+      "shares": 79.614,
+      "price": 40.23,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "QTWO",
+      "cik": "0001410384",
+      "security": "ISIN:US74736L1098",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001410384-21-000022",
+      "accepted": "2021-02-19 16:35:00.0",
+      "sales": 402.751,
+      "growth": 0.27661307704986626,
+      "ebit": -99.833,
+      "net": -137.62,
+      "cash": 539.055,
+      "debt": 557.468,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1410384/000141038421000022/R2.htm",
+      "shares": 52.019,
+      "price": 100.2,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "SPT",
+      "cik": "0001517375",
+      "security": "ISIN:US85209W1099",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001517375-21-000009",
+      "accepted": "2021-02-24 16:03:00.0",
+      "sales": 132.949,
+      "growth": 0.29444925857049675,
+      "ebit": -32.002,
+      "net": -31.655,
+      "cash": 163.879,
+      "debt": 0,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1517375/000151737521000009/R2.htm",
+      "shares": 51.368737,
+      "price": 57.76,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "NET",
+      "cik": "0001477333",
+      "security": "ISIN:US18915M1071",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001477333-21-000009",
+      "accepted": "2021-02-25 16:27:00.0",
+      "sales": 431.059,
+      "growth": 0.5018326121342616,
+      "ebit": -106.768,
+      "net": -119.37,
+      "cash": 1032.096,
+      "debt": 383.275,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1477333/000147733321000009/R2.htm",
+      "shares": 299.774,
+      "price": 70.26,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "EVBG",
+      "cik": "0001437352",
+      "security": "ISIN:US29978A1043",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001564590-21-009422",
+      "accepted": "2021-02-26 16:09:00.0",
+      "sales": 271.141,
+      "growth": 0.34975259107336654,
+      "ebit": -72.214,
+      "net": -93.396,
+      "cash": 467.171,
+      "debt": 441.514,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1437352/000156459021009422/R2.htm",
+      "shares": 34.581144,
+      "price": 121.18,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "WK",
+      "cik": "0001445305",
+      "security": "ISIN:US98139A1051",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001445305-21-000035",
+      "accepted": "2021-02-17 16:29:00.0",
+      "sales": 351.594,
+      "growth": 0.180277349768875,
+      "ebit": -37.802,
+      "net": -48.398,
+      "cash": 530.038,
+      "debt": 289.49,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1445305/000144530521000035/R2.htm",
+      "shares": 48.448166,
+      "price": 88.26,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "COUP",
+      "cik": "0001385867",
+      "security": "ISIN:US22266L1061",
+      "sic": 7372,
+      "end": "2021-01-31",
+      "accession": "0001385867-21-000011",
+      "accepted": "2021-03-18 17:02:00.0",
+      "sales": 541.643,
+      "growth": 0.38982959516985316,
+      "ebit": -166.553,
+      "net": -180.117,
+      "cash": 606.3199999999999,
+      "debt": 1506.5929999999998,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1385867/000138586721000011/R2.htm",
+      "shares": 68.559,
+      "price": 254.48,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "SQ",
+      "cik": "0001512673",
+      "security": "ISIN:US8522341036",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001512673-21-000008",
+      "accepted": "2021-02-23 16:20:00.0",
+      "sales": 9497.578,
+      "growth": 1.014973586506842,
+      "ebit": -18.815,
+      "net": 213.105,
+      "cash": 3853.17,
+      "debt": 2586.924,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1512673/000151267321000008/R2.htm",
+      "shares": 443.126,
+      "price": 227.05,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "DDOG",
+      "cik": "0001561550",
+      "security": "ISIN:US23804L1035",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001564590-21-009770",
+      "accepted": "2021-03-01 14:25:00.0",
+      "sales": 603.466,
+      "growth": 0.663448922211809,
+      "ebit": -13.773,
+      "net": -24.547,
+      "cash": 1517.4589999999998,
+      "debt": 575.864,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1561550/000156459021009770/R2.htm",
+      "shares": 300.35,
+      "price": 83.34,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "WORK",
+      "cik": "0001764925",
+      "security": "ISIN:US83088V1026",
+      "sic": 7372,
+      "end": "2021-01-31",
+      "accession": "0001764925-21-000050",
+      "accepted": "2021-03-19 16:19:00.0",
+      "sales": 902.61,
+      "growth": 0.4317552369682529,
+      "ebit": -283.084,
+      "net": -300.422,
+      "cash": 1587.252,
+      "debt": 651.398,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1764925/000176492521000050/R2.htm",
+      "shares": 567.152,
+      "price": 40.63,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "MDLA",
+      "cik": "0001540184",
+      "security": "ISIN:US5840211099",
+      "sic": 7370,
+      "end": "2021-01-31",
+      "accession": "0001540184-21-000004",
+      "accepted": "2021-03-22 06:18:00.0",
+      "sales": 477.221,
+      "growth": 0.18575123675965233,
+      "ebit": -138.028,
+      "net": -148.656,
+      "cash": 682.389,
+      "debt": 448.064,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1540184/000154018421000004/R2.htm",
+      "shares": 144.563,
+      "price": 27.89,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "SVMK",
+      "cik": "0001739936",
+      "security": "ISIN:US78489X1037",
+      "sic": 7370,
+      "end": "2020-12-31",
+      "accession": "0001564590-21-006682",
+      "accepted": "2021-02-18 16:29:00.0",
+      "sales": 375.61,
+      "growth": 0.22180983081832406,
+      "ebit": -81.581,
+      "net": -91.581,
+      "cash": 224.39,
+      "debt": 213.616,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1739936/000156459021006682/R2.htm",
+      "shares": 139.887,
+      "price": 18.32,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "OKTA",
+      "cik": "0001660134",
+      "security": "ISIN:US6792951054",
+      "sic": 7372,
+      "end": "2021-01-31",
+      "accession": "0001660134-21-000007",
+      "accepted": "2021-03-04 16:03:00.0",
+      "sales": 835.424,
+      "growth": 0.42547524429800676,
+      "ebit": -204.159,
+      "net": -266.332,
+      "cash": 2556.191,
+      "debt": 1766.071,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1660134/000166013421000007/R2.htm",
+      "shares": 127.212,
+      "price": 220.43,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "PS",
+      "cik": "0001725579",
+      "security": "ISIN:US72941B1061",
+      "sic": 7370,
+      "end": "2020-12-31",
+      "accession": "0001725579-21-000010",
+      "accepted": "2021-02-26 16:33:00.0",
+      "sales": 391.865,
+      "growth": 0.23651825439399188,
+      "ebit": -143.288,
+      "net": -128.08,
+      "cash": 399.615,
+      "debt": 497.305,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1725579/000172557921000010/R2.htm",
+      "shares": 111.798,
+      "price": 22.34,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "SMAR",
+      "cik": "0001366561",
+      "security": "ISIN:US83200N1037",
+      "sic": 7372,
+      "end": "2021-01-31",
+      "accession": "0001366561-21-000036",
+      "accepted": "2021-03-25 16:42:00.0",
+      "sales": 385.513,
+      "growth": 0.42317688144653376,
+      "ebit": -120.472,
+      "net": -114.979,
+      "cash": 442.2,
+      "debt": 0,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1366561/000136656121000036/R3.htm",
+      "shares": 120.663,
+      "price": 63.92,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "HUBS",
+      "cik": "0001404655",
+      "security": "ISIN:US4435731009",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001564590-21-006083",
+      "accepted": "2021-02-16 16:38:00.0",
+      "sales": 883.026,
+      "growth": 0.3084580505586343,
+      "ebit": -50.828,
+      "net": -85.031,
+      "cash": 1251.196,
+      "debt": 478.936,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1404655/000156459021006083/R2.htm",
+      "shares": 44.757,
+      "price": 454.21,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "WDAY",
+      "cik": "0001327811",
+      "security": "ISIN:US98138H1014",
+      "sic": 7374,
+      "end": "2021-01-31",
+      "accession": "0001327811-21-000020",
+      "accepted": "2021-03-02 16:03:00.0",
+      "sales": 4317.996,
+      "growth": 0.1904468618545514,
+      "ebit": -248.599,
+      "net": -282.431,
+      "cash": 3535.6530000000002,
+      "debt": 1795.0140000000001,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1327811/000132781121000020/R2.htm",
+      "shares": 237.019,
+      "price": 248.43,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "RNG",
+      "cik": "0001384905",
+      "security": "ISIN:US76680R2067",
+      "sic": 7374,
+      "end": "2020-12-31",
+      "accession": "0001384905-21-000007",
+      "accepted": "2021-02-26 16:49:00.0",
+      "sales": 1183.657,
+      "growth": 0.3110112553690614,
+      "ebit": -113.239,
+      "net": -82.996,
+      "cash": 639.853,
+      "debt": 1406.4679999999998,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1384905/000138490521000007/R2.htm",
+      "shares": 88.684,
+      "price": 297.88,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "BL",
+      "cik": "0001666134",
+      "security": "ISIN:US09239B1098",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001666134-21-000004",
+      "accepted": "2021-02-25 16:06:00.0",
+      "sales": 351.737,
+      "growth": 0.21718412601738568,
+      "ebit": -19.891,
+      "net": -46.911,
+      "cash": 542.619,
+      "debt": 407.032,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1666134/000166613421000004/R2.htm",
+      "shares": 56.832,
+      "price": 108.4,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "TENB",
+      "cik": "0001660280",
+      "security": "ISIN:US88025T1025",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001660280-21-000027",
+      "accepted": "2021-02-22 19:43:00.0",
+      "sales": 440.221,
+      "growth": 0.24150699689215016,
+      "ebit": -36.433,
+      "net": -42.731,
+      "cash": 291.846,
+      "debt": 0,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1660280/000166028021000027/R2.htm",
+      "shares": 101.009,
+      "price": 36.185,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "BOX",
+      "cik": "0001372612",
+      "security": "ISIN:US10316T1043",
+      "sic": 7372,
+      "end": "2021-01-31",
+      "accession": "0001564590-21-014377",
+      "accepted": "2021-03-19 16:10:00.0",
+      "sales": 770.77,
+      "growth": 0.10700826123424445,
+      "ebit": -37.642,
+      "net": -43.433,
+      "cash": 595.082,
+      "debt": 297.614,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1372612/000156459021014377/R2.htm",
+      "shares": 155.849,
+      "price": 22.96,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "PFPT",
+      "cik": "0001212458",
+      "security": "ISIN:US7434241037",
+      "sic": 7374,
+      "end": "2020-12-31",
+      "accession": "0001564590-21-006943",
+      "accepted": "2021-02-19 16:07:00.0",
+      "sales": 1050.01,
+      "growth": 0.18219074747520225,
+      "ebit": -95.196,
+      "net": -163.809,
+      "cash": 910.279,
+      "debt": 783.561,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1212458/000156459021006943/R2.htm",
+      "shares": 57.324,
+      "price": 125.79,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "YEXT",
+      "cik": "0001614178",
+      "security": "ISIN:US98585N1063",
+      "sic": 7374,
+      "end": "2021-01-31",
+      "accession": "0001614178-21-000065",
+      "accepted": "2021-03-16 16:28:00.0",
+      "sales": 354.661,
+      "growth": 0.18683594965682704,
+      "ebit": -94.332,
+      "net": -94.692,
+      "cash": 230.411,
+      "debt": 0,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1614178/000161417821000065/R2.htm",
+      "shares": 119.690378,
+      "price": 14.48,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "AVLR",
+      "cik": "0001348036",
+      "security": "ISIN:US05338G1067",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001564590-21-008919",
+      "accepted": "2021-02-25 17:00:00.0",
+      "sales": 500.569,
+      "growth": 0.30894746888899927,
+      "ebit": -61.968,
+      "net": -49.183,
+      "cash": 673.593,
+      "debt": 0,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1348036/000156459021008919/R2.htm",
+      "shares": 80.985,
+      "price": 133.43,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    },
+    {
+      "date": "2021-03-31",
+      "ticker": "DBX",
+      "cik": "0001467623",
+      "security": "ISIN:US26210C1045",
+      "sic": 7372,
+      "end": "2020-12-31",
+      "accession": "0001467623-21-000012",
+      "accepted": "2021-02-19 16:12:00.0",
+      "sales": 1913.9,
+      "growth": 0.1520495997110698,
+      "ebit": -277.0,
+      "net": -256.3,
+      "cash": 1121.3,
+      "debt": 0,
+      "shareBasis": "annual weighted-average basic",
+      "balanceSource": "https://www.sec.gov/Archives/edgar/data/1467623/000146762321000012/R2.htm",
+      "shares": 414.3,
+      "price": 26.66,
+      "peers": {
+        "n": 10,
+        "sicDigits": null,
+        "margin": [
+          0.05517799001467172,
+          0.18725106475049125,
+          0.25561848153598954
+        ],
+        "multiple": 16.351643182987857
+      }
+    }
+  ]
+}

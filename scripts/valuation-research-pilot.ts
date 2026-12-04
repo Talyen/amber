@@ -63,15 +63,16 @@ export function filingIdentity(submissions: readonly SecSubmission[], decision: 
   return byName;
 }
 
-function marketClose(holding: Holding, mark: number | undefined, rows: readonly MarketRow[], minimumNotional: number) {
+function indexMarketCloses(rows: readonly MarketRow[]) {
+  const eligible = rows.filter(row => row.security_name !== null && row.is_etf !== "1" &&
+    row.is_test_issue !== "1" && Number(row.close) > 0 && Number(row.volume) > 0);
+  return Map.groupBy(eligible, row => issuerNameKey(row.security_name!.replace(marketTitle, "")));
+}
+
+function marketClose(holding: Holding, mark: number | undefined, byName: ReadonlyMap<string, MarketRow[]>, minimumNotional: number) {
   if (mark === undefined) return { quote: null, reason: "missing-level-one-usd-mark" } as const;
-  const key = issuerNameKey(holding.name);
-  const candidates = rows.filter((row) => {
-    const close = Number(row.close);
-    return row.security_name !== null && row.is_etf !== "1" && row.is_test_issue !== "1" &&
-      close > 0 && Number(row.volume) > 0 && Math.abs(close - mark) <= 0.01000001 &&
-      issuerNameKey(row.security_name.replace(marketTitle, "")) === key;
-  });
+  const matches = byName.get(issuerNameKey(holding.name)) ?? [];
+  const candidates = matches.filter(row => Math.abs(Number(row.close) - mark) <= 0.01000001);
   if (candidates.length !== 1) {
     return { quote: null, reason: candidates.length ? "ambiguous-quote" : "unreconciled-session-close" } as const;
   }
@@ -149,9 +150,12 @@ const run = async (input: string, output: string, researchRecord: string) => {
   if (closes.some(({ date }) => date !== decision.date) || new Set(closes.map(({ act_symbol }) => act_symbol)).size !== closes.length) {
     throw new Error("Decision quote input contains another session or duplicated symbols.");
   }
+  const closesByName = indexMarketCloses(closes);
   const splitsPath = join(market, `${decision.date}-splits.json`);
   const splits = marketRows<StockSplit>(splitsPath, policy.decisionQuote.revision);
   if (splits.some(({ ex_date }) => ex_date > decision.date)) throw new Error("Decision split input contains future events.");
+
+  const splitsByTicker = Map.groupBy(splits, row => row.act_symbol);
 
   const filings = await readSecSubmissions(archives, decision);
   const identity = filingIdentity([...filings.values()], decision);
@@ -165,7 +169,7 @@ const run = async (input: string, output: string, researchRecord: string) => {
   const sourceRows: Array<Record<string, unknown>> = [];
   const factFiles = new Set<string>();
   const rows = rosterIdentities.map(({ holding, issuer, issuerCandidates }) => {
-    const marketEvidence = marketClose(holding, marks.get(holding.securityId), closes, policy.decisionQuote.minNotionalVolumeUsd);
+    const marketEvidence = marketClose(holding, marks.get(holding.securityId), closesByName, policy.decisionQuote.minNotionalVolumeUsd);
     const row = {
       securityId: holding.securityId, name: holding.name, issuerId: issuer?.cik ?? null,
       ticker: marketEvidence.quote?.ticker ?? null, decisionPrice: marketEvidence.quote?.price ?? null,
@@ -200,8 +204,8 @@ const run = async (input: string, output: string, researchRecord: string) => {
       return withhold("missing-ttm-for-latest-report", classified.route);
     }
     const { ticker, price } = marketEvidence.quote;
-    const inPeriodSplits = splits.filter(({ act_symbol, ex_date }) => act_symbol === ticker && ex_date > latest.periodEndDate!);
-    if (inPeriodSplits.length) return withhold("unreconciled-formation-split", classified.route);
+    const periodEnd = latest.periodEndDate;
+    if (splitsByTicker.get(ticker)?.some(split => split.ex_date > periodEnd)) return withhold("unreconciled-formation-split", classified.route);
     const commonShares = evidence.commonShares?.value;
     if (!(commonShares && commonShares > 0)) return withhold("missing-listed-share-cross-check", classified.route);
     const snapshot = {

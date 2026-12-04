@@ -1,0 +1,298 @@
+{
+  "metrics": {
+    "all": {
+      "baseline": {
+        "count": 12,
+        "mae": 215.35856332708744,
+        "median": 151.46267622369993,
+        "improved": 0,
+        "meanImprovement": 0.0
+      },
+      "revised": {
+        "count": 12,
+        "mae": 188.4733136810887,
+        "median": 129.6006057668186,
+        "improved": 12,
+        "meanImprovement": 26.885249645998726
+      },
+      "flat": {
+        "count": 12,
+        "mae": 131.966793983108,
+        "median": 69.71806735218014,
+        "improved": 11,
+        "meanImprovement": 83.39176934397945
+      },
+      "tenPercent": {
+        "count": 12,
+        "mae": 107.7586571291623,
+        "median": 50.6747052213367,
+        "improved": 11,
+        "meanImprovement": 107.59990619792515
+      },
+      "peer": {
+        "count": 12,
+        "mae": 142.21768134988903,
+        "median": 126.45193165748645,
+        "improved": 8,
+        "meanImprovement": 73.1408819771984
+      }
+    },
+    "previouslyUntestedIssuers": {
+      "baseline": {
+        "count": 2,
+        "mae": 64.99130961112813,
+        "median": 64.99130961112813,
+        "improved": 0,
+        "meanImprovement": 0.0
+      },
+      "revised": {
+        "count": 2,
+        "mae": 34.34111828844301,
+        "median": 34.34111828844301,
+        "improved": 2,
+        "meanImprovement": 30.650191322685114
+      },
+      "flat": {
+        "count": 2,
+        "mae": 47.482630155106115,
+        "median": 47.482630155106115,
+        "improved": 1,
+        "meanImprovement": 17.508679456022016
+      },
+      "tenPercent": {
+        "count": 2,
+        "mae": 92.16534371009338,
+        "median": 92.16534371009338,
+        "improved": 1,
+        "meanImprovement": -27.17403409896525
+      },
+      "peer": {
+        "count": 2,
+        "mae": 239.4992631461581,
+        "median": 239.4992631461581,
+        "improved": 0,
+        "meanImprovement": -174.50795353503
+      }
+    },
+    "cashAcquisitions": {
+      "baseline": {
+        "count": 2,
+        "mae": 181.7670409746881,
+        "median": 181.7670409746881,
+        "improved": 0,
+        "meanImprovement": 0.0
+      },
+      "revised": {
+        "count": 2,
+        "mae": 155.22905780722897,
+        "median": 155.22905780722897,
+        "improved": 2,
+        "meanImprovement": 26.537983167459146
+      },
+      "flat": {
+        "count": 2,
+        "mae": 81.7670409746881,
+        "median": 81.7670409746881,
+        "improved": 2,
+        "meanImprovement": 100.0
+      },
+      "tenPercent": {
+        "count": 2,
+        "mae": 20.927880135527268,
+        "median": 20.927880135527268,
+        "improved": 2,
+        "meanImprovement": 160.83916083916085
+      },
+      "peer": {
+        "count": 2,
+        "mae": 103.40692349136344,
+        "median": 103.40692349136344,
+        "improved": 1,
+        "meanImprovement": 78.36011748332466
+      }
+    }
+  },
+  "rows": [
+    {
+      "ticker": "BNFT",
+      "cik": "0001576169",
+      "entry": 36.35,
+      "seenIssuer": false,
+      "baseline": 0.5687472424170568,
+      "revised": 5.778625054941029,
+      "flat": 36.35,
+      "tenPercent": 58.542038500000025,
+      "peer": 113.26471173287499,
+      "matureMargin": 0.04317237105196394,
+      "projectedSales5": 598.8405116409173,
+      "actualPrice": 7.78,
+      "outcome": "close"
+    },
+    {
+      "ticker": "BOX",
+      "cik": "0001372612",
+      "entry": 18.24,
+      "seenIssuer": true,
+      "baseline": 0.6481868806717512,
+      "revised": 4.76281121389769,
+      "flat": 18.24,
+      "tenPercent": 29.37570240000001,
+      "peer": 47.00222657805589,
+      "matureMargin": 0.06426627937189772,
+      "projectedSales5": 1221.9365883814826,
+      "actualPrice": 25.14,
+      "outcome": "close"
+    },
+    {
+      "ticker": "CSOD",
+      "cik": "0001401680",
+      "entry": 35.75,
+      "seenIssuer": true,
+      "baseline": 0.0,
+      "revised": 9.287210671486429,
+      "flat": 35.75,
+      "tenPercent": 57.57573250000002,
+      "peer": 115.85719166251016,
+      "matureMargin": 0.060731773336573106,
+      "projectedSales5": 1036.3029277022843,
+      "actualPrice": 57.5,
+      "outcome": "cash acquisition"
+    },
+    {
+      "ticker": "FIVN",
+      "cik": "0001288847",
+      "entry": 21.52,
+      "seenIssuer": true,
+      "baseline": 0.7648541151767594,
+      "revised": 4.468144926734372,
+      "flat": 21.52,
+      "tenPercent": 34.65817520000001,
+      "peer": 52.35001526720376,
+      "matureMargin": 0.05249514346916193,
+      "projectedSales5": 412.67802056737935,
+      "actualPrice": 91.14,
+      "outcome": "close"
+    },
+    {
+      "ticker": "HUBS",
+      "cik": "0001404655",
+      "entry": 65.75,
+      "seenIssuer": true,
+      "baseline": 4.34234953762375,
+      "revised": 38.80634821668622,
+      "flat": 65.75,
+      "tenPercent": 105.89103250000004,
+      "peer": 215.7154614238131,
+      "matureMargin": 0.06900506276791243,
+      "projectedSales5": 1376.9060482201141,
+      "actualPrice": 300.65,
+      "outcome": "close"
+    },
+    {
+      "ticker": "NEWR",
+      "cik": "0001448056",
+      "entry": 43.01,
+      "seenIssuer": false,
+      "baseline": 2.676964636294168,
+      "revised": 22.87783432302647,
+      "flat": 43.01,
+      "tenPercent": 69.26803510000002,
+      "peer": 131.2557819318891,
+      "matureMargin": 0.0724550512688059,
+      "projectedSales5": 1209.6237240498901,
+      "actualPrice": 50.05,
+      "outcome": "close"
+    },
+    {
+      "ticker": "PFPT",
+      "cik": "0001212458",
+      "entry": 86.83,
+      "seenIssuer": true,
+      "baseline": 0.0,
+      "revised": 23.52898037685664,
+      "flat": 86.83,
+      "tenPercent": 139.84058330000005,
+      "peer": 213.83786327759807,
+      "matureMargin": 0.06356050101812649,
+      "projectedSales5": 1543.9445996271875,
+      "actualPrice": 176.0,
+      "outcome": "cash acquisition"
+    },
+    {
+      "ticker": "QTWO",
+      "cik": "0001410384",
+      "entry": 36.95,
+      "seenIssuer": true,
+      "baseline": 1.924202596040295,
+      "revised": 6.500680251316394,
+      "flat": 36.95,
+      "tenPercent": 59.50834450000003,
+      "peer": 84.28670448514706,
+      "matureMargin": 0.04333126822993285,
+      "projectedSales5": 557.3973015871314,
+      "actualPrice": 38.57,
+      "outcome": "close"
+    },
+    {
+      "ticker": "RNG",
+      "cik": "0001384905",
+      "entry": 36.55,
+      "seenIssuer": true,
+      "baseline": 2.525517936395859,
+      "revised": 12.6520904423059,
+      "flat": 36.55,
+      "tenPercent": 58.86414050000002,
+      "peer": 94.81809621556407,
+      "matureMargin": 0.06770622665958104,
+      "projectedSales5": 1043.7193682430639,
+      "actualPrice": 52.26,
+      "outcome": "close"
+    },
+    {
+      "ticker": "NOW",
+      "cik": "0001373715",
+      "entry": 106.0,
+      "seenIssuer": true,
+      "baseline": 1.52286961492358,
+      "revised": 21.427293178429476,
+      "flat": 106.0,
+      "tenPercent": 170.71406000000005,
+      "peer": 187.07008655565016,
+      "matureMargin": 0.06378253797861021,
+      "projectedSales5": 5206.284351855682,
+      "actualPrice": 475.52,
+      "outcome": "close"
+    },
+    {
+      "ticker": "WDAY",
+      "cik": "0001327811",
+      "entry": 97.0,
+      "seenIssuer": true,
+      "baseline": 1.7563941400081808,
+      "revised": 18.969945507919213,
+      "flat": 97.0,
+      "tenPercent": 156.21947000000006,
+      "peer": 175.0545023585349,
+      "matureMargin": 0.0618697300913035,
+      "projectedSales5": 5327.783761032317,
+      "actualPrice": 139.58,
+      "outcome": "close"
+    },
+    {
+      "ticker": "ZEN",
+      "cik": "0001463172",
+      "entry": 27.78,
+      "seenIssuer": true,
+      "baseline": 1.4554637184998496,
+      "revised": 12.41403672457924,
+      "flat": 27.78,
+      "tenPercent": 44.73996780000002,
+      "peer": 85.91932323932748,
+      "matureMargin": 0.06250858153510737,
+      "projectedSales5": 1608.402921357808,
+      "actualPrice": 74.07,
+      "outcome": "close"
+    }
+  ],
+  "unresolved": 0
+}

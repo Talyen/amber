@@ -1,6 +1,7 @@
 """Normalize comparative quarters disclosed in formal consolidated earnings tables."""
 from calendar import monthrange
 from datetime import date, datetime, timedelta
+from itertools import chain
 import math
 import re
 
@@ -66,8 +67,8 @@ def tabular(filing, filename, doc, formation):
     text = label(doc.text_content())
     records = {}
     for table in doc.xpath("//table"):
-        rows = [[" ".join(c.text_content().split()) for c in tr.xpath("./td|./th") if c.text_content().strip()]
-                for tr in table.xpath("./tr|./tbody/tr|./thead/tr")]
+        rows = ([cell_text for cell in tr.xpath("./td|./th") if (cell_text := " ".join(cell.text_content().split()))]
+                for tr in table.xpath("./tr|./tbody/tr|./thead/tr"))
         first = next((r for r in rows if r), [])
         header = table_header(first, text)
         if not header:
@@ -85,7 +86,7 @@ def tabular(filing, filename, doc, formation):
             continue
         if currency:
             record["currencies"].add(currency)
-        for row in rows:
+        for row in chain((first,), rows):
             if len(row) != count + 1:
                 continue
             title = label(row[0])

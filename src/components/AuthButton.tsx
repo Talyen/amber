@@ -12,6 +12,22 @@ interface ProviderAvailability {
   magicLink?: boolean;
 }
 
+interface AccountHandle {
+  userId: string;
+  handle: string;
+}
+
+const HANDLE_KEY = "amber-profile-handle";
+
+function readAccountHandle(): AccountHandle | null {
+  try {
+    const cached = JSON.parse(window.localStorage.getItem(HANDLE_KEY) ?? "null");
+    return typeof cached?.userId === "string" && typeof cached.handle === "string" ? cached : null;
+  } catch {
+    return null;
+  }
+}
+
 export function openAuthDialog() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("amber:open-auth"));
@@ -53,6 +69,50 @@ function GitHubIcon() {
   );
 }
 
+export function SignOutButton({ menuItem = false, onSuccess }: { menuItem?: boolean; onSuccess?: () => void }) {
+  const [status, setStatus] = useState<"idle" | "pending" | "error">("idle");
+
+  async function signOut() {
+    setStatus("pending");
+    try {
+      const result = await authClient.signOut();
+      if (result.error) throw new Error("Sign-out failed");
+    } catch {
+      setStatus("error");
+      return;
+    }
+    try {
+      window.localStorage.removeItem(HANDLE_KEY);
+    } catch {
+      // Storage may be unavailable.
+    }
+    setStatus("idle");
+    onSuccess?.();
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        role={menuItem ? "menuitem" : undefined}
+        disabled={status === "pending"}
+        onClick={signOut}
+        className={menuItem
+          ? "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--negative)] cursor-pointer"
+          : "inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"}
+      >
+        <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+        {status === "pending" ? "Signing out…" : "Sign out"}
+      </button>
+      {status === "error" && (
+        <p role="alert" className="px-2.5 py-1 text-xs text-[var(--negative)]">
+          Could not sign out. Please try again.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function AuthButton() {
   const { data: session, isPending } = authClient.useSession();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -65,81 +125,62 @@ export function AuthButton() {
   const [magicSentTo, setMagicSentTo] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [providers, setProviders] = useState<ProviderAvailability | null>(null);
-  const [profileState, setProfileState] = useState<{
-    userId: string;
-    handle: string;
-    loaded: boolean;
-  }>(() => {
-    try {
-      const cached =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("amber-profile-handle") ?? ""
-          : "";
-      return { userId: "", handle: cached, loaded: Boolean(cached) };
-    } catch {
-      return { userId: "", handle: "", loaded: false };
-    }
-  });
-
-  const sessionUserId = session?.user?.id ?? null;
-  const userHandle =
-    sessionUserId && (profileState.userId === sessionUserId || profileState.userId === "")
-      ? profileState.handle
-      : "";
-  const profileLoaded =
-    Boolean(sessionUserId) &&
-    (profileState.userId === sessionUserId || (profileState.userId === "" && profileState.loaded));
+  const loadingProviders = useRef(false);
+  const [providerLoadFailed, setProviderLoadFailed] = useState(false);
+  const [profileState, setProfileState] = useState<AccountHandle | null>(readAccountHandle);
+  const sessionUserId = session?.user?.id;
+  const profileLoaded = profileState !== null && profileState.userId === sessionUserId;
+  const userHandle = profileLoaded ? profileState.handle : "";
 
   useEffect(() => {
-    if (!sessionUserId) {
-      try {
-        window.localStorage.removeItem("amber-profile-handle");
-      } catch {
-        // Ignore storage errors
-      }
-      return;
-    }
-
+    if (!sessionUserId) return;
+    let controller: AbortController;
     const fetchProfile = () => {
-      fetch("/api/account/profile")
-        .then((res) => (res.ok ? res.json() : null))
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      fetch("/api/account/profile", { signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]) })
+        .then((res) => {
+          if (!res.ok) throw new Error("Profile unavailable");
+          return res.json();
+        })
         .then((data: { user?: { handle?: string } } | null) => {
-          const next = data?.user?.handle ?? "";
-          setProfileState({ userId: sessionUserId, handle: next, loaded: true });
+          if (signal.aborted) return;
+          if (typeof data?.user?.handle !== "string") throw new Error("Missing profile");
+          const profile = { userId: sessionUserId, handle: data.user.handle };
+          setProfileState(profile);
           try {
-            if (next) {
-              window.localStorage.setItem("amber-profile-handle", next);
-            } else {
-              window.localStorage.removeItem("amber-profile-handle");
-            }
+            window.localStorage.setItem(HANDLE_KEY, JSON.stringify(profile));
           } catch {
-            // Ignore storage errors
+            // The in-memory profile remains available.
           }
         })
         .catch(() => {
-          setProfileState((prev) => ({
-            userId: sessionUserId,
-            handle: prev.userId === sessionUserId ? prev.handle : "",
-            loaded: true,
-          }));
+          if (!signal.aborted) setProfileState(prev => prev?.userId === sessionUserId
+            ? prev : { userId: sessionUserId, handle: "" });
         });
     };
     fetchProfile();
     window.addEventListener("amber:profile-updated", fetchProfile);
-    return () => window.removeEventListener("amber:profile-updated", fetchProfile);
+    return () => {
+      controller.abort();
+      window.removeEventListener("amber:profile-updated", fetchProfile);
+    };
   }, [sessionUserId]);
 
-  function loadProviders() {
-    if (providers !== null) return;
-    fetch("/api/auth/providers")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: ProviderAvailability | null) => {
-        if (data) setProviders(data);
-        else setProviders({ google: false, github: false, magicLink: false });
-      })
-      .catch(() => {
-        setProviders({ google: false, github: false, magicLink: false });
-      });
+  async function loadProviders() {
+    if (providers !== null || loadingProviders.current) return;
+    loadingProviders.current = true;
+    setProviderLoadFailed(false);
+    try {
+      const res = await fetch("/api/auth/providers");
+      if (!res.ok) throw new Error();
+      setProviders(await res.json());
+    } catch {
+      setProviderLoadFailed(true);
+    } finally {
+      loadingProviders.current = false;
+    }
   }
 
   function openModal() {
@@ -225,16 +266,6 @@ export function AuthButton() {
     };
   }, [menuOpen]);
 
-  async function handleSignOut() {
-    setMenuOpen(false);
-    try {
-      window.localStorage.removeItem("amber-profile-handle");
-    } catch {
-      // Ignore storage errors
-    }
-    await authClient.signOut();
-  }
-
   // Reserve exact button footprint while session/profile resolves — zero "Sign In" -> "Settings" -> username flash
   if (isPending || (session?.user && !profileLoaded && !userHandle)) {
     return (
@@ -307,16 +338,10 @@ export function AuthButton() {
             </div>
 
             <div className="border-t border-[var(--border)] pt-1">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={handleSignOut}
-                aria-label="Sign out"
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--negative)] cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Sign out
-              </button>
+              <SignOutButton menuItem onSuccess={() => {
+                setMenuOpen(false);
+                setProfileState(null);
+              }} />
             </div>
           </div>
         )}
@@ -371,7 +396,12 @@ export function AuthButton() {
         </p>
 
         <div className="mt-5 space-y-2.5">
-          {providers === null ? (
+          {providerLoadFailed ? (
+            <div role="alert" className="text-xs text-[var(--text-secondary)]">
+              Could not load sign-in options.{" "}
+              <button type="button" onClick={loadProviders} className="text-[var(--amber)] underline">Try again</button>
+            </div>
+          ) : providers === null ? (
             <div className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] opacity-60" />
           ) : anyConfigured ? (
             <>

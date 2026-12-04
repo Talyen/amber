@@ -1,11 +1,12 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { arenaPortfolios, arenaPositions, arenaRebalances, companies } from "@/db/schema";
-import { getSearchIndex } from "@/data/repository";
+import { getFundamentalsIndex } from "@/data/repository";
 import { normalizeCompanyName } from "@/lib/company-name";
 import type { SearchIndexEntry } from "@/data/search-index";
-import { arenaBenchmark, arenaPerformanceWindow, buildArenaPerformance, isArenaIndexBot } from "@/lib/arena-equity";
+import { createArenaBenchmarkLookup, arenaBenchmarkWindow, arenaPerformanceWindow, buildArenaPerformance, isArenaIndexBot } from "@/lib/arena-equity";
 import { arenaBenchmarkHistoryStart } from "@/lib/arena-period";
 
 export type { EquityCurvePoint } from "@/lib/arena-equity";
@@ -26,7 +27,7 @@ export interface ArenaRebalanceItem {
   createdAt: string;
 }
 
-export interface ArenaPortfolioView {
+interface ArenaPortfolioSummary {
   id: string;
   handle: string;
   title: string;
@@ -45,8 +46,24 @@ export interface ArenaPortfolioView {
   weightedImpliedCagr?: number;
   weightedDilutionCagr?: number;
   positions: ArenaPositionView[];
+}
+
+export interface ArenaPortfolioView extends ArenaPortfolioSummary {
   rebalances: ArenaRebalanceItem[];
 }
+
+export function toArenaLeaderboardEntry({
+  id, handle, title, isBot, botTheme, avatarIcon, periodKey, isFinalized, lockedAt, totalReturnPct,
+  weightedTrueFcfMargin, weightedSbcPct, weightedImpliedCagr, positions,
+}: ArenaPortfolioSummary) {
+  return {
+    id, handle, title, isBot, botTheme, avatarIcon, periodKey, isFinalized, lockedAt, totalReturnPct,
+    weightedTrueFcfMargin, weightedSbcPct, weightedImpliedCagr,
+    positions: positions.map(({ ticker, weightPct }) => ({ ticker, weightPct })),
+  };
+}
+
+export type ArenaLeaderboardEntry = ReturnType<typeof toArenaLeaderboardEntry>;
 
 function computeArenaFundamentals(
   positions: ArenaPositionView[],
@@ -100,14 +117,13 @@ function toArenaRebalanceItem(row: typeof arenaRebalances.$inferSelect): ArenaRe
   };
 }
 
-function buildArenaPortfolioView(
+function buildArenaPortfolioSummary(
   port: typeof arenaPortfolios.$inferSelect,
   rawPositions: Array<typeof arenaPositions.$inferSelect>,
-  rebalances: ArenaRebalanceItem[],
   compMap: ReadonlyMap<string, { name: string; price: number }>,
   indexByTicker: Map<string, SearchIndexEntry>,
   spyBenchmarks?: Record<string, number>
-): ArenaPortfolioView {
+): ArenaPortfolioSummary {
   const isoDate = port.lockedAt.toISOString();
   const lastRebalancedIso = (port.lastRebalancedAt ?? port.lockedAt).toISOString();
   const resolvedPeriodKey = port.periodKey ?? isoDate.slice(0, 7);
@@ -176,24 +192,19 @@ function buildArenaPortfolioView(
     ),
     ...computeArenaFundamentals(positions, indexByTicker),
     positions,
-    rebalances,
   };
 }
 
-async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioView[]> {
+async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioSummary[]> {
   const db = getDb();
   if (!db) return [];
 
   try {
-    const [portRows, posRows, rebRows, searchIndex, spyBenchmarks] =
+    const [portRows, posRows, searchIndex, spyBenchmarks] =
       await Promise.all([
         db.select().from(arenaPortfolios).orderBy(desc(arenaPortfolios.lockedAt)),
         db.select().from(arenaPositions),
-        db
-          .select()
-          .from(arenaRebalances)
-          .orderBy(desc(arenaRebalances.createdAt)),
-        getSearchIndex(),
+        getFundamentalsIndex(),
         getSpyBenchmarks(),
       ]);
 
@@ -227,22 +238,14 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioView[]> {
       posByPort.set(p.portfolioId, list);
     }
 
-    const rebByPort = new Map<string, ArenaRebalanceItem[]>();
-    for (const r of rebRows) {
-      const list = rebByPort.get(r.portfolioId) ?? [];
-      list.push(toArenaRebalanceItem(r));
-      rebByPort.set(r.portfolioId, list);
-    }
-
-    const views: ArenaPortfolioView[] = [];
+    const views: ArenaPortfolioSummary[] = [];
     for (const port of portRows) {
       const rawPositions = posByPort.get(port.id) ?? [];
       if (rawPositions.length === 0 && !isArenaIndexBot({ ...port, isBot: port.isBot === 1 })) continue;
 
-      views.push(buildArenaPortfolioView(
+      views.push(buildArenaPortfolioSummary(
         port,
         rawPositions,
-        rebByPort.get(port.id) ?? [],
         compMap,
         indexByTicker,
         spyBenchmarks
@@ -256,11 +259,11 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioView[]> {
   }
 }
 
-export async function getArenaLeaderboard(): Promise<ArenaPortfolioView[]> {
+export async function getArenaLeaderboard(): Promise<ArenaPortfolioSummary[]> {
   if (!process.env.DATABASE_URL) return [];
   const cachedFetch = unstable_cache(
     async () => queryArenaLeaderboardFromDb(),
-    ["amber-arena-leaderboard-v4"],
+    ["amber-arena-leaderboard-v5"],
     { revalidate: 86400, tags: ["arena", "companies"] }
   );
   return await cachedFetch();
@@ -290,8 +293,9 @@ async function queryArenaPortfolioByIdFromDb(
         .from(arenaRebalances)
         .where(eq(arenaRebalances.portfolioId, port.id))
         .orderBy(desc(arenaRebalances.createdAt)),
-      getSearchIndex(),
-      getSpyBenchmarks(),
+      getFundamentalsIndex(),
+      port.finalReturnPct === null && isArenaIndexBot({ ...port, isBot: port.isBot === 1 })
+        ? getSpyBenchmarks() : undefined,
     ]);
 
     const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
@@ -317,23 +321,17 @@ async function queryArenaPortfolioByIdFromDb(
         compMap.set(c.ticker, { name: c.name, price: c.price });
       }
     }
-    return buildArenaPortfolioView(
-      port,
-      rawPositions,
-      rebRows.map(toArenaRebalanceItem),
-      compMap,
-      indexByTicker,
-      spyBenchmarks
-    );
+    return {
+      ...buildArenaPortfolioSummary(port, rawPositions, compMap, indexByTicker, spyBenchmarks),
+      rebalances: rebRows.map(toArenaRebalanceItem),
+    };
   } catch (err) {
     console.warn(`[amber-repo] Arena portfolio ${id} lookup failed:`, err);
     return null;
   }
 }
 
-export async function getArenaPortfolioById(
-  id: string
-): Promise<ArenaPortfolioView | undefined> {
+export const getArenaPortfolioById = cache(async (id: string): Promise<ArenaPortfolioView | undefined> => {
   if (!process.env.DATABASE_URL) return undefined;
   const cachedFetch = unstable_cache(
     async () => queryArenaPortfolioByIdFromDb(id),
@@ -341,7 +339,7 @@ export async function getArenaPortfolioById(
     { revalidate: 86400, tags: ["arena", "companies"] }
   );
   return (await cachedFetch()) ?? undefined;
-}
+});
 
 async function fetchSpyBenchmarks(): Promise<Record<string, number>> {
   try {
@@ -430,7 +428,7 @@ export async function getSpyBenchmarks(): Promise<Record<string, number>> {
   return await cachedFetch();
 }
 
-async function fetchDailyCloses(ticker: string, start: number, end: number) {
+async function fetchDailyCloses(ticker: string, start: number, end: number, basis: "raw" | "adjusted" | "both") {
   const query = new URLSearchParams({
     period1: String(start),
     period2: String(end),
@@ -458,18 +456,23 @@ async function fetchDailyCloses(ticker: string, start: number, end: number) {
   const timestamps = result?.timestamp;
   if (!timestamps?.length) throw new Error(`Empty daily closes for ${ticker}`);
 
-  const toSeries = (closes: Array<number | null> = []): Array<[string, number]> => {
-    return timestamps.flatMap((timestamp, index) => {
-      const price = closes[index];
-      if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return [];
-      return [[new Date(timestamp * 1000).toISOString().slice(0, 10), price]];
-    });
-  };
-
-  return {
-    raw: toSeries(result?.indicators?.quote?.[0]?.close),
-    adjusted: toSeries(result?.indicators?.adjclose?.[0]?.adjclose),
-  };
+  const rawCloses = basis !== "adjusted" ? result?.indicators?.quote?.[0]?.close : undefined;
+  const adjustedCloses = basis !== "raw" ? result?.indicators?.adjclose?.[0]?.adjclose : undefined;
+  const raw: Array<[string, number]> = [];
+  const adjusted: Array<[string, number]> = [];
+  const validPrice = (price: unknown): price is number =>
+    typeof price === "number" && Number.isFinite(price) && price > 0;
+  for (const [index, timestamp] of timestamps.entries()) {
+    const close = rawCloses?.[index];
+    const adjustedClose = adjustedCloses?.[index];
+    const hasClose = validPrice(close);
+    const hasAdjusted = validPrice(adjustedClose);
+    if (!hasClose && !hasAdjusted) continue;
+    const day = new Date(timestamp * 1000).toISOString().slice(0, 10);
+    if (hasClose) raw.push([day, close]);
+    if (hasAdjusted) adjusted.push([day, adjustedClose]);
+  }
+  return { raw, adjusted };
 }
 
 const getSpyDailyCloses = unstable_cache(
@@ -477,34 +480,38 @@ const getSpyDailyCloses = unstable_cache(
     "SPY",
     arenaBenchmarkHistoryStart(Date.UTC(year, 0, 1) / 1000),
     Date.UTC(year + 1, 0, 1) / 1000,
+    "both",
   ),
   ["amber-arena-spy-daily-v1"],
   { revalidate: 3600, tags: ["arena", "companies"] },
 );
 
-function performanceYear(window: NonNullable<ReturnType<typeof arenaPerformanceWindow>>) {
+function performanceYear(window: { start: number }) {
   return new Date(window.start * 1000).getUTCFullYear();
 }
 
 export async function getArenaEntryBenchmarks(
-  portfolios: ArenaPortfolioView[],
+  portfolios: ArenaPortfolioSummary[],
 ): Promise<Record<string, number>> {
   const entries = portfolios.flatMap((portfolio) => {
-    const window = arenaPerformanceWindow(portfolio);
+    const window = arenaBenchmarkWindow(portfolio);
     return window ? [{ id: portfolio.id, window }] : [];
   });
   const years = [...new Set(entries.map(({ window }) => performanceYear(window)))];
   const results = await Promise.allSettled(years.map((year) => getSpyDailyCloses(year)));
   const byYear = new Map(results.flatMap((result, index) => result.status === "fulfilled"
-    ? [[years[index], { raw: new Map(result.value.raw), adjusted: new Map(result.value.adjusted) }] as const]
+    ? [[years[index], {
+      raw: createArenaBenchmarkLookup(new Map(result.value.raw)),
+      adjusted: createArenaBenchmarkLookup(new Map(result.value.adjusted)),
+    }] as const]
     : []));
   const returnsByWindow = new Map<string, number | undefined>();
   return Object.fromEntries(entries.flatMap(({ id, window }) => {
     const key = `${window.start}/${window.end}/${window.isBot}`;
     if (!returnsByWindow.has(key)) {
       const series = byYear.get(performanceYear(window));
-      const closes = window.isBot ? series?.adjusted : series?.raw;
-      returnsByWindow.set(key, closes && arenaBenchmark(closes, window)?.spyReturn);
+      const lookup = window.isBot ? series?.adjusted : series?.raw;
+      returnsByWindow.set(key, lookup?.(window)?.spyReturn);
     }
     const benchmark = returnsByWindow.get(key);
     return benchmark === undefined ? [] : [[id, benchmark]];
@@ -516,12 +523,16 @@ async function fetchArenaPerformance(
   window: NonNullable<ReturnType<typeof arenaPerformanceWindow>>,
   score: { nav: number; totalReturnPct: number; tracksBenchmark: boolean },
 ) {
-  const tickers = [...new Set([...positions.map((p) => p.ticker), "SPY"])];
-  const quotes = await Promise.allSettled(tickers.map((ticker) => ticker === "SPY"
+  const tickers = new Set<string>(["SPY"]);
+  for (const position of positions) {
+    if (position.weightPct !== 0) tickers.add(position.ticker);
+  }
+  const symbols = [...tickers];
+  const quotes = await Promise.allSettled(symbols.map((ticker) => ticker === "SPY"
     ? getSpyDailyCloses(performanceYear(window))
-    : fetchDailyCloses(ticker, window.start, window.end)));
+    : fetchDailyCloses(ticker, window.start, window.end, window.isBot ? "adjusted" : "raw")));
   const series = new Map(quotes.flatMap((result, index) => result.status === "fulfilled"
-    ? [[tickers[index], new Map(window.isBot ? result.value.adjusted : result.value.raw)] as const]
+    ? [[symbols[index], new Map(window.isBot ? result.value.adjusted : result.value.raw)] as const]
     : []));
   return buildArenaPerformance(positions, series, window, score);
 }
@@ -547,7 +558,7 @@ export async function getArenaPerformance(portfolio: ArenaPortfolioView): Promis
 
 export async function getArenaPortfoliosByHandle(
   rawHandle: string
-): Promise<ArenaPortfolioView[]> {
+): Promise<ArenaPortfolioSummary[]> {
   const normalized = rawHandle.trim().replace(/^@+/, "").toLowerCase();
   const all = await getArenaLeaderboard();
   return all.filter((p) => p.handle.toLowerCase() === normalized);

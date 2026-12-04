@@ -26,23 +26,27 @@ export const metadata: Metadata = {
   },
 };
 
+async function getTrendingSignals() {
+  const trending = await getTrendingTickers();
+  const tickers = trending.map((item) => item.ticker);
+  const [diffs, insiders] = await Promise.all([
+    getFilingDiffsForTickers(tickers, 30),
+    getInsiderTradesForTickers(tickers, 40),
+  ]);
+  return { tickers, diffs, insiders };
+}
+
 export default async function HomePage() {
-  const [entries, trending, insiderBuySummaries, materialEventSummaries] =
+  const [entries, insiderBuySummaries, materialEventSummaries, fallbackDiffs, fallbackInsiders, trendingSignals] =
     await Promise.all([
       getSearchIndex(),
-      getTrendingTickers(),
       getInsiderBuySummaries(),
       getMaterialEventSummaries(),
-    ]);
-  const trendingSyms = trending.map((t) => t.ticker);
-
-  const [trendingDiffs, trendingInsiders, fallbackDiffs, fallbackInsiders] =
-    await Promise.all([
-      getFilingDiffsForTickers(trendingSyms, 30),
-      getInsiderTradesForTickers(trendingSyms, 40),
       getRecentFilingDiffs(40),
       getRecentMarketInsiders(),
+      getTrendingSignals(),
     ]);
+  const { diffs: trendingDiffs, insiders: trendingInsiders } = trendingSignals;
 
   const seenDiffIds = new Set(trendingDiffs.map((d) => d.id));
   const recentDiffs = [
@@ -59,7 +63,7 @@ export default async function HomePage() {
     diffs: recentDiffs,
     insiders: recentInsiders,
     entries,
-    trendingTickers: trendingSyms,
+    trendingTickers: trendingSignals.tickers,
   });
 
   return (

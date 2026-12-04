@@ -1,5 +1,5 @@
 import {
-  evaluateValuationSnapshot,
+  evaluateLiveValuationSummary,
   computeCompanyValuation,
   computeFinancialSectorMetrics,
   computeRevenueCagr,
@@ -94,20 +94,45 @@ export function toSearchIndexEntry({ baseScenario: _baseScenario, sourceCik: _so
   return entry;
 }
 
+function toExploreValuation(value: OfficialValuation) {
+  if (value.status === "unavailable") return { status: value.status, reason: value.reason };
+  const { status, valuationDate, fairValue, comparison, formationMarketCapUsd, withinResearchUniverse } = value;
+  return { status, valuationDate, fairValue, comparison, formationMarketCapUsd, withinResearchUniverse, bank: Boolean(value.bank) };
+}
+
 export function toExploreEntry({
-  ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
+  ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
   sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
   shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, officialValuation,
 }: SearchIndexEntry) {
   return {
-    ticker, name, sector, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
+    ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
     sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
     shareholderYieldPct, priceToTbv, rotcePct, priceToFfo,
-    ...(officialValuation ? { officialValuation } : {}),
+    ...(officialValuation ? { officialValuation: toExploreValuation(officialValuation) } : {}),
   };
 }
 
 export type ExploreEntry = ReturnType<typeof toExploreEntry>;
+
+export function toSectorPeer(entry: SearchIndexEntry) {
+  const { ticker, name, marketCap, revenueCagr, sbcPctRevenue, netDilutionCagr, impliedCagr,
+    priceToTbv, rotcePct, priceToFfo, shareholderYieldPct } = entry;
+  return {
+    ticker, name, marketCap, revenueCagr: revenueCagr ?? null,
+    trueFcfMargin: entry.scenarioBasis.equityLensOnly ? null : entry.trueFcfMargin,
+    sbcPctRevenue, netDilutionCagr, impliedCagr, priceToTbv: priceToTbv ?? null, rotcePct: rotcePct ?? null,
+    priceToFfo: priceToFfo ?? null, shareholderYieldPct: shareholderYieldPct ?? null,
+  };
+}
+
+export type SectorPeer = ReturnType<typeof toSectorPeer>;
+
+function toPortfolioValuation(value: OfficialValuation) {
+  if (value.status === "unavailable") return { status: value.status, reason: value.reason };
+  const { status, fairValue, valuationDate, comparison: { price, upside } } = value;
+  return { status, fairValue, valuationDate, comparison: { price, upside } };
+}
 
 export function toPortfolioEntry({
   ticker, name, sector, priceAsOf, impliedCagr, trueFcfMargin, sbcPctRevenue,
@@ -115,7 +140,8 @@ export function toPortfolioEntry({
 }: SearchIndexEntryWithBaseScenario) {
   return {
     ticker, name, sector, priceAsOf, impliedCagr, trueFcfMargin, sbcPctRevenue,
-    netDilutionCagr, revenueCagr, scenarioBasis, baseScenario, officialValuation,
+    netDilutionCagr, revenueCagr, scenarioBasis, baseScenario,
+    officialValuation: officialValuation && toPortfolioValuation(officialValuation),
   };
 }
 
@@ -144,7 +170,7 @@ export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): Sea
   const company = resolveLiveValuationInput(raw);
   const { latest, netDilutionCagr, reverseDcf } = computeCompanyValuation(company);
   const impliedGrowth = solvedReverseDcfGrowth(reverseDcf);
-  const { route, basis: scenarioBasis, base: { valuation: baseCase, issue } } = evaluateValuationSnapshot(company, now);
+  const { route, basis: scenarioBasis, valuation: baseCase, issue } = evaluateLiveValuationSummary(company, now);
   const revenueCagr = computeRevenueCagr(company.annuals);
   const shareholderYield = computeShareholderYieldMetrics(company);
   const sectorMetrics = computeFinancialSectorMetrics(company);

@@ -73,15 +73,15 @@ def verified_cover(packet, manifest, row, filing):
         raise ValueError(f"The SEC cover for {row['ticker']} changed.")
     exchange = "NASDAQ" if row["exchange"] == "Nasdaq" else row["exchange"]
     try:
+        doc = ElementTree.fromstring(raw)
         status, _, _, _, _ = verify_share_cover(
-            raw, row["cik"], filing["periodEnd"], filing["acceptedAt"], row["ticker"], exchange,
+            doc, row["cik"], filing["periodEnd"], filing["acceptedAt"], row["ticker"], exchange,
             exact_date=True, allow_ancillary_debt=True, require_direct_shares=True, allow_preferred=True,
         )
     except ParseError:
         return None
     if status != "verified-single-class-cover":
         return None
-    doc = ElementTree.fromstring(raw)
     titles = [(node.text or "").strip() for node in doc.findall("{*}Security12bTitle")]
     preferred = [title for title in titles if re.search(r"\bpreferred\s+(?:stock|shares?)\b", title, re.I)]
     receipt = {"url": entry["url"], "sha256": entry["sha256"], "accession": filing["accession"]}

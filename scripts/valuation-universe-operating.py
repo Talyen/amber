@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 from datetime import date, datetime, timezone
+from functools import cache
 import gzip
 import hashlib
 import json
@@ -98,6 +99,11 @@ def qualify(packets, previous=None):
     qualified, excluded, captures = [], [], []
     identity = set()
     formation = cutoff = None
+    @cache
+    def sic_route(sic):
+        result, = FINANCE["route_companies"]([{"sic": sic, "businessFacts": {}}])
+        return result["route"]
+
     for packet in packets:
         universe = read_json(packet / "universe.json")
         if universe.get("limit") is not None or universe["roster"] + len(universe["excluded"]) != universe["universe"]:
@@ -106,13 +112,14 @@ def qualify(packets, previous=None):
         if sha256(raw_directory) != universe["directorySha256"]:
             raise ValueError("The SEC listings directory changed.")
         directory = json.loads(raw_directory)
-        listings = [dict(zip(directory["fields"], row, strict=True)) for row in directory["data"]]
         by_cik = {}
-        for item in listings:
+        for values in directory["data"]:
+            item = dict(zip(directory["fields"], values, strict=True))
             by_cik.setdefault(str(item["cik"]).zfill(10), []).append(item)
         manifest_raw = (packet / "public/capture.json").read_bytes()
         manifest = json.loads(manifest_raw)
-        for row in read_json(packet / "roster.json"):
+        roster = read_json(packet / "roster.json")
+        for row in roster:
             for kind, identifier in (("catalogs", row["cik"]), ("facts", row["cik"]), ("chart", row["ticker"])):
                 name = f"{kind}/{identifier}.json.gz"
                 entry = manifest["files"].get(name)
@@ -135,7 +142,7 @@ def qualify(packets, previous=None):
                 raise ValueError("A security appears in multiple captures.")
             identity.add(key)
             excluded.append(item)
-        for row in read_json(packet / "roster.json"):
+        for row in roster:
             ticker, cik = row["ticker"], row["cik"]
             key = (ticker, cik)
             if key in identity:
@@ -158,7 +165,7 @@ def qualify(packets, previous=None):
             tree = facts["facts"].get("us-gaap", {})
             sic = int(catalog.get("sic") or 0)
             foreign_data = None
-            cover = operating_source = None
+            cover = operating_source = revenue_source = None
             filing = CURRENT["filing_catalog"](catalog, cutoff_at)
             if not filing or (date.fromisoformat(formation) - date.fromisoformat(filing["periodEnd"])).days > 125:
                 recent = catalog["filings"]["recent"]
@@ -171,8 +178,7 @@ def qualify(packets, previous=None):
                 if not foreign:
                     excluded.append(base | {"reason": "periodic-filing-not-current"})
                     continue
-                route, = FINANCE["route_companies"]([{"sic": sic}])
-                if route["route"] != "operating":
+                if sic_route(sic) != "operating":
                     excluded.append(base | {"reason": "outside-operating-scope"})
                     continue
                 foreign_data, reason = foreign_module["foreign_inputs"](packet, manifest, row, catalog, facts, cutoff_at, formation)
@@ -198,15 +204,26 @@ def qualify(packets, previous=None):
                     CURRENT, tree, filing, formation, calculation, instance, cik)
                 if operating_source:
                     operating_source["filingEvidence"] = calculation_source
-            route, = FINANCE["route_companies"]([{"sic": sic, "businessFacts": exposure}])
+            if exposure:
+                result, = FINANCE["route_companies"]([{"sic": sic, "businessFacts": exposure}])
+                route = result["route"]
+            else:
+                route = sic_route(sic)
             reason = None
-            if route["route"] != "operating":
+            if route != "operating":
                 reason = "outside-operating-scope"
             elif not periods or not shares or net is None:
                 reason = "comparable-filing-incomplete"
             elif net <= 0 or periods["current"]["operatingIncome"] <= 0:
                 reason = "period-not-profitable"
-            else:
+            elif foreign_data is None and CALCULATIONS["competing_revenue_facts"](
+                    tree, filing, periods, CURRENT["REVENUE"]):
+                periods = RECONCILE["verify_competing_revenue"](periods, calculation, instance, cik, bool(operating_source))
+                if periods is None:
+                    reason = "consolidated-revenue-unverified"
+                else:
+                    revenue_source = {"tag": periods["revenueTag"], "filingEvidence": calculation_source}
+            if not reason:
                 report_end = periods["current"]["end"]
                 splits = [event for event in verified_splits if event["ticker"] == ticker and event["issuerId"] == cik
                           and report_end < event["effective"] <= formation]
@@ -284,6 +301,7 @@ def qualify(packets, previous=None):
                 **({"shareClassEvidence": cover} if cover else {}),
                 **({"foreignFilingEvidence": foreign_data["evidence"]} if foreign_data else {}),
                 **({"operatingIncomeSource": operating_source} if operating_source else {}),
+                **({"consolidatedRevenueSource": revenue_source} if revenue_source else {}),
                 "forecastPeerContext": "periodic", "secSic": sic})
     if formation is None:
         raise ValueError("At least one completed public capture is required.")

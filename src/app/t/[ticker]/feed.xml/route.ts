@@ -1,6 +1,6 @@
 import { getCompanySnapshot, getInsiderTrades } from "@/data/repository";
 import { formatCurrencyCompact } from "@/lib/finance";
-import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
+import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 21600;
@@ -53,7 +53,7 @@ export async function GET(
       link: `${SITE_URL}/t/${company.ticker}?tab=insiders`,
       guid: `${SITE_URL}/t/${company.ticker}/filings#${encodeURIComponent(t.id)}`,
       pubDate: Number.isFinite(pub.getTime()) ? pub.toUTCString() : new Date().toUTCString(),
-      description: `${name} (${title}) ${t.transactionType === "Buy" ? "bought" : "sold"} ${Math.round(t.shares).toLocaleString()} shares at $${t.pricePerShare.toFixed(2)}.`,
+      description: `${name} (${title}) ${t.transactionType === "Buy" ? "bought" : "sold"} ${formatInsiderShares(t.shares)} shares at $${t.pricePerShare.toFixed(2)}.`,
     });
   }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import {
   getRecentFilingDiffs,
   getRecentMarketInsiders,
-  getSearchIndex,
+  getFundamentalsIndex,
 } from "@/data/repository";
 import { getCachedMarketNews } from "@/lib/market-news";
 import { SignalFeed, type FeedCompanyEntry } from "@/components/SignalFeed";
@@ -17,10 +17,10 @@ export const metadata: Metadata = {
 
 export default async function FeedPage() {
   const [fullEntries, insiders, diffs, marketNews] = await Promise.all([
-    getSearchIndex(),
+    getFundamentalsIndex(),
     getRecentMarketInsiders(),
     getRecentFilingDiffs(160),
-    getCachedMarketNews(),
+    getCachedMarketNews().catch(() => ({ items: [], trending: [] })),
   ]);
   const entries: FeedCompanyEntry[] = fullEntries.map((e) => ({
     ticker: e.ticker,

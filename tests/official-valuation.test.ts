@@ -26,7 +26,10 @@ test("published company, screener and portfolio use one dated valuation", () => 
   assert.equal(official.comparison.upside, official.fairValue / official.comparison.price - 1);
   const index = applyOperatingCompanyValuation(buildSearchIndexEntry(company, Date.now()), operating);
   assert.deepEqual(index.officialValuation, official);
-  assert.deepEqual(toPortfolioEntry(index).officialValuation, official);
+  assert.deepEqual(toPortfolioEntry(index).officialValuation, {
+    status: official.status, fairValue: official.fairValue, valuationDate: official.valuationDate,
+    comparison: { price: official.comparison.price, upside: official.comparison.upside },
+  });
   assert.deepEqual(buildPublicCompanyPayload(company, [], operating).officialValuation, official);
   assert.deepEqual(officialValuation(company.ticker, company.cik), {
     status: "unavailable", ticker: company.ticker, issuerId: company.cik.padStart(10, "0"),

@@ -171,7 +171,7 @@ export async function deliverCanvasCard(
 }
 
 export function exportTrueFcfCard(
-  company: CompanySnapshot,
+  company: Pick<CompanySnapshot, "ticker" | "name" | "exchange" | "lastFiling">,
   series: ComputedAnnual[],
   mode: CardDeliveryMode = "download"
 ): Promise<CardDeliveryResult> {
@@ -318,7 +318,7 @@ export function exportTrueFcfCard(
 }
 
 export function exportReverseDcfCard(
-  company: CompanySnapshot,
+  company: Pick<CompanySnapshot, "ticker" | "name" | "lastFiling">,
   params: {
     waccPct: number;
     terminalMultiple: number;
@@ -388,7 +388,7 @@ export function exportReverseDcfCard(
   // Right column: Model Assumptions & Implied Year-10 State
   const atSolverLimit = result.clamped === "high" || result.clamped === "low";
   const stats = [
-    { label: "Discount Rate (WACC)", value: formatPct(params.waccPct) },
+    { label: "Discount Rate (WACC)", value: formatPct(params.waccPct, false, 2) },
     { label: "Terminal Multiple (True FCF)", value: `${params.terminalMultiple.toFixed(0)}x` },
     { label: "Target Year-10 True FCF Margin", value: formatPct(params.targetTrueFcfMarginPct) },
     { label: atSolverLimit ? "Year-10 Revenue at Solver Limit" : "Implied Year-10 Revenue",
@@ -643,8 +643,8 @@ export function exportPortfolioCard(
 
   // 4 KPI boxes
   const kpis = [
-    { label: `IMPLIED 10Y GROWTH · ${formatPct(payload.growthWeight * 100, false, 0)} COVERED`, val: formatPct(payload.wImplied), color: theme.amber },
-    { label: `TRUE FCF MARGIN · ${formatPct(payload.cashWeight * 100, false, 0)} COVERED`, val: formatPct(payload.wTrueMargin), color: theme.textPrimary },
+    { label: `IMPLIED 10Y GROWTH · ${formatAllocationPct(payload.growthWeight * 100)} COVERED`, val: formatPct(payload.wImplied), color: theme.amber },
+    { label: `TRUE FCF MARGIN · ${formatAllocationPct(payload.cashWeight * 100)} COVERED`, val: formatPct(payload.wTrueMargin), color: theme.textPrimary },
     { label: "WEIGHTED SBC BURDEN", val: formatPct(payload.wSbcPct), color: theme.sbcBar },
     {
       label: "WEIGHTED NET DILUTION",
@@ -715,7 +715,7 @@ export function exportPortfolioCard(
   return deliverCanvasCard(canvas, "amber-portfolio.png", mode);
 }
 
-function wrapCanvasLines(
+export function wrapCanvasLines(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
@@ -1004,7 +1004,7 @@ export function exportScenarioThesisCard(
   ctx.stroke();
 
   const inputs = [
-    { label: "5Y REVENUE CAGR", value: `${formatPct(assumptions.revGrowthPct, true)}/yr` },
+    { label: "YEAR-1 REVENUE GROWTH", value: formatPct(assumptions.revGrowthPct, true) },
     { label: `TARGET ${lensLabel.toUpperCase()} MARGIN`, value: formatPct(assumptions.targetMarginPct) },
     { label: "EXIT MULTIPLE", value: `${assumptions.exitMultiple.toFixed(1)}×` },
   ];

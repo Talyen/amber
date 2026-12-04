@@ -178,5 +178,29 @@
     },
     "legacyPeriodMultiplier": 4,
     "legacyMarketCapShares": 183.0
+  },
+  {
+    "ticker": "TSM",
+    "cik": "0001046179",
+    "ordinaryPerListedShare": 5,
+    "source": "https://www.sec.gov/Archives/edgar/data/1046179/000162828026025362/tsm-20251231.htm",
+    "shares": {
+      "asOf": "2026-09-30",
+      "availableFrom": "2026-11-13",
+      "outstandingOrdinary": 25932365000,
+      "source": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000801/a2026q3consolidatedreport-.htm"
+    }
+  },
+  {
+    "ticker": "ANT",
+    "cik": "0002130357",
+    "ordinaryPerListedShare": 1,
+    "source": "https://www.anthropic.com/news/ipo-close",
+    "shares": {
+      "asOf": "2026-11-20",
+      "availableFrom": "2026-11-20",
+      "outstandingOrdinary": 12519801314,
+      "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm"
+    }
   }
 ]

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import type { AlertPreferencesPayload } from "@/app/api/alerts/preferences/route";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Bell,
   Check,
-  LogOut,
   Monitor,
   Moon,
   Shield,
@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { openAuthDialog } from "@/components/AuthButton";
+import { openAuthDialog, SignOutButton } from "@/components/AuthButton";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
@@ -87,6 +87,7 @@ export function SettingsWorkspace({
       : [];
   const [profileDraft, setProfileDraft] = useState<ProfileDraft | null>(null);
   const draft = profileDraft?.userId === sessionUserId ? profileDraft : null;
+  const publicHandle = profile?.user?.handle || profile?.portfolio?.handle;
   const handle = draft?.handle ?? profile?.user?.handle ?? "";
   const avatarIcon = draft?.avatarIcon ?? normalizeAvatarId(profile?.user?.avatarIcon);
   const isProfileDirty =
@@ -103,92 +104,47 @@ export function SettingsWorkspace({
   const [syncingWatchlistAlerts, setSyncingWatchlistAlerts] = useState(false);
   const [alertStatus, setAlertStatus] = useState("");
   const [alertError, setAlertError] = useState("");
-  const [digestPrefs, setDigestPrefs] = useState({
-    watchlistDigest: false,
-    includeFilingDiffs: true,
-    includeForm4Buys: true,
-    includeForm8k: true,
-    includeValuationTriggers: true,
-    valuationIrrThreshold: 15,
-  });
-  const [savingDigest, setSavingDigest] = useState(false);
-  const [digestStatus, setDigestStatus] = useState("");
-
+  const [failedProfileOwner, setFailedProfileOwner] = useState<string | null>(null);
+  const [profileReadAttempt, setProfileReadAttempt] = useState(0);
   const profileLoaded = profileState?.userId === sessionUserId;
+  const [failedAlertOwner, setFailedAlertOwner] = useState<string | null>(null);
+  const [alertReadAttempt, setAlertReadAttempt] = useState(0);
   const alertsLoaded = alertState?.userId === sessionUserId;
 
   useEffect(() => {
     if (!sessionUserId || profileLoaded) return;
     const controller = new AbortController();
-    fetch("/api/account/profile", { signal: controller.signal })
+    fetch("/api/account/profile", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: SettingsProfileData | null) => {
-        if (!controller.signal.aborted && data?.authenticated) {
-          setProfileState({ userId: sessionUserId, profile: data });
-        }
+        if (controller.signal.aborted) return;
+        if (!data?.authenticated || !data.user) throw new Error("Could not load profile");
+        setProfileState({ userId: sessionUserId, profile: data });
+        setFailedProfileOwner(null);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setFailedProfileOwner(sessionUserId);
+      });
     return () => controller.abort();
-  }, [sessionUserId, profileLoaded]);
+  }, [sessionUserId, profileLoaded, profileReadAttempt]);
 
   useEffect(() => {
     if (!sessionUserId || alertsLoaded) return;
     const controller = new AbortController();
-    fetch("/api/alerts", { signal: controller.signal })
+    fetch("/api/alerts", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { authenticated?: boolean; tickers?: string[] } | null) => {
-        if (!controller.signal.aborted && data?.authenticated && Array.isArray(data.tickers)) {
-          setAlertState({ userId: sessionUserId, tickers: data.tickers });
-        }
+        if (controller.signal.aborted) return;
+        if (!data?.authenticated || !Array.isArray(data.tickers)) throw new Error("Could not load filing alerts");
+        setAlertState({ userId: sessionUserId, tickers: data.tickers });
+        setFailedAlertOwner(null);
       })
-      .catch(() => {});
-
-    return () => controller.abort();
-  }, [sessionUserId, alertsLoaded]);
-
-  useEffect(() => {
-    if (!sessionUserId) return;
-    const controller = new AbortController();
-    fetch("/api/alerts/preferences", { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { preferences?: typeof digestPrefs } | null) => {
-        if (!controller.signal.aborted && data?.preferences) {
-          setDigestPrefs(data.preferences);
-        }
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [sessionUserId]);
-
-  async function handleUpdateDigest(next: typeof digestPrefs) {
-    if (!sessionUserId || savingDigest) return;
-    const prev = digestPrefs;
-    setDigestPrefs(next);
-    setSavingDigest(true);
-    setDigestStatus("");
-    try {
-      const res = await fetch("/api/alerts/preferences", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
+      .catch(() => {
+        if (!controller.signal.aborted) setFailedAlertOwner(sessionUserId);
       });
-      if (!res.ok) {
-        setDigestPrefs(prev);
-        setAlertError("Could not save Watchlist Digest preferences.");
-      } else {
-        setDigestStatus(
-          next.watchlistDigest
-            ? "Watchlist Digest enabled — sent daily when new signals arrive."
-            : "Watchlist Digest paused."
-        );
-      }
-    } catch {
-      setDigestPrefs(prev);
-      setAlertError("Network error while saving digest preferences.");
-    } finally {
-      setSavingDigest(false);
-    }
-  }
+
+    return () => controller.abort();
+  }, [sessionUserId, alertsLoaded, alertReadAttempt]);
 
   function updateDraft(changes: Omit<ProfileDraft, "userId">) {
     if (!sessionUserId) return;
@@ -256,7 +212,7 @@ export function SettingsWorkspace({
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
-    if (!sessionUserId || saving) return;
+    if (!sessionUserId || !profileLoaded || saving) return;
     setSaving(true);
     setError("");
     setSavedMsg("");
@@ -399,18 +355,29 @@ export function SettingsWorkspace({
                     Shown in the header and on leaderboards instead of your Google or GitHub name.
                   </p>
                 </div>
-                {profile?.portfolio && (
+                {publicHandle && (
                   <Link
-                    href={`/u/${encodeURIComponent(profile.portfolio.handle)}`}
+                    href={`/u/${encodeURIComponent(publicHandle)}`}
                     className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:underline"
                   >
-                    View /u/{profile.portfolio.handle}
+                    View /u/{publicHandle}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 )}
               </div>
 
-              <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
+              {!profileLoaded ? (
+                <div role="status" className="mt-5 text-sm">
+                  {failedProfileOwner === sessionUserId ? (
+                    <>Could not load your profile.{" "}
+                      <button type="button" className="text-[var(--amber)] underline" onClick={() => {
+                        setFailedProfileOwner(null);
+                        setProfileReadAttempt(attempt => attempt + 1);
+                      }}>Try again</button>
+                    </>
+                  ) : "Loading your profile…"}
+                </div>
+              ) : <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
                 <div>
                   <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
                     Profile Icon
@@ -476,7 +443,7 @@ export function SettingsWorkspace({
                     {saving ? "Saving…" : "Save Profile"}
                   </button>
                 </div>
-              </form>
+              </form>}
             </section>
 
             {/* Account & Privacy */}
@@ -523,7 +490,18 @@ export function SettingsWorkspace({
                 <p className="mt-2 text-xs text-[var(--positive)]">{alertStatus}</p>
               )}
 
-              {alertTickers.length === 0 ? (
+              {!alertsLoaded ? (
+                <p role="status" className="mt-3 text-xs text-[var(--text-secondary)]">
+                  {failedAlertOwner === sessionUserId ? (
+                    <>Could not load your filing alerts.{" "}
+                      <button type="button" className="text-[var(--amber)] underline" onClick={() => {
+                        setFailedAlertOwner(null);
+                        setAlertReadAttempt((attempt) => attempt + 1);
+                      }}>Try again</button>
+                    </>
+                  ) : "Loading filing alerts…"}
+                </p>
+              ) : alertTickers.length === 0 ? (
                 <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-3 text-xs text-[var(--text-muted)]">
                   No active filing alerts. Open any company&apos;s Filing Diffs tab to subscribe.
                 </div>
@@ -557,139 +535,7 @@ export function SettingsWorkspace({
                 <p role="alert" className="mt-2 text-xs text-[var(--negative)]">{alertError}</p>
               )}
 
-              {/* Daily Watchlist Digest */}
-              <div className="mt-5 border-t border-[var(--border)] pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-semibold text-[var(--text-primary)]">
-                      Daily Watchlist Digest
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                      One concise email whenever your starred companies trigger new SEC signals — includes Filing Diff Radar highlights.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={digestPrefs.watchlistDigest}
-                    aria-label="Toggle Daily Watchlist Digest"
-                    disabled={savingDigest}
-                    onClick={() =>
-                      handleUpdateDigest({
-                        ...digestPrefs,
-                        watchlistDigest: !digestPrefs.watchlistDigest,
-                      })
-                    }
-                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                      digestPrefs.watchlistDigest
-                        ? "bg-[var(--cta-bg)]"
-                        : "border border-[var(--border-strong)] bg-[var(--bg)]"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`inline-block h-4 w-4 rounded-full shadow-sm transition-transform ${
-                        digestPrefs.watchlistDigest
-                          ? "translate-x-6 bg-[var(--cta-fg)]"
-                          : "translate-x-1 bg-[var(--text-muted)]"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {digestPrefs.watchlistDigest && (
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={digestPrefs.includeFilingDiffs}
-                        disabled={savingDigest}
-                        onChange={(e) =>
-                          handleUpdateDigest({
-                            ...digestPrefs,
-                            includeFilingDiffs: e.target.checked,
-                          })
-                        }
-                        className="accent-[var(--amber)]"
-                      />
-                      10-K/10-Q Diffs
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={digestPrefs.includeForm8k}
-                        disabled={savingDigest}
-                        onChange={(e) =>
-                          handleUpdateDigest({
-                            ...digestPrefs,
-                            includeForm8k: e.target.checked,
-                          })
-                        }
-                        className="accent-[var(--amber)]"
-                      />
-                      8-K Material Events
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={digestPrefs.includeForm4Buys}
-                        disabled={savingDigest}
-                        onChange={(e) =>
-                          handleUpdateDigest({
-                            ...digestPrefs,
-                            includeForm4Buys: e.target.checked,
-                          })
-                        }
-                        className="accent-[var(--amber)]"
-                      />
-                      Form 4 Insider Buys
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={digestPrefs.includeValuationTriggers}
-                        disabled={savingDigest}
-                        onChange={(e) =>
-                          handleUpdateDigest({
-                            ...digestPrefs,
-                            includeValuationTriggers: e.target.checked,
-                          })
-                        }
-                        className="accent-[var(--amber)]"
-                      />
-                      Saved Thesis IRR Targets (enterprise or equity by lens)
-                    </label>
-                    {digestPrefs.includeValuationTriggers && (
-                      <div className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
-                        {[12, 15, 20].map((pct) => (
-                          <button
-                            key={pct}
-                            type="button"
-                            disabled={savingDigest}
-                            onClick={() =>
-                              handleUpdateDigest({
-                                ...digestPrefs,
-                                valuationIrrThreshold: pct,
-                              })
-                            }
-                            className={`font-mono-num rounded px-1.5 py-0.5 transition-colors cursor-pointer ${
-                              digestPrefs.valuationIrrThreshold === pct
-                                ? "bg-[var(--amber-soft)] font-semibold text-[var(--amber)]"
-                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                            }`}
-                          >
-                            ≥{pct}%
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {digestStatus && (
-                  <p className="mt-2 text-xs text-[var(--positive)]">{digestStatus}</p>
-                )}
-              </div>
+              {sessionUserId && <DigestSettings key={sessionUserId} />}
             </section>
 
             {/* Appearance */}
@@ -752,14 +598,7 @@ export function SettingsWorkspace({
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => authClient.signOut()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Sign Out
-                </button>
+                <SignOutButton />
               </div>
 
               {confirmWithdraw && (
@@ -817,6 +656,210 @@ export function SettingsWorkspace({
 
         <SiteFooter />
       </main>
+    </div>
+  );
+}
+
+function DigestSettings() {
+  const [digestPrefs, setDigestPrefs] = useState<AlertPreferencesPayload | null>(null);
+  const [digestError, setDigestError] = useState("");
+  const [digestStatus, setDigestStatus] = useState("");
+  const [savingDigest, setSavingDigest] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch("/api/alerts/preferences", { signal: controller.signal });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!data.authenticated || !data.preferences) throw new Error();
+        if (!controller.signal.aborted) setDigestPrefs(data.preferences);
+      } catch {
+        if (!controller.signal.aborted) setDigestError("Could not load Watchlist Digest preferences.");
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [attempt]);
+
+  async function handleUpdateDigest(next: AlertPreferencesPayload) {
+    if (!digestPrefs || savingDigest) return;
+    const prev = digestPrefs;
+    setDigestPrefs(next);
+    setSavingDigest(true);
+    setDigestStatus("");
+    setDigestError("");
+    try {
+      const res = await fetch("/api/alerts/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(next),
+      });
+      if (!res.ok) {
+        setDigestPrefs(prev);
+        setDigestError("Could not save Watchlist Digest preferences.");
+      } else {
+        setDigestStatus(
+          next.watchlistDigest
+            ? "Watchlist Digest enabled — sent daily when new signals arrive."
+            : "Watchlist Digest paused."
+        );
+      }
+    } catch {
+      setDigestPrefs(prev);
+      setDigestError("Network error while saving digest preferences.");
+    } finally {
+      setSavingDigest(false);
+    }
+  }
+
+  if (!digestPrefs) return (
+    <div role="status" className="mt-5 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-secondary)]">
+      {digestError || "Loading Watchlist Digest preferences…"}{" "}
+      {digestError && (
+        <button type="button" className="text-[var(--amber)] underline" onClick={() => {
+          setDigestError("");
+          setAttempt(value => value + 1);
+        }}>Try again</button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="mt-5 border-t border-[var(--border)] pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-xs font-semibold text-[var(--text-primary)]">
+            Daily Watchlist Digest
+          </div>
+          <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+            One concise email whenever your starred companies trigger new SEC signals — includes Filing Diff Radar highlights.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={digestPrefs.watchlistDigest}
+          aria-label="Toggle Daily Watchlist Digest"
+          disabled={savingDigest}
+          onClick={() =>
+            handleUpdateDigest({
+              ...digestPrefs,
+              watchlistDigest: !digestPrefs.watchlistDigest,
+            })
+          }
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+            digestPrefs.watchlistDigest
+              ? "bg-[var(--cta-bg)]"
+              : "border border-[var(--border-strong)] bg-[var(--bg)]"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-block h-4 w-4 rounded-full shadow-sm transition-transform ${
+              digestPrefs.watchlistDigest
+                ? "translate-x-6 bg-[var(--cta-fg)]"
+                : "translate-x-1 bg-[var(--text-muted)]"
+            }`}
+          />
+        </button>
+      </div>
+
+      {digestPrefs.watchlistDigest && (
+        <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={digestPrefs.includeFilingDiffs}
+              disabled={savingDigest}
+              onChange={(e) =>
+                handleUpdateDigest({
+                  ...digestPrefs,
+                  includeFilingDiffs: e.target.checked,
+                })
+              }
+              className="accent-[var(--amber)]"
+            />
+            10-K/10-Q Diffs
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={digestPrefs.includeForm8k}
+              disabled={savingDigest}
+              onChange={(e) =>
+                handleUpdateDigest({
+                  ...digestPrefs,
+                  includeForm8k: e.target.checked,
+                })
+              }
+              className="accent-[var(--amber)]"
+            />
+            8-K Material Events
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={digestPrefs.includeForm4Buys}
+              disabled={savingDigest}
+              onChange={(e) =>
+                handleUpdateDigest({
+                  ...digestPrefs,
+                  includeForm4Buys: e.target.checked,
+                })
+              }
+              className="accent-[var(--amber)]"
+            />
+            Form 4 Insider Buys
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={digestPrefs.includeValuationTriggers}
+              disabled={savingDigest}
+              onChange={(e) =>
+                handleUpdateDigest({
+                  ...digestPrefs,
+                  includeValuationTriggers: e.target.checked,
+                })
+              }
+              className="accent-[var(--amber)]"
+            />
+            Saved Thesis IRR Targets (enterprise or equity by lens)
+          </label>
+          {digestPrefs.includeValuationTriggers && (
+            <div className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
+              {[12, 15, 20].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  disabled={savingDigest}
+                  onClick={() =>
+                    handleUpdateDigest({
+                      ...digestPrefs,
+                      valuationIrrThreshold: pct,
+                    })
+                  }
+                  className={`font-mono-num rounded px-1.5 py-0.5 transition-colors cursor-pointer ${
+                    digestPrefs.valuationIrrThreshold === pct
+                      ? "bg-[var(--amber-soft)] font-semibold text-[var(--amber)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  ≥{pct}%
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {digestError && <p role="alert" className="mt-2 text-xs text-[var(--negative)]">{digestError}</p>}
+      {digestStatus && (
+        <p className="mt-2 text-xs text-[var(--positive)]">{digestStatus}</p>
+      )}
     </div>
   );
 }

@@ -86,11 +86,31 @@ def verified_balance(facts, record):
 
 
 def annual_history(raw, formation, years, *, verified_debt=False):
-    groups, first_asset_filing = {}, {}
+    # Each period uses the earliest pre-formation 10-K that reported its assets.
+    first_asset_filing = {}
+    for tag in STOCK["assets"]:
+        for fact in raw.get(tag, {}).get("units", {}).get("USD", []):
+            if fact["form"] == "10-K" and fact["filed"] < formation and fact.get("start") is None:
+                end = fact["end"]
+                filing = (fact["filed"], fact["accn"])
+                first_asset_filing[end] = min(filing, first_asset_filing.get(end, filing))
+
+    ends = sorted(first_asset_filing, reverse=True)[:years]
+    if not ends or (date.fromisoformat(formation) - date.fromisoformat(ends[0])).days > 470:
+        return []
+    for i in range(1, len(ends)):
+        if not 345 <= (date.fromisoformat(ends[i - 1]) - date.fromisoformat(ends[i])).days <= 385:
+            ends = ends[:i]
+            break
+
+    groups = {(end, *first_asset_filing[end]): {} for end in ends}
     for field, alternatives in (FLOW | STOCK).items():
         for rank, tag in enumerate(alternatives):
             for fact in raw.get(tag, {}).get("units", {}).get("USD", []):
-                if fact["form"] != "10-K" or fact["filed"] >= formation:
+                if fact["form"] != "10-K":
+                    continue
+                fields = groups.get((fact["end"], fact["filed"], fact["accn"]))
+                if fields is None:
                     continue
                 start = fact.get("start")
                 if field in FLOW:
@@ -98,16 +118,9 @@ def annual_history(raw, formation, years, *, verified_debt=False):
                         continue
                 elif start is not None:
                     continue
-                filing = (fact["filed"], fact["accn"])
-                key = (fact["end"], filing)
-                slot = groups.setdefault(key, {}).setdefault(field, {}).setdefault(rank, set())
-                slot.add((fact["val"], start))
-                if field == "assets":
-                    first_asset_filing[fact["end"]] = min(filing, first_asset_filing.get(fact["end"], filing))
+                fields.setdefault(field, {}).setdefault(rank, set()).add((fact["val"], start))
     history = []
-    for end in sorted(first_asset_filing, reverse=True)[:years]:
-        filed, accession = first_asset_filing[end]
-        fields = groups[(end, (filed, accession))]
+    for (end, filed, accession), fields in groups.items():
         record = {"end": end, "filed": filed, "accession": accession}
         for field, alternatives in fields.items():
             candidates = alternatives[min(alternatives)]
@@ -135,14 +148,7 @@ def annual_history(raw, formation, years, *, verified_debt=False):
             record["capital"] = record["assets"] - liquid - record["liabilities"] + current
             record["netDebt"] = current + record.get("termDebt", 0) - liquid
         history.append(record)
-    if not history or (date.fromisoformat(formation) - date.fromisoformat(history[0]["end"])).days > 470:
-        return []
-    contiguous = []
-    for record in history:
-        if contiguous and not 345 <= (date.fromisoformat(contiguous[-1]["end"]) - date.fromisoformat(record["end"])).days <= 385:
-            break
-        contiguous.append(record)
-    return contiguous
+    return history
 
 
 def operating_economics(annual, rules, with_research=False):

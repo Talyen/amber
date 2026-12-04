@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 declare global {
@@ -128,4 +129,121 @@ test("negative priced-in growth extends to the left of zero in Compare", async (
   });
   expect(geometry.width).toBeGreaterThan(0);
   expect(geometry.left + geometry.width).toBeCloseTo(50);
+});
+
+test("shared links with unavailable holdings never substitute starter stocks", async ({ page }) => {
+  await page.goto("/portfolio?h=RETIRED:100");
+  await expect(page.getByText("Unavailable shared holdings: RETIRED.")).toBeVisible();
+  await expect(page.getByRole("spinbutton", { name: /relative weight/ })).toHaveCount(0);
+  await page.goto("/portfolio?h=RETIRED:40,NVDA:60");
+  await expect(page.getByText("Unavailable shared holdings: RETIRED.")).toBeVisible();
+  await expect(page.getByLabel("NVDA relative weight")).toHaveValue("60");
+});
+
+test("Holdings Radar retries an outage and opens the selected filing", async ({ page, request }) => {
+  const signals = await (await request.get("/api/portfolio/signals?tickers=AAPL")).json();
+  const diff = signals.diffs[0];
+  let available = false;
+  await page.route("**/api/portfolio/signals?*", route => available
+    ? route.fulfill({ json: signals })
+    : route.fulfill({ status: 503, json: {} }));
+  await page.goto("/portfolio?h=AAPL:100");
+  const retry = page.getByRole("button", { name: "Retry Holdings Radar" });
+  await expect(retry).toBeVisible();
+  available = true;
+  await retry.click();
+  const filing = page.getByRole("link").filter({ hasText: diff.headline }).first();
+  await expect(filing).toHaveAttribute("href", `/filings/${encodeURIComponent(diff.id)}`);
+  await filing.click();
+  await expect(page.getByRole("heading", { name: diff.headline, exact: true })).toBeVisible();
+});
+
+test("the sensitivity matrix includes the active model near both slider limits", async ({ page }) => {
+  for (const [wacc, multiple] of [["6.75", 13], ["14.75", 39]] as const) {
+    await page.goto(`/embed/NVDA?chart=reverse-dcf&wacc=${wacc}&mult=${multiple}`);
+    const cell = page.getByRole("button", { pressed: true, name: /^Set WACC/ });
+    await expect(cell).toHaveAccessibleName(new RegExp(`Set WACC to ${wacc}% and exit multiple to ${multiple}x`));
+    await expect(page.getByRole("button", { name: /^Set WACC/ })).toHaveCount(25);
+    await page.getByRole("button", { name: /^Set WACC/ }).nth(12).click();
+    await expect(cell).toHaveCount(1);
+  }
+});
+
+test("a failed chart export shows feedback and can be retried", async ({ page }) => {
+  await page.goto("/embed/NVDA?chart=true-fcf");
+  const download = page.getByRole("button", { name: "Download PNG card" });
+  await expect(download).toBeVisible();
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL = function () {
+      HTMLCanvasElement.prototype.toDataURL = original;
+      throw new Error("Canvas export unavailable");
+    };
+  });
+  await download.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Could not export the PNG" })).toBeVisible();
+  const saved = page.waitForEvent("download");
+  await download.click();
+  expect((await saved).suggestedFilename()).toMatch(/NVDA.*\.png/i);
+  await expect(page.getByText("Could not export the PNG. Try again.")).toHaveCount(0);
+});
+
+test("comparison history can recover without losing the selected companies or metric", async ({ page }) => {
+  let available = false;
+  await page.route("**/api/compare-history?*", route => available
+    ? route.continue()
+    : route.fulfill({ status: 503, json: {} }));
+  await page.goto("/compare?t=COST,NVDA");
+  const retry = page.getByRole("button", { name: "Retry historical filings" });
+  await expect(retry).toBeVisible();
+  await page.getByRole("button", { name: "Share Count (Indexed)" }).click();
+  available = true;
+  await retry.click();
+  await expect(page.getByRole("img", { name: "5-year Share Count (Indexed) comparison chart" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove COST" })).toBeVisible();
+});
+
+test("quarter-point discount rates agree on the slider and the exported reverse DCF card", async ({ page }) => {
+  await page.goto("/embed/NVDA?chart=reverse-dcf&wacc=6.75");
+  await expect(page.getByLabel("Discount Rate (WACC)", { exact: true })).toHaveValue("6.75");
+  await expect(page.locator('label[for="dcf-wacc"]').locator("..")).toContainText("6.75%");
+  const labels = await captureCardText(page);
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PNG card" }).click();
+  await downloading;
+  await expect.poll(() => labels).toContain("6.75%");
+});
+
+test("a thesis PNG reports export failure and labels the starting growth assumption on retry", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.goto("/t/NVDA?tab=dcf&model=scenario&rev=22.4");
+  await expect(page.locator("#sc-growth")).toHaveValue("22.4");
+  const labels = await captureCardText(page);
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.toDataURL;
+    HTMLCanvasElement.prototype.toDataURL = function () {
+      HTMLCanvasElement.prototype.toDataURL = original;
+      throw new Error("Export failed");
+    };
+  });
+  const copy = page.getByRole("button", { name: "Copy Card", exact: true });
+  await copy.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Could not export the thesis PNG" })).toBeVisible();
+  await expect(page.getByText("Saved PNG", { exact: true })).toHaveCount(0);
+  const saved = page.waitForEvent("download");
+  await copy.click();
+  expect((await saved).suggestedFilename()).toContain("thesis.png");
+  await expect.poll(() => labels).toContain("YEAR-1 REVENUE GROWTH");
+  expect(labels).toContain("+22.4%");
+});
+
+test("a lens CSV leaves inapplicable financial-sector cash flow blank", async ({ page }) => {
+  await page.goto("/lenses/hidden-dilution");
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download CSV", exact: true }).click();
+  const csv = await readFile((await (await downloaded).path())!, "utf8");
+  const sofi = csv.split("\n").find(line => line.startsWith("SOFI,"));
+  expect(sofi).toBeDefined();
+  // The last five columns are True FCF, its margin, SBC, dilution, and implied growth.
+  expect(sofi!.split(",").slice(-5, -3)).toEqual(["", ""]);
 });

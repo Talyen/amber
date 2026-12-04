@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { requestAlertConfirmation, saveVerifiedAlert } from "@/data/alert-subscriptions";
+import { requestAlertConfirmation, saveVerifiedAlerts } from "@/data/alert-subscriptions";
 import { getDb } from "@/db";
 import { alertSubscriptions, companies, userWatchlists } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
@@ -96,31 +96,25 @@ export async function POST(request: Request) {
       );
     }
 
-    const watchlistRows = await db
-      .select({ ticker: userWatchlists.ticker })
-      .from(userWatchlists)
-      .where(eq(userWatchlists.userId, account.id))
-      .limit(50);
-
-    const existingRows = await db
-      .select({ ticker: alertSubscriptions.ticker })
-      .from(alertSubscriptions)
-      .where(
-        and(
+    const [watchlistRows, existingRows] = await db.batch([
+      db.select({ ticker: userWatchlists.ticker })
+        .from(userWatchlists)
+        .where(eq(userWatchlists.userId, account.id)),
+      db.select({ ticker: alertSubscriptions.ticker })
+        .from(alertSubscriptions)
+        .where(and(
           eq(alertSubscriptions.email, email),
           isNull(alertSubscriptions.confirmationExpiresAt)
-        )
-      );
+        )),
+    ]);
     const existingSet = new Set(existingRows.map((r) => r.ticker));
     const toAdd = watchlistRows
       .map((r) => r.ticker)
       .filter((t) => TICKER_RE.test(t) && !existingSet.has(t));
 
-    for (const t of toAdd) {
-      await saveVerifiedAlert(db, `${t}:${email}`, email, t);
-    }
+    await saveVerifiedAlerts(db, email, toAdd);
 
-    const updatedTickers = [...new Set([...toAdd, ...existingRows.map((r) => r.ticker)])];
+    const updatedTickers = [...new Set([...toAdd, ...existingSet])];
     return NextResponse.json({
       subscribed: true,
       added: toAdd,
@@ -176,7 +170,7 @@ export async function POST(request: Request) {
 
     const id = `${ticker}:${email}`;
     if (filingAlertEmailIsVerified(email, account)) {
-      await saveVerifiedAlert(db, id, email, ticker);
+      await saveVerifiedAlerts(db, email, [ticker]);
       return NextResponse.json({
         subscribed: true,
         ticker,

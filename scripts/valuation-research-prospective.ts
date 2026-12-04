@@ -45,7 +45,6 @@ import { captureProductCheckpointScorer, withFrozenProductCheckpointScorer } fro
 import { buildSplitReview, type SplitReviewHorizon } from "./valuation-research-split-review.ts";
 import { latestHostedMarketSplitSnapshot } from "./valuation-research-market-split-archive.ts";
 import { verifyReviewedSplitSources, type ReviewedSplitBatch } from "./valuation-research-reviewed-split-evidence.ts";
-import type { loadHostedProductEntryRevision } from "./valuation-research-product-entry-store.ts";
 
 import { indexedQuotes, recordProspectiveEntries, subject, type VerifiedUnfilled } from "./valuation-research-product-entry.ts";
 export { recordProspectiveEntries } from "./valuation-research-product-entry.ts";
@@ -742,7 +741,7 @@ async function readProductCheckpointEntry(decision: FrozenDecision, useArchive: 
         Date.parse(original.recordedAt) <= observedBy)) {
     throw new Error("The checkpoint requires a frozen entry receipt for the exact registered session.");
   }
-  const archived = async (): Promise<Awaited<ReturnType<typeof loadHostedProductEntryRevision>>> => {
+  const archived = async () => {
     if (pin === originalSha256 || !useArchive) return null;
     const { loadHostedProductEntryHead, loadHostedProductEntryRevision } = await import("./valuation-research-product-entry-store.ts");
     return pin ? loadHostedProductEntryRevision(decision.manifest.quarter.id, pin, observedBy)

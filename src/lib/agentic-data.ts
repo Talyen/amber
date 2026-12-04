@@ -11,9 +11,10 @@ import {
   type CompanySnapshot,
 } from "./finance.ts";
 import { formatReverseDcfGrowth } from "./reverse-dcf-display.ts";
-import { formatInsiderName, formatInsiderTitle } from "./insider-format.ts";
+import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "./insider-format.ts";
 import { DISCOVERY_LENSES, type LensFilterContext } from "./insights.ts";
 import { SITE_NAME, SITE_URL } from "./site.ts";
+import { topRanked } from "./top-ranked.ts";
 import type { OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
 import { officialValuation, type OfficialValuation } from "./official-valuation.ts";
 
@@ -129,7 +130,7 @@ export function buildPublicCompanyPayload(
       filing_date: t.filingDate,
       insider_name: formatInsiderName(t.insiderName),
       insider_title: formatInsiderTitle(t.insiderTitle),
-      shares: Math.round(t.shares),
+      shares: t.shares,
       price_per_share: Number(t.pricePerShare.toFixed(2)),
       total_value_m: t.totalValue,
     }));
@@ -281,7 +282,7 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
     lines.push("## Recent Open-Market Insider Buys (Form 4)");
     for (const b of payload.recent_insider_buys) {
       lines.push(
-        `- **${b.filing_date}**: ${b.insider_name} (${b.insider_title}) bought ${b.shares.toLocaleString()} shares at $${b.price_per_share.toFixed(2)} (${formatCurrencyCompact(b.total_value_m)})`
+        `- **${b.filing_date}**: ${b.insider_name} (${b.insider_title}) bought ${formatInsiderShares(b.shares)} shares at $${b.price_per_share.toFixed(2)} (${formatCurrencyCompact(b.total_value_m)})`
       );
     }
     lines.push("");
@@ -342,19 +343,13 @@ export function parseAgentScreenerFilters(
   return { filters };
 }
 
-export function screenCompaniesForAgent(
-  entries: readonly SearchIndexEntry[],
+export function screenCompaniesForAgent<T extends SearchIndexEntry>(
+  entries: readonly T[],
   filters: AgentScreenerFilters,
   lensContext?: LensFilterContext,
+  withValuation?: (entry: T) => SearchIndexEntry,
 ) {
-  let list = [...entries];
-
-  if (filters.lens) {
-    const lens = DISCOVERY_LENSES.find((l) => l.id === filters.lens);
-    if (lens) {
-      list = list.filter((e) => lens.filter(e, lensContext));
-    }
-  }
+  let list: readonly T[] = entries;
 
   if (filters.sector) {
     const target = filters.sector.trim().toLowerCase();
@@ -384,13 +379,29 @@ export function screenCompaniesForAgent(
     list = list.filter((e) => e.marketCap >= filters.minMarketCapB! * 1000);
   }
 
-  list.sort((a, b) => b.marketCap - a.marketCap);
+  const lens = DISCOVERY_LENSES.find(({ id }) => id === filters.lens);
+  // Only Underpriced needs published valuations to determine membership.
+  if (lens?.id === "underpriced" && withValuation) {
+    const valued = list.map(withValuation).filter(entry => lens.filter(entry, lensContext));
+    return formatScreenerMatches(valued, filters);
+  }
+  if (lens) list = list.filter(entry => lens.filter(entry, lensContext));
+  return formatScreenerMatches(list, filters, withValuation);
+}
+
+function formatScreenerMatches<T extends SearchIndexEntry>(
+  list: readonly T[],
+  filters: AgentScreenerFilters,
+  withValuation?: (entry: T) => SearchIndexEntry,
+) {
   const limit = Math.max(1, Math.min(50, Math.round(filters.limit ?? 20)));
 
+  const page = topRanked(list, limit, (a, b) => b.marketCap - a.marketCap);
+  const companies = withValuation ? page.map(withValuation) : page;
   return {
     total_matches: list.length,
     returned: Math.min(limit, list.length),
-    companies: list.slice(0, limit).map((c) => ({
+    companies: companies.map((c) => ({
       ticker: c.ticker,
       name: c.name,
       ...(c.officialValuation ? { officialValuation: c.officialValuation } : {}),

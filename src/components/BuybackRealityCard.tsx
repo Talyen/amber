@@ -27,9 +27,10 @@ export function BuybackRealityCard({
   const cumNetReturn = cumBuybacks + cumDividends - cumSbc;
 
   const latestNetReturn = latest.buybacks + latestDividends - latest.sbc;
-  const dividendYieldPct = marketCap > 0 ? (latestDividends / marketCap) * 100 : 0;
+  const hasMarketCap = Number.isFinite(marketCap) && marketCap > 0;
+  const dividendYieldPct = hasMarketCap ? (latestDividends / marketCap) * 100 : null;
   const totalShareholderYieldPct =
-    marketCap > 0 ? (latestNetReturn / marketCap) * 100 : 0;
+    hasMarketCap ? (latestNetReturn / marketCap) * 100 : null;
   const payoutVsTrueFcf =
     showFcf && latestDividends > 0 && latest.trueFcf > 0
       ? (latestDividends / latest.trueFcf) * 100
@@ -75,9 +76,9 @@ export function BuybackRealityCard({
             };
 
   const returned = latest.buybacks + latestDividends;
-  const tugTotal = Math.max(1, returned + latest.sbc);
-  const returnedPct = returned > 0 ? Math.max(3, (returned / tugTotal) * 100) : 0;
-  const sbcPct = latest.sbc > 0 ? Math.max(3, (latest.sbc / tugTotal) * 100) : 0;
+  const tugTotal = returned + latest.sbc;
+  const returnedPct = returned > 0 ? (returned / tugTotal) * 100 : 0;
+  const sbcPct = latest.sbc > 0 ? (latest.sbc / tugTotal) * 100 : 0;
 
   return (
     <section className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
@@ -150,7 +151,7 @@ export function BuybackRealityCard({
               {formatCurrencyCompact(latestDividends)}
             </div>
             <div className="font-mono-num mt-0.5 text-[10px] text-[var(--text-muted)]">
-              {dividendYieldPct.toFixed(2)}% yield
+              {formatPct(dividendYieldPct, false, 2)} yield
             </div>
           </div>
         )}
@@ -170,9 +171,9 @@ export function BuybackRealityCard({
           </div>
           <div
             className={`font-mono-num mt-1 text-base font-semibold ${
-              totalShareholderYieldPct > 0.25
+              totalShareholderYieldPct !== null && totalShareholderYieldPct > 0.25
                 ? "text-[var(--positive)]"
-                : totalShareholderYieldPct < -0.25
+                : totalShareholderYieldPct !== null && totalShareholderYieldPct < -0.25
                   ? "text-[var(--negative)]"
                   : "text-[var(--text-primary)]"
             }`}
@@ -231,7 +232,7 @@ export function BuybackRealityCard({
               {mix.segments.map((seg) => (
                 <div
                   key={seg.key}
-                  style={{ width: `${Math.max(2, seg.pct)}%` }}
+                  style={{ width: `${seg.pct}%` }}
                   className={`h-full ${segmentColors[seg.key] ?? "bg-[var(--border-strong)]"}`}
                   title={`${seg.label}: ${formatCurrencyCompact(seg.amount)} (${seg.pct.toFixed(1)}%)`}
                 />

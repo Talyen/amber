@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { getArenaEntryBenchmarks, getArenaLeaderboard, getSpyBenchmarks } from "@/data/arena-repository";
+import { getArenaEntryBenchmarks, getArenaLeaderboard, getSpyBenchmarks, toArenaLeaderboardEntry } from "@/data/arena-repository";
 import { ArenaLeaderboard } from "@/components/ArenaLeaderboard";
+import { arenaMonth } from "@/lib/arena-period";
 
 export const revalidate = 21600;
 
@@ -19,7 +20,8 @@ export default async function ArenaPage() {
   ]);
   return (
     <ArenaLeaderboard
-      portfolios={portfolios}
+      currentMonth={arenaMonth(new Date())}
+      portfolios={portfolios.map(toArenaLeaderboardEntry)}
       benchmarks={benchmarks}
       entryBenchmarks={entryBenchmarks}
     />

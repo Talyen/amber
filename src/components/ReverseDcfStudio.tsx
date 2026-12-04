@@ -18,7 +18,7 @@ import { ChartShareBar } from "@/components/ChartShareBar";
 import { MetricHint } from "@/components/MetricHint";
 
 interface ReverseDcfStudioProps {
-  company: CompanySnapshot;
+  company: Pick<CompanySnapshot, "ticker" | "name" | "lastFiling" | "marketCap" | "totalDebt" | "cashAndEquiv">;
   latest: ComputedAnnual;
   defaults: CompanySnapshot["defaultDcf"];
   initialQuery?: string;
@@ -35,6 +35,13 @@ const MULTIPLE_MIN = 12;
 const MULTIPLE_MAX = 40;
 const MARGIN_MIN = 1;
 const MARGIN_MAX = 55;
+
+function sensitivitySteps(value: number, min: number, max: number, step: number) {
+  const below = Math.floor((value - min) / step);
+  const above = Math.floor((max - value) / step);
+  const selectedIndex = Math.max(4 - above, Math.min(2, below));
+  return Array.from({ length: 5 }, (_, i) => value + (i - selectedIndex) * step);
+}
 
 function readSharedValue(
   params: URLSearchParams,
@@ -111,15 +118,9 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
   );
   const atSolverLimit = result.clamped === "high" || result.clamped === "low";
 
-  // 5x5 Sensitivity Matrix centered around current sliders (clamping center so rows/cols never duplicate)
-  const waccCenter = Math.max(WACC_MIN + 1.5, Math.min(WACC_MAX - 1.5, wacc));
-  const multCenter = Math.max(MULTIPLE_MIN + 6, Math.min(MULTIPLE_MAX - 6, Math.round(terminalMultiple)));
-
   const { waccSteps, multSteps, matrix } = useMemo(() => {
-    const waccSteps = [-1.5, -0.75, 0, 0.75, 1.5].map((d) =>
-      Number((waccCenter + d).toFixed(2))
-    );
-    const multSteps = [-6, -3, 0, 3, 6].map((d) => multCenter + d);
+    const waccSteps = sensitivitySteps(wacc, WACC_MIN, WACC_MAX, 0.75);
+    const multSteps = sensitivitySteps(terminalMultiple, MULTIPLE_MIN, MULTIPLE_MAX, 3);
     const matrix = waccSteps.map((w) =>
       multSteps.map((m) =>
         solveReverseDcf({
@@ -138,8 +139,8 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
     latest.revenue,
     latest.trueFcfMargin,
     effectiveTargetTrueMargin,
-    waccCenter,
-    multCenter,
+    wacc,
+    terminalMultiple,
   ]);
 
   function resetDefaults() {
@@ -183,7 +184,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 Discount Rate (WACC)
               </label>
               <span className="font-mono-num font-semibold text-[var(--amber)]">
-                {formatPct(wacc)}
+                {formatPct(wacc, false, 2)}
               </span>
             </div>
             <input
@@ -421,7 +422,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                     <th
                       key={`m-${mIdx}`}
                       className={`font-mono-num px-2 py-1.5 text-[11px] font-medium ${
-                        mIdx === 2
+                        m === terminalMultiple
                           ? "text-[var(--amber)]"
                           : "text-[var(--text-secondary)]"
                       }`}
@@ -437,7 +438,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                     <th
                       scope="row"
                       className={`font-mono-num px-2 py-1.5 text-left text-[11px] font-medium ${
-                        rIdx === 2
+                        w === wacc
                           ? "text-[var(--amber)]"
                           : "text-[var(--text-secondary)]"
                       }`}
@@ -445,20 +446,19 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                       {formatPct(w, false, 2)}
                     </th>
                     {matrix[rIdx].map((cell, cIdx) => {
-                      const isCenter =
-                        Math.abs(w - wacc) < 0.01 &&
-                        multSteps[cIdx] === Math.round(terminalMultiple);
+                      const isSelected = w === wacc && multSteps[cIdx] === terminalMultiple;
                       return (
                         <td key={`c-${rIdx}-${cIdx}`} className="p-0">
                           <button
                             type="button"
+                            aria-pressed={isSelected}
                             aria-label={`Set WACC to ${formatPct(w, false, 2)} and exit multiple to ${multSteps[cIdx]}x: implied growth ${formatReverseDcfGrowth(cell.impliedRevenueCagrPct, cell.clamped)}`}
                             onClick={() => {
                               setWacc(w);
                               setTerminalMultiple(multSteps[cIdx]);
                             }}
                             className={`font-mono-num w-full rounded-md px-2 py-2 text-xs transition-colors cursor-pointer ${
-                              isCenter
+                              isSelected
                                 ? "bg-[var(--amber-soft)] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
                                 : "bg-[var(--surface-subtle)] text-[var(--text-primary)] hover:bg-[var(--border)]"
                             }`}

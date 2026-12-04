@@ -26,3 +26,13 @@ test("the comparison CSV quotes embedded carriage returns, newlines, commas, and
   assert.ok((await file.text()).includes(`${company.ticker},"First\rSecond","Cloud, ""Software""\nServices",`));
   assert.equal(link.download, `amber-compare-${company.ticker.toLowerCase()}.csv`);
 });
+
+test("comparisons preserve cash amounts and leave ratios unavailable without positive revenue", () => {
+  const company = buildSearchIndexEntry(PILOT_TICKERS[0], Date.parse("2026-12-01T21:00:00Z"));
+  for (const revenue of [0, -1]) {
+    const entry = toComparisonEntry({ ...company, revenue, sbcPctRevenue: 0, trueFcfMargin: 0 });
+    assert.equal(entry.sbcPctRevenue, null);
+    assert.equal(entry.trueFcfMargin, null);
+    assert.equal(entry.sbc, company.sbc);
+  }
+});

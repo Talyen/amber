@@ -1,13 +1,26 @@
-"""Verify the top line paired with reconstructed operating income."""
+"""Verify the consolidated top line used with operating income."""
 from collections import defaultdict
 import math
 
 
-def consolidated_statement_revenue(periods, links, reported, revenue_tags, pretax_tag):
+def competing_revenue_facts(tree, filing, periods, revenue_tags):
+    """Check both selected spans for a different top-line candidate in the same filing."""
+    spans = {(p["start"], p["end"]): p["revenue"] for p in (periods["current"], periods["prior"])}
+    for tag in revenue_tags:
+        for fact in tree.get(tag, {}).get("units", {}).get("USD", []):
+            if fact["accn"] != filing["accession"]:
+                continue
+            expected = spans.get((fact.get("start"), fact["end"]))
+            if expected is not None and fact["val"] != expected:
+                return True
+    return False
+
+
+def consolidated_statement_revenue(periods, links, reported, revenue_tags, root_tag):
     if not periods:
         return None
     xlink = "{http://www.w3.org/1999/xlink}"
-    root = "us-gaap_" + pretax_tag
+    root = "us-gaap_" + root_tag
     top_lines = set()
     for link in links:
         names = {loc.get(xlink + "label"): loc.get(xlink + "href", "").split("#")[-1]
@@ -31,10 +44,18 @@ def consolidated_statement_revenue(periods, links, reported, revenue_tags, preta
         totals = []
         while pending:
             tag, weight, ancestors = pending.pop()
+            local = tag.partition("_")[2].lower()
             if tag in ancestors:
                 return None
             if tag.startswith("us-gaap_") and tag[8:] in revenue_tags:
+                # A revenue component beneath an unknown issuer subtotal cannot
+                # establish the total, even when it is the only standard tag.
+                if ancestors - {root, "us-gaap_OperatingIncomeLoss", "us-gaap_GrossProfit"}:
+                    return None
                 totals.append((tag, weight))
+            elif weight > 0 and (local.endswith("revenue") or local.startswith(("revenue", "sales", "netsales"))):
+                # A separately added revenue stream makes a single component insufficient.
+                return None
             else:
                 pending.extend((child, weight * edge, ancestors | {tag}) for child, edge in children[tag])
         if len(totals) != 1 or totals[0][1] != 1:

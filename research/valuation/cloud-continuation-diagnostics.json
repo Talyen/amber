@@ -1,0 +1,934 @@
+{
+  "2015": {
+    "summary": {
+      "baseline": {
+        "count": 8,
+        "mae": 436.58870533147876,
+        "median": 272.85670591225175,
+        "improved": 0,
+        "meanImprovement": 0.0
+      },
+      "revenue": {
+        "count": 8,
+        "mae": 438.2550816477064,
+        "median": 272.5267640986363,
+        "improved": 2,
+        "meanImprovement": -1.6663763162276446
+      },
+      "fcf": {
+        "count": 8,
+        "mae": 433.6743641838024,
+        "median": 265.4065440282993,
+        "improved": 5,
+        "meanImprovement": 2.914341147676346
+      },
+      "shares": {
+        "count": 8,
+        "mae": 438.02960314175675,
+        "median": 275.9861932196909,
+        "improved": 0,
+        "meanImprovement": -1.4408978102780008
+      },
+      "joint": {
+        "count": 8,
+        "mae": 437.47564323893,
+        "median": 268.2835911410794,
+        "improved": 3,
+        "meanImprovement": -0.8869379074512214
+      }
+    },
+    "rows": [
+      {
+        "ticker": "CSOD",
+        "entry": 30.84,
+        "actualPrice": 34.72,
+        "forecast": {
+          "value": 3.1640269939781125,
+          "peer": 159.6843882167146,
+          "revenue": 1111.8990425123006,
+          "margin": -0.010125112456397106,
+          "shares": 55.989987813487105,
+          "cash4": 40.25828159463101,
+          "shares4": 53.267,
+          "cashFlow5": -132.47126456184427,
+          "netCash5": -225.445,
+          "continuation5": 402.59883283437875
+        },
+        "observed": {
+          "revenue": 576.523,
+          "fcf": 0.4170000000000016,
+          "dilutedShares": 60.086
+        },
+        "baseline": 3.1640269939781125,
+        "revenue": 0.0,
+        "fcf": 4.089382064486638,
+        "shares": 2.948337929540638,
+        "joint": 0.39907779036460644
+      },
+      {
+        "ticker": "PFPT",
+        "entry": 54.72,
+        "actualPrice": 115.61,
+        "forecast": {
+          "value": 0.0,
+          "peer": 159.93404621901394,
+          "revenue": 812.0420015301908,
+          "margin": -0.05827805507794809,
+          "shares": 40.84129032828641,
+          "cash4": 0,
+          "shares4": 38.59578239700911,
+          "cashFlow5": -134.92508057599426,
+          "netCash5": -162.325,
+          "continuation5": -125.09189763970838
+        },
+        "observed": {
+          "revenue": 888.19,
+          "fcf": 30.990000000000023,
+          "dilutedShares": 55.902
+        },
+        "baseline": 0.0,
+        "revenue": 0.0,
+        "fcf": 0.0,
+        "shares": 0.0,
+        "joint": 0.0
+      },
+      {
+        "ticker": "RP",
+        "entry": 19.31,
+        "actualPrice": 64.23,
+        "forecast": {
+          "value": 0.0,
+          "peer": 58.15736561602154,
+          "revenue": 547.330329443915,
+          "margin": 0.0033367150954303135,
+          "shares": 77.23925972116139,
+          "cash4": 7.563283584246108,
+          "shares4": 76.991,
+          "cashFlow5": -12.827340073145065,
+          "netCash5": -20.0,
+          "continuation5": 4.10669590172259
+        },
+        "observed": {
+          "revenue": 988.136,
+          "fcf": 202.91000000000003,
+          "dilutedShares": 96.282
+        },
+        "baseline": 0.0,
+        "revenue": 0.0,
+        "fcf": 2.527308120247415,
+        "shares": 0.0,
+        "joint": 2.0552897321915884
+      },
+      {
+        "ticker": "RNG",
+        "entry": 16.93,
+        "actualPrice": 285.85,
+        "forecast": {
+          "value": 5.694277793811122,
+          "peer": 84.36572468063952,
+          "revenue": 792.1405804419467,
+          "margin": -0.0020466639505521966,
+          "shares": 77.11187593020611,
+          "cash4": 0,
+          "shares4": 73.16475103156168,
+          "cashFlow5": -73.37866920022714,
+          "netCash5": -24.576999999999998,
+          "continuation5": 463.673442748491
+        },
+        "observed": {
+          "revenue": 902.858,
+          "fcf": -80.80099999999999,
+          "dilutedShares": 83.13
+        },
+        "baseline": 5.694277793811121,
+        "revenue": 6.534713792881199,
+        "fcf": 5.664946858254531,
+        "shares": 5.2820455040116805,
+        "joint": 6.061638869674747
+      },
+      {
+        "ticker": "CRM",
+        "entry": 72.4,
+        "actualPrice": 171.33,
+        "forecast": {
+          "value": 17.0544116412345,
+          "peer": 219.63283213174128,
+          "revenue": 16633.810190143064,
+          "margin": 0.051589735584956706,
+          "shares": 624.148,
+          "cash4": 2058.8642485754417,
+          "shares4": 624.148,
+          "cashFlow5": -729.0672118852322,
+          "netCash5": -40.894963309790455,
+          "continuation5": 10685.37188036302
+        },
+        "observed": {
+          "revenue": 17098.0,
+          "fcf": 1903.0,
+          "dilutedShares": 850.0
+        },
+        "baseline": 17.0544116412345,
+        "revenue": 17.532167387349702,
+        "fcf": 21.2714678713037,
+        "shares": 12.522914020062622,
+        "joint": 15.970275791017382
+      },
+      {
+        "ticker": "NOW",
+        "entry": 75.71,
+        "actualPrice": 370.46,
+        "forecast": {
+          "value": 0.0,
+          "peer": 236.46293234090422,
+          "revenue": 4767.098704112934,
+          "margin": -0.03329338582932484,
+          "shares": 164.3167040023479,
+          "cash4": 0,
+          "shares4": 154.7307125018037,
+          "cashFlow5": -796.9338789800463,
+          "netCash5": -443.764,
+          "continuation5": 238.34993214809083
+        },
+        "observed": {
+          "revenue": 3460.437,
+          "fcf": 308.88499999999993,
+          "dilutedShares": 197.223
+        },
+        "baseline": 0.0,
+        "revenue": 0.0,
+        "fcf": 0.6687161874659149,
+        "shares": 0.0,
+        "joint": 0.19338118921457909
+      },
+      {
+        "ticker": "WDAY",
+        "entry": 90.08,
+        "actualPrice": 154.3,
+        "forecast": {
+          "value": 14.81922796821462,
+          "peer": 273.88454931229404,
+          "revenue": 6628.327836112073,
+          "margin": -0.026289271441358897,
+          "shares": 197.71653355190892,
+          "cash4": 0,
+          "shares4": 186.3245369967805,
+          "cashFlow5": -1126.8347368839202,
+          "netCash5": -490.501,
+          "continuation5": 3420.507383790893
+        },
+        "observed": {
+          "revenue": 3627.206,
+          "fcf": -337.9750000000001,
+          "dilutedShares": 227.185
+        },
+        "baseline": 14.81922796821462,
+        "revenue": 6.98624484187251,
+        "fcf": 15.442105905026274,
+        "shares": 12.897006333124514,
+        "joint": 6.080049795012596
+      },
+      {
+        "ticker": "ZEN",
+        "entry": 22.29,
+        "actualPrice": 74.55,
+        "forecast": {
+          "value": 0.0,
+          "peer": 116.52081429140904,
+          "revenue": 1437.8612978568722,
+          "margin": -0.12563204954683732,
+          "shares": 101.66731106017232,
+          "cash4": 0,
+          "shares4": 84.78778611101013,
+          "cashFlow5": -413.14480135210795,
+          "netCash5": -6.952,
+          "continuation5": -391.28783344334096
+        },
+        "observed": {
+          "revenue": 816.416,
+          "fcf": -114.44999999999999,
+          "dilutedShares": 110.606
+        },
+        "baseline": 0.0,
+        "revenue": 0.0,
+        "fcf": 0.0,
+        "shares": 0.0,
+        "joint": 0.0
+      }
+    ],
+    "missingStandaloneReports": [
+      {
+        "ticker": "ATHN",
+        "outcome": "acquisition",
+        "actualPrice": 135
+      },
+      {
+        "ticker": "CVT",
+        "outcome": "acquisition",
+        "actualPrice": 36
+      },
+      {
+        "ticker": "TRAK",
+        "outcome": "acquisition",
+        "actualPrice": 63.25
+      },
+      {
+        "ticker": "DWRE",
+        "outcome": "acquisition",
+        "actualPrice": 75
+      },
+      {
+        "ticker": "MKTO",
+        "outcome": "acquisition",
+        "actualPrice": 35.25
+      },
+      {
+        "ticker": "N",
+        "outcome": "acquisition",
+        "actualPrice": 109
+      }
+    ]
+  },
+  "2021": {
+    "summary": {
+      "baseline": {
+        "count": 20,
+        "mae": 41.05827274114785,
+        "median": 22.578299439790985,
+        "improved": 0,
+        "meanImprovement": 0.0
+      },
+      "revenue": {
+        "count": 20,
+        "mae": 42.63630896464149,
+        "median": 18.37158581096847,
+        "improved": 10,
+        "meanImprovement": -1.578036223493638
+      },
+      "fcf": {
+        "count": 20,
+        "mae": 41.03477310312857,
+        "median": 23.09764214929426,
+        "improved": 11,
+        "meanImprovement": 0.023499638019284654
+      },
+      "shares": {
+        "count": 20,
+        "mae": 44.62795851796078,
+        "median": 24.435033346003333,
+        "improved": 8,
+        "meanImprovement": -3.569685776812919
+      },
+      "joint": {
+        "count": 20,
+        "mae": 44.87101655437441,
+        "median": 19.925754398631163,
+        "improved": 9,
+        "meanImprovement": -3.8127438132265508
+      }
+    },
+    "rows": [
+      {
+        "ticker": "CRWD",
+        "entry": 182.51,
+        "actualPrice": 390.41,
+        "forecast": {
+          "value": 153.82048335702444,
+          "peer": 838.3797421816171,
+          "revenue": 11269.79320573836,
+          "margin": 0.11156431773689765,
+          "shares": 218.92419271568485,
+          "cash4": 773.5582334096371,
+          "shares4": 217.756,
+          "cashFlow5": -1007.6753480121049,
+          "netCash5": -738.029,
+          "continuation5": 34413.054142073015
+        },
+        "observed": {
+          "revenue": 4812.005,
+          "fcf": 144.8109999999998,
+          "dilutedShares": 250.576
+        },
+        "baseline": 153.82048335702444,
+        "revenue": 63.74692679088284,
+        "fcf": 158.86310538163198,
+        "shares": 134.39046493707704,
+        "joint": 59.35969015073083
+      },
+      {
+        "ticker": "FSLY",
+        "entry": 67.28,
+        "actualPrice": 29.06,
+        "forecast": {
+          "value": 19.862251383246548,
+          "peer": 200.9065390647318,
+          "revenue": 1392.5422464086876,
+          "margin": 0.0047981904501234185,
+          "shares": 113.33804283580157,
+          "cash4": 0,
+          "shares4": 111.34180077499511,
+          "cashFlow5": -147.4793411419013,
+          "netCash5": 0.0,
+          "continuation5": 2251.148698089856
+        },
+        "observed": {
+          "revenue": 624.018,
+          "fcf": -69.22999999999999,
+          "dilutedShares": 146.902
+        },
+        "baseline": 19.862251383246548,
+        "revenue": 8.900557534707064,
+        "fcf": 20.04961838389875,
+        "shares": 15.324152823582091,
+        "joint": 6.866970981546512
+      },
+      {
+        "ticker": "FIVN",
+        "entry": 156.33,
+        "actualPrice": 15.17,
+        "forecast": {
+          "value": 24.63593315869098,
+          "peer": 375.2132187451496,
+          "revenue": 1484.8182833355731,
+          "margin": 0.0825930966320269,
+          "shares": 64.154,
+          "cash4": 502.2190983028685,
+          "shares4": 64.154,
+          "cashFlow5": -66.69302360640091,
+          "netCash5": -207.78992530353247,
+          "continuation5": 1788.2835811661935
+        },
+        "observed": {
+          "revenue": 1149.088,
+          "fcf": 14.040999999999983,
+          "dilutedShares": 88.002
+        },
+        "baseline": 24.635933158690978,
+        "revenue": 18.333186370931784,
+        "fcf": 25.894374153896283,
+        "shares": 17.959747004189236,
+        "joint": 14.28241701378558
+      },
+      {
+        "ticker": "TWLO",
+        "entry": 340.76,
+        "actualPrice": 125.82,
+        "forecast": {
+          "value": 77.26130816820115,
+          "peer": 1378.2593632477717,
+          "revenue": 12998.400427576848,
+          "margin": -0.009968353959806497,
+          "shares": 153.99361208850945,
+          "cash4": 0,
+          "shares4": 148.62981759947758,
+          "cashFlow5": -2007.0248203663432,
+          "netCash5": -302.068,
+          "continuation5": 12199.815919504754
+        },
+        "observed": {
+          "revenue": 5067.22,
+          "fcf": 345.02,
+          "dilutedShares": 159.788944
+        },
+        "baseline": 77.26130816820115,
+        "revenue": 28.92221599428651,
+        "fcf": 82.37087360556505,
+        "shares": 74.45914355316572,
+        "joint": 30.032469020911993
+      },
+      {
+        "ticker": "PD",
+        "entry": 40.23,
+        "actualPrice": 6.21,
+        "forecast": {
+          "value": 22.906329594565108,
+          "peer": 139.91233499609834,
+          "revenue": 670.7141327803133,
+          "margin": 0.07670026015862852,
+          "shares": 79.614,
+          "cash4": 418.0553369981696,
+          "shares4": 79.614,
+          "cashFlow5": -28.824875629618735,
+          "netCash5": 171.70246136855084,
+          "continuation5": 1651.9620629731558
+        },
+        "observed": {
+          "revenue": 492.546,
+          "fcf": 4.878999999999998,
+          "dilutedShares": 92.995
+        },
+        "baseline": 22.906329594565108,
+        "revenue": 17.394405907110123,
+        "fcf": 23.32967066057886,
+        "shares": 19.61035028057107,
+        "joint": 15.253961046489426
+      },
+      {
+        "ticker": "QTWO",
+        "entry": 100.2,
+        "actualPrice": 47.3,
+        "forecast": {
+          "value": 4.096560956901975,
+          "peer": 382.3210848287428,
+          "revenue": 1251.4466447380582,
+          "margin": -0.012071445456506624,
+          "shares": 52.06550668326516,
+          "cash4": 148.49674743941614,
+          "shares4": 52.019,
+          "cashFlow5": -153.61374362730092,
+          "netCash5": -557.468,
+          "continuation5": 770.7575218799828
+        },
+        "observed": {
+          "revenue": 794.809,
+          "fcf": 86.41900000000001,
+          "dilutedShares": 65.118
+        },
+        "baseline": 4.096560956901975,
+        "revenue": 0.0,
+        "fcf": 8.616183881262597,
+        "shares": 3.2754310924780077,
+        "joint": 2.5640411758602504
+      },
+      {
+        "ticker": "SPT",
+        "entry": 57.76,
+        "actualPrice": 5.7,
+        "forecast": {
+          "value": 16.023845116217114,
+          "peer": 122.56433090681894,
+          "revenue": 380.1791440407409,
+          "margin": 0.07303990776680949,
+          "shares": 51.368737,
+          "cash4": 86.86405890011844,
+          "shares4": 51.368737,
+          "cashFlow5": -7.442887934704224,
+          "netCash5": 79.4211709654142,
+          "continuation5": 743.7035145382772
+        },
+        "observed": {
+          "revenue": 457.547,
+          "fcf": -39.397999999999996,
+          "dilutedShares": 58.625925
+        },
+        "baseline": 16.023845116217117,
+        "revenue": 18.970119698854003,
+        "fcf": 15.401771965668452,
+        "shares": 14.040284831389723,
+        "joint": 16.076777937468016
+      },
+      {
+        "ticker": "NET",
+        "entry": 70.26,
+        "actualPrice": 206.34,
+        "forecast": {
+          "value": 16.89074678733695,
+          "peer": 134.46524043875948,
+          "revenue": 2489.3944210309583,
+          "margin": 0.06163675361748644,
+          "shares": 299.872399609349,
+          "cash4": 198.7090725624608,
+          "shares4": 299.774,
+          "cashFlow5": -206.30067617423916,
+          "netCash5": -383.275,
+          "continuation5": 5448.343770312634
+        },
+        "observed": {
+          "revenue": 2167.937,
+          "fcf": -190.892,
+          "dilutedShares": 348.421
+        },
+        "baseline": 16.89074678733695,
+        "revenue": 14.544586110619218,
+        "fcf": 16.92236765988743,
+        "shares": 14.537208636427295,
+        "joint": 12.540395127959144
+      },
+      {
+        "ticker": "WK",
+        "entry": 88.26,
+        "actualPrice": 59.63,
+        "forecast": {
+          "value": 39.33869920305435,
+          "peer": 239.6156898933514,
+          "revenue": 689.155050110398,
+          "margin": 0.14295805681004609,
+          "shares": 48.448166,
+          "cash4": 600.4972650673889,
+          "shares4": 48.448166,
+          "cashFlow5": 29.115977930877023,
+          "netCash5": 340.1232429982658,
+          "continuation5": 1565.764586215379
+        },
+        "observed": {
+          "revenue": 884.568,
+          "fcf": 15.05,
+          "dilutedShares": 56.272517
+        },
+        "baseline": 39.33869920305435,
+        "revenue": 48.50270852673317,
+        "fcf": 39.048368751105414,
+        "shares": 33.86889250419783,
+        "joint": 41.50874033628009
+      },
+      {
+        "ticker": "SQ",
+        "entry": 227.05,
+        "actualPrice": 60.18,
+        "forecast": {
+          "value": 149.35780076504463,
+          "peer": 3433.586019251334,
+          "revenue": 107024.30619704275,
+          "margin": 0.05818475157191513,
+          "shares": 508.9245858537988,
+          "cash4": 0,
+          "shares4": 460.09255375506984,
+          "cashFlow5": -12174.701099508631,
+          "netCash5": -2586.924,
+          "continuation5": 78598.78089838453
+        },
+        "observed": {
+          "revenue": 24193.683,
+          "fcf": 1209.196,
+          "dilutedShares": 622.838
+        },
+        "baseline": 149.35780076504463,
+        "revenue": 29.829461380490027,
+        "fcf": 167.83808446396446,
+        "shares": 122.04113573414682,
+        "joint": 26.31525738523946
+      },
+      {
+        "ticker": "DDOG",
+        "entry": 83.34,
+        "actualPrice": 118.05,
+        "forecast": {
+          "value": 64.40962355266505,
+          "peer": 321.95007737903046,
+          "revenue": 5880.54959348178,
+          "margin": 0.14835610437551652,
+          "shares": 300.35,
+          "cash4": 1414.7593198565576,
+          "shares4": 300.35,
+          "cashFlow5": -297.83825154311546,
+          "netCash5": 541.057068313442,
+          "continuation5": 18804.373365729512
+        },
+        "observed": {
+          "revenue": 3427.158,
+          "fcf": 164.04599999999994,
+          "dilutedShares": 363.472
+        },
+        "baseline": 64.40962355266507,
+        "revenue": 38.28920178415852,
+        "fcf": 65.94744360108562,
+        "shares": 53.22399093752189,
+        "joint": 32.910502067326036
+      },
+      {
+        "ticker": "OKTA",
+        "entry": 220.43,
+        "actualPrice": 78.71,
+        "forecast": {
+          "value": 66.57279123896069,
+          "peer": 509.0060301998007,
+          "revenue": 3986.2659226037335,
+          "margin": 0.06944967720552198,
+          "shares": 127.212,
+          "cash4": 1646.3765030232698,
+          "shares4": 127.212,
+          "cashFlow5": -310.628388166367,
+          "netCash5": -430.3228851430972,
+          "continuation5": 8899.180804233765
+        },
+        "observed": {
+          "revenue": 2919.0,
+          "fcf": 319.0,
+          "dilutedShares": 179.29
+        },
+        "baseline": 66.57279123896069,
+        "revenue": 47.843198863162634,
+        "fcf": 71.5222330224903,
+        "shares": 47.235528579902216,
+        "joint": 37.458070176512976
+      },
+      {
+        "ticker": "HUBS",
+        "entry": 454.21,
+        "actualPrice": 244.1,
+        "forecast": {
+          "value": 129.61003740767688,
+          "peer": 897.0917027677883,
+          "revenue": 2409.19729874019,
+          "margin": 0.13683827323192327,
+          "shares": 44.757,
+          "cash4": 1163.9217892412573,
+          "shares4": 44.757,
+          "cashFlow5": 71.81296511885341,
+          "netCash5": 756.7987543601109,
+          "continuation5": 5044.157689895283
+        },
+        "observed": {
+          "revenue": 3131.266,
+          "fcf": 48.77499999999998,
+          "dilutedShares": 53.194
+        },
+        "baseline": 129.61003740767688,
+        "revenue": 163.38803024406616,
+        "fcf": 129.0953030617901,
+        "shares": 109.05283385824329,
+        "joint": 137.04026966415037
+      },
+      {
+        "ticker": "WDAY",
+        "entry": 248.43,
+        "actualPrice": 129.92,
+        "forecast": {
+          "value": 86.19591636927572,
+          "peer": 621.8201269064378,
+          "revenue": 8813.718235520124,
+          "margin": 0.13318415019981072,
+          "shares": 237.019,
+          "cash4": 4707.645593534411,
+          "shares4": 237.019,
+          "cashFlow5": 351.777363084144,
+          "netCash5": 3264.408956618555,
+          "continuation5": 17165.660945310807
+        },
+        "observed": {
+          "revenue": 9552.0,
+          "fcf": 1151.0,
+          "dilutedShares": 268.117
+        },
+        "baseline": 86.19591636927571,
+        "revenue": 92.26244634219819,
+        "fcf": 89.56789345514586,
+        "shares": 76.1983384191579,
+        "joint": 84.54210440403752
+      },
+      {
+        "ticker": "RNG",
+        "entry": 297.88,
+        "actualPrice": 37.19,
+        "forecast": {
+          "value": 45.78817677639026,
+          "peer": 627.9800559408652,
+          "revenue": 3563.9891354910824,
+          "margin": 0.08797601618489763,
+          "shares": 90.56117326272357,
+          "cash4": 0,
+          "shares4": 90.27262779237938,
+          "cashFlow5": -94.38165972168113,
+          "netCash5": -1406.4679999999998,
+          "continuation5": 5553.099010430894
+        },
+        "observed": {
+          "revenue": 2515.142,
+          "fcf": 260.555,
+          "dilutedShares": 91.214
+        },
+        "baseline": 45.78817677639026,
+        "revenue": 27.74266507392741,
+        "fcf": 48.82084545679903,
+        "shares": 45.46046670939652,
+        "joint": 30.400632562212493
+      },
+      {
+        "ticker": "BL",
+        "entry": 108.4,
+        "actualPrice": 37.0,
+        "forecast": {
+          "value": 31.177830087315666,
+          "peer": 218.95668688896737,
+          "revenue": 746.9532499850196,
+          "margin": 0.14174214148489386,
+          "shares": 56.832,
+          "cash4": 611.2737836048966,
+          "shares4": 56.832,
+          "cashFlow5": 25.591627540724616,
+          "netCash5": 229.83341114562126,
+          "continuation5": 1542.0650283767027
+        },
+        "observed": {
+          "revenue": 700.427,
+          "fcf": 42.306000000000004,
+          "dilutedShares": 65.921
+        },
+        "baseline": 31.17783008731567,
+        "revenue": 29.487722400440102,
+        "fcf": 31.471931517131186,
+        "shares": 26.87911954494507,
+        "joint": 25.67559066035235
+      },
+      {
+        "ticker": "TENB",
+        "entry": 36.185,
+        "actualPrice": 16.915,
+        "forecast": {
+          "value": 24.935849823753276,
+          "peer": 175.94417876277757,
+          "revenue": 1063.4268936826993,
+          "margin": 0.12521676739551552,
+          "shares": 101.009,
+          "cash4": 350.7483750917248,
+          "shares4": 101.009,
+          "cashFlow5": 32.42006086501321,
+          "netCash5": 383.16843595673805,
+          "continuation5": 2135.576818890757
+        },
+        "observed": {
+          "revenue": 999.405,
+          "fcf": 58.36100000000001,
+          "dilutedShares": 120.124
+        },
+        "baseline": 24.935849823753276,
+        "revenue": 23.66300341056699,
+        "fcf": 25.192667920506903,
+        "shares": 20.967876984178805,
+        "joint": 20.113526444615133
+      },
+      {
+        "ticker": "BOX",
+        "entry": 22.96,
+        "actualPrice": 23.64,
+        "forecast": {
+          "value": 18.00025812606296,
+          "peer": 115.79007567844843,
+          "revenue": 1059.9201366129214,
+          "margin": 0.15302868172763695,
+          "shares": 155.849,
+          "cash4": 920.4781628444789,
+          "shares4": 155.849,
+          "cashFlow5": 91.46746520779658,
+          "netCash5": 714.3316280522754,
+          "continuation5": 2090.990600636511
+        },
+        "observed": {
+          "revenue": 1177.253,
+          "fcf": 81.48599999999999,
+          "dilutedShares": 149.155
+        },
+        "baseline": 18.00025812606296,
+        "revenue": 19.485491114841032,
+        "fcf": 17.936212381734823,
+        "shares": 18.80810049068946,
+        "joint": 20.29306989071143
+      },
+      {
+        "ticker": "YEXT",
+        "entry": 14.48,
+        "actualPrice": 3.84,
+        "forecast": {
+          "value": 9.807999864139585,
+          "peer": 82.66319008011584,
+          "revenue": 646.3403435432111,
+          "margin": 0.0797533782922884,
+          "shares": 128.0257041927052,
+          "cash4": 0,
+          "shares4": 128.0257041927052,
+          "cashFlow5": 14.286448433894964,
+          "netCash5": 14.286448433894964,
+          "continuation5": 1241.3896408945325
+        },
+        "observed": {
+          "revenue": 446.579,
+          "fcf": 4.579000000000002,
+          "dilutedShares": 129.912882
+        },
+        "baseline": 9.807999864139585,
+        "revenue": 6.8111766152492255,
+        "fcf": 9.732175649813975,
+        "shares": 9.665524080425122,
+        "joint": 6.637511391012582
+      },
+      {
+        "ticker": "DBX",
+        "entry": 26.66,
+        "actualPrice": 22.72,
+        "forecast": {
+          "value": 26.526901638050024,
+          "peer": 141.00843976963546,
+          "revenue": 3428.0982621198473,
+          "margin": 0.15280664938386548,
+          "shares": 414.3,
+          "cash4": 2121.4204544216964,
+          "shares4": 414.3,
+          "cashFlow5": 243.33656373375726,
+          "netCash5": 2364.757018155454,
+          "continuation5": 8625.338330488672
+        },
+        "observed": {
+          "revenue": 2521.0,
+          "fcf": 630.0,
+          "dilutedShares": 272.8
+        },
+        "baseline": 26.526901638050024,
+        "revenue": 21.018034743988117,
+        "fcf": 27.460194991335673,
+        "shares": 40.28627327215588,
+        "joint": 33.33737254655615
+      }
+    ],
+    "missingStandaloneReports": [
+      {
+        "ticker": "TWOU",
+        "outcome": "cancellation",
+        "actualPrice": 0.0
+      },
+      {
+        "ticker": "PLAN",
+        "outcome": "acquisition",
+        "actualPrice": 63.75
+      },
+      {
+        "ticker": "ZEN",
+        "outcome": "acquisition",
+        "actualPrice": 77.5
+      },
+      {
+        "ticker": "EVBG",
+        "outcome": "acquisition",
+        "actualPrice": 35
+      },
+      {
+        "ticker": "COUP",
+        "outcome": "acquisition",
+        "actualPrice": 81
+      },
+      {
+        "ticker": "WORK",
+        "outcome": "acquisition",
+        "actualPrice": 41.275591999999996
+      },
+      {
+        "ticker": "MDLA",
+        "outcome": "acquisition",
+        "actualPrice": 34
+      },
+      {
+        "ticker": "SVMK",
+        "outcome": "acquisition",
+        "actualPrice": 9.46
+      },
+      {
+        "ticker": "PS",
+        "outcome": "acquisition",
+        "actualPrice": 22.5
+      },
+      {
+        "ticker": "SMAR",
+        "outcome": "acquisition",
+        "actualPrice": 56.5
+      },
+      {
+        "ticker": "PFPT",
+        "outcome": "acquisition",
+        "actualPrice": 176
+      },
+      {
+        "ticker": "AVLR",
+        "outcome": "acquisition",
+        "actualPrice": 93.5
+      }
+    ]
+  }
+}

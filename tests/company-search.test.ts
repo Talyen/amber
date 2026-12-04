@@ -12,3 +12,8 @@ test("puts an exact ticker first even when larger prefix matches would fill the 
   assert.deepEqual(searchCompanies(entries, "industrials", 2), [deere]);
   assert.deepEqual(entries, [dell, deere]);
 });
+
+test("typographic apostrophes in pasted company names match the stock picker", () => {
+  const company = { ticker: "ORLY", name: "O'Reilly Automotive Inc.", sector: "Retail" };
+  assert.deepEqual(searchCompanies([company], "O’Reilly", 1), [company]);
+});

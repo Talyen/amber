@@ -79,6 +79,10 @@ export function RevenueSankey({
        ["Reported FCF", period.reportedFcf], ["True FCF", period.trueFcf]] as const;
   const signedRows = breakdown.flatMap(([label, amount]) => typeof amount === "number" ? [{ label, amount }] : []);
   const hasLoss = signedRows.some(row => row.amount < 0);
+  const useBars = hasLoss || period.revenue <= 0 ||
+    signedRows.some((row, index) => index > 0 && row.amount > signedRows[index - 1].amount) ||
+    (hasIncomeBreakdown && period.operatingIncome! + (period.rdExpense ?? 0) +
+      (period.sgaExpense ?? 0) > period.grossProfit!);
   const barMax = Math.max(1, ...signedRows.map(row => Math.abs(row.amount)));
 
   const grossProfit = hasIncomeBreakdown
@@ -302,6 +306,7 @@ export function RevenueSankey({
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             {hasLoss
               ? "Filed amounts are shown on a common scale. Losses extend to the left of zero."
+              : useBars ? "Filed amounts are shown on a common scale."
               : hasIncomeBreakdown
               ? netInc === null
                 ? "SEC income statement through operating income. Net income is unavailable for this period."
@@ -352,9 +357,9 @@ export function RevenueSankey({
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto min-w-[620px] w-full select-none"
           role="img"
-          aria-label={hasLoss ? `${ticker} signed revenue breakdown` : `${ticker} proportional revenue flow diagram`}
+          aria-label={useBars ? `${ticker} signed revenue breakdown` : `${ticker} proportional revenue flow diagram`}
         >
-          {hasLoss ? (
+          {useBars ? (
             <g>
               <line x1={450} x2={450} y1={24} y2={H - 24} stroke="var(--border-strong)" />
               {signedRows.map(({ label, amount }, index) => {

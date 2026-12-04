@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getSearchIndex, getSectorBenchmark } from "@/data/repository";
+import { getFundamentalsIndex, getSectorBenchmark } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SectorQuadrantChart } from "@/components/SectorQuadrantChart";
@@ -14,7 +15,7 @@ export const revalidate = 21600;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  const entries = await getSearchIndex();
+  const entries = await getFundamentalsIndex();
   const slugs = Array.from(new Set(entries.map((e) => sectorSlug(e.sector))));
   return slugs.map((slug) => ({ slug }));
 }
@@ -26,8 +27,8 @@ function medianOf(values: number[]): number | null {
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-async function resolveSector(slug: string) {
-  const entries = await getSearchIndex();
+const resolveSector = cache(async (slug: string) => {
+  const entries = await getFundamentalsIndex();
   const sectorName = entries.find((e) => sectorSlug(e.sector) === slug)?.sector ?? null;
   if (!sectorName) return null;
   const sectorEntries = entries
@@ -39,7 +40,7 @@ async function resolveSector(slug: string) {
     sectorEntries.flatMap((e) => (e.impliedCagr !== null ? [e.impliedCagr] : []))
   );
   return { sectorName, sectorEntries, benchmark, medianDilution, medianImplied };
-}
+});
 
 export async function generateMetadata({
   params,
@@ -72,6 +73,15 @@ export default async function SectorHubPage({
   if (!resolved) notFound();
 
   const { sectorName, sectorEntries, benchmark, medianDilution, medianImplied } = resolved;
+
+  // Sector entries are already ordered by market cap.
+  const chartPoints = sectorEntries
+    .filter(({ scenarioBasis, impliedCagr, trueFcfMargin }) =>
+      !scenarioBasis.equityLensOnly && impliedCagr !== null && Number.isFinite(impliedCagr) && Number.isFinite(trueFcfMargin) &&
+      impliedCagr >= -15 && impliedCagr <= 45 && trueFcfMargin >= -25 && trueFcfMargin <= 65)
+    .slice(0, 28)
+    .map(({ ticker, name, marketCap, impliedCagr, trueFcfMargin }) =>
+      ({ ticker, name, marketCap, impliedCagr, trueFcfMargin }));
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
@@ -131,7 +141,7 @@ export default async function SectorHubPage({
           sector={sectorName}
           sectorSlug={slug}
           medianImplied={medianImplied}
-          entries={sectorEntries}
+          points={chartPoints}
           benchmark={benchmark}
         />
 

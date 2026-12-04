@@ -7,7 +7,7 @@ import { SITE_URL } from "@/lib/site";
 import { trackDistribution } from "@/lib/distribution";
 
 interface ChartShareBarProps {
-  onDeliverCard: (mode: CardDeliveryMode) => Promise<CardDeliveryResult> | void;
+  onDeliverCard: (mode: CardDeliveryMode) => Promise<CardDeliveryResult>;
   /** Optional relative embed path, e.g. "/embed/NVDA?chart=sankey" */
   embedPath?: string;
   /** Optional canonical page path for Markdown attribution, e.g. "/t/NVDA" */
@@ -22,7 +22,7 @@ export function ChartShareBar({
   pagePath,
   embedTitle = "Interactive chart on Amber",
 }: ChartShareBarProps) {
-  const [status, setStatus] = useState<"idle" | "copied" | "downloaded">("idle");
+  const [status, setStatus] = useState<"idle" | "working" | CardDeliveryResult>("idle");
   const [embedOpen, setEmbedOpen] = useState(false);
   const [copiedSnippet, setCopiedSnippet] = useState<"iframe" | "markdown" | null>(null);
   const [manualCopy, setManualCopy] = useState(false);
@@ -46,13 +46,21 @@ export function ChartShareBar({
     };
   }, [embedOpen]);
 
+  useEffect(() => {
+    if (status !== "copied" && status !== "downloaded") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   async function handleAction(mode: CardDeliveryMode) {
-    const res = await onDeliverCard(mode);
-    if (res === "failed") return;
-    if (res) trackDistribution(res === "copied" ? "chart_copy" : "chart_download");
-    const next = res === "copied" ? "copied" : "downloaded";
-    setStatus(next);
-    window.setTimeout(() => setStatus("idle"), 1800);
+    setStatus("working");
+    try {
+      const result = await onDeliverCard(mode);
+      setStatus(result);
+      if (result !== "failed") trackDistribution(result === "copied" ? "chart_copy" : "chart_download");
+    } catch {
+      setStatus("failed");
+    }
   }
 
   const origin =
@@ -88,6 +96,7 @@ export function ChartShareBar({
     <div ref={popoverRef} className="relative inline-flex items-center gap-1.5">
       <button
         type="button"
+        disabled={status === "working"}
         onClick={() => handleAction("copy")}
         title="Copy high-resolution PNG card directly to clipboard"
         className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--amber-border)] hover:bg-[var(--amber-soft)] hover:text-[var(--amber)] cursor-pointer"
@@ -107,6 +116,7 @@ export function ChartShareBar({
 
       <button
         type="button"
+        disabled={status === "working"}
         onClick={() => handleAction("download")}
         aria-label="Download PNG card"
         title="Download PNG"
@@ -118,6 +128,12 @@ export function ChartShareBar({
           <Download className="h-3.5 w-3.5" />
         )}
       </button>
+
+      {status === "failed" && (
+        <p role="alert" className="absolute right-0 top-full z-20 mt-1 w-52 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-xs text-[var(--text-primary)]">
+          Could not export the PNG. Try again.
+        </p>
+      )}
 
       {embedPath && (
         <button

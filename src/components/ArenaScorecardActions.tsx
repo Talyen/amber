@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Download, Link2 } from "lucide-react";
 import type { ArenaPortfolioView, EquityCurvePoint } from "@/data/arena-repository";
-import { deliverCanvasCard, type CardDeliveryMode } from "@/lib/export-card";
+import { deliverCanvasCard, wrapCanvasLines, type CardDeliveryMode } from "@/lib/export-card";
 import { formatPct } from "@/lib/finance";
 import { SITE_HOST } from "@/lib/site";
 
@@ -16,16 +16,41 @@ export function ArenaScorecardExport({
   portfolio,
   spyReturnPct,
 }: ArenaScorecardActionsProps) {
-  const [status, setStatus] = useState<"idle" | "copied-png" | "copied-link" | "downloaded">("idle");
+  const [status, setStatus] = useState<"idle" | "copied-png" | "copied-link" | "downloaded" | "failed">("idle");
+
+  useEffect(() => {
+    if (status === "idle" || status === "failed") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  const [manualLink, setManualLink] = useState("");
+  const linkField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (manualLink) {
+      linkField.current?.focus();
+      linkField.current?.select();
+    }
+  }, [manualLink]);
 
   async function handleExport(mode: CardDeliveryMode) {
     const width = 1200;
-    const height = 630;
     const canvas = document.createElement("canvas");
     canvas.width = width;
-    canvas.height = height;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return setStatus("failed");
+    const titleFont = '700 36px "Inter", system-ui, sans-serif';
+    const thesisFont = '400 17px "Inter", system-ui, sans-serif';
+    const contentWidth = width - 144;
+    ctx.font = titleFont;
+    const titleLines = wrapCanvasLines(ctx, portfolio.title, contentWidth, Infinity);
+    ctx.font = thesisFont;
+    const thesisLines = wrapCanvasLines(ctx, portfolio.thesis, contentWidth, Infinity);
+    const returnY = 160 + titleLines.length * 44;
+    const thesisY = returnY + 64;
+    const holdingsY = thesisY + thesisLines.length * 24 + 22;
+    const height = Math.max(630, holdingsY + 18 + portfolio.positions.length * 50 + 85);
+    canvas.height = height;
 
     const isDark =
       document.documentElement.dataset.theme === "dark" ||
@@ -64,8 +89,8 @@ export function ArenaScorecardExport({
 
     // Title
     ctx.fillStyle = textPrimary;
-    ctx.font = '700 36px "Inter", system-ui, -apple-system, sans-serif';
-    ctx.fillText(portfolio.title, 72, 134);
+    ctx.font = titleFont;
+    titleLines.forEach((line, i) => ctx.fillText(line, 72, 130 + i * 44, contentWidth));
 
     // Return big KPI
     const retColor =
@@ -77,7 +102,7 @@ export function ArenaScorecardExport({
     ctx.fillStyle = retColor;
     ctx.font = '700 64px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = "right";
-    ctx.fillText(formatPct(portfolio.totalReturnPct, true), width - 72, 136);
+    ctx.fillText(formatPct(portfolio.totalReturnPct, true), width - 72, returnY, contentWidth);
 
     if (typeof spyReturnPct === "number") {
       const alpha = portfolio.totalReturnPct - spyReturnPct;
@@ -86,24 +111,23 @@ export function ArenaScorecardExport({
       ctx.fillText(
         `${formatPct(alpha, true)} vs S&P 500 (${formatPct(spyReturnPct, true)})`,
         width - 72,
-        166
+        returnY + 27, contentWidth
       );
     }
     ctx.textAlign = "left";
 
     // Thesis
     ctx.fillStyle = textSecondary;
-    ctx.font = '400 17px "Inter", system-ui, sans-serif';
-    ctx.fillText(portfolio.thesis.slice(0, 92), 72, 174);
+    ctx.font = thesisFont;
+    thesisLines.forEach((line, i) => ctx.fillText(line, 72, thesisY + i * 24, contentWidth));
 
     // Holdings grid
     ctx.fillStyle = textSecondary;
     ctx.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText("HOLDINGS & PERFORMANCE", 72, 224);
+    ctx.fillText("HOLDINGS & PERFORMANCE", 72, holdingsY);
 
-    const rows = portfolio.positions.slice(0, 6);
-    rows.forEach((p, idx) => {
-      const y = 242 + idx * 50;
+    portfolio.positions.forEach((p, idx) => {
+      const y = holdingsY + 18 + idx * 50;
       ctx.fillStyle = bg;
       ctx.strokeStyle = border;
       ctx.lineWidth = 1;
@@ -145,25 +169,24 @@ export function ArenaScorecardExport({
       `amber-arena-${portfolio.handle.toLowerCase()}.png`,
       mode
     );
-    setStatus(res === "copied" ? "copied-png" : "downloaded");
-    window.setTimeout(() => setStatus("idle"), 1800);
+    setStatus(res === "copied" ? "copied-png" : res);
   }
 
   async function handleCopyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href);
+      setManualLink("");
       setStatus("copied-link");
-      window.setTimeout(() => setStatus("idle"), 1800);
     } catch {
-      // Ignore clipboard errors
+      setManualLink(window.location.href);
     }
   }
 
   return (
-    <div className="inline-flex shrink-0 items-center gap-1.5">
+    <div className="inline-flex flex-wrap items-center gap-1.5">
       <button
         type="button"
-        onClick={() => handleExport("copy")}
+        onClick={() => handleExport("copy").catch(() => setStatus("failed"))}
         className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
       >
         {status === "copied-png" ? (
@@ -199,7 +222,7 @@ export function ArenaScorecardExport({
 
       <button
         type="button"
-        onClick={() => handleExport("download")}
+        onClick={() => handleExport("download").catch(() => setStatus("failed"))}
         aria-label="Download scorecard PNG"
         title="Download PNG"
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
@@ -210,6 +233,14 @@ export function ArenaScorecardExport({
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
         )}
       </button>
+      {manualLink && (
+        <label className="w-full text-xs text-[var(--text-secondary)]">
+          Copy this scorecard link
+          <input ref={linkField} readOnly value={manualLink} onFocus={event => event.target.select()}
+            className="mt-1 block w-full rounded border border-[var(--border)] p-2" />
+        </label>
+      )}
+      {status === "failed" && <p role="alert" className="w-full text-xs text-[var(--negative)]">Could not export the scorecard PNG. Please try again.</p>}
     </div>
   );
 }
@@ -226,9 +257,14 @@ export function ArenaBenchmarkCard({
   curvePoints?: EquityCurvePoint[];
 }) {
   const alpha = portfolioReturnPct - spyReturnPct;
-  const maxAbs = Math.max(5, Math.abs(portfolioReturnPct), Math.abs(spyReturnPct));
-  const portWidth = Math.min(100, Math.max(4, (Math.abs(portfolioReturnPct) / maxAbs) * 100));
-  const spyWidth = Math.min(100, Math.max(4, (Math.abs(spyReturnPct) / maxAbs) * 100));
+  const low = Math.min(0, portfolioReturnPct, spyReturnPct);
+  const range = Math.max(0, portfolioReturnPct, spyReturnPct) - low || 1;
+  function barStyle(value: number) {
+    return {
+      marginLeft: `${100 * (Math.min(0, value) - low) / range}%`,
+      width: `${100 * Math.abs(value) / range}%`,
+    };
+  }
 
   const hasCurve = curvePoints.length >= 2;
   const W = 740;
@@ -274,9 +310,9 @@ export function ArenaBenchmarkCard({
             Performance vs. S&amp;P 500 ({periodLabel})
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            {alpha >= 0
-              ? `Outperforming the S&P 500 by ${formatPct(alpha, true)} over this period.`
-              : `Trailing the S&P 500 by ${formatPct(Math.abs(alpha))} over this period.`}
+            {alpha === 0
+              ? "Matched the S&P 500 over this period."
+              : `${alpha > 0 ? "Outperforming" : "Trailing"} the S&P 500 by ${Math.abs(alpha).toFixed(2)} percentage points over this period.`}
           </p>
         </div>
         {alpha > 0 && (
@@ -403,7 +439,7 @@ export function ArenaBenchmarkCard({
               <div
                 className="h-full rounded-full transition-all"
                 style={{
-                  width: `${portWidth}%`,
+                  ...barStyle(portfolioReturnPct),
                   backgroundColor:
                     portfolioReturnPct >= 0 ? "var(--amber)" : "var(--negative)",
                 }}
@@ -421,7 +457,7 @@ export function ArenaBenchmarkCard({
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
               <div
                 className="h-full rounded-full bg-[var(--text-muted)] opacity-55 transition-all"
-                style={{ width: `${spyWidth}%` }}
+                style={barStyle(spyReturnPct)}
               />
             </div>
           </div>

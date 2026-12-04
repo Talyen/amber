@@ -8,7 +8,7 @@ import type {
   MarketInsiderFeedItem,
 } from "@/data/repository";
 import { formatCurrencyCompact } from "@/lib/finance";
-import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
+import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 
 interface ExploreSignalStripProps {
   entries: Pick<SearchIndexEntry, "ticker" | "name">[];
@@ -160,7 +160,7 @@ export function ExploreSignalStrip({
                     ? ` (${formatInsiderTitle(featuredInsiderBuy.insiderTitle)})`
                     : ""}{" "}
                   bought{" "}
-                  {Math.round(featuredInsiderBuy.shares).toLocaleString()} shares
+                  {formatInsiderShares(featuredInsiderBuy.shares)} shares
                   at ${featuredInsiderBuy.pricePerShare.toFixed(2)}.
                 </p>
               </Link>

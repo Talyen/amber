@@ -56,7 +56,7 @@ function normalizeTicker(rawSym: string): string {
  * - Backfills remaining slots with liquid market bellwethers.
  */
 export function rankTrendingTickers(
-  entries: Pick<SearchIndexEntry, "ticker" | "name" | "marketCap">[],
+  entries: readonly Pick<SearchIndexEntry, "ticker" | "name" | "marketCap">[],
   inputs: TrendingSignalInputs
 ): TrendingTickerItem[] {
   const byTicker = new Map(entries.map((e) => [e.ticker, e]));

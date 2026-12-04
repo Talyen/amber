@@ -10,20 +10,16 @@ import {
   searchIndexSnapshots,
 } from "@/db/schema";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
-import insiderTradesJson from "@/data/generated/insider-trades.json";
-import {
-  ALL_COMPANIES,
-  getCompany as getStaticCompany,
-  getStaticSearchIndex,
-  type SearchIndexEntry,
-} from "@/data/universe";
+import type { SearchIndexEntry } from "@/data/search-index";
 import { reconcileFilingInputs } from "@/data/filing-supplements";
 import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import { withValuationBusinessFacts } from "@/data/valuation-business-facts";
 import { applyOfficialCompanyValuation, buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, type SearchIndexEntryWithBaseScenario } from "@/data/search-index";
+import { resolveComparisonTickers, toComparisonEntry } from "@/lib/compare";
 import { buildCompareCompanyHistory, COMPARE_HISTORY_YEARS, type CompareCompanyHistory } from "@/lib/compare-history";
 import { normalizeCompanyName } from "@/lib/company-name";
 import { exchangeDate } from "@/lib/market-price";
+import { topRanked } from "@/lib/top-ranked";
 import { queryInsiderBuySummaries, queryMaterialEventSummaries } from "@/data/filing-summaries";
 import { periodicFilingType, type CompanySnapshot, type FilingDiffItem } from "@/lib/finance";
 import { getValuationLookups } from "@/lib/official-valuation-reader";
@@ -41,35 +37,32 @@ async function queryCompanyFromDb(
   if (!db) return null;
 
   try {
-    const [row] = await db
-      .select({
-        ticker: companies.ticker,
-        cik: companies.cik,
-        name: companies.name,
-        exchange: companies.exchange,
-        sector: companies.sector,
-        businessFacts: companies.businessFacts,
-        tagline: companies.tagline,
-        price: companies.price,
-        priceAsOf: companies.priceAsOf,
-        marketCap: companies.marketCap,
-        cashAndEquiv: companies.cashAndEquiv,
-        totalDebt: companies.totalDebt,
-        lastFilingType: companies.lastFilingType,
-        lastFilingDate: companies.lastFilingDate,
-        lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
-        lastFilingAccession: companies.lastFilingAccession,
-        defaultDcf: companies.defaultDcf,
-        priceHistory: companies.priceHistory,
-        quarterlyFinancials: companies.quarterlyFinancials,
-      })
-      .from(companies)
-      .where(eq(companies.ticker, ticker))
-      .limit(1);
-
-    if (!row) return null;
-
-    const [annualRows, diffRows] = await Promise.all([
+    const [[row], annualRows, diffRows] = await db.batch([
+      db
+        .select({
+          ticker: companies.ticker,
+          cik: companies.cik,
+          name: companies.name,
+          exchange: companies.exchange,
+          sector: companies.sector,
+          businessFacts: companies.businessFacts,
+          tagline: companies.tagline,
+          price: companies.price,
+          priceAsOf: companies.priceAsOf,
+          marketCap: companies.marketCap,
+          cashAndEquiv: companies.cashAndEquiv,
+          totalDebt: companies.totalDebt,
+          lastFilingType: companies.lastFilingType,
+          lastFilingDate: companies.lastFilingDate,
+          lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
+          lastFilingAccession: companies.lastFilingAccession,
+          defaultDcf: companies.defaultDcf,
+          priceHistory: companies.priceHistory,
+          quarterlyFinancials: companies.quarterlyFinancials,
+        })
+        .from(companies)
+        .where(eq(companies.ticker, ticker))
+        .limit(1),
       db
         .select({
           fiscalYear: annualFinancials.fiscalYear,
@@ -115,7 +108,7 @@ async function queryCompanyFromDb(
         .orderBy(desc(filingDiffs.filingDate)),
     ]);
 
-    if (annualRows.length === 0) return null;
+    if (!row || annualRows.length === 0) return null;
 
     const snapshot: CompanySnapshot = {
       ticker: row.ticker,
@@ -136,27 +129,7 @@ async function queryCompanyFromDb(
         periodEnd: row.lastFilingPeriodEnd,
         accessionNumber: row.lastFilingAccession,
       },
-      annuals: annualRows.map((a) => ({
-        fiscalYear: a.fiscalYear,
-        revenue: a.revenue,
-        operatingCashFlow: a.operatingCashFlow,
-        capex: a.capex,
-        sbc: a.sbc,
-        buybacks: a.buybacks,
-        dilutedShares: a.dilutedShares,
-        grossProfit: a.grossProfit,
-        rdExpense: a.rdExpense,
-        sgaExpense: a.sgaExpense,
-        operatingIncome: a.operatingIncome,
-        netIncome: a.netIncome,
-        stockholdersEquity: a.stockholdersEquity,
-        depreciationAmortization: a.depreciationAmortization,
-        goodwillIntangibles: a.goodwillIntangibles,
-        dividendsPaid: a.dividendsPaid,
-        periodEndDate: a.periodEndDate,
-        cashAndEquiv: a.cashAndEquiv,
-        totalDebt: a.totalDebt,
-      })),
+      annuals: annualRows,
       priceHistory: row.priceHistory ?? undefined,
       quarterlyFinancials: row.quarterlyFinancials ?? undefined,
       defaultDcf: row.defaultDcf,
@@ -182,12 +155,13 @@ async function queryCompanyFromDb(
   }
 }
 
-export async function getCompanySnapshot(
-  rawTicker: string
-): Promise<CompanySnapshot | undefined> {
-  const ticker = rawTicker.trim().toUpperCase();
+export function getCompanySnapshot(rawTicker: string) {
+  return getCompanyByTicker(rawTicker.trim().toUpperCase());
+}
+
+const getCompanyByTicker = cache(async (ticker: string): Promise<CompanySnapshot | undefined> => {
   if (!process.env.DATABASE_URL) {
-    return getStaticCompany(ticker);
+    return (await import("@/data/universe")).getCompany(ticker);
   }
 
   const cachedFetch = unstable_cache(
@@ -209,9 +183,9 @@ export async function getCompanySnapshot(
   try {
     return await cachedFetch();
   } catch {
-    return getStaticCompany(ticker);
+    return (await import("@/data/universe")).getCompany(ticker);
   }
-}
+});
 
 export async function getCompareHistory(tickers: readonly string[]): Promise<CompareCompanyHistory[]> {
   const db = getDb();
@@ -269,7 +243,7 @@ export async function getCompareHistory(tickers: readonly string[]): Promise<Com
       }
     }
 
-    const company = getStaticCompany(ticker);
+    const company = (await import("@/data/universe")).getCompany(ticker);
     return company ? buildCompareCompanyHistory(company) : null;
   }));
   return histories.filter((history) => history !== null);
@@ -278,7 +252,7 @@ export async function getCompareHistory(tickers: readonly string[]): Promise<Com
 export async function getAllTickers(): Promise<string[]> {
   const db = getDb();
   if (!db) {
-    return ALL_COMPANIES.map((c) => c.ticker);
+    return (await import("@/data/universe")).getStaticTickers();
   }
 
   const cachedFetch = unstable_cache(
@@ -301,7 +275,7 @@ export async function getAllTickers(): Promise<string[]> {
   } catch {
     // Fallback to static universe
   }
-  return ALL_COMPANIES.map((c) => c.ticker);
+  return (await import("@/data/universe")).getStaticTickers();
 }
 
 const SEARCH_INDEX_SNAPSHOT_KEY = "v14";
@@ -420,9 +394,9 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
           .onConflictDoUpdate({
             target: searchIndexSnapshots.key,
             set: {
-              exchangeDate: today,
-              entries: index,
-              updatedAt: new Date(),
+              exchangeDate: sql`excluded.exchange_date`,
+              entries: sql`excluded.entries`,
+              updatedAt: sql`excluded.updated_at`,
             },
           });
       } catch {
@@ -440,7 +414,7 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
 
 async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndexEntryWithBaseScenario[]> {
   if (!process.env.DATABASE_URL) {
-    return getStaticSearchIndex(now);
+    return (await import("@/data/universe")).getStaticSearchIndex(now);
   }
 
   const cachedFetch = unstable_cache(
@@ -461,31 +435,62 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
   try {
     return await cachedFetch();
   } catch {
-    return getStaticSearchIndex(now);
+    return (await import("@/data/universe")).getStaticSearchIndex(now);
   }
 }
 
-export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
-  const lookups = await getValuationLookups();
-  return (await getSearchIndexWithBaseScenarios(Date.now())).map((row) => {
-    const entry = toSearchIndexEntry(row);
-    const operatingValuationShadow = lookups.operating(row.ticker, row.sourceCik);
-    const published = lookups.official(row.ticker, row.sourceCik);
-    return applyOfficialCompanyValuation(entry, published, published.status === "valued" && published.bank
-      ? undefined : operatingValuationShadow);
-  });
+const getCurrentIndex = cache(() => getSearchIndexWithBaseScenarios(Date.now()));
+
+// These readers only use filing and market metrics, independent of published valuations.
+type FundamentalsEntry = Omit<SearchIndexEntry,
+  "officialValuation" | "operatingValuation" | "operatingValuationShadow" |
+  "fairValue" | "fairValueUpsidePct" | "fairValueIssue" | "fairValueLow" | "fairValueHigh">;
+
+export function getFundamentalsIndex(): Promise<readonly FundamentalsEntry[]> {
+  return getCurrentIndex();
+}
+
+export const getSearchIndexSource = cache(async () => {
+  const [rows, lookups] = await Promise.all([getCurrentIndex(), getValuationLookups()]);
+  function withValuation(row: SearchIndexEntryWithBaseScenario) {
+    const { official, operating } = lookups.company(row.ticker, row.sourceCik);
+    return applyOfficialCompanyValuation(toSearchIndexEntry(row), official, operating);
+  }
+  return { rows, withValuation };
 });
+
+export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
+  const { rows, withValuation } = await getSearchIndexSource();
+  return rows.map(withValuation);
+});
+
+export async function getComparisonEntries(slug?: string) {
+  const [rows, lookups] = await Promise.all([getCurrentIndex(), getValuationLookups()]);
+  let selected = rows;
+  if (slug !== undefined) {
+    const byTicker = new Map(rows.map(row => [row.ticker, row]));
+    selected = resolveComparisonTickers(slug, byTicker).map(ticker => byTicker.get(ticker)!);
+  }
+  return selected.map(row => toComparisonEntry({
+    ...row, officialValuation: lookups.official(row.ticker, row.sourceCik),
+  }));
+}
 
 export async function getPortfolioEntries() {
   const valuationAsOf = Date.now();
-  const lookups = await getValuationLookups();
-  const entries = (await getSearchIndexWithBaseScenarios(valuationAsOf)).map((row) =>
+  const [rows, lookups] = await Promise.all([
+    getSearchIndexWithBaseScenarios(valuationAsOf),
+    getValuationLookups(),
+  ]);
+  const entries = rows.map((row) =>
     toPortfolioEntry({ ...row, officialValuation: lookups.official(row.ticker, row.sourceCik) }));
   return { entries, valuationAsOf };
 }
 
-const staticInsiderTrades: Record<string, InsiderTradeItem[]> =
-  insiderTradesJson as Record<string, InsiderTradeItem[]>;
+async function getStaticInsiderTrades() {
+  const { default: trades } = await import("@/data/generated/insider-trades.json");
+  return trades as Record<string, InsiderTradeItem[]>;
+}
 const COMPANY_INSIDER_LIMIT = 24;
 const MARKET_INSIDER_LIMIT_PER_TYPE = 60;
 
@@ -515,8 +520,8 @@ export async function getInsiderTrades(
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
   const db = getDb();
-  const getStaticTrades = () =>
-    (staticInsiderTrades[ticker] ?? [])
+  const getStaticTrades = async () =>
+    ((await getStaticInsiderTrades())[ticker] ?? [])
       .toSorted(newestInsiderTradesFirst)
       .slice(0, COMPANY_INSIDER_LIMIT);
 
@@ -550,30 +555,32 @@ export interface SectorBenchmark {
   medianSbcPctRevenue: number;
 }
 
-function median(values: number[]): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[mid - 1] + sorted[mid]) / 2
-    : sorted[mid];
+function medianInPlace(values: number[]): number {
+  values.sort((a, b) => a - b);
+  const mid = Math.floor(values.length / 2);
+  return values.length % 2 === 0
+    ? (values[mid - 1] + values[mid]) / 2
+    : values[mid];
 }
 
 export function getSectorBenchmark(
   sector: string,
-  index: SearchIndexEntry[]
+  index: readonly SearchIndexEntry[]
 ): SectorBenchmark | null {
-  const peers = index.filter(c => c.sector === sector);
-  const operating = peers.filter(c => !c.scenarioBasis.equityLensOnly);
-  if (peers.length < 3) return null;
+  const sbcRatios: number[] = [];
+  const operatingMargins: number[] = [];
+  for (const company of index) {
+    if (company.sector !== sector) continue;
+    sbcRatios.push(company.sbcPctRevenue);
+    if (!company.scenarioBasis.equityLensOnly) operatingMargins.push(company.trueFcfMargin);
+  }
+  if (sbcRatios.length < 3) return null;
 
   return {
     sector,
-    count: peers.length,
-    medianTrueFcfMargin: operating.length >= 3 ? Number(median(operating.map(p => p.trueFcfMargin)).toFixed(1)) : null,
-    medianSbcPctRevenue: Number(
-      median(peers.map((p) => p.sbcPctRevenue)).toFixed(1)
-    ),
+    count: sbcRatios.length,
+    medianTrueFcfMargin: operatingMargins.length >= 3 ? Number(medianInPlace(operatingMargins).toFixed(1)) : null,
+    medianSbcPctRevenue: Number(medianInPlace(sbcRatios).toFixed(1)),
   };
 }
 
@@ -581,16 +588,30 @@ export interface MarketInsiderFeedItem extends InsiderTradeItem {
   ticker: string;
 }
 
-function getStaticMarketInsiders(): MarketInsiderFeedItem[] {
-  const trades = Object.entries(staticInsiderTrades)
-    .flatMap(([ticker, items]) => items.map((item) => ({ ...item, ticker })))
+function selectStaticMarketInsiders(byTicker: Record<string, InsiderTradeItem[]>): MarketInsiderFeedItem[] {
+  const companies = Object.entries(byTicker);
+  function* tradesOfType(type: InsiderTradeItem["transactionType"]) {
+    for (const [ticker, items] of companies) {
+      for (const trade of items) {
+        if (trade.transactionType === type) yield { ticker, trade };
+      }
+    }
+  }
+  const recent = (type: InsiderTradeItem["transactionType"]) =>
+    topRanked(tradesOfType(type), MARKET_INSIDER_LIMIT_PER_TYPE, (a, b) => newestInsiderTradesFirst(a.trade, b.trade));
+  return [...recent("Buy"), ...recent("Sell")]
+    .map(({ ticker, trade }) => ({ ...trade, ticker }))
     .sort(newestInsiderTradesFirst);
-  const buys = trades.filter((trade) => trade.transactionType === "Buy");
-  const sells = trades.filter((trade) => trade.transactionType === "Sell");
-  return [
-    ...buys.slice(0, MARKET_INSIDER_LIMIT_PER_TYPE),
-    ...sells.slice(0, MARKET_INSIDER_LIMIT_PER_TYPE),
-  ].sort(newestInsiderTradesFirst);
+}
+
+let staticMarketInsiders: MarketInsiderFeedItem[] | undefined;
+
+async function getStaticMarketInsiders(): Promise<MarketInsiderFeedItem[]> {
+  if (!staticMarketInsiders) {
+    const trades = await getStaticInsiderTrades();
+    staticMarketInsiders ??= selectStaticMarketInsiders(trades);
+  }
+  return staticMarketInsiders.map((trade) => ({ ...trade }));
 }
 
 export async function getRecentMarketInsiders(): Promise<
@@ -654,7 +675,9 @@ export interface MarketFilingDiffItem {
 
 const filingMaterialityRank = { High: 0, Medium: 1, Watch: 2 };
 
-function staticFilingDiffsForCompany(company: CompanySnapshot): MarketFilingDiffItem[] {
+function staticFilingDiffsForCompany(
+  company: Pick<CompanySnapshot, "ticker" | "name" | "sector" | "filingDiffs">,
+): MarketFilingDiffItem[] {
   return company.filingDiffs.map((diff) => ({
     ...diff,
     ticker: company.ticker,
@@ -673,8 +696,16 @@ function compareFilingDiffs(a: MarketFilingDiffItem, b: MarketFilingDiffItem): n
 let staticFilingDiffs: MarketFilingDiffItem[] | undefined;
 let staticFilingDiffsById: Map<string, MarketFilingDiffItem> | undefined;
 
-function getSortedStaticFilingDiffs(): MarketFilingDiffItem[] {
-  return staticFilingDiffs ??= ALL_COMPANIES.flatMap(staticFilingDiffsForCompany).sort(compareFilingDiffs);
+async function getSortedStaticFilingDiffs(): Promise<MarketFilingDiffItem[]> {
+  const { getStaticCompaniesWithFilings } = await import("@/data/universe");
+  if (!staticFilingDiffs) {
+    const filings: MarketFilingDiffItem[] = [];
+    for (const company of getStaticCompaniesWithFilings()) {
+      for (const diff of staticFilingDiffsForCompany(company)) filings.push(diff);
+    }
+    staticFilingDiffs = filings.sort(compareFilingDiffs);
+  }
+  return staticFilingDiffs;
 }
 
 function selectMarketFilingDiffs(db: NonNullable<ReturnType<typeof getDb>>) {
@@ -740,7 +771,7 @@ export async function getRecentFilingDiffs(limit = RECENT_FILING_DIFFS_CANONICAL
       // Keep the bundled filing feed available during database outages.
     }
   }
-  return getSortedStaticFilingDiffs().slice(0, limit);
+  return (await getSortedStaticFilingDiffs()).slice(0, limit);
 }
 
 // Next can pass an escaped path segment to the page, metadata and social image.
@@ -771,14 +802,14 @@ export const getFilingDiffById = cache(async (segment: string): Promise<MarketFi
     }
   }
 
+  if (staticFilingDiffsById) return staticFilingDiffsById.get(id) ?? null;
+  const filings = await getSortedStaticFilingDiffs();
   if (!staticFilingDiffsById) {
-    staticFilingDiffsById = new Map();
-    for (const company of ALL_COMPANIES) {
-      for (const diff of staticFilingDiffsForCompany(company)) {
-        const existing = staticFilingDiffsById.get(diff.id);
-        if (!existing || compareFilingDiffs(diff, existing) < 0) staticFilingDiffsById.set(diff.id, diff);
-      }
+    const byId = new Map<string, MarketFilingDiffItem>();
+    for (const diff of filings) {
+      if (!byId.has(diff.id)) byId.set(diff.id, diff);
     }
+    staticFilingDiffsById = byId;
   }
   return staticFilingDiffsById.get(id) ?? null;
 });
@@ -818,8 +849,9 @@ export async function getFilingDiffsForTickers(
     }
   }
 
+  const { getCompany } = await import("@/data/universe");
   return normalized.flatMap((ticker) => {
-    const company = getStaticCompany(ticker);
+    const company = getCompany(ticker);
     return company ? staticFilingDiffsForCompany(company) : [];
   }).sort(compareFilingDiffs).slice(0, limit);
 }
@@ -834,13 +866,15 @@ export async function getInsiderTradesForTickers(
   const normalized = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
   if (normalized.length === 0) return [];
 
-  const fallback = () => onlyBuys
-    ? normalized.flatMap((ticker) => (staticInsiderTrades[ticker] ?? [])
-        .filter((trade) => trade.transactionType === "Buy")
-        .map((trade) => ({ ...trade, ticker })))
-        .sort((a, b) => newestInsiderTradesFirst(a, b) || b.totalValue - a.totalValue || a.id.localeCompare(b.id))
-        .slice(0, limit)
-    : [];
+  const fallback = async () => {
+    if (!onlyBuys) return [];
+    const trades = await getStaticInsiderTrades();
+    return normalized.flatMap((ticker) => (trades[ticker] ?? [])
+      .filter((trade) => trade.transactionType === "Buy")
+      .map((trade) => ({ ...trade, ticker })))
+      .sort((a, b) => newestInsiderTradesFirst(a, b) || b.totalValue - a.totalValue || a.id.localeCompare(b.id))
+      .slice(0, limit);
+  };
 
   if (!process.env.DATABASE_URL) return fallback();
 

@@ -1,11 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDialogLightDismiss } from "@/lib/dialog-light-dismiss";
 import { useRouter } from "next/navigation";
 import { Search, ArrowRight, X } from "lucide-react";
-import { searchCompanies, type CommandSearchEntry } from "@/lib/company-search";
+import { createCompanySearch, toCommandSearchEntry, type CommandSearchEntry, type CommandSearchSource } from "@/lib/company-search";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+
+const subscribePlatform = () => () => {};
+function platformShortcut() {
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? "⌘K" : "Ctrl K";
+}
 
 let cachedSearchIndex: CommandSearchEntry[] | null = null;
 let inFlightSearchIndex: Promise<CommandSearchEntry[] | null> | null = null;
@@ -33,7 +38,7 @@ function loadSearchIndex(): Promise<CommandSearchEntry[] | null> {
 interface CommandSearchProps {
   variant?: "nav" | "hero";
   shortcutEnabled?: boolean;
-  initialEntries?: CommandSearchEntry[];
+  initialEntries?: readonly (CommandSearchSource | CommandSearchEntry)[];
 }
 
 export function CommandSearch({
@@ -42,6 +47,7 @@ export function CommandSearch({
   initialEntries,
 }: CommandSearchProps) {
   const router = useRouter();
+  const shortcut = useSyncExternalStore(subscribePlatform, platformShortcut, () => "⌘/Ctrl K");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lightDismiss = useDialogLightDismiss(dialogRef);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,7 +58,11 @@ export function CommandSearch({
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
 
-  const results = useMemo(() => searchCompanies(entries, query, 12), [entries, query]);
+  const [hasOpened, setHasOpened] = useState(false);
+  const search = useMemo(() => createCompanySearch(entries), [entries]);
+  const results = useMemo(() => hasOpened
+    ? search(query, 12).map(entry => "scenarioBasis" in entry ? toCommandSearchEntry(entry) : entry)
+    : [], [hasOpened, query, search]);
   const activeTicker = results[activeIdx]?.ticker;
 
   const openDialog = useCallback(() => {
@@ -68,6 +78,7 @@ export function CommandSearch({
     }
 
     dialog.showModal();
+    setHasOpened(true);
     setQuery("");
     setActiveIdx(0);
     window.requestAnimationFrame(() => inputRef.current?.focus());
@@ -104,6 +115,7 @@ export function CommandSearch({
   }, [shortcutEnabled, openDialog, closeDialog]);
 
   function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiveIdx((prev) =>
@@ -132,7 +144,7 @@ export function CommandSearch({
           <Search className="h-3.5 w-3.5 text-[var(--text-muted)]" />
           <span className="hidden md:inline">Search tickers…</span>
           <kbd className="font-mono-num hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)] sm:inline">
-            ⌘K
+            {shortcut}
           </kbd>
         </button>
       ) : (
@@ -150,7 +162,7 @@ export function CommandSearch({
             </span>
           </span>
           <kbd className="font-mono-num rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
-            ⌘K
+            {shortcut}
           </kbd>
         </button>
       )}

@@ -11,7 +11,7 @@
 
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { arenaPortfolios, arenaPositions } from "../src/db/schema.ts";
 import { arenaClosingReturn, isArenaIndexBot } from "../src/lib/arena-equity.ts";
 import { arenaBenchmarkHistoryStart, arenaIndexPeriodReturn, arenaMonth, arenaPeriodBounds, lastTradingClose } from "../src/lib/arena-period.ts";
@@ -69,9 +69,23 @@ async function run() {
   const currentYm = arenaMonth(now);
 
   const openPortfolios = await db
-    .select()
+    .select({
+      id: arenaPortfolios.id,
+      isBot: arenaPortfolios.isBot,
+      botTheme: arenaPortfolios.botTheme,
+      periodKey: arenaPortfolios.periodKey,
+      lockedAt: arenaPortfolios.lockedAt,
+      lastRebalancedAt: arenaPortfolios.lastRebalancedAt,
+      nav: arenaPortfolios.nav,
+    })
     .from(arenaPortfolios)
-    .where(isNull(arenaPortfolios.finalReturnPct));
+    .where(and(
+      isNull(arenaPortfolios.finalReturnPct),
+      or(
+        and(lt(arenaPortfolios.periodKey, currentYm), ne(arenaPortfolios.periodKey, currentYm.slice(0, 4))),
+        and(isNull(arenaPortfolios.periodKey), lt(arenaPortfolios.lockedAt, new Date(currentYm + "-01T00:00:00Z"))),
+      ),
+    ));
 
   const toClose = new Map<string, typeof openPortfolios>();
   for (const portfolio of openPortfolios) {

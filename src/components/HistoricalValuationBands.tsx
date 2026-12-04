@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { computeEnterpriseValue, type CompanySnapshot, type ComputedAnnual } from "@/lib/finance";
+import { computeEnterpriseValue, fiscalPeriodKey, type CompanySnapshot, type ComputedAnnual } from "@/lib/finance";
 
 interface HistoricalValuationBandsProps {
   company: CompanySnapshot;
@@ -33,45 +33,41 @@ export function HistoricalValuationBands({
     const priceByFy = new Map<string, number>();
     for (const pt of history) {
       if (pt.price > 0) {
-        priceByFy.set(pt.fiscalYear.toUpperCase(), pt.price);
+        priceByFy.set(fiscalPeriodKey(pt.fiscalYear), pt.price);
       }
     }
 
-    const positiveFcfCount = series.filter((s) => s.trueFcf > 0).length;
-    const useFcf = positiveFcfCount >= Math.max(3, Math.ceil(series.length * 0.6));
-    const metricLabel = useFcf ? "EV / True FCF" : "EV / Revenue";
-
-    const points: BandPoint[] = [];
-
-    for (const row of series) {
-      const fyKey = row.fiscalYear.toUpperCase();
-      if (fyKey === "TTM") continue;
-      const price = priceByFy.get(fyKey);
-      if (!price || price <= 0) continue;
-
-      if (row.totalDebt == null || row.cashAndEquiv == null) continue;
-      const rowNetDebt = row.totalDebt - row.cashAndEquiv;
-      const ev = Math.max(1, price * row.dilutedShares + rowNetDebt);
-      const denom = useFcf ? row.trueFcf : row.revenue;
-      if (denom <= 0) continue;
-
-      const mult = ev / denom;
-      if (!Number.isFinite(mult) || mult <= 0 || mult > 150) continue;
-      points.push({ label: row.fiscalYear, multiple: Number(mult.toFixed(1)) });
-    }
-
-    if (points.length < 3) return null;
+    const pricedYears = series.flatMap((row) => {
+      const price = priceByFy.get(fiscalPeriodKey(row.fiscalYear));
+      if (fiscalPeriodKey(row.fiscalYear) === "TTM" || !price || row.totalDebt == null || row.cashAndEquiv == null) return [];
+      const ev = price * row.dilutedShares + row.totalDebt - row.cashAndEquiv;
+      return ev > 0 && row.dilutedShares > 0 ? [{ row, ev }] : [];
+    });
 
     const current = series[series.length - 1];
-    const currentDenominator = useFcf ? current.trueFcf : current.revenue;
-    const currentMultiple = computeEnterpriseValue(company) / currentDenominator;
-    if (currentDenominator <= 0 || !Number.isFinite(currentMultiple) || currentMultiple <= 0 || currentMultiple > 150) return null;
+    const currentEv = computeEnterpriseValue(company);
+    function buildBand(metric: "trueFcf" | "revenue") {
+      const currentMultiple = currentEv / current[metric];
+      if (current[metric] <= 0 || !Number.isFinite(currentMultiple) || currentMultiple <= 0 || currentMultiple > 150) return null;
 
-    const med = Number(median(points.map((p) => p.multiple)).toFixed(1));
-    const latest = { label: "Now", multiple: Number(currentMultiple.toFixed(1)) };
-    const diffPct = med > 0 ? ((latest.multiple - med) / med) * 100 : 0;
+      const points: BandPoint[] = pricedYears.flatMap(({ row, ev }) => {
+        const multiple = ev / row[metric];
+        return multiple > 0 && multiple <= 150 ? [{ label: row.fiscalYear, multiple }] : [];
+      });
+      if (points.length < 3) return null;
+      const med = median(points.map((point) => point.multiple));
+      const latest = { label: "Now", multiple: currentMultiple };
+      const diffPct = (currentMultiple / med - 1) * 100;
+      const metricLabel = metric === "trueFcf" ? "EV / True FCF" : "EV / Revenue";
+      return { points: [...points, latest], historicalCount: points.length, med, latest, diffPct, metricLabel };
+    }
 
-    return { points: [...points, latest], historicalCount: points.length, med, latest, diffPct, metricLabel };
+    const positiveFcfCount = pricedYears.filter(({ row }) => row.trueFcf > 0).length;
+    if (positiveFcfCount >= Math.max(3, Math.ceil(pricedYears.length * 0.6))) {
+      const fcfBand = buildBand("trueFcf");
+      if (fcfBand) return fcfBand;
+    }
+    return buildBand("revenue");
   }, [company, series]);
 
   if (!result) return null;

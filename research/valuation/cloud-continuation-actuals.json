@@ -1,0 +1,442 @@
+{
+  "2015": {
+    "CSOD": {
+      "accession": "0001401680-20-000004",
+      "url": "https://www.sec.gov/Archives/edgar/data/1401680/000140168020000004/0001401680-20-000004-index.html",
+      "cfo": 115.549,
+      "sbc": 72.43,
+      "capitalSpending": [
+        [
+          "Capital expenditures",
+          18.034
+        ],
+        [
+          "Capitalized software costs",
+          24.668
+        ]
+      ],
+      "dilutedShares": 60.086
+    },
+    "PFPT": {
+      "accession": "0001564590-20-005557",
+      "url": "https://www.sec.gov/Archives/edgar/data/1212458/000156459020005557/0001564590-20-005557-index.html",
+      "cfo": 242.508,
+      "sbc": 176.325,
+      "capitalSpending": [
+        [
+          "Purchase of property and equipment",
+          35.193
+        ]
+      ],
+      "dilutedShares": 55.902
+    },
+    "RP": {
+      "accession": "0001286225-20-000011",
+      "url": "https://www.sec.gov/Archives/edgar/data/1286225/000128622520000011/0001286225-20-000011-index.html",
+      "cfo": 316.973,
+      "sbc": 62.563,
+      "capitalSpending": [
+        [
+          "Purchases of property, equipment, and software",
+          51.5
+        ]
+      ],
+      "dilutedShares": 96.282
+    },
+    "RNG": {
+      "accession": "0001384905-20-000008",
+      "url": "https://www.sec.gov/Archives/edgar/data/1384905/000138490520000008/0001384905-20-000008-index.html",
+      "cfo": 64.846,
+      "sbc": 101.354,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          27.767
+        ],
+        [
+          "Capitalized internal-use software",
+          16.526
+        ]
+      ],
+      "dilutedShares": 83.13
+    },
+    "CRM": {
+      "accession": "0001108524-20-000014",
+      "url": "https://www.sec.gov/Archives/edgar/data/1108524/000110852420000014/0001108524-20-000014-index.html",
+      "cfo": 4331.0,
+      "sbc": 1785.0,
+      "capitalSpending": [
+        [
+          "Capital expenditures",
+          643.0
+        ]
+      ],
+      "dilutedShares": 850.0
+    },
+    "NOW": {
+      "accession": "0001373715-20-000072",
+      "url": "https://www.sec.gov/Archives/edgar/data/1373715/000137371520000072/0001373715-20-000072-index.html",
+      "cfo": 1235.972,
+      "sbc": 662.195,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          264.892
+        ]
+      ],
+      "dilutedShares": 197.223
+    },
+    "WDAY": {
+      "accession": "0001327811-20-000022",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781120000022/0001327811-20-000022-index.html",
+      "cfo": 864.598,
+      "sbc": 859.571,
+      "capitalSpending": [
+        [
+          "Owned real estate projects",
+          99.308
+        ],
+        [
+          "Capital expenditures, excluding owned real estate projects",
+          243.69400000000002
+        ]
+      ],
+      "dilutedShares": 227.185
+    },
+    "ZEN": {
+      "accession": "0001463172-20-000061",
+      "url": "https://www.sec.gov/Archives/edgar/data/1463172/000146317220000061/0001463172-20-000061-index.html",
+      "cfo": 89.261,
+      "sbc": 156.73,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          39.14
+        ],
+        [
+          "Internal-use software development costs",
+          7.841
+        ]
+      ],
+      "dilutedShares": 110.606
+    }
+  },
+  "2021": {
+    "CRWD": {
+      "accession": "0001535527-26-000010",
+      "url": "https://www.sec.gov/Archives/edgar/data/1535527/000153552726000010/0001535527-26-000010-index.html",
+      "cfo": 1612.349,
+      "sbc": 1096.679,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          302.108
+        ],
+        [
+          "Capitalized internal-use software and website development costs",
+          68.751
+        ]
+      ],
+      "dilutedShares": 250.576
+    },
+    "FSLY": {
+      "accession": "0001517413-26-000053",
+      "url": "https://www.sec.gov/Archives/edgar/data/1517413/000151741326000053/0001517413-26-000053-index.html",
+      "cfo": 94.444,
+      "sbc": 117.323,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          28.694
+        ],
+        [
+          "Capitalized internal-use software",
+          17.657
+        ]
+      ],
+      "dilutedShares": 146.902
+    },
+    "FIVN": {
+      "accession": "0001288847-26-000023",
+      "url": "https://www.sec.gov/Archives/edgar/data/1288847/000128884726000023/0001288847-26-000023-index.html",
+      "cfo": 226.207,
+      "sbc": 148.068,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          24.963
+        ],
+        [
+          "Capitalization of internal-use software development costs",
+          39.135
+        ]
+      ],
+      "dilutedShares": 88.002
+    },
+    "TWLO": {
+      "accession": "0001447669-26-000021",
+      "url": "https://www.sec.gov/Archives/edgar/data/1447669/000144766926000021/0001447669-26-000021-index.html",
+      "cfo": 1003.244,
+      "sbc": 600.407,
+      "capitalSpending": [
+        [
+          "Capitalized software development costs",
+          51.969
+        ],
+        [
+          "Purchases of long-lived and intangible assets",
+          5.848
+        ]
+      ],
+      "dilutedShares": 159.788944
+    },
+    "PD": {
+      "accession": "0001568100-26-000012",
+      "url": "https://www.sec.gov/Archives/edgar/data/1568100/000156810026000012/0001568100-26-000012-index.html",
+      "cfo": 114.857,
+      "sbc": 97.804,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          2.941
+        ],
+        [
+          "Capitalized software costs",
+          9.233
+        ]
+      ],
+      "dilutedShares": 92.995
+    },
+    "QTWO": {
+      "accession": "0001410384-26-000006",
+      "url": "https://www.sec.gov/Archives/edgar/data/1410384/000141038426000006/0001410384-26-000006-index.html",
+      "cfo": 201.461,
+      "sbc": 86.949,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          6.81
+        ],
+        [
+          "Capitalized software development costs",
+          21.283
+        ]
+      ],
+      "dilutedShares": 65.118
+    },
+    "SPT": {
+      "accession": "0001517375-26-000015",
+      "url": "https://www.sec.gov/Archives/edgar/data/1517375/000151737526000015/0001517375-26-000015-index.html",
+      "cfo": 43.427,
+      "sbc": 78.719,
+      "capitalSpending": [
+        [
+          "Expenditures for property and equipment",
+          4.106
+        ]
+      ],
+      "dilutedShares": 58.625925
+    },
+    "NET": {
+      "accession": "0001477333-26-000016",
+      "url": "https://www.sec.gov/Archives/edgar/data/1477333/000147733326000016/0001477333-26-000016-index.html",
+      "cfo": 603.114,
+      "sbc": 451.454,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          315.617
+        ],
+        [
+          "Capitalized internal-use software",
+          26.935
+        ]
+      ],
+      "dilutedShares": 348.421
+    },
+    "WK": {
+      "accession": "0001445305-26-000016",
+      "url": "https://www.sec.gov/Archives/edgar/data/1445305/000144530526000016/0001445305-26-000016-index.html",
+      "cfo": 140.07,
+      "sbc": 122.945,
+      "capitalSpending": [
+        [
+          "Purchase of property and equipment",
+          2.075
+        ]
+      ],
+      "dilutedShares": 56.272517
+    },
+    "SQ": {
+      "accession": "0001628280-26-012254",
+      "url": "https://www.sec.gov/Archives/edgar/data/1512673/000162828026012254/0001628280-26-012254-index.html",
+      "cfo": 2579.714,
+      "sbc": 1215.48,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          155.038
+        ]
+      ],
+      "dilutedShares": 622.838
+    },
+    "DDOG": {
+      "accession": "0001628280-26-008819",
+      "url": "https://www.sec.gov/Archives/edgar/data/1561550/000162828026008819/0001628280-26-008819-index.html",
+      "cfo": 1050.135,
+      "sbc": 750.671,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          49.578
+        ],
+        [
+          "Capitalized software development costs",
+          85.84
+        ]
+      ],
+      "dilutedShares": 363.472
+    },
+    "OKTA": {
+      "accession": "0001660134-26-000020",
+      "url": "https://www.sec.gov/Archives/edgar/data/1660134/000166013426000020/0001660134-26-000020-index.html",
+      "cfo": 884.0,
+      "sbc": 544.0,
+      "capitalSpending": [
+        [
+          "Capitalized software",
+          12.0
+        ],
+        [
+          "Purchases of property and equipment",
+          9.0
+        ]
+      ],
+      "dilutedShares": 179.29
+    },
+    "HUBS": {
+      "accession": "0001193125-26-046646",
+      "url": "https://www.sec.gov/Archives/edgar/data/1404655/000119312526046646/0001193125-26-046646-index.html",
+      "cfo": 760.717,
+      "sbc": 528.153,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          53.165
+        ],
+        [
+          "Capitalization of software development costs",
+          130.624
+        ]
+      ],
+      "dilutedShares": 53.194
+    },
+    "WDAY": {
+      "accession": "0001327811-26-000014",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781126000014/0001327811-26-000014-index.html",
+      "cfo": 2939.0,
+      "sbc": 1626.0,
+      "capitalSpending": [
+        [
+          "Capital expenditures",
+          162.0
+        ]
+      ],
+      "dilutedShares": 268.117
+    },
+    "RNG": {
+      "accession": "0001384905-26-000021",
+      "url": "https://www.sec.gov/Archives/edgar/data/1384905/000138490526000021/0001384905-26-000021-index.html",
+      "cfo": 617.427,
+      "sbc": 269.658,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          30.104
+        ],
+        [
+          "Capitalized internal-use software",
+          57.11
+        ]
+      ],
+      "dilutedShares": 91.214
+    },
+    "BL": {
+      "accession": "0001628280-26-011915",
+      "url": "https://www.sec.gov/Archives/edgar/data/1666134/000162828026011915/0001628280-26-011915-index.html",
+      "cfo": 169.567,
+      "sbc": 92.59,
+      "capitalSpending": [
+        [
+          "Capitalized software development costs",
+          26.597
+        ],
+        [
+          "Purchases of property and equipment",
+          8.074
+        ]
+      ],
+      "dilutedShares": 65.921
+    },
+    "TENB": {
+      "accession": "0001660280-26-000005",
+      "url": "https://www.sec.gov/Archives/edgar/data/1660280/000166028026000005/0001660280-26-000005-index.html",
+      "cfo": 266.75,
+      "sbc": 191.813,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          12.102
+        ],
+        [
+          "Capitalized software development costs",
+          4.474
+        ]
+      ],
+      "dilutedShares": 120.124
+    },
+    "BOX": {
+      "accession": "0001193125-26-098466",
+      "url": "https://www.sec.gov/Archives/edgar/data/1372612/000119312526098466/0001193125-26-098466-index.html",
+      "cfo": 356.45,
+      "sbc": 233.716,
+      "capitalSpending": [
+        [
+          "Purchases of property and equipment",
+          6.074
+        ],
+        [
+          "Capitalized internal-use software costs",
+          35.174
+        ]
+      ],
+      "dilutedShares": 149.155
+    },
+    "YEXT": {
+      "accession": "0001628280-26-016402",
+      "url": "https://www.sec.gov/Archives/edgar/data/1614178/000162828026016402/0001628280-26-016402-index.html",
+      "cfo": 55.847,
+      "sbc": 48.711,
+      "capitalSpending": [
+        [
+          "Capital expenditures",
+          2.557
+        ]
+      ],
+      "dilutedShares": 129.912882
+    },
+    "DBX": {
+      "accession": "0001467623-26-000008",
+      "url": "https://www.sec.gov/Archives/edgar/data/1467623/000146762326000008/0001467623-26-000008-index.html",
+      "cfo": 951.8,
+      "sbc": 300.8,
+      "capitalSpending": [
+        [
+          "Capital expenditures",
+          21.0
+        ]
+      ],
+      "dilutedShares": 272.8
+    }
+  }
+}

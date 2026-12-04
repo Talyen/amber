@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useDialogLightDismiss } from "@/lib/dialog-light-dismiss";
 import { Bell, Check, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -11,13 +11,25 @@ interface FilingAlertModalProps {
   compactLabel?: boolean;
 }
 
-export function FilingAlertModal({
+export function FilingAlertModal(props: FilingAlertModalProps) {
+  const { data: session } = authClient.useSession();
+  return (
+    <FilingAlertForm
+      key={JSON.stringify([session?.user.id, props.ticker])}
+      {...props}
+      accountEmail={session?.user.email}
+    />
+  );
+}
+
+function FilingAlertForm({
   ticker,
   companyName,
   compactLabel = false,
-}: FilingAlertModalProps) {
-  const { data: session } = authClient.useSession();
-  const accountEmail = session?.user.email;
+  accountEmail,
+}: FilingAlertModalProps & { accountEmail?: string }) {
+  const titleId = useId();
+  const emailId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lightDismiss = useDialogLightDismiss(dialogRef);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -44,6 +56,15 @@ export function FilingAlertModal({
       .catch(() => {});
     return () => controller.abort();
   }, [accountEmail]);
+
+  useEffect(() => {
+    function onSubscriptionSaved(event: Event) {
+      const saved = (event as CustomEvent<{ ticker: string; email: string }>).detail;
+      if (saved.email === accountEmail && saved.ticker === ticker) setConfirmed(saved);
+    }
+    window.addEventListener("amber:filing-alert-saved", onSubscriptionSaved);
+    return () => window.removeEventListener("amber:filing-alert-saved", onSubscriptionSaved);
+  }, [accountEmail, ticker]);
 
   function openModal() {
     const dialog = dialogRef.current;
@@ -78,7 +99,7 @@ export function FilingAlertModal({
       }
       if (data.subscribed) {
         setStatus("idle");
-        setConfirmed({ ticker, email: accountEmail });
+        window.dispatchEvent(new CustomEvent("amber:filing-alert-saved", { detail: { ticker, email: accountEmail } }));
         setFeedback(data.message ?? `Subscribed to ${ticker} filing alerts.`);
       } else {
         setStatus("confirmation");
@@ -116,7 +137,7 @@ export function FilingAlertModal({
 
       <dialog
         ref={dialogRef}
-        aria-labelledby="alert-dialog-title"
+        aria-labelledby={titleId}
         {...lightDismiss}
         className="amber-dialog m-auto w-[min(440px,calc(100vw-2rem))] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-5 text-[var(--text-primary)] shadow-2xl"
       >
@@ -126,7 +147,7 @@ export function FilingAlertModal({
               {ticker} Filing Alerts
             </div>
             <h2
-              id="alert-dialog-title"
+              id={titleId}
               className="mt-0.5 text-base font-semibold text-[var(--text-primary)]"
             >
               Get notified on new {companyName} filings
@@ -165,14 +186,14 @@ export function FilingAlertModal({
           <form onSubmit={handleSubmit} className="mt-4 space-y-3">
             <div>
               <label
-                htmlFor="alert-email"
+                htmlFor={emailId}
                 className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
               >
                 Email address
               </label>
               <input
                 ref={inputRef}
-                id="alert-email"
+                id={emailId}
                 type="email"
                 required
                 autoFocus
