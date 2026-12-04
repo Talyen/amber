@@ -1040,6 +1040,7 @@ export function SignalIndex({
             entries={entries}
             featuredDiffs={featuredDiffs}
             featuredInsiderBuy={featuredInsiderBuy}
+            canEditWatchlist={watchlist.canEdit}
             hasInWatchlist={watchlist.has}
             onToggleWatchlist={watchlist.toggle}
           />

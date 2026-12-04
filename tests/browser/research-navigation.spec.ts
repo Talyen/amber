@@ -63,8 +63,8 @@ test("historical ROIC omits fiscal periods without reported debt or cash", async
   const missingInputs = (row: CompanySnapshot["annuals"][number]) =>
     row.fiscalYear !== "TTM" && row.operatingIncome != null && row.stockholdersEquity != null &&
     (row.totalDebt == null || row.cashAndEquiv == null);
-  const oracle = companies.find(company => company.ticker === "ORCL")!;
-  const company = reconcileFilingInputs(sanitizeGeneratedCompany(oracle));
+  const tradeDesk = companies.find(company => company.ticker === "TTD")!;
+  const company = reconcileFilingInputs(sanitizeGeneratedCompany(tradeDesk));
   await page.goto(`/t/${company.ticker}`);
   const chart = page.getByRole("img", { name: `${company.ticker} multi-year Gross Margin, Operating Margin, and ROIC trend` });
   await expect(chart).toBeVisible();

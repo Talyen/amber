@@ -14,6 +14,7 @@ interface ExploreSignalStripProps {
   entries: Pick<SearchIndexEntry, "ticker" | "name">[];
   featuredDiffs: MarketFilingDiffItem[];
   featuredInsiderBuy: MarketInsiderFeedItem | null;
+  canEditWatchlist: boolean;
   hasInWatchlist: (ticker: string) => boolean;
   onToggleWatchlist: (ticker: string) => void;
 }
@@ -22,6 +23,7 @@ export function ExploreSignalStrip({
   entries,
   featuredDiffs,
   featuredInsiderBuy,
+  canEditWatchlist,
   hasInWatchlist,
   onToggleWatchlist,
 }: ExploreSignalStripProps) {
@@ -60,6 +62,7 @@ export function ExploreSignalStrip({
                   type="button"
                   onClick={() => onToggleWatchlist(diff.ticker)}
                   aria-label={`Follow ${diff.ticker}`}
+                  disabled={!canEditWatchlist}
                   aria-pressed={hasInWatchlist(diff.ticker)}
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
                     hasInWatchlist(diff.ticker)
@@ -113,6 +116,7 @@ export function ExploreSignalStrip({
                   type="button"
                   onClick={() => onToggleWatchlist(featuredInsiderBuy.ticker)}
                   aria-label={`Follow ${featuredInsiderBuy.ticker}`}
+                  disabled={!canEditWatchlist}
                   aria-pressed={hasInWatchlist(featuredInsiderBuy.ticker)}
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
                     hasInWatchlist(featuredInsiderBuy.ticker)
