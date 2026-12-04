@@ -1,0 +1,2987 @@
+{
+  "large": {
+    "summary": {
+      "3": {
+        "observations": 75,
+        "issuers": 37,
+        "modelWins": 18,
+        "mean": {
+          "model": 32.880676358772874,
+          "benchmark": 31.846226704540246
+        },
+        "median": {
+          "model": 21.714581998125066,
+          "benchmark": 22.384510839043074
+        },
+        "byIssuer": {
+          "AAPL": {
+            "model": 33.1036314715676,
+            "benchmark": 35.5812936812383
+          },
+          "MSFT": {
+            "model": 36.84737485483325,
+            "benchmark": 35.7185677982815
+          },
+          "AMZN": {
+            "model": 71.54069121323118,
+            "benchmark": 73.38248824598043
+          },
+          "PG": {
+            "model": 11.782153945897111,
+            "benchmark": 14.648620327793298
+          },
+          "HD": {
+            "model": 22.661508633633588,
+            "benchmark": 20.571980753729342
+          },
+          "INTC": {
+            "model": 59.22756520945028,
+            "benchmark": 55.01008216249974
+          },
+          "ADBE": {
+            "model": 20.526398121710017,
+            "benchmark": 23.85983174689855
+          },
+          "PYPL": {
+            "model": 88.58457284014318,
+            "benchmark": 94.80005165585722
+          },
+          "NFLX": {
+            "model": 18.30233048569437,
+            "benchmark": 26.487473503321382
+          },
+          "CSCO": {
+            "model": 14.348244789308344,
+            "benchmark": 11.338311148001477
+          },
+          "KO": {
+            "model": 6.129141129983223,
+            "benchmark": 9.35580269194782
+          },
+          "PEP": {
+            "model": 9.411897888470076,
+            "benchmark": 9.905092815370214
+          },
+          "ABT": {
+            "model": 15.384585235444435,
+            "benchmark": 18.972680602458823
+          },
+          "ABBV": {
+            "model": 8.745437726179686,
+            "benchmark": 19.647941758259357
+          },
+          "TMO": {
+            "model": 18.031017980109137,
+            "benchmark": 13.002213529810875
+          },
+          "MCD": {
+            "model": 21.714581998125066,
+            "benchmark": 22.710351505782437
+          },
+          "COST": {
+            "model": 39.63681192921781,
+            "benchmark": 40.40992118439797
+          },
+          "DHR": {
+            "model": 14.736945145129024,
+            "benchmark": 12.676323283972918
+          },
+          "UNP": {
+            "model": 19.42356094033417,
+            "benchmark": 19.910374830400674
+          },
+          "LMT": {
+            "model": 25.289989786695916,
+            "benchmark": 21.801151847535493
+          },
+          "GILD": {
+            "model": 45.146316902999274,
+            "benchmark": 44.960093503712926
+          },
+          "MMM": {
+            "model": 54.55144791588644,
+            "benchmark": 54.012189742902535
+          },
+          "TMUS": {
+            "model": 31.111749967089867,
+            "benchmark": 1.5457867943203225
+          },
+          "SBUX": {
+            "model": 28.111550383830387,
+            "benchmark": 25.486908991072994
+          },
+          "CVS": {
+            "model": 52.845839168546554,
+            "benchmark": 26.697044789903085
+          },
+          "TSLA": {
+            "model": 31.593693871032805,
+            "benchmark": 54.14412138996605
+          },
+          "WMT": {
+            "model": 3.2716748553691395,
+            "benchmark": 0.20594125009209008
+          },
+          "AVGO": {
+            "model": 157.95708778212799,
+            "benchmark": 152.75817193633264
+          },
+          "AMGN": {
+            "model": 12.787522439958273,
+            "benchmark": 9.592823911017698
+          },
+          "AMAT": {
+            "model": 20.669560652851697,
+            "benchmark": 21.26377245508978
+          },
+          "DIS": {
+            "model": 21.287071717119048,
+            "benchmark": 22.384510839043074
+          },
+          "BA": {
+            "model": 67.75353846592454,
+            "benchmark": 66.46822107081172
+          },
+          "EBAY": {
+            "model": 50.99243702863155,
+            "benchmark": 47.88181176055092
+          },
+          "CL": {
+            "model": 21.056723097271032,
+            "benchmark": 21.401134621281855
+          },
+          "MDLZ": {
+            "model": 10.489268683589751,
+            "benchmark": 14.436640887202739
+          },
+          "FDX": {
+            "model": 11.04923867691409,
+            "benchmark": 6.621275936822519
+          },
+          "GD": {
+            "model": 40.48186234029649,
+            "benchmark": 28.659383114328392
+          }
+        }
+      },
+      "5": {
+        "observations": 75,
+        "issuers": 37,
+        "modelWins": 15,
+        "mean": {
+          "model": 74.89539236894944,
+          "benchmark": 70.14571169918626
+        },
+        "median": {
+          "model": 55.0757711779662,
+          "benchmark": 56.06164135142974
+        },
+        "byIssuer": {
+          "AAPL": {
+            "model": 53.26592576160179,
+            "benchmark": 57.29532369983731
+          },
+          "MSFT": {
+            "model": 80.75185364375017,
+            "benchmark": 75.41731608771158
+          },
+          "AMZN": {
+            "model": 166.74343209794392,
+            "benchmark": 135.2489123640227
+          },
+          "PG": {
+            "model": 31.798401366895757,
+            "benchmark": 31.574941303496377
+          },
+          "HD": {
+            "model": 55.0757711779662,
+            "benchmark": 53.28649878933619
+          },
+          "INTC": {
+            "model": 98.18344631367263,
+            "benchmark": 76.2569340731033
+          },
+          "ADBE": {
+            "model": 78.93885961576076,
+            "benchmark": 91.04624972089964
+          },
+          "PYPL": {
+            "model": 92.72890637448104,
+            "benchmark": 118.39474103196929
+          },
+          "NFLX": {
+            "model": 76.58552738024632,
+            "benchmark": 78.25093435797264
+          },
+          "CSCO": {
+            "model": 64.80429940406562,
+            "benchmark": 23.774346450994294
+          },
+          "KO": {
+            "model": 13.685484321126003,
+            "benchmark": 9.736861490729815
+          },
+          "PEP": {
+            "model": 38.28482944277704,
+            "benchmark": 42.08604468309084
+          },
+          "ABT": {
+            "model": 31.09371223076042,
+            "benchmark": 42.59933042141498
+          },
+          "ABBV": {
+            "model": 23.292771496869886,
+            "benchmark": 33.96457716547235
+          },
+          "TMO": {
+            "model": 83.91208792907769,
+            "benchmark": 60.261029612543055
+          },
+          "MCD": {
+            "model": 26.576875927925634,
+            "benchmark": 30.15736743867297
+          },
+          "COST": {
+            "model": 120.15161346514464,
+            "benchmark": 118.64142245403039
+          },
+          "DHR": {
+            "model": 57.010866555994845,
+            "benchmark": 56.06164135142974
+          },
+          "UNP": {
+            "model": 41.49864051067057,
+            "benchmark": 29.196733365871747
+          },
+          "LMT": {
+            "model": 68.13624389023163,
+            "benchmark": 43.24430201262615
+          },
+          "GILD": {
+            "model": 37.006469946309956,
+            "benchmark": 59.231505925145555
+          },
+          "MMM": {
+            "model": 61.85467113321931,
+            "benchmark": 57.83998785679418
+          },
+          "TMUS": {
+            "model": 47.11255954172992,
+            "benchmark": 37.14964459575238
+          },
+          "SBUX": {
+            "model": 47.782793437645445,
+            "benchmark": 57.799116286873556
+          },
+          "CVS": {
+            "model": 130.25788961178182,
+            "benchmark": 54.87892057872868
+          },
+          "TSLA": {
+            "model": 38.41187521150186,
+            "benchmark": 5.92008978485766
+          },
+          "WMT": {
+            "model": 90.72335749513555,
+            "benchmark": 113.4391715379518
+          },
+          "AVGO": {
+            "model": 522.3973921550178,
+            "benchmark": 506.4855569598412
+          },
+          "AMGN": {
+            "model": 19.680266332460207,
+            "benchmark": 21.460056864340853
+          },
+          "AMAT": {
+            "model": 53.78055062583432,
+            "benchmark": 94.77983832335326
+          },
+          "DIS": {
+            "model": 17.637330656542822,
+            "benchmark": 14.67337448051226
+          },
+          "BA": {
+            "model": 142.56796029147745,
+            "benchmark": 137.63796216046472
+          },
+          "EBAY": {
+            "model": 87.96054265667273,
+            "benchmark": 90.70601924774844
+          },
+          "CL": {
+            "model": 22.107523433545737,
+            "benchmark": 48.34017509966273
+          },
+          "MDLZ": {
+            "model": 2.570501505547653,
+            "benchmark": 0.3965412228220608
+          },
+          "FDX": {
+            "model": 105.01984165310051,
+            "benchmark": 70.88686249612887
+          },
+          "GD": {
+            "model": 41.73844305664391,
+            "benchmark": 17.271001573688007
+          }
+        }
+      },
+      "7": {
+        "observations": 25,
+        "issuers": 25,
+        "modelWins": 14,
+        "mean": {
+          "model": 143.11745721052097,
+          "benchmark": 144.87393647212147
+        },
+        "median": {
+          "model": 62.46505938546959,
+          "benchmark": 59.43690723446884
+        },
+        "byIssuer": {
+          "AAPL": {
+            "model": 320.33508049795705,
+            "benchmark": 366.9148904962778
+          },
+          "MSFT": {
+            "model": 413.5103107060897,
+            "benchmark": 413.23873003451246
+          },
+          "PG": {
+            "model": 25.958289737180976,
+            "benchmark": 27.926403097683412
+          },
+          "INTC": {
+            "model": 1.2578067645040136,
+            "benchmark": 41.85620167145333
+          },
+          "GILD": {
+            "model": 82.01750529924603,
+            "benchmark": 129.25404912635054
+          },
+          "DIS": {
+            "model": 8.559399829096158,
+            "benchmark": 4.857108180388781
+          },
+          "AMZN": {
+            "model": 878.9238718247099,
+            "benchmark": 823.9348896774593
+          },
+          "PEP": {
+            "model": 34.73613700463487,
+            "benchmark": 33.29688993339793
+          },
+          "CSCO": {
+            "model": 62.46505938546959,
+            "benchmark": 21.377793377036014
+          },
+          "HD": {
+            "model": 121.81757485073514,
+            "benchmark": 162.94385572923468
+          },
+          "AMGN": {
+            "model": 39.313759914462196,
+            "benchmark": 43.476294935213
+          },
+          "UNP": {
+            "model": 53.50774341009543,
+            "benchmark": 14.084032449732659
+          },
+          "MCD": {
+            "model": 49.99826862540714,
+            "benchmark": 59.43690723446884
+          },
+          "MMM": {
+            "model": 66.84434696396671,
+            "benchmark": 71.05748075098826
+          },
+          "BA": {
+            "model": 15.263005808005566,
+            "benchmark": 22.207241480609305
+          },
+          "EBAY": {
+            "model": 381.930776423189,
+            "benchmark": 387.6463899470244
+          },
+          "ABT": {
+            "model": 65.08970982263985,
+            "benchmark": 89.16291370762188
+          },
+          "CL": {
+            "model": 44.4094095234053,
+            "benchmark": 78.9870120545846
+          },
+          "LMT": {
+            "model": 1.1113494739383247,
+            "benchmark": 6.065494877995511
+          },
+          "MDLZ": {
+            "model": 29.148784520385885,
+            "benchmark": 25.077459306873017
+          },
+          "COST": {
+            "model": 155.4531973350924,
+            "benchmark": 163.69037107245444
+          },
+          "DHR": {
+            "model": 272.62964384231066,
+            "benchmark": 261.0969659673598
+          },
+          "TMO": {
+            "model": 300.21319258598805,
+            "benchmark": 274.58597282662276
+          },
+          "FDX": {
+            "model": 91.8292472385242,
+            "benchmark": 59.04637707959133
+          },
+          "GD": {
+            "model": 61.612958875990344,
+            "benchmark": 40.62668678810305
+          }
+        }
+      }
+    },
+    "observations": [
+      {
+        "ticker": "AAPL",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 364.8,
+        "holdings": {
+          "AAPL": 4
+        },
+        "actual": 775.88,
+        "model": 491.80847492048605,
+        "benchmark": 485.54880000000014
+      },
+      {
+        "ticker": "MSFT",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 203.51,
+        "holdings": {
+          "MSFT": 1
+        },
+        "actual": 340.54,
+        "model": 264.47793078351754,
+        "benchmark": 270.8718100000001
+      },
+      {
+        "ticker": "AMZN",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 2758.82,
+        "holdings": {
+          "AMZN": 20
+        },
+        "actual": 2607.2000000000003,
+        "model": 3482.01204254023,
+        "benchmark": 3671.9894200000012
+      },
+      {
+        "ticker": "PG",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 119.57,
+        "holdings": {
+          "PG": 1
+        },
+        "actual": 151.74,
+        "model": 166.73941174012023,
+        "benchmark": 159.14767000000003
+      },
+      {
+        "ticker": "HD",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 250.51,
+        "holdings": {
+          "HD": 1
+        },
+        "actual": 310.64,
+        "model": 339.17938272747676,
+        "benchmark": 333.4288100000001
+      },
+      {
+        "ticker": "INTC",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 59.83,
+        "holdings": {
+          "INTC": 1
+        },
+        "actual": 33.44,
+        "model": 82.7245974318505,
+        "benchmark": 79.63373000000003
+      },
+      {
+        "ticker": "ADBE",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 435.31,
+        "holdings": {
+          "ADBE": 1
+        },
+        "actual": 488.99,
+        "model": 565.475335929857,
+        "benchmark": 579.3976100000002
+      },
+      {
+        "ticker": "PYPL",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 174.23,
+        "holdings": {
+          "PYPL": 1
+        },
+        "actual": 66.73,
+        "model": 221.07090125938143,
+        "benchmark": 231.90013000000005
+      },
+      {
+        "ticker": "NFLX",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 455.04,
+        "holdings": {
+          "NFLX": 1
+        },
+        "actual": 440.49,
+        "model": 564.2507793939229,
+        "benchmark": 605.6582400000002
+      },
+      {
+        "ticker": "CSCO",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 46.64,
+        "holdings": {
+          "CSCO": 1
+        },
+        "actual": 51.74,
+        "model": 64.60650125445773,
+        "benchmark": 62.077840000000016
+      },
+      {
+        "ticker": "KO",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 44.68,
+        "holdings": {
+          "KO": 1
+        },
+        "actual": 60.22,
+        "model": 59.528833762615186,
+        "benchmark": 59.46908000000002
+      },
+      {
+        "ticker": "PEP",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 132.26,
+        "holdings": {
+          "PEP": 1
+        },
+        "actual": 185.22,
+        "model": 176.99552527343124,
+        "benchmark": 176.03806000000003
+      },
+      {
+        "ticker": "ABT",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 91.43,
+        "holdings": {
+          "ABT": 1
+        },
+        "actual": 109.02,
+        "model": 115.93132046650074,
+        "benchmark": 121.69333000000005
+      },
+      {
+        "ticker": "ABBV",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 98.18,
+        "holdings": {
+          "ABBV": 1
+        },
+        "actual": 134.73,
+        "model": 124.48703292508411,
+        "benchmark": 130.67758000000006
+      },
+      {
+        "ticker": "TMO",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 362.34,
+        "holdings": {
+          "TMO": 1
+        },
+        "actual": 521.75,
+        "model": 466.42701568553287,
+        "benchmark": 482.2745400000001
+      },
+      {
+        "ticker": "MCD",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 184.47,
+        "holdings": {
+          "MCD": 1
+        },
+        "actual": 298.41,
+        "model": 246.53750955408992,
+        "benchmark": 245.52957000000006
+      },
+      {
+        "ticker": "COST",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 303.21,
+        "holdings": {
+          "COST": 1
+        },
+        "actual": 538.38,
+        "model": 405.9869493678794,
+        "benchmark": 403.5725100000001
+      },
+      {
+        "ticker": "DHR",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 176.83,
+        "holdings": {
+          "DHR": 1
+        },
+        "actual": 240.0,
+        "model": 226.47643175621138,
+        "benchmark": 235.36073000000007
+      },
+      {
+        "ticker": "UNP",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 169.07,
+        "holdings": {
+          "UNP": 1
+        },
+        "actual": 204.62,
+        "model": 227.27451335800757,
+        "benchmark": 225.03217000000006
+      },
+      {
+        "ticker": "LMT",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 364.92,
+        "holdings": {
+          "LMT": 1
+        },
+        "actual": 460.38,
+        "model": 496.0211377967078,
+        "benchmark": 485.7085200000002
+      },
+      {
+        "ticker": "GILD",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 76.94,
+        "holdings": {
+          "GILD": 1
+        },
+        "actual": 77.07,
+        "model": 109.44609408313251,
+        "benchmark": 102.40714000000003
+      },
+      {
+        "ticker": "MMM",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 155.99,
+        "holdings": {
+          "MMM": 1
+        },
+        "actual": 100.09,
+        "model": 211.54465293527198,
+        "benchmark": 207.62269000000006
+      },
+      {
+        "ticker": "TMUS",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 104.15,
+        "holdings": {
+          "TMUS": 1
+        },
+        "actual": 138.9,
+        "model": 138.03171965390132,
+        "benchmark": 138.62365000000005
+      },
+      {
+        "ticker": "SBUX",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 73.59,
+        "holdings": {
+          "SBUX": 1
+        },
+        "actual": 99.06,
+        "model": 103.5072494557707,
+        "benchmark": 97.94829000000003
+      },
+      {
+        "ticker": "CVS",
+        "entryDate": "2020-06-30",
+        "exitDate": "2023-06-30",
+        "years": 3,
+        "entry": 64.97,
+        "holdings": {
+          "CVS": 1
+        },
+        "actual": 69.13,
+        "model": 103.4639417078047,
+        "benchmark": 86.47507000000003
+      },
+      {
+        "ticker": "AAPL",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 364.8,
+        "holdings": {
+          "AAPL": 4
+        },
+        "actual": 820.68,
+        "model": 488.5804655082236,
+        "benchmark": 587.5140480000002
+      },
+      {
+        "ticker": "MSFT",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 203.51,
+        "holdings": {
+          "MSFT": 1
+        },
+        "actual": 497.41,
+        "model": 326.1088585075716,
+        "benchmark": 327.7548901000001
+      },
+      {
+        "ticker": "AMZN",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 2758.82,
+        "holdings": {
+          "AMZN": 20
+        },
+        "actual": 4387.799999999999,
+        "model": 3273.570317605663,
+        "benchmark": 4443.107198200002
+      },
+      {
+        "ticker": "PG",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 119.57,
+        "holdings": {
+          "PG": 1
+        },
+        "actual": 159.32,
+        "model": 153.313957253652,
+        "benchmark": 192.56868070000004
+      },
+      {
+        "ticker": "HD",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 250.51,
+        "holdings": {
+          "HD": 1
+        },
+        "actual": 366.64,
+        "model": 421.46978242069014,
+        "benchmark": 403.4488601000001
+      },
+      {
+        "ticker": "INTC",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 59.83,
+        "holdings": {
+          "INTC": 1
+        },
+        "actual": 22.4,
+        "model": 99.76596167259882,
+        "benchmark": 96.35681330000003
+      },
+      {
+        "ticker": "ADBE",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 435.31,
+        "holdings": {
+          "ADBE": 1
+        },
+        "actual": 386.88,
+        "model": 570.4313131353881,
+        "benchmark": 701.0711081000003
+      },
+      {
+        "ticker": "PYPL",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 174.23,
+        "holdings": {
+          "PYPL": 1
+        },
+        "actual": 74.32,
+        "model": 235.8815735762583,
+        "benchmark": 280.59915730000006
+      },
+      {
+        "ticker": "NFLX",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 455.04,
+        "holdings": {
+          "NFLX": 1
+        },
+        "actual": 1339.13,
+        "model": 675.5214391960794,
+        "benchmark": 732.8464704000003
+      },
+      {
+        "ticker": "CSCO",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 46.64,
+        "holdings": {
+          "CSCO": 1
+        },
+        "actual": 69.38,
+        "model": 97.61001092956958,
+        "benchmark": 75.11418640000002
+      },
+      {
+        "ticker": "KO",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 44.68,
+        "holdings": {
+          "KO": 1
+        },
+        "actual": 70.75,
+        "model": 73.92475832120604,
+        "benchmark": 71.95758680000003
+      },
+      {
+        "ticker": "PEP",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 132.26,
+        "holdings": {
+          "PEP": 1
+        },
+        "actual": 132.04,
+        "model": 205.42330068442118,
+        "benchmark": 213.00605260000006
+      },
+      {
+        "ticker": "ABT",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 91.43,
+        "holdings": {
+          "ABT": 1
+        },
+        "actual": 136.01,
+        "model": 145.730611650599,
+        "benchmark": 147.24892930000007
+      },
+      {
+        "ticker": "ABBV",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 98.18,
+        "holdings": {
+          "ABBV": 1
+        },
+        "actual": 185.62,
+        "model": 190.25973922350914,
+        "benchmark": 158.11987180000006
+      },
+      {
+        "ticker": "TMO",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 362.34,
+        "holdings": {
+          "TMO": 1
+        },
+        "actual": 405.46,
+        "model": 594.5962197779654,
+        "benchmark": 583.5521934000002
+      },
+      {
+        "ticker": "MCD",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 184.47,
+        "holdings": {
+          "MCD": 1
+        },
+        "actual": 292.17,
+        "model": 306.27284214529317,
+        "benchmark": 297.0907797000001
+      },
+      {
+        "ticker": "COST",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 303.21,
+        "holdings": {
+          "COST": 1
+        },
+        "actual": 989.94,
+        "model": 436.7923349722397,
+        "benchmark": 488.32273710000015
+      },
+      {
+        "ticker": "DHR",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 176.83,
+        "holdings": {
+          "DHR": 1,
+          "VLTO": 0.3333333333333333
+        },
+        "actual": 231.19,
+        "model": 228.37038692225485,
+        "benchmark": 284.7864833000001
+      },
+      {
+        "ticker": "UNP",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 169.07,
+        "holdings": {
+          "UNP": 1
+        },
+        "actual": 230.08,
+        "model": 296.08006233335266,
+        "benchmark": 272.2889257000001
+      },
+      {
+        "ticker": "LMT",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 364.92,
+        "holdings": {
+          "LMT": 1
+        },
+        "actual": 463.14,
+        "model": 751.9347714060286,
+        "benchmark": 587.7073092000003
+      },
+      {
+        "ticker": "GILD",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 76.94,
+        "holdings": {
+          "GILD": 1
+        },
+        "actual": 110.87,
+        "model": 102.68462719143243,
+        "benchmark": 123.91263940000003
+      },
+      {
+        "ticker": "MMM",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 155.99,
+        "holdings": {
+          "MMM": 1,
+          "SOLV": 0.25
+        },
+        "actual": 171.20000000000002,
+        "model": 214.36034147852445,
+        "benchmark": 251.2234549000001
+      },
+      {
+        "ticker": "TMUS",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 104.15,
+        "holdings": {
+          "TMUS": 1
+        },
+        "actual": 238.26,
+        "model": 175.03322019999337,
+        "benchmark": 167.73461650000007
+      },
+      {
+        "ticker": "SBUX",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 73.59,
+        "holdings": {
+          "SBUX": 1
+        },
+        "actual": 91.63,
+        "model": 133.7857053510064,
+        "benchmark": 118.51743090000005
+      },
+      {
+        "ticker": "CVS",
+        "entryDate": "2020-06-30",
+        "exitDate": "2025-06-30",
+        "years": 5,
+        "entry": 64.97,
+        "holdings": {
+          "CVS": 1
+        },
+        "actual": 68.98,
+        "model": 153.60855088077466,
+        "benchmark": 104.63483470000003
+      },
+      {
+        "ticker": "AAPL",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 122.15,
+        "holdings": {
+          "AAPL": 1
+        },
+        "actual": 171.48,
+        "model": 165.1318481023207,
+        "benchmark": 162.58165000000005
+      },
+      {
+        "ticker": "MSFT",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 235.77,
+        "holdings": {
+          "MSFT": 1
+        },
+        "actual": 420.72,
+        "model": 311.568833036924,
+        "benchmark": 313.8098700000001
+      },
+      {
+        "ticker": "AMZN",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 3094.08,
+        "holdings": {
+          "AMZN": 20
+        },
+        "actual": 3607.6,
+        "model": 3939.21053644784,
+        "benchmark": 4118.220480000001
+      },
+      {
+        "ticker": "TSLA",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 667.93,
+        "holdings": {
+          "TSLA": 3
+        },
+        "actual": 527.37,
+        "model": 738.3937594727894,
+        "benchmark": 889.0148300000002
+      },
+      {
+        "ticker": "WMT",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 135.83,
+        "holdings": {
+          "WMT": 3
+        },
+        "actual": 180.51,
+        "model": 184.9539159560479,
+        "benchmark": 180.78973000000008
+      },
+      {
+        "ticker": "PG",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 135.43,
+        "holdings": {
+          "PG": 1
+        },
+        "actual": 162.25,
+        "model": 164.54745041829514,
+        "benchmark": 180.25733000000005
+      },
+      {
+        "ticker": "HD",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 305.25,
+        "holdings": {
+          "HD": 1
+        },
+        "actual": 383.6,
+        "model": 420.19982009958477,
+        "benchmark": 406.28775000000013
+      },
+      {
+        "ticker": "INTC",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 64,
+        "holdings": {
+          "INTC": 1
+        },
+        "actual": 44.17,
+        "model": 90.15676853443533,
+        "benchmark": 85.18400000000003
+      },
+      {
+        "ticker": "NFLX",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 521.66,
+        "holdings": {
+          "NFLX": 1
+        },
+        "actual": 607.33,
+        "model": 656.4019338057441,
+        "benchmark": 694.3294600000002
+      },
+      {
+        "ticker": "ADBE",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 475.37,
+        "holdings": {
+          "ADBE": 1
+        },
+        "actual": 504.6,
+        "model": 616.2286735948405,
+        "benchmark": 632.7174700000002
+      },
+      {
+        "ticker": "KO",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 52.71,
+        "holdings": {
+          "KO": 1
+        },
+        "actual": 61.18,
+        "model": 66.82595623785514,
+        "benchmark": 70.15701000000003
+      },
+      {
+        "ticker": "ABT",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 119.84,
+        "holdings": {
+          "ABT": 1
+        },
+        "actual": 113.66,
+        "model": 155.39796922311416,
+        "benchmark": 159.50704000000005
+      },
+      {
+        "ticker": "PEP",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 141.45,
+        "holdings": {
+          "PEP": 1
+        },
+        "actual": 175.01,
+        "model": 191.19948703823053,
+        "benchmark": 188.26995000000005
+      },
+      {
+        "ticker": "ABBV",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 108.22,
+        "holdings": {
+          "ABBV": 1
+        },
+        "actual": 182.1,
+        "model": 174.46179928343383,
+        "benchmark": 144.04082000000005
+      },
+      {
+        "ticker": "AVGO",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 463.66,
+        "holdings": {
+          "AVGO": 1
+        },
+        "actual": 1325.41,
+        "model": 593.0261667893853,
+        "benchmark": 617.1314600000002
+      },
+      {
+        "ticker": "TMO",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 456.38,
+        "holdings": {
+          "TMO": 1
+        },
+        "actual": 581.21,
+        "model": 631.1257732097805,
+        "benchmark": 607.4417800000002
+      },
+      {
+        "ticker": "MCD",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 224.14,
+        "holdings": {
+          "MCD": 1
+        },
+        "actual": 281.95,
+        "model": 292.57280011861997,
+        "benchmark": 298.3303400000001
+      },
+      {
+        "ticker": "DHR",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 225.08,
+        "holdings": {
+          "DHR": 1,
+          "VLTO": 0.3333333333333333
+        },
+        "actual": 279.2733333333333,
+        "model": 298.05152815701643,
+        "benchmark": 299.5814800000001
+      },
+      {
+        "ticker": "COST",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 352.48,
+        "holdings": {
+          "COST": 1
+        },
+        "actual": 732.63,
+        "model": 475.50924448126136,
+        "benchmark": 469.15088000000014
+      },
+      {
+        "ticker": "TMUS",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 125.29,
+        "holdings": {
+          "TMUS": 1
+        },
+        "actual": 163.22,
+        "model": 240.13530223639884,
+        "benchmark": 166.76099000000005
+      },
+      {
+        "ticker": "UNP",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 220.41,
+        "holdings": {
+          "UNP": 1
+        },
+        "actual": 245.93,
+        "model": 288.26477667840356,
+        "benchmark": 293.3657100000001
+      },
+      {
+        "ticker": "AMGN",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 248.81,
+        "holdings": {
+          "AMGN": 1
+        },
+        "actual": 284.32,
+        "model": 347.5936599293948,
+        "benchmark": 331.1661100000001
+      },
+      {
+        "ticker": "SBUX",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 109.27,
+        "holdings": {
+          "SBUX": 1
+        },
+        "actual": 91.39,
+        "model": 146.22149059267855,
+        "benchmark": 145.43837000000005
+      },
+      {
+        "ticker": "AMAT",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 133.6,
+        "holdings": {
+          "AMAT": 1
+        },
+        "actual": 206.23,
+        "model": 178.61546696779013,
+        "benchmark": 177.82160000000005
+      },
+      {
+        "ticker": "MMM",
+        "entryDate": "2021-03-31",
+        "exitDate": "2024-03-28",
+        "years": 3,
+        "entry": 192.68,
+        "holdings": {
+          "MMM": 1
+        },
+        "actual": 106.07,
+        "model": 252.88121840241914,
+        "benchmark": 256.4570800000001
+      },
+      {
+        "ticker": "AAPL",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 122.15,
+        "holdings": {
+          "AAPL": 1
+        },
+        "actual": 253.79,
+        "model": 189.5036402269893,
+        "benchmark": 196.72379650000008
+      },
+      {
+        "ticker": "MSFT",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 235.77,
+        "holdings": {
+          "MSFT": 1
+        },
+        "actual": 370.17,
+        "model": 416.42838415447454,
+        "benchmark": 379.70994270000017
+      },
+      {
+        "ticker": "AMZN",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 3094.08,
+        "holdings": {
+          "AMZN": 20
+        },
+        "actual": 4165.400000000001,
+        "model": 5140.471724282134,
+        "benchmark": 4983.046780800001
+      },
+      {
+        "ticker": "TSLA",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 667.93,
+        "holdings": {
+          "TSLA": 3
+        },
+        "actual": 1115.25,
+        "model": 858.6855618998156,
+        "benchmark": 1075.7079443000002
+      },
+      {
+        "ticker": "WMT",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 135.83,
+        "holdings": {
+          "WMT": 3
+        },
+        "actual": 372.84000000000003,
+        "model": 249.6104635143574,
+        "benchmark": 218.7555733000001
+      },
+      {
+        "ticker": "PG",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 135.43,
+        "holdings": {
+          "PG": 1
+        },
+        "actual": 144.44,
+        "model": 252.00622997745833,
+        "benchmark": 218.1113693000001
+      },
+      {
+        "ticker": "HD",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 305.25,
+        "holdings": {
+          "HD": 1
+        },
+        "actual": 328.89,
+        "model": 610.7442430213372,
+        "benchmark": 491.6081775000002
+      },
+      {
+        "ticker": "INTC",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 64,
+        "holdings": {
+          "INTC": 1
+        },
+        "actual": 44.13,
+        "model": 136.47301548526045,
+        "benchmark": 103.07264000000004
+      },
+      {
+        "ticker": "NFLX",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 521.66,
+        "holdings": {
+          "NFLX": 10
+        },
+        "actual": 961.5,
+        "model": 923.2318565490311,
+        "benchmark": 840.1386466000002
+      },
+      {
+        "ticker": "ADBE",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 475.37,
+        "holdings": {
+          "ADBE": 1
+        },
+        "actual": 243.08,
+        "model": 793.1404393498368,
+        "benchmark": 765.5881387000003
+      },
+      {
+        "ticker": "KO",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 52.71,
+        "holdings": {
+          "KO": 1
+        },
+        "actual": 76.05,
+        "model": 65.36809615988585,
+        "benchmark": 84.88998210000003
+      },
+      {
+        "ticker": "ABT",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 119.84,
+        "holdings": {
+          "ABT": 1
+        },
+        "actual": 102.67,
+        "model": 186.8808089919617,
+        "benchmark": 193.00351840000008
+      },
+      {
+        "ticker": "PEP",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 141.45,
+        "holdings": {
+          "PEP": 1
+        },
+        "actual": 155.29,
+        "model": 218.03495556507607,
+        "benchmark": 227.80663950000007
+      },
+      {
+        "ticker": "ABBV",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 108.22,
+        "holdings": {
+          "ABBV": 1
+        },
+        "actual": 217.49,
+        "model": 172.18932967822656,
+        "benchmark": 174.28939220000007
+      },
+      {
+        "ticker": "AVGO",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 463.66,
+        "holdings": {
+          "AVGO": 10
+        },
+        "actual": 3095.1,
+        "model": 672.9522515340443,
+        "benchmark": 746.7290666000004
+      },
+      {
+        "ticker": "TMO",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 456.38,
+        "holdings": {
+          "TMO": 1
+        },
+        "actual": 491.53,
+        "model": 949.3501625874355,
+        "benchmark": 735.0045538000003
+      },
+      {
+        "ticker": "MCD",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 224.14,
+        "holdings": {
+          "MCD": 1
+        },
+        "actual": 310.79,
+        "model": 276.5348683714883,
+        "benchmark": 360.9797114000001
+      },
+      {
+        "ticker": "DHR",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 225.08,
+        "holdings": {
+          "DHR": 1,
+          "VLTO": 0.3333333333333333
+        },
+        "actual": 219.07333333333332,
+        "model": 413.9334699215772,
+        "benchmark": 362.49359080000016
+      },
+      {
+        "ticker": "COST",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 352.48,
+        "holdings": {
+          "COST": 1
+        },
+        "actual": 996.43,
+        "model": 592.5463521612079,
+        "benchmark": 567.6725648000003
+      },
+      {
+        "ticker": "TMUS",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 125.29,
+        "holdings": {
+          "TMUS": 1
+        },
+        "actual": 210.03,
+        "model": 252.02432293209287,
+        "benchmark": 201.78079790000007
+      },
+      {
+        "ticker": "UNP",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 220.41,
+        "holdings": {
+          "UNP": 1
+        },
+        "actual": 242.62,
+        "model": 318.32055122911277,
+        "benchmark": 354.97250910000014
+      },
+      {
+        "ticker": "AMGN",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 248.81,
+        "holdings": {
+          "AMGN": 1
+        },
+        "actual": 351.85,
+        "model": 400.61166462174754,
+        "benchmark": 400.71099310000017
+      },
+      {
+        "ticker": "SBUX",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 109.27,
+        "holdings": {
+          "SBUX": 1
+        },
+        "actual": 89.59,
+        "model": 131.41968156046931,
+        "benchmark": 175.98042770000006
+      },
+      {
+        "ticker": "AMAT",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 133.6,
+        "holdings": {
+          "AMAT": 1
+        },
+        "actual": 341.79,
+        "model": 269.9391843638854,
+        "benchmark": 215.16413600000007
+      },
+      {
+        "ticker": "MMM",
+        "entryDate": "2021-03-31",
+        "exitDate": "2026-03-31",
+        "years": 5,
+        "entry": 192.68,
+        "holdings": {
+          "MMM": 1,
+          "SOLV": 0.25
+        },
+        "actual": 161.55499999999998,
+        "model": 384.51131219067025,
+        "benchmark": 310.3130668000001
+      },
+      {
+        "ticker": "AAPL",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 100.75,
+        "holdings": {
+          "AAPL": 1
+        },
+        "actual": 154.12,
+        "model": 137.7547773794992,
+        "benchmark": 134.09825000000004
+      },
+      {
+        "ticker": "MSFT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 46.36,
+        "holdings": {
+          "MSFT": 1
+        },
+        "actual": 74.49,
+        "model": 62.03241436708659,
+        "benchmark": 61.70516000000002
+      },
+      {
+        "ticker": "PG",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 83.74,
+        "holdings": {
+          "PG": 1
+        },
+        "actual": 90.98,
+        "model": 108.65382050554162,
+        "benchmark": 111.45794000000002
+      },
+      {
+        "ticker": "INTC",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 34.82,
+        "holdings": {
+          "INTC": 1
+        },
+        "actual": 38.08,
+        "model": 46.24667582522069,
+        "benchmark": 46.34542000000001
+      },
+      {
+        "ticker": "GILD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 106.45,
+        "holdings": {
+          "GILD": 1
+        },
+        "actual": 81.02,
+        "model": 132.34270552623778,
+        "benchmark": 141.68495000000004
+      },
+      {
+        "ticker": "DIS",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 89.03,
+        "holdings": {
+          "DIS": 1
+        },
+        "actual": 98.57,
+        "model": 117.52187994975108,
+        "benchmark": 118.49893000000004
+      },
+      {
+        "ticker": "AMZN",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 322.44,
+        "holdings": {
+          "AMZN": 1
+        },
+        "actual": 961.35,
+        "model": 406.12493559848633,
+        "benchmark": 429.1676400000001
+      },
+      {
+        "ticker": "PEP",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 93.09,
+        "holdings": {
+          "PEP": 1
+        },
+        "actual": 111.43,
+        "model": 121.27138309374882,
+        "benchmark": 123.90279000000004
+      },
+      {
+        "ticker": "CSCO",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 25.17,
+        "holdings": {
+          "CSCO": 1
+        },
+        "actual": 33.63,
+        "model": 33.35070070373759,
+        "benchmark": 33.50127000000001
+      },
+      {
+        "ticker": "HD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 91.74,
+        "holdings": {
+          "HD": 1
+        },
+        "actual": 163.56,
+        "model": 122.64221649928179,
+        "benchmark": 122.10594000000003
+      },
+      {
+        "ticker": "AMGN",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 140.46,
+        "holdings": {
+          "AMGN": 1
+        },
+        "actual": 186.45,
+        "model": 186.65300917701975,
+        "benchmark": 186.95226000000008
+      },
+      {
+        "ticker": "UNP",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 108.42,
+        "holdings": {
+          "UNP": 1
+        },
+        "actual": 115.97,
+        "model": 143.79481176501622,
+        "benchmark": 144.30702000000005
+      },
+      {
+        "ticker": "MCD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 94.81,
+        "holdings": {
+          "MCD": 1
+        },
+        "actual": 156.68,
+        "model": 126.07092966538113,
+        "benchmark": 126.19211000000004
+      },
+      {
+        "ticker": "MMM",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 141.68,
+        "holdings": {
+          "MMM": 1
+        },
+        "actual": 209.9,
+        "model": 187.2168167575681,
+        "benchmark": 188.57608000000008
+      },
+      {
+        "ticker": "BA",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 127.38,
+        "holdings": {
+          "BA": 1
+        },
+        "actual": 254.21,
+        "model": 167.90554270210532,
+        "benchmark": 169.54278000000005
+      },
+      {
+        "ticker": "EBAY",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 56.63,
+        "holdings": {
+          "EBAY": 1,
+          "PYPL": 1
+        },
+        "actual": 102.49000000000001,
+        "model": 73.61298291068596,
+        "benchmark": 75.37453000000002
+      },
+      {
+        "ticker": "ABT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 41.59,
+        "holdings": {
+          "ABT": 1
+        },
+        "actual": 53.36,
+        "model": 51.79349659607918,
+        "benchmark": 55.35629000000002
+      },
+      {
+        "ticker": "CL",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 65.22,
+        "holdings": {
+          "CL": 1
+        },
+        "actual": 72.85,
+        "model": 86.58319480404016,
+        "benchmark": 86.80782000000002
+      },
+      {
+        "ticker": "LMT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 182.78,
+        "holdings": {
+          "LMT": 1
+        },
+        "actual": 310.29,
+        "model": 235.6917361091904,
+        "benchmark": 243.2801800000001
+      },
+      {
+        "ticker": "MDLZ",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 34.265,
+        "holdings": {
+          "MDLZ": 1
+        },
+        "actual": 40.66,
+        "model": 44.254147914432025,
+        "benchmark": 45.606715000000015
+      },
+      {
+        "ticker": "COST",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 125.32,
+        "holdings": {
+          "COST": 1
+        },
+        "actual": 164.27,
+        "model": 167.15289214165722,
+        "benchmark": 166.80092000000005
+      },
+      {
+        "ticker": "DHR",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 75.98,
+        "holdings": {
+          "DHR": 1,
+          "FTV": 0.5
+        },
+        "actual": 121.17500000000001,
+        "model": 99.73332389674911,
+        "benchmark": 101.12938000000004
+      },
+      {
+        "ticker": "TMO",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 121.7,
+        "holdings": {
+          "TMO": 1
+        },
+        "actual": 189.2,
+        "model": 155.2609430694695,
+        "benchmark": 161.98270000000005
+      },
+      {
+        "ticker": "FDX",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 161.45,
+        "holdings": {
+          "FDX": 1
+        },
+        "actual": 225.58,
+        "model": 207.74100415612222,
+        "benchmark": 214.88995000000006
+      },
+      {
+        "ticker": "GD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2017-09-29",
+        "years": 3,
+        "entry": 127.09,
+        "holdings": {
+          "GD": 1
+        },
+        "actual": 205.58,
+        "model": 154.1316011517172,
+        "benchmark": 169.15679000000006
+      },
+      {
+        "ticker": "AAPL",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 100.75,
+        "holdings": {
+          "AAPL": 1
+        },
+        "actual": 223.97,
+        "model": 207.71631383237587,
+        "benchmark": 162.25888250000006
+      },
+      {
+        "ticker": "MSFT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 46.36,
+        "holdings": {
+          "MSFT": 1
+        },
+        "actual": 139.03,
+        "model": 74.83897018208626,
+        "benchmark": 74.66324360000003
+      },
+      {
+        "ticker": "PG",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 83.74,
+        "holdings": {
+          "PG": 1
+        },
+        "actual": 124.38,
+        "model": 133.54657060484232,
+        "benchmark": 134.86410740000005
+      },
+      {
+        "ticker": "INTC",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 34.82,
+        "holdings": {
+          "INTC": 1
+        },
+        "actual": 51.53,
+        "model": 44.233562854383656,
+        "benchmark": 56.07795820000002
+      },
+      {
+        "ticker": "GILD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 106.45,
+        "holdings": {
+          "GILD": 1
+        },
+        "actual": 63.38,
+        "model": 130.841937818631,
+        "benchmark": 171.43878950000007
+      },
+      {
+        "ticker": "DIS",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 89.03,
+        "holdings": {
+          "DIS": 1
+        },
+        "actual": 130.32,
+        "model": 146.02251548352007,
+        "benchmark": 143.38370530000006
+      },
+      {
+        "ticker": "AMZN",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 322.44,
+        "holdings": {
+          "AMZN": 1
+        },
+        "actual": 1735.91,
+        "model": 354.80829408893453,
+        "benchmark": 519.2928444000001
+      },
+      {
+        "ticker": "PEP",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 93.09,
+        "holdings": {
+          "PEP": 1
+        },
+        "actual": 137.1,
+        "model": 151.07463961514597,
+        "benchmark": 149.92237590000005
+      },
+      {
+        "ticker": "CSCO",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 25.17,
+        "holdings": {
+          "CSCO": 1
+        },
+        "actual": 49.41,
+        "model": 32.02227929700165,
+        "benchmark": 40.53653670000001
+      },
+      {
+        "ticker": "HD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 91.74,
+        "holdings": {
+          "HD": 1
+        },
+        "actual": 232.02,
+        "model": 185.2284641473101,
+        "benchmark": 147.74818740000003
+      },
+      {
+        "ticker": "AMGN",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 140.46,
+        "holdings": {
+          "AMGN": 1
+        },
+        "actual": 193.51,
+        "model": 221.26852066050634,
+        "benchmark": 226.2122346000001
+      },
+      {
+        "ticker": "UNP",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 108.42,
+        "holdings": {
+          "UNP": 1
+        },
+        "actual": 161.98,
+        "model": 217.3972189467801,
+        "benchmark": 174.61149420000007
+      },
+      {
+        "ticker": "MCD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 94.81,
+        "holdings": {
+          "MCD": 1
+        },
+        "actual": 214.71,
+        "model": 160.8554073926004,
+        "benchmark": 152.69245310000005
+      },
+      {
+        "ticker": "MMM",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 141.68,
+        "holdings": {
+          "MMM": 1
+        },
+        "actual": 164.4,
+        "model": 224.16358899339326,
+        "benchmark": 228.1770568000001
+      },
+      {
+        "ticker": "BA",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 127.38,
+        "holdings": {
+          "BA": 1
+        },
+        "actual": 380.47,
+        "model": 198.86693218071605,
+        "benchmark": 205.14676380000006
+      },
+      {
+        "ticker": "EBAY",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 56.63,
+        "holdings": {
+          "EBAY": 1,
+          "PYPL": 1
+        },
+        "actual": 142.57,
+        "model": 92.75794469352623,
+        "benchmark": 91.20318130000004
+      },
+      {
+        "ticker": "ABT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 41.59,
+        "holdings": {
+          "ABT": 1
+        },
+        "actual": 83.67,
+        "model": 78.52115085827165,
+        "benchmark": 66.98111090000003
+      },
+      {
+        "ticker": "CL",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 65.22,
+        "holdings": {
+          "CL": 1
+        },
+        "actual": 73.51,
+        "model": 87.92852678335854,
+        "benchmark": 105.03746220000004
+      },
+      {
+        "ticker": "LMT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 182.78,
+        "holdings": {
+          "LMT": 1
+        },
+        "actual": 390.06,
+        "model": 285.63177798030915,
+        "benchmark": 294.3690178000001
+      },
+      {
+        "ticker": "MDLZ",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 34.265,
+        "holdings": {
+          "MDLZ": 1
+        },
+        "actual": 55.32,
+        "model": 56.200782340875904,
+        "benchmark": 55.18412515000002
+      },
+      {
+        "ticker": "COST",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 125.32,
+        "holdings": {
+          "COST": 1
+        },
+        "actual": 288.11,
+        "model": 208.60590210258732,
+        "benchmark": 201.82911320000005
+      },
+      {
+        "ticker": "DHR",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 75.98,
+        "holdings": {
+          "DHR": 1,
+          "FTV": 0.5
+        },
+        "actual": 178.71,
+        "model": 115.74967213195501,
+        "benchmark": 122.36654980000004
+      },
+      {
+        "ticker": "TMO",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 121.7,
+        "holdings": {
+          "TMO": 1
+        },
+        "actual": 291.27,
+        "model": 170.51663935677072,
+        "benchmark": 195.99906700000008
+      },
+      {
+        "ticker": "FDX",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 161.45,
+        "holdings": {
+          "FDX": 1
+        },
+        "actual": 145.57,
+        "model": 315.12453434893075,
+        "benchmark": 260.01683950000006
+      },
+      {
+        "ticker": "GD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2019-09-30",
+        "years": 5,
+        "entry": 127.09,
+        "holdings": {
+          "GD": 1
+        },
+        "actual": 182.73,
+        "model": 235.77538728068873,
+        "benchmark": 204.67971590000008
+      },
+      {
+        "ticker": "AAPL",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 100.75,
+        "holdings": {
+          "AAPL": 4
+        },
+        "actual": 566.0,
+        "model": 243.26240639830826,
+        "benchmark": 196.33324782500011
+      },
+      {
+        "ticker": "MSFT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 46.36,
+        "holdings": {
+          "MSFT": 1
+        },
+        "actual": 281.92,
+        "model": 90.21661995665684,
+        "benchmark": 90.34252475600006
+      },
+      {
+        "ticker": "PG",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 83.74,
+        "holdings": {
+          "PG": 1
+        },
+        "actual": 139.8,
+        "model": 161.53747182591536,
+        "benchmark": 163.1855699540001
+      },
+      {
+        "ticker": "INTC",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 34.82,
+        "holdings": {
+          "INTC": 1
+        },
+        "actual": 53.28,
+        "model": 53.7179683154003,
+        "benchmark": 67.85432942200005
+      },
+      {
+        "ticker": "GILD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 106.45,
+        "holdings": {
+          "GILD": 1
+        },
+        "actual": 69.85,
+        "model": 157.1576343910474,
+        "benchmark": 207.44093529500014
+      },
+      {
+        "ticker": "DIS",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 89.03,
+        "holdings": {
+          "DIS": 1
+        },
+        "actual": 169.17,
+        "model": 176.7904336678443,
+        "benchmark": 173.49428341300012
+      },
+      {
+        "ticker": "AMZN",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 322.44,
+        "holdings": {
+          "AMZN": 1
+        },
+        "actual": 3285.04,
+        "model": 451.0378676884054,
+        "benchmark": 628.3443417240004
+      },
+      {
+        "ticker": "PEP",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 93.09,
+        "holdings": {
+          "PEP": 1
+        },
+        "actual": 150.41,
+        "model": 182.7458699376146,
+        "benchmark": 181.40607483900013
+      },
+      {
+        "ticker": "CSCO",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 25.17,
+        "holdings": {
+          "CSCO": 1
+        },
+        "actual": 54.43,
+        "model": 38.707544552677305,
+        "benchmark": 49.049209407000035
+      },
+      {
+        "ticker": "HD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 91.74,
+        "holdings": {
+          "HD": 1
+        },
+        "actual": 328.26,
+        "model": 216.5045568319356,
+        "benchmark": 178.7753067540001
+      },
+      {
+        "ticker": "AMGN",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 140.46,
+        "holdings": {
+          "AMGN": 1
+        },
+        "actual": 212.65,
+        "model": 267.8701071758536,
+        "benchmark": 273.7168038660002
+      },
+      {
+        "ticker": "UNP",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 108.42,
+        "holdings": {
+          "UNP": 1
+        },
+        "actual": 196.01,
+        "model": 254.02309540522546,
+        "benchmark": 211.27990798200014
+      },
+      {
+        "ticker": "MCD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 94.81,
+        "holdings": {
+          "MCD": 1
+        },
+        "actual": 241.11,
+        "model": 193.7066415162515,
+        "benchmark": 184.7578682510001
+      },
+      {
+        "ticker": "MMM",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 141.68,
+        "holdings": {
+          "MMM": 1
+        },
+        "actual": 175.42,
+        "model": 270.12507077854804,
+        "benchmark": 276.09423872800016
+      },
+      {
+        "ticker": "BA",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 127.38,
+        "holdings": {
+          "BA": 1
+        },
+        "actual": 219.94,
+        "model": 239.3820167982375,
+        "benchmark": 248.22758419800013
+      },
+      {
+        "ticker": "EBAY",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 56.63,
+        "holdings": {
+          "EBAY": 1,
+          "PYPL": 1
+        },
+        "actual": 329.88,
+        "model": 113.59260131154807,
+        "benchmark": 110.35584937300007
+      },
+      {
+        "ticker": "ABT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 41.59,
+        "holdings": {
+          "ABT": 1
+        },
+        "actual": 118.13,
+        "model": 91.05918968476408,
+        "benchmark": 81.04714418900005
+      },
+      {
+        "ticker": "CL",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 65.22,
+        "holdings": {
+          "CL": 1
+        },
+        "actual": 75.58,
+        "model": 104.54381689116494,
+        "benchmark": 127.09532926200008
+      },
+      {
+        "ticker": "LMT",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 182.78,
+        "holdings": {
+          "LMT": 1
+        },
+        "actual": 345.1,
+        "model": 343.06867543153555,
+        "benchmark": 356.1865115380002
+      },
+      {
+        "ticker": "MDLZ",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 34.265,
+        "holdings": {
+          "MDLZ": 1
+        },
+        "actual": 58.18,
+        "model": 68.16783101591022,
+        "benchmark": 66.77279143150004
+      },
+      {
+        "ticker": "COST",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 125.32,
+        "holdings": {
+          "COST": 1
+        },
+        "actual": 449.35,
+        "model": 254.5360530996622,
+        "benchmark": 244.21322697200014
+      },
+      {
+        "ticker": "DHR",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 75.98,
+        "holdings": {
+          "DHR": 1,
+          "FTV": 0.5,
+          "VNT": 0.2
+        },
+        "actual": 346.44500000000005,
+        "model": 139.30099660861242,
+        "benchmark": 148.0635252580001
+      },
+      {
+        "ticker": "TMO",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 121.7,
+        "holdings": {
+          "TMO": 1
+        },
+        "actual": 571.33,
+        "model": 205.97054462285257,
+        "benchmark": 237.15887107000015
+      },
+      {
+        "ticker": "FDX",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 161.45,
+        "holdings": {
+          "FDX": 1
+        },
+        "actual": 219.29,
+        "model": 367.5483196665973,
+        "benchmark": 314.6203757950002
+      },
+      {
+        "ticker": "GD",
+        "entryDate": "2014-09-30",
+        "exitDate": "2021-09-30",
+        "years": 7,
+        "entry": 127.09,
+        "holdings": {
+          "GD": 1
+        },
+        "actual": 196.03,
+        "model": 274.33390943549614,
+        "benchmark": 247.66245623900016
+      }
+    ]
+  },
+  "software": {
+    "all": {
+      "efficiency": {
+        "mean": 73.67269321138023,
+        "median": 50.106024724529114,
+        "challengerWins": 0,
+        "ties": 12
+      },
+      "control": {
+        "mean": 69.53233839352586,
+        "median": 41.440210595510905,
+        "challengerWins": 6,
+        "ties": 0
+      },
+      "peer": {
+        "mean": 109.28512689454978,
+        "median": 119.4981627767203,
+        "challengerWins": 8,
+        "ties": 0
+      },
+      "tenPercent": {
+        "mean": 86.42282651647152,
+        "median": 74.53550896883986,
+        "challengerWins": 7,
+        "ties": 0
+      }
+    },
+    "largestGain": "LPSN",
+    "exceptLargestGain": {
+      "efficiency": {
+        "mean": 75.82576708858718,
+        "median": 50.2231688869544,
+        "challengerWins": 0,
+        "ties": 11
+      },
+      "control": {
+        "mean": 69.75330730896088,
+        "median": 40.12594964515004,
+        "challengerWins": 5,
+        "ties": 0
+      },
+      "peer": {
+        "mean": 102.98130080080671,
+        "median": 108.55160288636846,
+        "challengerWins": 7,
+        "ties": 0
+      },
+      "tenPercent": {
+        "mean": 79.82665227033567,
+        "median": 74.00169077838937,
+        "challengerWins": 6,
+        "ties": 0
+      }
+    },
+    "stillListed": {
+      "efficiency": {
+        "mean": 84.67604602176526,
+        "median": 61.93974332873723,
+        "challengerWins": 0,
+        "ties": 8
+      },
+      "control": {
+        "mean": 81.61178712673451,
+        "median": 54.92807593480621,
+        "challengerWins": 6,
+        "ties": 0
+      },
+      "peer": {
+        "mean": 115.76121958584939,
+        "median": 144.66472616733893,
+        "challengerWins": 4,
+        "ties": 0
+      },
+      "tenPercent": {
+        "mean": 103.26313839112832,
+        "median": 103.75124083253908,
+        "challengerWins": 5,
+        "ties": 0
+      }
+    },
+    "observations": [
+      {
+        "ticker": "BOX",
+        "entry": 17.61,
+        "netCash5": -112.91400000000002,
+        "shares5": 175.64487775016545,
+        "revenue5": 1290.753131798819,
+        "persistence": 0.5,
+        "control": 21.986707524228343,
+        "efficiency": 13.427864266605233,
+        "peer": 52.26018964424189,
+        "tenPercent": 28.36108110000001,
+        "actual": 26.44,
+        "acquired": false
+      },
+      {
+        "ticker": "CSOD",
+        "entry": 57.93,
+        "netCash5": -40.811073464347714,
+        "shares5": 58.159,
+        "revenue5": 849.3921017116049,
+        "persistence": 0.5,
+        "control": 36.183150675434824,
+        "efficiency": 28.405718263787318,
+        "peer": 104.43738267331189,
+        "tenPercent": 93.29684430000003,
+        "actual": 57.5,
+        "acquired": true
+      },
+      {
+        "ticker": "FIVN",
+        "entry": 51.29,
+        "netCash5": -85.05445548338298,
+        "shares5": 58.076,
+        "revenue5": 719.4919945078512,
+        "persistence": 0.95,
+        "control": 40.637339866177925,
+        "efficiency": 41.39307243976127,
+        "peer": 87.72260127802242,
+        "tenPercent": 82.60305790000002,
+        "actual": 44.1,
+        "acquired": false
+      },
+      {
+        "ticker": "HUBS",
+        "entry": 170.52,
+        "netCash5": -318.782,
+        "shares5": 39.67608969581937,
+        "revenue5": 1824.6547669395545,
+        "persistence": 0.95,
+        "control": 255.33386789507296,
+        "efficiency": 261.48928990756906,
+        "peer": 323.039179276705,
+        "tenPercent": 274.6241652000001,
+        "actual": 589.79,
+        "acquired": false
+      },
+      {
+        "ticker": "LPSN",
+        "entry": 28.04,
+        "netCash5": 0,
+        "shares5": 61.29306947422828,
+        "revenue5": 431.3884307395466,
+        "persistence": 0.5826251678555693,
+        "control": 19.39581116277688,
+        "efficiency": 14.597382109613914,
+        "peer": 50.66757078477289,
+        "tenPercent": 45.158700400000015,
+        "actual": 0.5805,
+        "acquired": false
+      },
+      {
+        "ticker": "NEWR",
+        "entry": 86.51,
+        "netCash5": -326.05663690821467,
+        "shares5": 56.884,
+        "revenue5": 1624.4164066437843,
+        "persistence": 0.95,
+        "control": 157.50494307868289,
+        "efficiency": 161.1361490695363,
+        "peer": 199.84772957928413,
+        "tenPercent": 139.32522010000005,
+        "actual": 87,
+        "acquired": true
+      },
+      {
+        "ticker": "PFPT",
+        "entry": 120.25,
+        "netCash5": -197.947,
+        "shares5": 61.79563799511697,
+        "revenue5": 2658.7489005644234,
+        "persistence": 0.95,
+        "control": 224.25145444829292,
+        "efficiency": 229.8157172498424,
+        "peer": 306.5333024708581,
+        "tenPercent": 193.66382750000005,
+        "actual": 176,
+        "acquired": true
+      },
+      {
+        "ticker": "QTWO",
+        "entry": 76.36,
+        "netCash5": -182.723,
+        "shares5": 44.24363740072878,
+        "revenue5": 585.098838910679,
+        "persistence": 0.95,
+        "control": 27.68268552757232,
+        "efficiency": 28.171350277717597,
+        "peer": 91.0732345942017,
+        "tenPercent": 122.97854360000004,
+        "actual": 60.33,
+        "acquired": false
+      },
+      {
+        "ticker": "RNG",
+        "entry": 114.92,
+        "netCash5": -366.552,
+        "shares5": 80.52483876943842,
+        "revenue5": 2200.766802795618,
+        "persistence": 0.95,
+        "control": 133.63795486562813,
+        "efficiency": 136.59461443191267,
+        "peer": 192.1990424028937,
+        "tenPercent": 185.07980920000006,
+        "actual": 28.2,
+        "acquired": false
+      },
+      {
+        "ticker": "NOW",
+        "entry": 274.57,
+        "netCash5": -661.707,
+        "shares5": 182.07602208592348,
+        "revenue5": 9116.878810480934,
+        "persistence": 0.95,
+        "control": 264.68763964218846,
+        "efficiency": 270.8228475146168,
+        "peer": 356.83348995769035,
+        "tenPercent": 442.19773070000014,
+        "actual": 786.67,
+        "acquired": false
+      },
+      {
+        "ticker": "WDAY",
+        "entry": 205.58,
+        "netCash5": -1204.778,
+        "shares5": 231.11387285914833,
+        "revenue5": 8653.738244132639,
+        "persistence": 0.95,
+        "control": 155.71532010560014,
+        "efficiency": 158.9849290896472,
+        "peer": 264.3441333416504,
+        "tenPercent": 331.0886458000001,
+        "actual": 223.56,
+        "acquired": false
+      },
+      {
+        "ticker": "ZEN",
+        "entry": 89.03,
+        "netCash5": -458.176,
+        "shares5": 118.79211694792284,
+        "revenue5": 2301.969835074289,
+        "persistence": 0.95,
+        "control": 98.04013964043217,
+        "efficiency": 100.63975406083647,
+        "peer": 135.6464996477048,
+        "tenPercent": 143.38370530000006,
+        "actual": 77.5,
+        "acquired": true
+      }
+    ]
+  }
+}
