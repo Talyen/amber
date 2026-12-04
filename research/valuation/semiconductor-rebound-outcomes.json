@@ -1,0 +1,362 @@
+{
+  "formationSha256": "d302a270752c17316f532544184e0fdb42a5efda3cf1e24167d4bb418b55a439",
+  "sessions": {
+    "2014-09-30": {
+      "3": "2017-09-29",
+      "5": "2019-09-30",
+      "7": "2021-09-30"
+    },
+    "2020-06-30": {
+      "3": "2023-06-30",
+      "5": "2025-06-30",
+      "7": null
+    },
+    "2021-03-31": {
+      "3": "2024-03-28",
+      "5": "2026-03-31",
+      "7": null
+    }
+  },
+  "quotes": [
+    {
+      "ticker": "ADI",
+      "date": "2017-09-29",
+      "close": 86.17
+    },
+    {
+      "ticker": "AMAT",
+      "date": "2017-09-29",
+      "close": 52.09
+    },
+    {
+      "ticker": "INTC",
+      "date": "2017-09-29",
+      "close": 38.08
+    },
+    {
+      "ticker": "MU",
+      "date": "2017-09-29",
+      "close": 39.33
+    },
+    {
+      "ticker": "XLNX",
+      "date": "2017-09-29",
+      "close": 70.83
+    },
+    {
+      "ticker": "ADI",
+      "date": "2019-09-30",
+      "close": 111.73
+    },
+    {
+      "ticker": "AMAT",
+      "date": "2019-09-30",
+      "close": 49.9
+    },
+    {
+      "ticker": "AMD",
+      "date": "2019-09-30",
+      "close": 28.99
+    },
+    {
+      "ticker": "AVGO",
+      "date": "2019-09-30",
+      "close": 276.07
+    },
+    {
+      "ticker": "INTC",
+      "date": "2019-09-30",
+      "close": 51.53
+    },
+    {
+      "ticker": "IPGP",
+      "date": "2019-09-30",
+      "close": 135.6
+    },
+    {
+      "ticker": "MU",
+      "date": "2019-09-30",
+      "close": 42.85
+    },
+    {
+      "ticker": "MXIM",
+      "date": "2019-09-30",
+      "close": 57.91
+    },
+    {
+      "ticker": "QRVO",
+      "date": "2019-09-30",
+      "close": 74.14
+    },
+    {
+      "ticker": "SWKS",
+      "date": "2019-09-30",
+      "close": 79.25
+    },
+    {
+      "ticker": "XLNX",
+      "date": "2019-09-30",
+      "close": 95.9
+    },
+    {
+      "ticker": "ADI",
+      "date": "2021-09-30",
+      "close": 167.48
+    },
+    {
+      "ticker": "AMAT",
+      "date": "2021-09-30",
+      "close": 128.73
+    },
+    {
+      "ticker": "AMD",
+      "date": "2021-09-30",
+      "close": 102.9
+    },
+    {
+      "ticker": "AVGO",
+      "date": "2021-09-30",
+      "close": 484.93
+    },
+    {
+      "ticker": "INTC",
+      "date": "2021-09-30",
+      "close": 53.28
+    },
+    {
+      "ticker": "IPGP",
+      "date": "2021-09-30",
+      "close": 158.4
+    },
+    {
+      "ticker": "MU",
+      "date": "2021-09-30",
+      "close": 70.98
+    },
+    {
+      "ticker": "QRVO",
+      "date": "2021-09-30",
+      "close": 167.19
+    },
+    {
+      "ticker": "SWKS",
+      "date": "2021-09-30",
+      "close": 164.78
+    },
+    {
+      "ticker": "XLNX",
+      "date": "2021-09-30",
+      "close": 150.99
+    },
+    {
+      "ticker": "ADI",
+      "date": "2023-06-30",
+      "close": 194.81
+    },
+    {
+      "ticker": "AMAT",
+      "date": "2023-06-30",
+      "close": 144.54
+    },
+    {
+      "ticker": "AMD",
+      "date": "2023-06-30",
+      "close": 113.91
+    },
+    {
+      "ticker": "AVGO",
+      "date": "2023-06-30",
+      "close": 867.43
+    },
+    {
+      "ticker": "INTC",
+      "date": "2023-06-30",
+      "close": 33.44
+    },
+    {
+      "ticker": "IPGP",
+      "date": "2023-06-30",
+      "close": 135.82
+    },
+    {
+      "ticker": "MU",
+      "date": "2023-06-30",
+      "close": 63.11
+    },
+    {
+      "ticker": "QRVO",
+      "date": "2023-06-30",
+      "close": 102.03
+    },
+    {
+      "ticker": "SWKS",
+      "date": "2023-06-30",
+      "close": 110.69
+    },
+    {
+      "ticker": "ADI",
+      "date": "2024-03-28",
+      "close": 197.79
+    },
+    {
+      "ticker": "AMAT",
+      "date": "2024-03-28",
+      "close": 206.23
+    },
+    {
+      "ticker": "AMD",
+      "date": "2024-03-28",
+      "close": 180.49
+    },
+    {
+      "ticker": "AVGO",
+      "date": "2024-03-28",
+      "close": 1325.41
+    },
+    {
+      "ticker": "INTC",
+      "date": "2024-03-28",
+      "close": 44.17
+    },
+    {
+      "ticker": "IPGP",
+      "date": "2024-03-28",
+      "close": 90.69
+    },
+    {
+      "ticker": "MU",
+      "date": "2024-03-28",
+      "close": 117.89
+    },
+    {
+      "ticker": "QRVO",
+      "date": "2024-03-28",
+      "close": 114.83
+    },
+    {
+      "ticker": "SWKS",
+      "date": "2024-03-28",
+      "close": 108.32
+    },
+    {
+      "ticker": "ADI",
+      "date": "2025-06-30",
+      "close": 238.02
+    },
+    {
+      "ticker": "AMAT",
+      "date": "2025-06-30",
+      "close": 183.07
+    },
+    {
+      "ticker": "AMD",
+      "date": "2025-06-30",
+      "close": 141.9
+    },
+    {
+      "ticker": "AVGO",
+      "date": "2025-06-30",
+      "close": 275.65
+    },
+    {
+      "ticker": "INTC",
+      "date": "2025-06-30",
+      "close": 22.4
+    },
+    {
+      "ticker": "IPGP",
+      "date": "2025-06-30",
+      "close": 68.65
+    },
+    {
+      "ticker": "MU",
+      "date": "2025-06-30",
+      "close": 123.25
+    },
+    {
+      "ticker": "QRVO",
+      "date": "2025-06-30",
+      "close": 84.91
+    },
+    {
+      "ticker": "SWKS",
+      "date": "2025-06-30",
+      "close": 74.52
+    },
+    {
+      "ticker": "ADI",
+      "date": "2026-03-31",
+      "close": 318.14
+    },
+    {
+      "ticker": "AMAT",
+      "date": "2026-03-31",
+      "close": 341.79
+    },
+    {
+      "ticker": "AMD",
+      "date": "2026-03-31",
+      "close": 203.43
+    },
+    {
+      "ticker": "AVGO",
+      "date": "2026-03-31",
+      "close": 309.51
+    },
+    {
+      "ticker": "INTC",
+      "date": "2026-03-31",
+      "close": 44.13
+    },
+    {
+      "ticker": "IPGP",
+      "date": "2026-03-31",
+      "close": 114.59
+    },
+    {
+      "ticker": "MU",
+      "date": "2026-03-31",
+      "close": 337.84
+    },
+    {
+      "ticker": "QRVO",
+      "date": "2026-03-31",
+      "close": 77.4
+    },
+    {
+      "ticker": "SWKS",
+      "date": "2026-03-31",
+      "close": 53.55
+    }
+  ],
+  "corporateActions": [
+    {
+      "ticker": "MXIM",
+      "successor": "ADI",
+      "ratio": 0.63,
+      "date": "2021-08-26",
+      "source": "https://investor.analog.com/news-releases/news-release-details/analog-devices-completes-acquisition-maxim-integrated"
+    },
+    {
+      "ticker": "XLNX",
+      "successor": "AMD",
+      "ratio": 1.7234,
+      "date": "2022-02-14",
+      "source": "https://ir.amd.com/financial-information/sec-filings/content/0000002488-22-000031/amd-20220214.htm"
+    },
+    {
+      "ticker": "AVGO",
+      "successor": "AVGO",
+      "ratio": 10,
+      "date": "2024-07-15",
+      "source": "https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announces-third-quarter-fiscal-year-2024-financial"
+    }
+  ],
+  "sources": {
+    "dolt": "https://www.dolthub.com/repositories/post-no-preference/stocks",
+    "sql": "SELECT act_symbol,date,close,volume FROM ohlcv AS OF 'slqdfati3pid08mhdgcva29g1a5mfshh' WHERE act_symbol IN ('ADI','AMAT','INTC','MU','XLNX','MXIM','AMD','QRVO','AVGO','IPGP','SWKS') AND date IN ('2019-09-30','2021-09-30','2023-06-30','2024-03-28','2025-06-30','2026-03-31') ORDER BY act_symbol,date",
+    "responseSha256": "9a129d9e0e9b96a790c9dc45c6007e4df7ab567bfb9df0d27eaa3457455a731e",
+    "wikiArchiveSha256": "adfd226694c6f3ec2c56b585d973764180a39a3ec516601721e90096dc1de94f",
+    "splitFileSha256": "fe9c17b28246ec2355fd84aede0960c610263e875022222b817907f0c0c8ed74"
+  }
+}
