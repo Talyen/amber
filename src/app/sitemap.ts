@@ -10,28 +10,26 @@ export const revalidate = 86400;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries = await getFundamentalsIndex();
   const tickers = entries.map((entry) => entry.ticker);
-  const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: now, changeFrequency: "daily", priority: 1.0 },
-    { url: `${SITE_URL}/feed`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
-    { url: `${SITE_URL}/compare`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/portfolio`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/arena`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/developers`, lastModified: now, changeFrequency: "weekly", priority: 0.75 },
-    { url: `${SITE_URL}/mcp`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${SITE_URL}/docs`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: SITE_URL, changeFrequency: "daily", priority: 1.0 },
+    { url: `${SITE_URL}/feed`, changeFrequency: "daily", priority: 0.95 },
+    { url: `${SITE_URL}/compare`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/portfolio`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/arena`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/developers`, changeFrequency: "weekly", priority: 0.75 },
+    { url: `${SITE_URL}/mcp`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE_URL}/docs`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/research/hidden-dilution`, lastModified: new Date("2026-11-27"), changeFrequency: "yearly", priority: 0.65 },
     { url: `${SITE_URL}/research/buyback-cannibals`, lastModified: new Date("2026-11-27"), changeFrequency: "yearly", priority: 0.65 },
-    { url: `${SITE_URL}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
-    { url: `${SITE_URL}/terms`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/contact`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${SITE_URL}/privacy`, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${SITE_URL}/terms`, changeFrequency: "monthly", priority: 0.3 },
   ];
 
   const lensRoutes: MetadataRoute.Sitemap = DISCOVERY_LENSES.map((lens) => ({
     url: `${SITE_URL}/lenses/${lens.id}`,
-    lastModified: now,
     changeFrequency: "daily",
     priority: 0.85,
   }));
@@ -62,7 +60,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const compareRoutes: MetadataRoute.Sitemap = [...compareSlugSet].map(
     (slug) => ({
       url: `${SITE_URL}/compare/${slug}`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
     })
@@ -70,7 +67,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const tickerRoutes: MetadataRoute.Sitemap = tickers.map((t) => ({
     url: `${SITE_URL}/t/${t}`,
-    lastModified: now,
     changeFrequency: "daily",
     priority: 0.75,
   }));
@@ -83,19 +79,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const wedgeRoutes: MetadataRoute.Sitemap = topWedgeTickers.flatMap((t) => [
     {
       url: `${SITE_URL}/t/${t}/sbc`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.72,
     },
     {
       url: `${SITE_URL}/t/${t}/valuation`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.72,
     },
     {
       url: `${SITE_URL}/t/${t}/filings`,
-      lastModified: now,
       changeFrequency: "daily" as const,
       priority: 0.7,
     },
@@ -105,7 +98,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     new Set(entries.map((e) => sectorSlug(e.sector)))
   ).map((slug) => ({
     url: `${SITE_URL}/sectors/${slug}`,
-    lastModified: now,
     changeFrequency: "daily",
     priority: 0.82,
   }));

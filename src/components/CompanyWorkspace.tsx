@@ -78,6 +78,8 @@ interface CompanyWorkspaceProps {
   insiderTrades?: InsiderTradeItem[];
   sectorBenchmark?: SectorBenchmark | null;
   sectorPeers?: SectorPeer[];
+  sectorPath: string | null;
+  relatedComparisons: { slug: string; label: string }[];
   initialTab?: ActiveTab;
   operatingPreview?: OperatingCompanyShadow;
   officialValuation: OfficialValuation;
@@ -89,6 +91,8 @@ export function CompanyWorkspace({
   insiderTrades = [],
   sectorBenchmark = null,
   sectorPeers = [],
+  sectorPath,
+  relatedComparisons,
   initialTab = "overview",
   operatingPreview,
   officialValuation,
@@ -334,7 +338,13 @@ export function CompanyWorkspace({
               <span aria-hidden="true">/</span>
               <span>{company.exchange}</span>
               <span aria-hidden="true">/</span>
-              <span>{company.sector}</span>
+              {sectorPath ? (
+                <Link href={sectorPath} className="underline decoration-[var(--border-strong)] underline-offset-2 hover:text-[var(--amber)]">
+                  {company.sector}
+                </Link>
+              ) : (
+                <span>{company.sector}</span>
+              )}
               {(company.lastFiling.type === "20-F" || company.lastFiling.type === "40-F" || company.lastFiling.type === "6-K") && (
                 <>
                   <span aria-hidden="true">/</span>
@@ -354,6 +364,17 @@ export function CompanyWorkspace({
             <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
               {briefing.realityCheckSummary}
             </p>
+            {relatedComparisons.length > 0 && (
+              <ul aria-label="Related stock comparisons" className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                {relatedComparisons.map(({ slug, label }) => (
+                  <li key={slug}>
+                    <Link href={`/compare/${slug}`} className="text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--amber)]">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             <div className="mt-3.5 flex flex-wrap items-center gap-2">
               <button

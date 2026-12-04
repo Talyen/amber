@@ -20,6 +20,8 @@ import { isFreshPriceDate } from "@/lib/market-price";
 import { SITE_URL } from "@/lib/site";
 import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { getValuationLookups } from "@/lib/official-valuation-reader";
+import { sectorSlug } from "@/lib/agentic-data";
+import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 
 export type TickerWedgeView = "overview" | "sbc" | "valuation" | "filings";
 
@@ -95,6 +97,10 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   ]);
 
   const sectorCompanies = searchIndex.filter(c => c.sector === company.sector);
+  const sectorPath = sectorCompanies.length ? `/sectors/${sectorSlug(company.sector)}` : null;
+  const relatedComparisons = view === "overview"
+    ? getRelatedComparisons(company.ticker, searchIndex)
+    : [];
   const sectorBenchmark = getSectorBenchmark(company.sector, sectorCompanies);
   const sectorPeers = topRanked(
     sectorCompanies.filter(c => c.ticker !== company.ticker), 5,
@@ -160,10 +166,20 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         insiderTrades={insiderTrades}
         sectorBenchmark={sectorBenchmark}
         sectorPeers={sectorPeers}
+        sectorPath={sectorPath}
+        relatedComparisons={relatedComparisons}
         initialTab={TAB_BY_WEDGE[view]}
         operatingPreview={operatingPreview}
         officialValuation={official}
       />
     </>
   );
+}
+
+function getRelatedComparisons(ticker: string, entries: readonly { ticker: string }[]) {
+  const available = new Set(entries.map((entry) => entry.ticker));
+  return POPULAR_COMPARE_SLUGS.flatMap((slug) => {
+    const tickers = resolveComparisonTickers(slug, available);
+    return tickers.includes(ticker) ? [{ slug, label: tickers.join(" vs. ") }] : [];
+  });
 }
