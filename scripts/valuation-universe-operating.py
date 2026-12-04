@@ -13,6 +13,7 @@ import runpy
 ROOT = Path(__file__).resolve().parents[1]
 CURRENT = runpy.run_path(str(Path(__file__).with_name("valuation-research-current-stock-screen.py")))
 COVERS = runpy.run_path(str(Path(__file__).with_name("valuation-universe-covers.py")))
+REVIEWED = runpy.run_path(str(Path(__file__).with_name("valuation-reviewed-issuers.py")))
 ECONOMICS = CURRENT["ECONOMICS"]
 FINANCE = CURRENT["EARLIER"]
 POWER = CURRENT["POWER"]
@@ -157,7 +158,7 @@ def qualify(packets, previous=None):
                 raise ValueError(f"The SEC issuer identity does not match {ticker}.")
             tree = facts["facts"].get("us-gaap", {})
             sic = int(catalog.get("sic") or 0)
-            foreign_data = None
+            release = foreign_data = None
             cover = operating_source = None
             filing = CURRENT["filing_catalog"](catalog, cutoff_at)
             if not filing or (date.fromisoformat(formation) - date.fromisoformat(filing["periodEnd"])).days > 125:
@@ -168,22 +169,29 @@ def qualify(packets, previous=None):
                     and (not filing or filed > filing["filed"])
                     for form, accepted, filed in zip(recent["form"], recent["acceptanceDateTime"], recent["filingDate"], strict=True)
                 )
-                if not foreign:
+                release = REVIEWED["earnings"](packet, manifest, row, catalog, filing, cutoff_at)
+                if release:
+                    filing = release["filing"]
+                    periods, shares, net, exposure = (release[key] for key in ("periods", "shares", "netIncome", "exposure"))
+                elif not foreign:
                     excluded.append(base | {"reason": "periodic-filing-not-current"})
                     continue
-                route, = FINANCE["route_companies"]([{"sic": sic}])
-                if route["route"] != "operating":
-                    excluded.append(base | {"reason": "outside-operating-scope"})
-                    continue
-                foreign_data, reason = foreign_module["foreign_inputs"](packet, manifest, row, catalog, facts, cutoff_at, formation)
-                if not foreign_data:
-                    excluded.append(base | {"reason": reason})
-                    continue
-                filing = foreign_data["filing"]
-                periods, shares, net = (foreign_data[key] for key in ("periods", "shares", "net"))
-                exposure = {}
+                else:
+                    route, = FINANCE["route_companies"]([{"sic": sic}])
+                    if route["route"] != "operating":
+                        excluded.append(base | {"reason": "outside-operating-scope"})
+                        continue
+                    foreign_data, reason = foreign_module["foreign_inputs"](packet, manifest, row, catalog, facts, cutoff_at, formation)
+                    if not foreign_data:
+                        excluded.append(base | {"reason": reason})
+                        continue
+                    filing = foreign_data["filing"]
+                    periods, shares, net = (foreign_data[key] for key in ("periods", "shares", "net"))
+                    exposure = {}
             else:
                 cover = COVERS["verified_cover"](packet, manifest, row, filing) if len(matches) != 1 else None
+                if len(matches) != 1 and cover is None:
+                    cover = REVIEWED["common_equity"](packet, manifest, row, filing, matches, source)
                 if len(matches) != 1 and cover is None:
                     excluded.append(base | {"reason": "multiple-listed-share-classes"})
                     continue
@@ -265,7 +273,9 @@ def qualify(packets, previous=None):
                 excluded.append(base | {"reason": reason})
                 continue
             signals = POWER["signals"](periods, terms)
-            if foreign_data and (foreign_data["evidence"]["reportingCurrency"] != "USD" or not tree):
+            if release:
+                health = {"status": "provisional-earnings-release", "pass": False}
+            elif foreign_data and (foreign_data["evidence"]["reportingCurrency"] != "USD" or not tree):
                 # Foreign income is normalized to USD. The separate historical health screen needs
                 # verified balance sheets and three annual periods on that same basis.
                 health = {"status": "incomplete-operating-history", "pass": False}
@@ -278,17 +288,17 @@ def qualify(packets, previous=None):
                 health = CURRENT["balance_sheet_health"](
                     {"annualRecords": annual, "operatingEconomics": economics, "filing": filing}, tree, business_rules)
             qualified.append(base | {"filing": filing, "priceUsdPerShare": price,
-                "capitalizationUsd": price * shares["current"], "comparablePeriods": periods,
+                "capitalizationUsd": (cover or {}).get("commonCapitalizationUsd", price * shares["current"]), "comparablePeriods": periods,
                 "dilutedShareEvidence": shares, "netIncomeUsd": net, "signals": signals, "health": health,
                 **({"priceSource": price_source} if price_source else {}),
                 **({"shareClassEvidence": cover} if cover else {}),
                 **({"foreignFilingEvidence": foreign_data["evidence"]} if foreign_data else {}),
                 **({"operatingIncomeSource": operating_source} if operating_source else {}),
-                "forecastPeerContext": "periodic", "secSic": sic})
+                "forecastPeerContext": "includingProvisional" if release else "periodic", "secSic": sic})
     if formation is None:
         raise ValueError("At least one completed public capture is required.")
     return {"schemaVersion": 1, "formation": formation, "cutoffUtc": cutoff, "captures": captures,
-            "screened": len(identity), "peerContexts": {"periodic": {"securities": [row["securityId"] for row in qualified]}},
+            "screened": len(identity), "peerContexts": {context: {"securities": [r["securityId"] for r in qualified if context == "includingProvisional" or r["forecastPeerContext"] == context]} for context in sorted({r["forecastPeerContext"] for r in qualified})},
             "companies": qualified, "excluded": excluded, "exclusions": dict(Counter(item["reason"] for item in excluded))}
 
 

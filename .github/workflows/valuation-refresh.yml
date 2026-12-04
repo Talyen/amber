@@ -34,6 +34,7 @@ jobs:
           python -c 'import json,sys; rows=json.load(open(sys.argv[1])); assert isinstance(rows,list) and len(rows)>=650' "$RUNNER_TEMP/universe.json"
           python -B scripts/valuation-universe-public.py "$RUNNER_TEMP/packet" --live-index "$RUNNER_TEMP/universe.json"
           python -B scripts/valuation-universe-covers.py "$RUNNER_TEMP/packet"
+          python -B scripts/valuation-reviewed-issuers.py "$RUNNER_TEMP/packet"
           python -B scripts/valuation-interim-exhibits.py "$RUNNER_TEMP/packet"
           python -B scripts/valuation-foreign-basis.py "$RUNNER_TEMP/packet"
       - name: Check out the published data branch

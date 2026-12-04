@@ -85,7 +85,7 @@ for (const company of input.companies) {
     fiveYearOperatingCheck: null, formationPriceUsdPerShare: company.priceUsdPerShare, capitalizationUsd: company.capitalizationUsd,
     filingAcceptedAt: company.filing.acceptedAt, filingPeriodEnd: company.filing.periodEnd, filingAccession: company.filing.accession,
     secSic: company.secSic, withinResearchUniverse, healthStatus: company.health.status,
-    modelVersion: "operating-peer-universe-v1", provisional: false });
+    modelVersion: "operating-peer-universe-v1", provisional: company.forecastPeerContext === "includingProvisional" });
 }
 valued.sort((a, b) => b.capitalizationUsd - a.capitalizationUsd || a.securityId.localeCompare(b.securityId));
 const inputSha256 = sha256(bytes);
