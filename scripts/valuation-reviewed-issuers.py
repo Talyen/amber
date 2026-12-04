@@ -9,7 +9,6 @@ from xml.etree import ElementTree as ET
 
 SCRIPTS = Path(__file__).resolve().parent
 PUBLIC = runpy.run_path(str(SCRIPTS / "valuation-research-company-public-packet.py"))
-RELEASE = runpy.run_path(str(SCRIPTS / "valuation-research-company-decision.py"))
 PRICE = runpy.run_path(str(SCRIPTS / "valuation-share-basis.py"))["price_mark"]
 NVDA = {"ticker": "NVDA", "issuerId": "0001045810", "accession": "0001045810-26-000088",
         "file": "nvidia-2026-11-17.htm", "filed": "2026-11-17", "periodEnd": "2026-10-25",
@@ -66,7 +65,8 @@ def earnings(packet, manifest, row, catalog, filing, cutoff):
         return None
     evidence = {"formation": manifest["formation"], "sources": {k: v.get("sha256") for k,v in manifest["files"].items()},
                 "withheld": [{"issuerId": row["cik"], "ticker": row["ticker"], "reason": "periodic-filing-not-current", "filing": filing}]}
-    return RELEASE["build_release"](NVDA, evidence, packet / "public", packet / "public",
+    build_release = runpy.run_path(str(SCRIPTS / "valuation-research-company-decision.py"))["build_release"]
+    return build_release(NVDA, evidence, packet / "public", packet / "public",
                                     screen_rules={"cutoffUtc": cutoff.isoformat(), "maxFilingAgeDays": 125})
 
 
