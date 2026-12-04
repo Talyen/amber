@@ -137,6 +137,9 @@ def common_equity(packet, manifest, row, filing, listings, price_source):
         claim_source = META_OFFER
     if not 0 < preferred <= cap * 1_000_000 * .05:
         return None
+    # Earlier capture formats contain only the roster ticker's price.
+    if ticker == "GOOGL" and "chart/GOOG.json.gz" not in manifest["files"]:
+        return None
     prices = {}
     for symbol in ([ticker, "GOOG"] if ticker == "GOOGL" else [ticker]):
         chart = price_source(packet, manifest, "chart", symbol)

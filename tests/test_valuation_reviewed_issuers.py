@@ -60,6 +60,9 @@ class ReviewedIssuers(unittest.TestCase):
             directory = Path(tmp)
             (directory / "public/covers").mkdir(parents=True)
             (directory / "public" / filename).write_bytes(gzip.compress(xml))
+            actual = calculate(directory, manifest, row, filing, listings, lambda *_: None)
+            self.assertIsNone(actual)
+            manifest["files"]["chart/GOOG.json.gz"] = {"url": "class-c-close"}
             with patch.dict(calculate.__globals__, {"PRICE": lambda px, *args: (px, None) if px else (None, "missing")}):
                 for class_c_price in (15, None):
                     actual = calculate(directory, manifest, row, filing, listings,
