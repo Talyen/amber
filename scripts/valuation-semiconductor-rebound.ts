@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { readOperatingPriceSettings } from "../src/lib/operating-valuation/dated-operating-book.ts";
 import { operatingPricesForPeers, type FormationCompany } from "../src/lib/operating-valuation/valuation-research-operating-price.ts";
 
-const [archive, output] = process.argv.slice(2);
+const [archive, output, selection] = process.argv.slice(2);
 assert.ok(archive && output, "Provide the valuation archive and a new formation output file.");
+assert.ok(selection === undefined || selection === "largest-25");
 const read = (name: string) => readFileSync(join("research/valuation", name));
 const pins = {
   "fair-value-business-economics-registration.json": "5175507a59c9dc26313fad538bda1e3aa6691d8546b4ea374c0395ac32593426",
@@ -69,6 +70,16 @@ for (const [vintage, fund] of [["2020q2","SPY"], ["2021q1","SPY"], ["2014q3","IV
   const peers = evidence.map(e => company(e, manifest.decisionAt)).filter(r => r !== undefined);
   const targets = (rows: typeof peers, id: string) => operatingPricesForPeers(rows, years, settings)
     .get(id)!.map((p,i) => i > 0 ? p.capped ?? p.lead : p.lead);
+  if (selection === "largest-25") {
+    const prices = operatingPricesForPeers(peers, years, settings);
+    const companies = peers.toSorted((a, b) => b.capitalizationUsd - a.capitalizationUsd).slice(0,25).map(row => ({
+      id: row.securityId, issuer: row.issuerId, ticker: row.ticker, price: row.priceUsdPerShare, capitalization: row.capitalizationUsd,
+      filing: row.comparablePeriods.current, baseline: prices.get(row.securityId)!.map((p,i) => i > 0 ? p.capped ?? p.lead : p.lead),
+      benchmark: years.map(year => row.priceUsdPerShare * 1.1 ** year),
+    }));
+    windows.push({ date: manifest.decisionAt.slice(0,10), peers: peers.length, evidenceSha256: manifest.evidenceSha256, companies });
+    continue;
+  }
   const companies = peers.filter(row => row.sic === 3674).map(row => {
     const { current, prior } = row.comparablePeriods;
     const growth = dailyGrowth(current, prior), oldGrowth = dailyGrowth(prior, row.old);
