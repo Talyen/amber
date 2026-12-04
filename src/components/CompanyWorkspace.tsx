@@ -34,7 +34,6 @@ import {
   isFinancialInstitution as checkFinancialInstitution,
   isReit as checkIsReit,
 } from "@/lib/finance";
-import { isFreshPriceDate } from "@/lib/market-price";
 import { formatReverseDcfGrowth, solvedReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { valuationModelFromUrl } from "@/lib/valuation-link";
 import { useWatchlist } from "@/lib/watchlist";
@@ -75,7 +74,7 @@ type ActiveTab = "overview" | "fcf" | "dcf" | "diffs" | "insiders";
 
 interface CompanyWorkspaceProps {
   company: CompanySnapshot;
-  valuationAsOf: number;
+  hasFreshQuote: boolean;
   insiderTrades?: InsiderTradeItem[];
   sectorBenchmark?: SectorBenchmark | null;
   sectorPeers?: SectorPeer[];
@@ -86,7 +85,7 @@ interface CompanyWorkspaceProps {
 
 export function CompanyWorkspace({
   company,
-  valuationAsOf,
+  hasFreshQuote,
   insiderTrades = [],
   sectorBenchmark = null,
   sectorPeers = [],
@@ -545,7 +544,7 @@ export function CompanyWorkspace({
               </div>
               <div className="text-[11px] text-[var(--text-muted)]">
                 {company.priceAsOf ? `Close ${company.priceAsOf}` : "Close date unavailable"}
-                {company.priceAsOf && !isFreshPriceDate(company.priceAsOf, valuationAsOf) && " · Stale quote"}
+                {company.priceAsOf && !hasFreshQuote && " · Stale quote"}
               </div>
             </div>
             <div>
@@ -1132,7 +1131,7 @@ export function CompanyWorkspace({
                   </div>
 
                   {!reverseDcf || valuationMode === "scenario" ? (
-                    <ScenarioBuilder company={company} valuationAsOf={valuationAsOf} />
+                    <ScenarioBuilder company={company} hasFreshQuote={hasFreshQuote} />
                   ) : (
                     <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} />
                   )}

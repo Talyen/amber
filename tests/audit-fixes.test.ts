@@ -24,6 +24,18 @@ test("quote freshness advances at New York midnight including daylight saving ti
   assert.equal(isFreshPriceDate("2026-06-30", Date.parse("2026-06-30T04:00:00Z")), true);
 });
 
+test("ticker scenarios can cache quote freshness without serializing the render clock", () => {
+  const snapshot = { ...company, priceAsOf: "2026-11-22" };
+  for (const instant of ["2026-11-30T04:59:59Z", "2026-11-30T05:00:00Z"]) {
+    const now = Date.parse(instant);
+    const hasFreshQuote = isFreshPriceDate(snapshot.priceAsOf, now);
+    assert.deepEqual(
+      evaluateValuationSnapshot(snapshot, { hasFreshQuote }),
+      evaluateValuationSnapshot(snapshot, now),
+    );
+  }
+});
+
 test("scenario, saved thesis, and alert use the same share count and margin period", () => {
   const annual = {
     ...company.annuals.at(-1)!,

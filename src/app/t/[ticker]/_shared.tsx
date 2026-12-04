@@ -16,6 +16,7 @@ import {
   formatPct,
   isFinancialInstitution,
 } from "@/lib/finance";
+import { isFreshPriceDate } from "@/lib/market-price";
 import { SITE_URL } from "@/lib/site";
 import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { getValuationLookups } from "@/lib/official-valuation-reader";
@@ -84,7 +85,6 @@ export async function buildTickerMetadata(
 }
 
 export async function renderTickerView(ticker: string, view: TickerWedgeView) {
-  const valuationAsOf = Date.now();
   const company = await getCompanySnapshot(ticker);
   if (!company) notFound();
 
@@ -156,7 +156,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
       />
       <CompanyWorkspace
         company={company}
-        valuationAsOf={valuationAsOf}
+        hasFreshQuote={isFreshPriceDate(company.priceAsOf, Date.now())}
         insiderTrades={insiderTrades}
         sectorBenchmark={sectorBenchmark}
         sectorPeers={sectorPeers}

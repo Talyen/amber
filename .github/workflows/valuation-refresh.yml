@@ -51,11 +51,17 @@ jobs:
           python -B scripts/valuation-bank-packet.py "$RUNNER_TEMP/packet" "$RUNNER_TEMP/bank-input.json"
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-bank-publish.ts "$RUNNER_TEMP/bank-input.json" "$RUNNER_TEMP/bank.json"
       - name: Validate and atomically publish
+        id: publish
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-publish-snapshot.ts "$RUNNER_TEMP/operating.json" "$RUNNER_TEMP/bank.json" "$RUNNER_TEMP/latest.json" valuation-data/latest.json "$RUNNER_TEMP/universe.json"
           python -c 'import gzip,pathlib,sys; [(pathlib.Path(out).write_bytes(gzip.compress(pathlib.Path(src).read_bytes(),compresslevel=9,mtime=0))) for src,out in zip(sys.argv[1::2],sys.argv[2::2])]' "$RUNNER_TEMP/operating-input.json" valuation-data/operating-inputs.json.gz "$RUNNER_TEMP/bank-input.json" valuation-data/bank-inputs.json.gz
-          cp valuation-data/latest.json valuation-data/previous.json
-          cp "$RUNNER_TEMP/latest.json" valuation-data/latest.json
+          if cmp -s "$RUNNER_TEMP/latest.json" valuation-data/latest.json; then
+            echo "snapshot_changed=false" >> "$GITHUB_OUTPUT"
+          else
+            cp valuation-data/latest.json valuation-data/previous.json
+            cp "$RUNNER_TEMP/latest.json" valuation-data/latest.json
+            echo "snapshot_changed=true" >> "$GITHUB_OUTPUT"
+          fi
           cd valuation-data
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -77,20 +83,23 @@ jobs:
           exit 1
       - name: Refresh product caches
         env:
+          SNAPSHOT_CHANGED: ${{ steps.publish.outputs.snapshot_changed }}
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
           AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
         run: |
           test -n "$REVALIDATE_SECRET" && test -n "$AMBER_PROD_URL"
-          python -c 'import json,sys; rows=json.load(open(sys.argv[1])); json.dump({"tickers":[row["ticker"] for row in rows]},open(sys.argv[2],"w"))' "$RUNNER_TEMP/universe.json" "$RUNNER_TEMP/revalidate.json"
-          revalidated=0
+          verify_publication() {
+            curl -fsS --max-time 30 "${AMBER_PROD_URL%/}/api/search-index" -o "$RUNNER_TEMP/published-index.json" &&
+              node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-verify-publication.ts "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/published-index.json" "$AMBER_PROD_URL"
+          }
+          if [ "$SNAPSHOT_CHANGED" = false ] && verify_publication; then
+            exit 0
+          fi
+          curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
+            -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
+            -d '{"scope":"valuations"}' > /dev/null
           for attempt in {1..30}; do
-            if [ "$(( (attempt - 1) % 3 ))" -eq 0 ]; then
-              if curl -fsS --retry 3 -X POST "${AMBER_PROD_URL%/}/api/revalidate" -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' --data-binary "@$RUNNER_TEMP/revalidate.json" > /dev/null; then
-                revalidated=1
-              fi
-            fi
-            if [ "$revalidated" -eq 1 ] && curl -fsS --max-time 30 "${AMBER_PROD_URL%/}/api/search-index" -o "$RUNNER_TEMP/published-index.json" && \
-              node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-verify-publication.ts "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/published-index.json" "$AMBER_PROD_URL"; then
+            if verify_publication; then
               exit 0
             fi
             sleep 20

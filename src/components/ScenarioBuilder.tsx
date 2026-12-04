@@ -38,7 +38,7 @@ import { ThesisHistoryPanel } from "@/components/ThesisHistoryPanel";
 import { authClient } from "@/lib/auth-client";
 
 interface ScenarioBuilderProps {
-  valuationAsOf: number;
+  hasFreshQuote: boolean;
   company: CompanySnapshot;
 }
 
@@ -69,8 +69,8 @@ function readScenarioInput(
 export function ScenarioBuilder(props: ScenarioBuilderProps) {
   const { data: session } = authClient.useSession();
   const userId = session?.user?.id;
-  const { basis, defaults, base } = useMemo(() => evaluateValuationSnapshot(props.company, props.valuationAsOf),
-    [props.company, props.valuationAsOf]);
+  const { basis, defaults, base } = useMemo(() => evaluateValuationSnapshot(props.company, { hasFreshQuote: props.hasFreshQuote }),
+    [props.company, props.hasFreshQuote]);
   const availableLenses = useMemo(() => SCENARIO_LENSES.filter((lens) =>
     scenarioLensAvailable(basis, lens) && !scenarioInputIssue(basis, lens)), [basis]);
   const initialLens = availableLenses.includes(defaults.defaultLens) ? defaults.defaultLens : availableLenses[0];

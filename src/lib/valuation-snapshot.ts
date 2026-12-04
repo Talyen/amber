@@ -110,7 +110,8 @@ export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot
     const read = async (url: string) => {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(8000),
-        next: { revalidate: 3600, tags: ["valuation-snapshot"] },
+        // Publication invalidates the tag. This interval is a fallback if the webhook fails.
+        next: { revalidate: 21600, tags: ["valuation-snapshot"] },
       });
       if (!response.ok) throw new Error(`Valuation snapshot request failed (${response.status}).`);
       const body = await response.text();

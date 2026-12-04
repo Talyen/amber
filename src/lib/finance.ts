@@ -631,7 +631,9 @@ function annualGrowthRates(fiscal: readonly AnnualFinancials[], value: (row: Ann
   });
 }
 
-export function buildScenarioBasis(company: ScenarioCompany, now: number, options?: {
+type QuoteFreshness = number | { hasFreshQuote: boolean };
+
+export function buildScenarioBasis(company: ScenarioCompany, freshness: QuoteFreshness, options?: {
   business?: ValuationBusiness;
   cyclical?: boolean;
 }): ScenarioBasis {
@@ -659,10 +661,13 @@ export function buildScenarioBasis(company: ScenarioCompany, now: number, option
   const filingPeriod = company.lastFiling?.periodEnd ? Date.parse(company.lastFiling.periodEnd) : NaN;
   const quoteDate = company.priceAsOf ? Date.parse(company.priceAsOf) : NaN;
 
+  const hasFreshQuote = typeof freshness === "number"
+    ? isFreshPriceDate(company.priceAsOf, freshness) : freshness.hasFreshQuote;
+
   let inputIssue: string | null = null;
   if (![company.price, shares, revenue].every((number) => Number.isFinite(number) && number > 0)) {
     inputIssue = "The quote, share count or revenue is unavailable.";
-  } else if (company.priceAsOf !== undefined && !isFreshPriceDate(company.priceAsOf, now)) {
+  } else if (company.priceAsOf !== undefined && !hasFreshQuote) {
     inputIssue = "A recent dated closing price is unavailable.";
   } else if (marketShares > 0 && (shareRatio > 1.5 || shareRatio < 2 / 3)) {
     inputIssue = "The valuation share count does not reconcile to the listed security.";
@@ -958,12 +963,12 @@ export function evaluateLiveValuationSummary(company: ScenarioCompany, now: numb
 
 export function evaluateValuationSnapshot(
   company: ScenarioCompany,
-  now: number,
+  freshness: QuoteFreshness,
   routePolicy: "live" | "dated" = "live",
 ) {
   const dated = routePolicy === "dated" ? classifyDatedValuationBusiness(company) : undefined;
   const route = dated ? dated.route : getValuationBusiness(company);
-  const basis = buildScenarioBasis(company, now, dated ? { business: dated.route ?? "operating", cyclical: dated.sic === 3674 } : undefined);
+  const basis = buildScenarioBasis(company, freshness, dated ? { business: dated.route ?? "operating", cyclical: dated.sic === 3674 } : undefined);
   const defaults = getScenarioDefaults(company, basis);
   const base = dated && !dated.route
     ? { valuation: null, projection: null, issue: "The dated business evidence does not support a valuation route." }

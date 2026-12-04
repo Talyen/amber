@@ -115,7 +115,7 @@ jobs:
             curl -fsS -X POST "${AMBER_PROD_URL}/api/revalidate" \
               -H "Authorization: Bearer ${REVALIDATE_SECRET}" \
               -H "Content-Type: application/json" \
-              -d '{}'
+              -d '{"scope":"filings"}'
           else
             echo "Skipping ISR revalidation (REVALIDATE_SECRET or AMBER_PROD_URL not set)."
           fi
