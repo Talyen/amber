@@ -29,7 +29,7 @@
     "db:migrate:production": "pnpm db:migrate --production",
     "db:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/seed-neon.ts",
     "smoke:prod": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/smoke-prod.ts",
-    "release": "pnpm db:migrate:production && vercel --prod --project=amber --scope=talyen-s-projects --yes --non-interactive",
+    "release": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/release.ts",
     "valuation:company": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-company.ts",
     "valuation:operating-price-parity": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-operating-price-parity.ts",
     "valuation:operating-shadow": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-operating-shadow.ts",

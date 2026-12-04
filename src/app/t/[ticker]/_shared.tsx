@@ -161,7 +161,10 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
       <CompanyWorkspace
-        company={company}
+        company={view === "filings" ? company : {
+          ...company,
+          filingDiffs: company.filingDiffs.map(diff => ({ ...diff, priorExcerpt: "", currentExcerpt: "" })),
+        }}
         hasFreshQuote={isFreshPriceDate(company.priceAsOf, Date.now())}
         insiderTrades={insiderTrades}
         sectorBenchmark={sectorBenchmark}

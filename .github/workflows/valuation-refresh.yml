@@ -98,8 +98,11 @@ jobs:
           curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
             -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
             -d '{"scope":"valuations"}' > /dev/null
+          expected=$(sha256sum "$RUNNER_TEMP/latest.json" | cut -d' ' -f1)
           for attempt in {1..30}; do
-            if verify_publication; then
+            if curl -fsS --max-time 10 "${AMBER_PROD_URL%/}/api/search-index/revision" -o "$RUNNER_TEMP/public-revision.json" &&
+              jq -e --arg revision "$expected" '.revision == $revision' "$RUNNER_TEMP/public-revision.json" > /dev/null &&
+              verify_publication; then
               exit 0
             fi
             sleep 20

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, FileText, ArrowRight } from "lucide-react";
 import type { CompanySnapshot, FilingDiffItem } from "@/lib/finance";
 import { exportFilingDiffCard } from "@/lib/export-card";
@@ -8,6 +8,7 @@ import { FilingAlertModal } from "@/components/FilingAlertModal";
 
 interface FilingDiffRadarProps {
   company: CompanySnapshot;
+  deferExcerpts?: boolean;
 }
 
 const CATEGORIES: Array<"All" | FilingDiffItem["category"]> = [
@@ -29,7 +30,44 @@ function materialityStyle(level: FilingDiffItem["materiality"]): string {
   }
 }
 
-export function FilingDiffRadar({ company }: FilingDiffRadarProps) {
+export function FilingDiffRadar({ company, deferExcerpts = false }: FilingDiffRadarProps) {
+  if (!deferExcerpts || company.filingDiffs.length === 0) return <FilingDiffs company={company} />;
+  return <DeferredFilingDiffs company={company} />;
+}
+
+function DeferredFilingDiffs({ company }: { company: CompanySnapshot }) {
+  const [filingDiffs, setFilingDiffs] = useState<FilingDiffItem[]>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { ticker } = company;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/ticker-filings/${encodeURIComponent(ticker)}`, { signal: controller.signal })
+      .then((response): Promise<FilingDiffItem[]> => {
+        if (!response.ok) throw new Error("Filing diffs unavailable");
+        return response.json();
+      })
+      .then(setFilingDiffs)
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [ticker, attempt]);
+
+  if (filingDiffs) return <FilingDiffs company={{ ...company, filingDiffs }} />;
+  return failed ? (
+    <div className="text-sm text-[var(--text-secondary)]" role="status">
+      Filing excerpts could not load.{" "}
+      <button type="button" className="underline" onClick={() => {
+        setFailed(false);
+        setAttempt(count => count + 1);
+      }}>Try again</button>
+    </div>
+  ) : <p className="text-sm text-[var(--text-secondary)]" role="status">Loading filing excerpts…</p>;
+}
+
+function FilingDiffs({ company }: { company: CompanySnapshot }) {
   const [selectedCategory, setSelectedCategory] = useState<
     "All" | FilingDiffItem["category"]
   >("All");

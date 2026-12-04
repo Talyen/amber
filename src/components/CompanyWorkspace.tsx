@@ -1170,7 +1170,9 @@ export function CompanyWorkspace({
               aria-labelledby="tab-diffs"
               hidden={activeTab !== "diffs"}
             >
-              {activeTab === "diffs" && <FilingDiffRadar company={company} />}
+              {activeTab === "diffs" && (
+                <FilingDiffRadar key={company.ticker} company={company} deferExcerpts={initialTab !== "diffs"} />
+              )}
             </div>
 
             <div

@@ -15,9 +15,11 @@ export type ValuationSnapshot = {
   bank: typeof bundledBanks;
 };
 
-let lastVerified: { digest: string; snapshot: ValuationSnapshot } | undefined;
+type ValuationPublication = { digest: string; snapshot: ValuationSnapshot };
+
+let lastVerified: ValuationPublication | undefined;
 let nextAttempt = 0;
-let pending: Promise<ValuationSnapshot | null> | undefined;
+let pending: Promise<ValuationPublication | null> | undefined;
 
 /** Validate the complete snapshot before any product surface can use it. */
 export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
@@ -102,9 +104,9 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
 }
 
 /** All surfaces use the same atomic hosted snapshot, with bundled recovery data. */
-export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot | null> {
+export async function getRefreshedValuationPublication(): Promise<ValuationPublication | null> {
   if (process.env.NODE_ENV !== "production") return null;
-  if (Date.now() < nextAttempt) return lastVerified?.snapshot ?? null;
+  if (Date.now() < nextAttempt) return lastVerified ?? null;
   if (pending) return pending;
   pending = (async () => {
     const read = async (url: string) => {
@@ -134,11 +136,15 @@ export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot
       }
       nextAttempt = Date.now() + 5 * 60 * 1000;
     }
-    return lastVerified?.snapshot ?? null;
+    return lastVerified ?? null;
   })();
   try {
     return await pending;
   } finally {
     pending = undefined;
   }
+}
+
+export async function getRefreshedValuationSnapshot(): Promise<ValuationSnapshot | null> {
+  return (await getRefreshedValuationPublication())?.snapshot ?? null;
 }
