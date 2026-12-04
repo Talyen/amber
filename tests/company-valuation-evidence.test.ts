@@ -27,3 +27,14 @@ test("operating sensitivities appear only with the matching published valuation"
   assert.equal(data.researchValuation, undefined);
   assert.equal(companyValuationEvidence("TSM", "1046179", { ...official, valuationDate: "2026-12-03" }).valuationSensitivity, undefined);
 });
+
+test("a refreshed operating row carries its own drivers through to the matching company", () => {
+  const shadow = getRefreshedOperatingCompanyShadowLookup()("TSM", "1046179");
+  assert.ok(shadow?.status === "valued");
+  const sensitivityEffects = [{ assumption: "10% lower closing price", changeUsdPerShare: -48 }];
+  const official = officialValuation("TSM", "1046179", { ...shadow, formationSession: "2026-12-03", sensitivityEffects });
+  const sensitivity = companyValuationEvidence("TSM", "1046179", official).valuationSensitivity;
+  assert.equal(sensitivity?.asOf, "2026-12-03");
+  assert.deepEqual(sensitivity?.effects, sensitivityEffects);
+  assert.equal(companyValuationEvidence("TSM", "1", official).valuationSensitivity, undefined);
+});

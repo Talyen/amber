@@ -24,7 +24,7 @@ export function CompanyValuationEvidence({ researchValuation, valuationSensitivi
   const s = valuationSensitivity;
   return <section className="card space-y-2 p-5" aria-label="Valuation sensitivities">
     <h2 className="text-lg font-semibold">What moves the estimate</h2>
-    <p className="text-sm text-[var(--text-secondary)]">Change in fair value per listed share when Amber reruns one assumption at a time. Flat means equal to the comparable prior-year period.</p>
+    <p className="text-sm text-[var(--text-secondary)]">Change in fair value per listed share as of {s.asOf} when Amber reruns one assumption at a time. Flat means equal to the comparable prior-year period.</p>
     {s.ticker === "TSM" && <p className="text-sm">All figures are in US dollars per NYSE depositary share. Each represents five ordinary shares.</p>}
     <dl className="text-sm">{s.effects.slice(0, 3).map(item => <div key={item.assumption} className="flex justify-between gap-4 border-t border-[var(--border)] py-2"><dt>{item.assumption}</dt><dd className="tabular-nums">{item.changeUsdPerShare >= 0 ? "+" : "−"}{money.format(Math.abs(item.changeUsdPerShare))}</dd></div>)}</dl>
   </section>;

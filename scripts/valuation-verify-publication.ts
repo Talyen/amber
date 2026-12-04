@@ -61,7 +61,7 @@ export function publicationErrors(snapshot: ValuationSnapshot, payload: unknown)
 }
 
 async function main() {
-  const [snapshotFile, payloadFile] = process.argv.slice(2);
+  const [snapshotFile, payloadFile, productUrl] = process.argv.slice(2);
   assert.ok(snapshotFile && payloadFile, "Usage: valuation-verify-publication <snapshot.json> <search-index.json>");
   const snapshot = validateValuationSnapshot(JSON.parse(readFileSync(snapshotFile, "utf8")));
   const errors = publicationErrors(snapshot, JSON.parse(readFileSync(payloadFile, "utf8")));
@@ -70,6 +70,24 @@ async function main() {
     if (errors.length > 12) console.error(`And ${errors.length - 12} more mismatches.`);
     process.exitCode = 1;
     return;
+  }
+  if (productUrl) {
+    const { official } = valuationLookupsForSnapshot(snapshot);
+    const samples = snapshot.operating.valued.filter(row => row.sensitivityEffects);
+    assert.ok(samples.length === snapshot.operating.valued.length, "New operating estimates must include their drivers.");
+    const selected = new Set([samples[0], ...samples.filter(row => ["MU", "TSM"].includes(row.ticker))]);
+    for (const row of selected) {
+      const estimate = official(row.ticker, row.issuerId);
+      if (estimate.status !== "valued" || estimate.bank) continue;
+      const response = await fetch(new URL(`/api/public/t/${row.ticker}?format=json`, productUrl),
+        { signal: AbortSignal.timeout(15000) });
+      assert.ok(response.ok, `Company endpoint failed for ${row.ticker}.`);
+      const body = await response.json();
+      assert.ok(sameValue(estimate, body.officialValuation) && sameValue(body.valuationSensitivity, {
+        ticker: row.ticker, issuerId: row.issuerId, asOf: estimate.valuationDate, target: estimate.fiveYearTarget,
+        fairValue: estimate.fairValue, effects: row.sensitivityEffects,
+      }), `Company valuation and drivers do not match the snapshot for ${row.ticker}.`);
+    }
   }
   console.log(`Public index matches the published valuations for ${snapshot.operating.valued.length + snapshot.operating.withheld.length} securities.`);
 }

@@ -89,7 +89,7 @@ jobs:
               fi
             fi
             if [ "$revalidated" -eq 1 ] && curl -fsS --max-time 30 "${AMBER_PROD_URL%/}/api/search-index" -o "$RUNNER_TEMP/published-index.json" && \
-              node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-verify-publication.ts "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/published-index.json"; then
+              node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-verify-publication.ts "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/published-index.json" "$AMBER_PROD_URL"; then
               exit 0
             fi
             sleep 20
