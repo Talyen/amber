@@ -40,12 +40,16 @@ async function release() {
   const commit = approvedRevision();
   const lockPath = join(git("rev-parse", "--path-format=absolute", "--git-common-dir"), "amber-release.lock");
   const lock = openSync(lockPath, "wx");
+  const cancellation = new AbortController();
+  const cancel = () => cancellation.abort();
+  process.once("SIGINT", cancel);
+  process.once("SIGTERM", cancel);
   try {
     let remainingMs = latestDeploymentTime() + intervalMs - Date.now();
     if (args[0] !== "--urgent" && remainingMs > 0) {
       console.log(`Waiting for the next production release window (about ${Math.ceil(remainingMs / 60_000)} minutes).`);
       do {
-        await setTimeout(Math.min(remainingMs, 60_000));
+        await setTimeout(Math.min(remainingMs, 60_000), undefined, { signal: cancellation.signal });
         remainingMs = latestDeploymentTime() + intervalMs - Date.now();
       } while (remainingMs > 0);
     }
@@ -55,7 +59,12 @@ async function release() {
     execFileSync("vercel", [
       "--prod", "--project", "amber", "--scope", scope, "--yes", "--non-interactive",
     ], { stdio: "inherit" });
+  } catch (error) {
+    if (!cancellation.signal.aborted) throw error;
+    process.exitCode = 130;
   } finally {
+    process.off("SIGINT", cancel);
+    process.off("SIGTERM", cancel);
     closeSync(lock);
     unlinkSync(lockPath);
   }
