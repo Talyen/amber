@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote,
   Calculator,
@@ -175,8 +175,8 @@ export function CompanyWorkspace({
     };
   }, []);
 
-  // Sync active tab to URL so TopNav Share button always captures the exact tab
-  useEffect(() => {
+  // Commit the shareable URL before the selected tab can be painted or reloaded.
+  useLayoutEffect(() => {
     if (!restoredLocation) return;
     const url = new URL(window.location.href);
     if (activeTab === "overview" && initialTab === "overview" && !valuationModelFromUrl(url.searchParams)) {
@@ -895,6 +895,7 @@ export function CompanyWorkspace({
                   id={`tab-${tab.id}`}
                   type="button"
                   role="tab"
+                  disabled={!restoredLocation}
                   aria-selected={isSelected}
                   {...(isSelected
                     ? ({ focusgroupstart: "" } as Record<string, string>)
