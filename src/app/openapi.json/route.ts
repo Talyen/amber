@@ -117,6 +117,16 @@ const schemas = {
     });
     return { ...schema, properties: {
       ...schema.properties, officialValuation, operatingValuation,
+      valuationSensitivity: fields({
+        ticker: string, issuerId: string, asOf: date, fairValue: number, target: number,
+        effects: array(fields({ assumption: string, changeUsdPerShare: number })),
+      }),
+      researchValuation: fields({
+        ticker: string, issuerId: string, asOf: date, currency: string, sourceUrl: uri,
+        status: string, targetDate: date,
+        scenarios: array(fields({ name: string, fairValue: number, target: number, yearFiveRevenueUsdBillions: number })),
+        sensitivities: array(fields({ assumption: string, shiftPercentagePoints: number, lowerFairValue: number, higherFairValue: number })),
+      }),
       operatingValuationShadow: { ...operatingValuation, deprecated: true },
     } };
   })(),

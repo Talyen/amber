@@ -46,6 +46,7 @@ test("an oversized portfolio is rejected without changing the saved holdings", a
 });
 
 test("a verified user cannot subscribe to filing alerts while email delivery is unconfigured", async ({ request }) => {
+  test.skip(process.env.AMBER_TEST_DIGEST_RESEND === "1", "Requires the email sender to be disabled.");
   const headers = accountHeaders("reader");
   const path = "/api/alerts";
   for (const data of [{ ticker: "AAPL" }, { scope: "watchlist" }]) {

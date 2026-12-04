@@ -404,6 +404,7 @@ export function CompanyWorkspace({
                 <button
                   type="button"
                   onClick={() => setCopyMenuOpen((prev) => !prev)}
+                  disabled={!restoredLocation}
                   aria-expanded={copyMenuOpen}
                   aria-haspopup="menu"
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"

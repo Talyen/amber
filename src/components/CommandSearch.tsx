@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDialogLightDismiss } from "@/lib/dialog-light-dismiss";
 import { useRouter } from "next/navigation";
 import { Search, ArrowRight, X } from "lucide-react";
@@ -97,9 +97,10 @@ export function CommandSearch({
   }
 
   // The visible search trigger owns the global shortcut.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!shortcutEnabled) return;
     function onKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.repeat || e.isComposing) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         if (document.querySelector("dialog[open]") && !dialogRef.current?.open) return;
         e.preventDefault();
