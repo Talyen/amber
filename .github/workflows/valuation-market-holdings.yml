@@ -2,7 +2,7 @@ name: Monthly valuation research holding evidence
 
 on:
   schedule:
-    - cron: "41 5,11,17,23 * * *"
+    - cron: "25 19 * * 1-5"
   workflow_dispatch:
     inputs:
       verify_only:

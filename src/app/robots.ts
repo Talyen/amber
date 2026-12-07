@@ -9,9 +9,21 @@ export default function robots(): MetadataRoute.Robots {
         disallow: "/",
       },
       {
+        userAgent: [
+          "Twitterbot",
+          "facebookexternalhit",
+          "Slackbot",
+          "Discordbot",
+          "LinkedInBot",
+          "WhatsApp",
+          "Applebot",
+        ],
+        allow: "/",
+      },
+      {
         userAgent: "*",
         allow: ["/", "/api/v1/", "/api/public/", "/api/mcp"],
-        disallow: ["/api/", "/settings"],
+        disallow: ["/api/", "/settings", "/*/opengraph-image"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

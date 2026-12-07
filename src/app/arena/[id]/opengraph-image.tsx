@@ -5,7 +5,7 @@ import { roundWeightsToHundred } from "@/lib/arena-weights";
 import { formatPct } from "@/lib/finance";
 import { SITE_HOST } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const size = openGraphSize;
 
@@ -130,7 +130,7 @@ export default async function ArenaDetailOpenGraphImage({
     {
       ...size,
       headers: {
-        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000",
       },
     }
   );

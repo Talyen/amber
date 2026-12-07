@@ -83,7 +83,7 @@ async function queryTrendingDbSignals(): Promise<{
 const getCachedTrendingDbSignals = unstable_cache(
   queryTrendingDbSignals,
   ["amber-trending-db-signals-v1"],
-  { revalidate: 21600, tags: ["insiders", "arena", "companies"] }
+  { revalidate: 86400, tags: ["insiders", "arena", "companies"] }
 );
 
 async function getYahooTrendingSymbols(): Promise<string[]> {
@@ -125,7 +125,7 @@ async function computeTrendingTickers(entries?: readonly SearchIndexEntry[]): Pr
 const getCachedTrendingTickers = unstable_cache(
   () => computeTrendingTickers(),
   ["amber-trending-tickers-v2"],
-  { revalidate: 21600, tags: ["trending", "companies"] }
+  { revalidate: 86400, tags: ["trending", "companies"] }
 );
 
 export async function getTrendingTickers(

@@ -2,7 +2,7 @@ name: Hosted valuation research SEC outcomes
 
 on:
   schedule:
-    - cron: "23 12,20 * * 1-5"
+    - cron: "31 19 * * 1-5"
   workflow_dispatch:
     inputs:
       verify_only:

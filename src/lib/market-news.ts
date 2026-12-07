@@ -534,5 +534,5 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
 export const getCachedMarketNews = unstable_cache(
   async () => fetchCuratedNews(null),
   ["amber-market-news-v3"],
-  { revalidate: 21600, tags: ["trending", "companies"] }
+  { revalidate: 86400, tags: ["trending", "companies"] }
 );
