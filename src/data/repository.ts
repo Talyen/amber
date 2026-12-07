@@ -31,7 +31,8 @@ export type { InsiderBuySummary, MaterialEventSummary } from "@/data/filing-summ
 const DAILY_DATA_REVALIDATE_SECONDS = 86400;
 
 async function queryCompanyFromDb(
-  ticker: string
+  ticker: string,
+  includeExcerpts = true
 ): Promise<CompanySnapshot | null> {
   const db = getDb();
   if (!db) return null;
@@ -99,8 +100,8 @@ async function queryCompanyFromDb(
           materiality: filingDiffs.materiality,
           headline: filingDiffs.headline,
           summary: filingDiffs.summary,
-          priorExcerpt: filingDiffs.priorExcerpt,
-          currentExcerpt: filingDiffs.currentExcerpt,
+          priorExcerpt: includeExcerpts ? filingDiffs.priorExcerpt : sql<string>`''`,
+          currentExcerpt: includeExcerpts ? filingDiffs.currentExcerpt : sql<string>`''`,
           signalNote: filingDiffs.signalNote,
         })
         .from(filingDiffs)
@@ -155,25 +156,31 @@ async function queryCompanyFromDb(
   }
 }
 
-export function getCompanySnapshot(rawTicker: string) {
-  return getCompanyByTicker(rawTicker.trim().toUpperCase());
+export function getCompanySnapshot(
+  rawTicker: string,
+  options?: { includeExcerpts?: boolean }
+) {
+  return getCompanyByTicker(rawTicker.trim().toUpperCase(), options?.includeExcerpts ?? true);
 }
 
-const getCompanyByTicker = cache(async (ticker: string): Promise<CompanySnapshot | undefined> => {
+const getCompanyByTicker = cache(async (
+  ticker: string,
+  includeExcerpts: boolean
+): Promise<CompanySnapshot | undefined> => {
   if (!process.env.DATABASE_URL) {
     return (await import("@/data/universe")).getCompany(ticker);
   }
 
   const cachedFetch = unstable_cache(
     async () => {
-      const res = await queryCompanyFromDb(ticker);
+      const res = await queryCompanyFromDb(ticker, includeExcerpts);
       if (!res) {
         // Throw so unstable_cache never caches transient DB misses for 1 hour
         throw new Error(`Company ${ticker} unavailable from DB`);
       }
       return res;
     },
-    ["amber-company-v8", ticker],
+    [includeExcerpts ? "amber-company-v8" : "amber-company-summary-v1", ticker],
     {
       revalidate: DAILY_DATA_REVALIDATE_SECONDS,
       tags: ["companies", `ticker-${ticker}`],

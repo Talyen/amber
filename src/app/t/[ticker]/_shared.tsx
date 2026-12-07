@@ -38,7 +38,7 @@ export async function buildTickerMetadata(
   ticker: string,
   view: TickerWedgeView
 ): Promise<Metadata> {
-  const company = await getCompanySnapshot(ticker);
+  const company = await getCompanySnapshot(ticker, { includeExcerpts: view === "filings" });
   if (!company) {
     return { title: "Ticker Not Found" };
   }
@@ -87,7 +87,7 @@ export async function buildTickerMetadata(
 }
 
 export async function renderTickerView(ticker: string, view: TickerWedgeView) {
-  const company = await getCompanySnapshot(ticker);
+  const company = await getCompanySnapshot(ticker, { includeExcerpts: view === "filings" });
   if (!company) notFound();
 
   const [insiderTrades, searchIndex, operatingLookup] = await Promise.all([

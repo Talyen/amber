@@ -25,7 +25,7 @@ export default async function OpenGraphImage({
   params: Promise<{ ticker: string }>;
 }) {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker);
+  const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
 
   if (!company) {
     return fallbackImage("Amber: High-Signal Fundamental Analysis", { fontSize: 48, fontWeight: 600 });

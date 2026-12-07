@@ -9,6 +9,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
   if (!company) return NextResponse.json({ error: "Ticker not found." }, { status: 404 });
 
   return NextResponse.json(company.filingDiffs, {
-    headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=60" },
+    headers: { "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" },
   });
 }

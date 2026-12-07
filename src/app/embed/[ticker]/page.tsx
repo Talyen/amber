@@ -33,7 +33,7 @@ export default async function EmbedTickerPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [{ ticker }, sp] = await Promise.all([params, searchParams]);
-  const company = await getCompanySnapshot(ticker);
+  const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
   if (!company) notFound();
 
   const chart = parseChart(sp.chart);
