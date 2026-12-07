@@ -132,7 +132,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {showFormFilter && (
-            <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
+            <div className="segmented">
               {(
                 [
                   { id: "All", label: "All Forms", show: true },
@@ -147,11 +147,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                     key={opt.id}
                     type="button"
                     onClick={() => setSelectedForm(opt.id)}
-                    className={`rounded px-2 py-1 font-medium transition-colors cursor-pointer ${
-                      selectedForm === opt.id
-                        ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
+                    aria-pressed={selectedForm === opt.id}
                   >
                     {opt.label}
                   </button>

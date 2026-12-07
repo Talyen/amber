@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDialogLightDismiss } from "@/lib/dialog-light-dismiss";
 import { Bell, Check, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -28,8 +28,10 @@ function FilingAlertForm({
   compactLabel = false,
   accountEmail,
 }: FilingAlertModalProps & { accountEmail?: string }) {
-  const titleId = useId();
-  const emailId = useId();
+  // Stable ids: useId differs between server and client when this form is loaded with next/dynamic.
+  const idBase = `filing-alert-${ticker.toLowerCase()}-${compactLabel ? "header" : "panel"}`;
+  const titleId = `${idBase}-title`;
+  const emailId = `${idBase}-email`;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lightDismiss = useDialogLightDismiss(dialogRef);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -219,7 +221,7 @@ function FilingAlertForm({
               <button
                 type="submit"
                 disabled={status === "submitting"}
-                className="h-8 rounded-md bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-fg)] ring-1 ring-inset ring-white/15 transition-colors hover:bg-[var(--cta-bg-hover)] disabled:opacity-50 cursor-pointer"
+                className="h-8 rounded-full bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] disabled:opacity-50 cursor-pointer"
               >
                 {status === "submitting" ? "Saving…" : `Track ${ticker}`}
               </button>

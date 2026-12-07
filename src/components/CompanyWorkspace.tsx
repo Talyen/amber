@@ -474,7 +474,7 @@ export function CompanyWorkspace({
               setValuationMode("scenario");
             }}
             title={officialValuation.status === "valued"
-              ? `Estimated value per share vs. the ${usdPerShare.format(officialValuation.comparison.price)} close on ${officialValuation.valuationDate}`
+              ? `Valued ${officialValuation.valuationDate}; compared with the ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close${company.price > 0 && company.priceAsOf ? ` on ${company.priceAsOf}` : ""}`
               : officialValuation.reason}
             className="group mt-5 flex w-full items-center justify-between gap-4 rounded-2xl bg-[var(--surface)] px-5 py-4 text-left shadow-[0_0_0_1px_var(--border)] transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)] cursor-pointer"
           >
@@ -485,7 +485,12 @@ export function CompanyWorkspace({
                   <span className="font-mono-num text-2xl font-semibold tracking-[-0.02em]">
                     {usdPerShare.format(officialValuation.fairValue)}
                   </span>
-                  <UpsidePill pct={officialValuation.comparison.upside * 100} size="lg" />
+                  <UpsidePill
+                    pct={company.price > 0
+                      ? (officialValuation.fairValue / company.price - 1) * 100
+                      : officialValuation.comparison.upside * 100}
+                    size="lg"
+                  />
                 </>
               ) : (
                 <span className="text-sm text-[var(--text-muted)]">Unavailable</span>

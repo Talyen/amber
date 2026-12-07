@@ -1139,7 +1139,7 @@ export function SignalIndex({
             aria-labelledby="coverage-caption"
             className="amber-table-wrapper"
           >
-            <table className="amber-table">
+            <table className="amber-table amber-table--list">
               <thead>
                 <tr>
                   <th scope="col">Company</th>

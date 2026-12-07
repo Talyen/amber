@@ -69,6 +69,7 @@ export default async function LensPage({
       initialLensId={lens.id}
       lensHeader={
         <LensReportHeader
+          key={lens.id}
           lensId={lens.id}
           title={lens.title}
           subtitle={lens.subtitle}

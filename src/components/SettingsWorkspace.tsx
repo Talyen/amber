@@ -318,9 +318,6 @@ export function SettingsWorkspace({
           <h1 className="text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
             Settings
           </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Choose your public nickname, profile icon, and display preferences.
-          </p>
         </div>
 
         {!isAuthenticated ? (
@@ -334,7 +331,7 @@ export function SettingsWorkspace({
             <button
               type="button"
               onClick={openAuthDialog}
-              className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] ring-1 ring-inset ring-white/15 transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
+              className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
             >
               Sign In
             </button>
@@ -435,7 +432,7 @@ export function SettingsWorkspace({
                   <button
                     type="submit"
                     disabled={saving || !isProfileDirty}
-                    className="inline-flex h-9 items-center rounded-lg bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] ring-1 ring-inset ring-white/15 transition-colors hover:bg-[var(--cta-bg-hover)] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                    className="inline-flex h-9 items-center rounded-full bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
                     {saving ? "Saving…" : "Save Profile"}
                   </button>
@@ -540,7 +537,7 @@ export function SettingsWorkspace({
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                 Appearance
               </h2>
-              <div className="mt-3 inline-flex rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-xs">
+              <div className="segmented mt-3">
                 {(
                   [
                     { id: "system", label: "System", icon: Monitor },
@@ -555,11 +552,7 @@ export function SettingsWorkspace({
                       type="button"
                       onClick={() => setTheme(t.id)}
                       aria-pressed={theme === t.id}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer ${
-                        theme === t.id
-                          ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      }`}
+                      className="inline-flex items-center gap-1.5"
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                       {t.label}

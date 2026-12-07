@@ -15,10 +15,10 @@ interface RouteCheck {
 }
 
 const CHECKS: RouteCheck[] = [
-  { path: "/", expectSubstring: "Market Extremes" },
+  { path: "/", expectSubstring: "Understand any public company" },
   { path: "/feed", expectSubstring: "Insider" },
-  { path: "/compare", expectSubstring: "Compare up to" },
-  { path: "/portfolio", expectSubstring: "PORTFOLIO ANALYZER" },
+  { path: "/compare", expectSubstring: ">Compare</h1>" },
+  { path: "/portfolio", expectSubstring: ">Portfolio</h1>" },
   { path: "/arena", expectSubstring: "Leaderboard" },
   { path: "/t/NVDA", expectSubstring: "NVIDIA" },
   { path: "/api/search-index", checkIndex: true },

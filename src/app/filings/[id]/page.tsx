@@ -150,7 +150,7 @@ export default async function FilingDiffPermalinkPage({
               </Link>
               <Link
                 href={`/t/${diff.ticker}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--cta-bg)] px-3 font-semibold text-[var(--cta-fg)] hover:bg-[var(--cta-bg-hover)]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-3 font-semibold text-[var(--cta-fg)] hover:bg-[var(--cta-bg-hover)]"
               >
                 Open {diff.ticker} Workspace
                 <ArrowUpRight className="h-3.5 w-3.5" />

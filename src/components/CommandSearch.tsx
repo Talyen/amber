@@ -154,15 +154,18 @@ export function CommandSearch({
           onClick={openDialog}
           className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-4 text-left text-base text-[var(--text-muted)] shadow-[0_0_0_1px_var(--border),0_8px_30px_-12px_rgba(0,0,0,0.25)] transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong),0_8px_30px_-12px_rgba(0,0,0,0.35)] cursor-pointer"
         >
-          <span className="inline-flex items-center gap-2.5">
-            <Search className="h-5 w-5 text-[var(--text-muted)]" />
-            <span>
-              {entries.length > 0
-                ? `Search ${entries.length} SEC-verified companies…`
-                : "Search SEC-verified companies…"}
+          <span className="inline-flex min-w-0 items-center gap-2.5">
+            <Search className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />
+            <span className="truncate">
+              <span className="sm:hidden">Search companies…</span>
+              <span className="hidden sm:inline">
+                {entries.length > 0
+                  ? `Search ${entries.length} SEC-verified companies…`
+                  : "Search SEC-verified companies…"}
+              </span>
             </span>
           </span>
-          <kbd className="font-mono-num rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
+          <kbd className="font-mono-num hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)] sm:inline">
             {shortcut}
           </kbd>
         </button>

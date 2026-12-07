@@ -75,9 +75,9 @@ const structuredDataJsonLd = [
   },
 ];
 
-export const viewport: Viewport = {
-  colorScheme: "light dark",
-};
+// No color-scheme meta: it would follow the system setting, not the theme toggle.
+// globals.css sets color-scheme on <html>, including the manual light/dark override.
+export const viewport: Viewport = {};
 
 export default function RootLayout({
   children,

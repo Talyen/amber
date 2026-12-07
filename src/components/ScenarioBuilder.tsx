@@ -547,18 +547,14 @@ function ScenarioSession({
 
         <div className="mt-4">
           <span className="text-[11px] text-[var(--text-muted)]">Valuation model</span>
-          <div className="mt-1 flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-xs">
+          <div className="segmented mt-1 flex w-full flex-wrap">
             {availableLenses.map((model) => (
               <button
                 key={model}
                 type="button"
                 aria-pressed={lens === model}
                 onClick={() => switchLens(model)}
-                className={`flex-1 rounded-md px-2 py-1.5 font-medium transition-colors cursor-pointer ${
-                  lens === model
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
+                className="flex-1 !px-2"
               >
                 {LENSES[model].label}
               </button>

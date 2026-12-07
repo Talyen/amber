@@ -8,6 +8,13 @@ type Valued = Extract<OfficialValuation, { status: "valued" }>;
 
 const subscribeToHydration = () => () => {};
 
+/** A numeric input shown rounded, whose value stays exact until the user edits it. */
+function useExactInput(exact: number) {
+  const shown = String(Number(exact.toFixed(2)));
+  const [text, setText] = useState(shown);
+  return [text, setText, text === shown ? exact : Number(text)] as const;
+}
+
 export function OfficialValuationScenario({ valuation }: { valuation: Valued }) {
   // Server-rendered inputs can receive keystrokes before React can retain the edit.
   const interactive = useSyncExternalStore(subscribeToHydration, () => true, () => false);
@@ -25,11 +32,9 @@ export function OfficialValuationScenario({ valuation }: { valuation: Valued }) 
 function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued; earnings: number }) {
   const defaultMultiple = valuation.fiveYearTarget / earnings;
   const [growth, setGrowth] = useState("0");
-  const [multiple, setMultiple] = useState(String(defaultMultiple));
-  const [hurdle, setHurdle] = useState(String(valuation.hurdleRate * 100));
+  const [multiple, setMultiple, multipleValue] = useExactInput(defaultMultiple);
+  const [hurdle, setHurdle, hurdleValue] = useExactInput(valuation.hurdleRate * 100);
   const growthValue = Number(growth);
-  const multipleValue = Number(multiple);
-  const hurdleValue = Number(hurdle);
   const changed = growthValue !== 0 || multipleValue !== defaultMultiple || hurdleValue !== valuation.hurdleRate * 100;
   const valid = growth.trim() && multiple.trim() && hurdle.trim() && Number.isFinite(growthValue) &&
     Number.isFinite(multipleValue) && Number.isFinite(hurdleValue) && growthValue > -100 &&
@@ -72,17 +77,15 @@ function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued;
 
 function OperatingScenario({ valuation }: { valuation: Valued }) {
   const referenceGrowth = valuation.operating?.referenceRevenueGrowth;
-  const [growth, setGrowth] = useState(String((referenceGrowth ?? 0) * 100));
+  const [growth, setGrowth, growthValue] = useExactInput((referenceGrowth ?? 0) * 100);
   const [margin, setMargin] = useState("100");
-  const [target, setTarget] = useState(String(valuation.fiveYearTarget));
-  const [hurdle, setHurdle] = useState(String(valuation.hurdleRate * 100));
-  const growthValue = Number(growth);
+  const [target, setTarget, targetInput] = useExactInput(valuation.fiveYearTarget);
+  const [hurdle, setHurdle, hurdleValue] = useExactInput(valuation.hurdleRate * 100);
   const marginValue = Number(margin);
-  const hurdleValue = Number(hurdle);
-  const targetValue = referenceGrowth === undefined ? Number(target) :
+  const targetValue = referenceGrowth === undefined ? targetInput :
     valuation.fiveYearTarget * ((1 + growthValue / 100) / (1 + referenceGrowth)) ** 5 * marginValue / 100;
   const changed = hurdleValue !== valuation.hurdleRate * 100 ||
-    (referenceGrowth === undefined ? Number(target) !== valuation.fiveYearTarget :
+    (referenceGrowth === undefined ? targetInput !== valuation.fiveYearTarget :
       growthValue !== referenceGrowth * 100 || marginValue !== 100);
   const valid = hurdle.trim() && hurdleValue > -100 && Number.isFinite(hurdleValue) &&
     (referenceGrowth === undefined ? target.trim() : growth.trim() && margin.trim() && growthValue > -100 && marginValue > 0);
@@ -132,18 +135,17 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
 }
 
 function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullable<Valued["bank"]> }) {
-  const [roe, setRoe] = useState(String(bank.normalizedReturnOnTangibleEquity * 100));
-  const [capital, setCapital] = useState(String(bank.minimumCapitalGrowth * 100));
-  const returnPct = Number(roe);
+  const [roe, setRoe, returnPct] = useExactInput(bank.normalizedReturnOnTangibleEquity * 100);
+  const [capital, setCapital, capitalValue] = useExactInput(bank.minimumCapitalGrowth * 100);
   const validReturn = roe.trim() !== "" && returnPct >= 0 && returnPct <= 25;
   const estimate = validReturn && capital.trim() ? valueBank({
     tangibleBookPerShare: bank.tangibleBookPerShare,
     normalizedReturnOnTangibleEquity: returnPct / 100,
     payoutRatio: bank.payoutRatio,
-    minimumCapitalGrowth: Number(capital) / 100,
+    minimumCapitalGrowth: capitalValue / 100,
   }) : null;
-  const changed = Number(roe) !== bank.normalizedReturnOnTangibleEquity * 100 ||
-    Number(capital) !== bank.minimumCapitalGrowth * 100;
+  const changed = returnPct !== bank.normalizedReturnOnTangibleEquity * 100 ||
+    capitalValue !== bank.minimumCapitalGrowth * 100;
 
   return (
     <section className="card p-5 sm:p-6">

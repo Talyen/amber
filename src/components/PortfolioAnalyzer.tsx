@@ -1090,27 +1090,21 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               </span>
             </div>
 
-            <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs">
+            <div className="segmented">
               <button
                 type="button"
+                aria-pressed={inputMode === "weight"}
                 onClick={() => switchAllocationMode("weight")}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
-                  inputMode === "weight"
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
+                className="inline-flex items-center gap-1"
               >
                 <Percent className="h-3 w-3" />
                 Weights
               </button>
               <button
                 type="button"
+                aria-pressed={inputMode === "dollars"}
                 onClick={() => switchAllocationMode("dollars")}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
-                  inputMode === "dollars"
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
+                className="inline-flex items-center gap-1"
               >
                 <DollarSign className="h-3 w-3" />
                 Dollar Value
@@ -1156,7 +1150,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               />
               <button
                 type="submit"
-                className="h-9 shrink-0 rounded-md bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] ring-1 ring-inset ring-white/15 transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
+                className="h-9 shrink-0 rounded-full bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
               >
                 Apply Portfolio
               </button>

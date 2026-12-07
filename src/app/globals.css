@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* `dark:` follows the site's theme toggle, falling back to the system setting. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
 /*
  * Amber Design System Tokens
  * Calm, institutional neutrality with a warm, restrained Amber signal accent.
@@ -514,6 +526,52 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
     margin-inline-end: 1rem;
   }
 }
+}
+
+/* Screener on narrow screens: one compact row per company (name left, Amber value right). */
+@container (width < 640px) {
+  .amber-table--list tbody tr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+  .amber-table--list tbody th {
+    position: static;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border-bottom: none;
+    background: none;
+  }
+  .amber-table--list tbody th > div,
+  .amber-table--list tbody th a {
+    display: flex;
+    min-width: 0;
+  }
+  .amber-table--list tbody th a > span:first-child {
+    flex: none;
+  }
+  .amber-table--list tbody th a > span:last-child {
+    min-width: 0;
+  }
+  .amber-table--list tbody tr:hover th {
+    background: none;
+  }
+  .amber-table--list tbody td {
+    display: none;
+  }
+  .amber-table--list tbody td[data-label="Amber Value"],
+  .amber-table--list tbody td[data-label="Insider Buys"],
+  .amber-table--list tbody td[data-label="Modeled Upside / Downside"] {
+    display: block;
+    padding: 0;
+    background: none;
+  }
+  .amber-table--list tbody td::before {
+    content: none;
+  }
 }
 
 /* Native modal <dialog> scroll containment & backdrop */

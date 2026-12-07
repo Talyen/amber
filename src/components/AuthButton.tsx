@@ -357,7 +357,7 @@ export function AuthButton() {
       <button
         type="button"
         onClick={openModal}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-xs font-semibold text-[var(--amber)] transition-colors hover:bg-[var(--cta-bg)] hover:text-[var(--cta-fg)] cursor-pointer"
+        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-colors hover:bg-[var(--cta-bg)] hover:text-[var(--cta-fg)] cursor-pointer"
       >
         <LogIn className="h-3.5 w-3.5" />
         <span>Sign In</span>
@@ -464,7 +464,7 @@ export function AuthButton() {
                     <button
                       type="submit"
                       disabled={submitting !== null}
-                      className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer disabled:opacity-50"
+                      className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer disabled:opacity-50"
                     >
                       <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                       {submitting === "magicLink"

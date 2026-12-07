@@ -522,7 +522,7 @@ export function ExploreScreenerDrawer({
                   <button
                     type="submit"
                     disabled={saving || screenName.trim().length < 2}
-                    className="h-7 rounded-md bg-[var(--cta-bg)] px-2.5 text-[11px] font-semibold text-[var(--cta-fg)] ring-1 ring-inset ring-white/15 transition-colors hover:bg-[var(--cta-bg-hover)] disabled:opacity-50 cursor-pointer"
+                    className="h-7 rounded-full bg-[var(--cta-bg)] px-2.5 text-[11px] font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] disabled:opacity-50 cursor-pointer"
                   >
                     {saving ? "Saving…" : "Save"}
                   </button>

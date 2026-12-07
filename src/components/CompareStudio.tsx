@@ -408,15 +408,14 @@ export function CompareStudio({
             ) : (
               <span
                 title="Remove a company to swap in another"
-                className="font-mono-num shrink-0 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-1 text-[11px] text-[var(--text-muted)]"
+                className="font-mono-num shrink-0 px-1 text-xs text-[var(--text-muted)]"
               >
-                {selectedItems.length}/{MAX_COMPARE_TICKERS} max
+                {selectedItems.length}/{MAX_COMPARE_TICKERS}
               </span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-[var(--text-muted)]">Presets:</span>
             {PRESETS.map((preset) => (
               <button
                 key={preset.label}
@@ -427,7 +426,7 @@ export function CompareStudio({
                   const next = preset.tickers.filter((t) => map.has(t));
                   if (next.length > 0) setSelectedTickers(next);
                 }}
-                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="rounded-full px-3 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
               >
                 {preset.label}
               </button>

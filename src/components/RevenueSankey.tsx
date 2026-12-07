@@ -307,27 +307,11 @@ export function RevenueSankey({
 
         <div className="flex items-center gap-2">
           {canToggleFy && fyPeriod && (
-            <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => setViewMode("fy")}
-                className={`font-mono-num rounded px-2 py-1 font-medium transition-colors cursor-pointer ${
-                  viewMode === "fy"
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
+            <div className="segmented font-mono-num">
+              <button type="button" aria-pressed={viewMode === "fy"} onClick={() => setViewMode("fy")}>
                 {fyPeriod.fiscalYear}
               </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("latest")}
-                className={`font-mono-num rounded px-2 py-1 font-medium transition-colors cursor-pointer ${
-                  viewMode === "latest"
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
+              <button type="button" aria-pressed={viewMode === "latest"} onClick={() => setViewMode("latest")}>
                 {latestPeriod.fiscalYear}
               </button>
             </div>
