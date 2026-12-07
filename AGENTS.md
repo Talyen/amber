@@ -6,4 +6,4 @@ Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock 
 - Put production schema changes in reviewed, versioned SQL with an idempotent apply and a verification step, and add them to `pnpm db:migrate`. Use `db:push` only for disposable development databases.
 - A request to release Amber includes applying the reviewed schema changes the release needs, checking the result, and verifying production after deployment. Confirm the linked Vercel project is `talyen-s-projects/amber`.
 - Git pushes do not auto-deploy Amber. Run `pnpm lint`, `pnpm typecheck`, and `pnpm test`, then `pnpm release` from a clean checkout of the commit to ship. It runs `pnpm db:migrate:production` against the production environment and deploys, so do not run the migration separately. It takes a release lock and waits for the hourly release window; pass `--urgent` only when the user asks for an immediate release.
-- After deployment, run `pnpm smoke:prod` and check the production alias and runtime logs.
+- After deployment, run `pnpm smoke:prod -- --vercel` and check the production alias and runtime logs.
