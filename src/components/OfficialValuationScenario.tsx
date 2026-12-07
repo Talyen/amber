@@ -99,7 +99,7 @@ function ScenarioResult({
         </strong>
         {changed && value !== null && (
           <span className="inline-flex items-center gap-1.5 text-xs">
-            <UpsidePill pct={(value / valuation.fairValue - 1) * 100} /> vs Amber value
+            <UpsidePill pct={(value / valuation.fairValue - 1) * 100} /> vs estimate
           </span>
         )}
       </p>
@@ -109,7 +109,7 @@ function ScenarioResult({
         disabled={!changed}
         onClick={onReset}
       >
-        Reset to Amber valuation
+        Reset assumptions
       </button>
     </div>
   );
@@ -155,7 +155,7 @@ function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued;
 
   return (
     <ScenarioCard
-      title={changed ? "Your scenario" : "Adjust Amber's assumptions"}
+      title={changed ? "Your scenario" : "Adjust the assumptions"}
       about={`Filed operating earnings were $${earnings.toFixed(2)} per diluted share, annualized. The starting inputs pair unchanged earnings with the multiple implied by Amber's five-year target.`}
     >
       <div className="mt-5 grid gap-6 sm:grid-cols-3">
@@ -192,7 +192,7 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
 
   return (
     <ScenarioCard
-      title={changed ? "Your scenario" : "Adjust Amber's assumptions"}
+      title={changed ? "Your scenario" : "Adjust the assumptions"}
       about={referenceGrowth === undefined
         ? "Adjust the target or hurdle to explore a personal scenario."
         : "Uses the filed revenue growth reference and a relative operating margin to scale the published target."}
@@ -234,7 +234,7 @@ function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullabl
 
   return (
     <ScenarioCard
-      title={changed ? "Your bank scenario" : "Adjust Amber's assumptions"}
+      title={changed ? "Your bank scenario" : "Adjust the assumptions"}
       about="Fair value includes projected distributions and the discounted five-year share price."
     >
       <div className="mt-5 grid gap-6 sm:grid-cols-2">

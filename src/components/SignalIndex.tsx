@@ -81,7 +81,7 @@ const defaultColumns: readonly ScreenerColumn[] = [
   marketCap, trueFcfMargin, stockComp,
   { key: "netDilutionCagr", label: "Share Chg (4Y)", tip: "Annualized 4-year change in diluted share count (negative = buyback shrinkage)" },
   impliedCagr,
-  { key: "fairValueUpsidePct", label: "Amber Value", tip: "Amber's estimated value per share versus the closing price on the valuation date" },
+  { key: "fairValueUpsidePct", label: "Fair Value", tip: "Estimated value per share versus the closing price on the valuation date" },
 ];
 
 const lensColumns = new Map<string, readonly ScreenerColumn[]>([
@@ -790,7 +790,7 @@ export function SignalIndex({
               {formatPct(c.impliedCagr)}
             </td>
             <td
-              data-label="Amber Value"
+              data-label="Fair Value"
               title={c.officialValuation?.status === "valued"
                 ? `$${c.officialValuation.fairValue.toFixed(2)} per share vs. $${c.officialValuation.comparison.price.toFixed(2)} close on ${c.officialValuation.valuationDate}`
                 : c.officialValuation?.reason}
@@ -1274,7 +1274,7 @@ export function SignalIndex({
 
 const FEATURED_TICKERS = ["AAPL", "NVDA", "COST", "JPM", "MSFT", "AMZN"];
 
-/** A few well-known companies, each in one line: Amber's value and what the price assumes. */
+/** A few well-known companies: what the price assumes against the record, then the estimate. */
 function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
   const featured = FEATURED_TICKERS.flatMap((ticker) => {
     const entry = entries.find((e) => e.ticker === ticker);
@@ -1297,20 +1297,21 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
                 <span className="font-semibold text-[var(--text-primary)]">{c.ticker}</span>
                 <span className="truncate text-xs text-[var(--text-muted)]">{c.name}</span>
               </span>
-              <span className="flex items-baseline gap-2">
-                <span className="text-xs text-[var(--text-secondary)]">Amber value</span>
-                <span className="font-mono-num text-xl font-semibold">${valuation.fairValue.toFixed(2)}</span>
-                <UpsidePill pct={valuation.comparison.upside * 100} />
-              </span>
               {typeof c.impliedCagr === "number" && typeof c.revenueCagr === "number" ? (
-                <span className="text-xs text-[var(--text-secondary)]">
-                  Priced for {formatPct(c.impliedCagr)}/yr growth; it has grown {formatPct(c.revenueCagr)}/yr.
+                <span className="text-base leading-snug text-[var(--text-primary)]">
+                  Priced for <span className="font-mono-num font-semibold">{formatPct(c.impliedCagr)}</span>/yr growth.
+                  <span className="text-[var(--text-secondary)]"> Has grown <span className="font-mono-num">{formatPct(c.revenueCagr)}</span>/yr.</span>
                 </span>
               ) : typeof c.trueFcfMargin === "number" && !c.scenarioBasis.equityLensOnly ? (
-                <span className="text-xs text-[var(--text-secondary)]">
-                  Keeps {formatPct(c.trueFcfMargin)} of revenue as real cash.
+                <span className="text-base leading-snug text-[var(--text-primary)]">
+                  Keeps <span className="font-mono-num font-semibold">{formatPct(c.trueFcfMargin)}</span> of revenue as real cash.
                 </span>
               ) : null}
+              <span className="mt-auto flex items-center gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-secondary)]">
+                Fair value estimate
+                <span className="font-mono-num font-semibold text-[var(--text-primary)]">${valuation.fairValue.toFixed(2)}</span>
+                <UpsidePill pct={valuation.comparison.upside * 100} />
+              </span>
             </Link>
           </li>
         );

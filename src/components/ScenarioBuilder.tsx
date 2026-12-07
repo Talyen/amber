@@ -756,7 +756,7 @@ function ScenarioSession({
             {typeof amberValue === "number" && amberValue > 0 && projection.equityValueBeforeFloor > 0 && (
               <span className="inline-flex items-center gap-1.5">
                 <UpsidePill pct={(projection.fairValueToday / amberValue - 1) * 100} />
-                vs <span className="font-mono-num text-[var(--amber)]">${amberValue.toFixed(2)}</span> Amber value
+                vs <span className="font-mono-num text-[var(--text-primary)]">${amberValue.toFixed(2)}</span> estimate
               </span>
             )}
           </div>

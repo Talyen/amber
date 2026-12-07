@@ -597,12 +597,12 @@ export function CompareStudio({
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row">Amber value vs price</th>
+                  <th scope="row">Fair value estimate</th>
                   {selectedItems.map(({ ticker, officialValuation: value }) => (
                     <td key={ticker} data-label={ticker} className="font-mono-num">
                       {value?.status === "valued" ? (
                         <span className="inline-flex flex-col items-end gap-1">
-                          <span className="text-[var(--amber)]">{`$${value.fairValue.toFixed(2)}`}</span>
+                          <span>{`$${value.fairValue.toFixed(2)}`}</span>
                           {typeof value.upside === "number" && <UpsidePill pct={value.upside * 100} />}
                           {typeof value.price === "number" && (
                             <small className="text-2xs text-[var(--text-muted)]">{`vs $${value.price.toFixed(2)} · ${value.valuationDate}`}</small>

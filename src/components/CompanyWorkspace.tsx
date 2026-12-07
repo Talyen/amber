@@ -33,7 +33,7 @@ import {
   isFinancialInstitution as checkFinancialInstitution,
   isReit as checkIsReit,
 } from "@/lib/finance";
-import { formatReverseDcfGrowth, solvedReverseDcfGrowth } from "@/lib/reverse-dcf-display";
+import { solvedReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { valuationModelFromUrl } from "@/lib/valuation-link";
 import { useWatchlist } from "@/lib/watchlist";
 import type { SectorPeer } from "@/data/search-index";
@@ -264,13 +264,13 @@ export function CompanyWorkspace({
     [company]
   );
   const operatingEarningsMultiple = useMemo(
-    () => !reverseDcf && !isFinancialInstitution ? computeFinancialSectorMetrics(company).peRatio : null,
-    [company, reverseDcf, isFinancialInstitution]
+    () => !isFinancialInstitution ? computeFinancialSectorMetrics(company).peRatio : null,
+    [company, isFinancialInstitution]
   );
   const sectorValuationMultiple = isReitCompany ? financialMetrics?.priceToFfo
     : isFinancialInstitution ? financialMetrics?.priceToTbv : operatingEarningsMultiple;
-  const valuationMetricLabel = reverseDcf ? "Priced-in growth"
-    : isReitCompany ? "Price / FFO" : isFinancialInstitution ? "Price / tangible book" : "Price / earnings";
+  // The hero sentence already states the growth the price assumes, so the strip shows a multiple.
+  const valuationMetricLabel = isReitCompany ? "Price / FFO" : isFinancialInstitution ? "Price / tangible book" : "Price / earnings";
 
   const briefing = useMemo(
     () =>
@@ -488,35 +488,41 @@ export function CompanyWorkspace({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("dcf");
-              setValuationMode("scenario");
-            }}
-            title={officialValuation.status === "valued"
-              ? `Valued ${officialValuation.valuationDate}; compared with the ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close${company.price > 0 && company.priceAsOf ? ` on ${company.priceAsOf}` : ""}`
-              : officialValuation.reason}
-            className="group mt-6 flex w-full items-center justify-between gap-4 rounded-2xl bg-[var(--surface)] px-5 py-5 text-left shadow-[0_0_0_1px_var(--border)] transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)] cursor-pointer sm:px-6"
-          >
-            <span className="flex min-w-0 flex-col gap-2">
-              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-                <span className="text-sm text-[var(--text-secondary)]">Amber value</span>
+          {/* Lead with what a reader can check: what the price assumes versus the record. */}
+          <div className="mt-6 rounded-2xl bg-[var(--surface)] shadow-[0_0_0_1px_var(--border)]">
+            <p className="px-5 pt-5 pb-4 text-lg leading-snug text-[var(--text-primary)] text-pretty sm:px-6 sm:text-xl">
+              {briefing.realityCheckSummary}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("dcf");
+                setValuationMode("scenario");
+              }}
+              title={officialValuation.status === "valued"
+                ? `Valued ${officialValuation.valuationDate}; compared with the ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close${company.price > 0 && company.priceAsOf ? ` on ${company.priceAsOf}` : ""}`
+                : officialValuation.reason}
+              className="group flex w-full items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-3 text-left text-sm cursor-pointer sm:px-6"
+            >
+              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="text-[var(--text-secondary)]">Fair value estimate</span>
                 {officialValuation.status === "valued" ? (
                   <>
-                    <span className="font-mono-num text-3xl font-semibold tracking-[-0.025em]">
+                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                       {usdPerShare.format(officialValuation.fairValue)}
                     </span>
-                    <UpsidePill pct={amberUpsidePct} size="lg" />
+                    <UpsidePill pct={amberUpsidePct} />
                   </>
                 ) : (
-                  <span className="text-sm text-[var(--text-muted)]">Unavailable</span>
+                  <span className="text-[var(--text-muted)]">unavailable</span>
                 )}
               </span>
-              <span className="text-sm text-[var(--text-secondary)]">{briefing.realityCheckSummary}</span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-          </button>
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[var(--text-muted)] transition-colors group-hover:text-[var(--text-primary)]">
+                How it&apos;s built
+                <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+            </button>
+          </div>
         </section>
 
         {/* Financial Institution / REIT Guardrail & Sector-Specific Metrics */}
@@ -660,10 +666,7 @@ export function CompanyWorkspace({
           )}
           <KpiCell
             label={valuationMetricLabel}
-            hint={reverseDcf ? "The 10-year annual revenue growth rate today's price already assumes (reverse DCF)." : undefined}
-            value={reverseDcf ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped)
-              : sectorValuationMultiple == null ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
-            detail={`vs ${formatPct(briefing.revenueCagr)}/yr history`}
+            value={sectorValuationMultiple == null || sectorValuationMultiple <= 0 ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
             onClick={() => setActiveTab("dcf")}
           />
         </section>
@@ -852,7 +855,7 @@ export function CompanyWorkspace({
                   )}
                   {!operatingPreview && officialValuation.status === "valued" && (
                     <section className="card p-5 sm:p-6">
-                      <h2 className="text-lg font-semibold">Amber valuation</h2>
+                      <h2 className="text-lg font-semibold">Fair value estimate</h2>
                       <p className="mt-2 text-sm text-[var(--text-secondary)]">Valuation as of {officialValuation.valuationDate}, based on a {usdPerShare.format(officialValuation.comparison.price)} closing price.</p>
                       <p className="mt-4 text-2xl font-semibold">{usdPerShare.format(officialValuation.fairValue)} per share</p>
                       <p className="mt-2 text-sm text-[var(--text-secondary)]">
@@ -867,7 +870,7 @@ export function CompanyWorkspace({
                   )}
                   {!operatingPreview && officialValuation.status === "unavailable" && (
                     <section className="card p-5 sm:p-6">
-                      <h2 className="text-lg font-semibold">Amber valuation</h2>
+                      <h2 className="text-lg font-semibold">Fair value estimate</h2>
                       <p className="mt-2 text-sm text-[var(--text-secondary)]">
                         {officialValuation.reason}
                       </p>

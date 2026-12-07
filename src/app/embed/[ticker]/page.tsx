@@ -52,7 +52,7 @@ export default async function EmbedTickerPage({
     return (
       <EmbedChartFrame {...frame} chart="static" path={valuationPath}>
         <section className="rounded-lg border border-[var(--border)] p-4">
-          <h1 className="font-semibold">{company.ticker} · Amber valuation</h1>
+          <h1 className="font-semibold">{company.ticker} · Fair value estimate</h1>
           {valuation.status === "valued" ? (
             <div className="mt-2 space-y-1">
               <p>Fair value as of {valuation.valuationDate}: <strong>${valuation.fairValue.toFixed(2)} per share</strong></p>

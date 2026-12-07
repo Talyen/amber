@@ -16,7 +16,7 @@ for (const ticker of ["NVDA", "AAPL", "ZION"]) {
     await expect(section).toContainText(`$${officialValuation.fairValue.toFixed(2)} per share`);
     await input.fill("5");
     await expect(section.getByRole("heading")).toContainText("Your");
-    await section.getByRole("button", { name: "Reset to Amber valuation" }).click();
+    await section.getByRole("button", { name: "Reset assumptions" }).click();
     await expect(section).toContainText(`$${officialValuation.fairValue.toFixed(2)} per share`);
   });
 }
@@ -36,7 +36,7 @@ test("portfolio shows the same published value and covered weight", async ({ pag
   const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: /NVDA/ }) });
   await expect(row).toContainText(`$${officialValuation.fairValue.toFixed(2)}`);
   await expect(row).toContainText(officialValuation.valuationDate);
-  await expect(page.getByText(/Amber valuations cover \d+% of portfolio weight/)).toBeVisible();
+  await expect(page.getByText(/Fair value estimates cover \d+% of portfolio weight/)).toBeVisible();
 });
 
 
@@ -62,7 +62,7 @@ test("the screener displays a bank's official valuation", async ({ page, request
   await page.goto("/");
   await page.getByRole("searchbox", { name: "Filter companies table" }).fill("ZION");
   const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: /ZION/ }) });
-  const value = row.locator('[data-label="Amber Value"]');
+  const value = row.locator('[data-label="Fair Value"]');
   const title = await value.getAttribute("title");
   expect(title).toContain(`$${officialValuation.fairValue.toFixed(2)} per share`);
   expect(title).toContain(officialValuation.valuationDate);

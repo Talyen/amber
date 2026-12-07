@@ -1162,7 +1162,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
           {holdings.length > 0 && (
             <p className="mb-2 text-xs text-[var(--text-secondary)]">
-              Amber valuations cover {formatAllocationPct(officialSummary.coveredWeight * 100)} of portfolio weight.
+              Fair value estimates cover {formatAllocationPct(officialSummary.coveredWeight * 100)} of portfolio weight.
               {officialSummary.coveredWeight > 0 && ` For that covered portion, weighted fair value is ${Math.abs(officialSummary.weightedUpside / officialSummary.coveredWeight * 100).toFixed(1)}% ${officialSummary.weightedUpside >= 0 ? "above" : "below"} the corresponding published closing prices.`}
               {" "}Each estimate and comparison uses its stated valuation date.
             </p>
@@ -1184,7 +1184,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                   <th scope="col">SBC / Rev</th>
                   <th scope="col">Dilution (4Y)</th>
                   <th scope="col">Implied 10Y</th>
-                  <th scope="col">Amber Value</th>
+                  <th scope="col">Fair Value</th>
                   <th scope="col">Saved Thesis</th>
                   <th scope="col" className="w-10">
                     <span className="sr-only">Remove</span>
@@ -1286,7 +1286,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       >
                         {formatPct(h.impliedCagr)}
                       </td>
-                      <td data-label="Amber Value" className="font-mono-num">
+                      <td data-label="Fair Value" className="font-mono-num">
                         {h.officialValuation?.status === "valued" ? (
                           <>
                             ${h.officialValuation.fairValue.toFixed(2)}

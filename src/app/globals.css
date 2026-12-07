@@ -551,7 +551,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 }
 }
 
-/* Screener on narrow screens: one compact row per company (name left, Amber value right). */
+/* Screener on narrow screens: one compact row per company (name left, fair value right). */
 @container (width < 640px) {
   .amber-table--list tbody tr {
     display: flex;
@@ -585,7 +585,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   .amber-table--list tbody td {
     display: none;
   }
-  .amber-table--list tbody td[data-label="Amber Value"],
+  .amber-table--list tbody td[data-label="Fair Value"],
   .amber-table--list tbody td[data-label="Insider Buys"],
   .amber-table--list tbody td[data-label="Modeled Upside / Downside"] {
     display: block;
