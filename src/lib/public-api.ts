@@ -37,15 +37,21 @@ export function publicApiOptions() {
 
 const localQuotas = new Map<string, { window: number; count: number }>();
 
-export async function consumeQuota(request: Request, scope = "", limit = REST_LIMIT) {
+export async function consumeQuota(
+  request: Request,
+  scope = "",
+  limit = REST_LIMIT,
+  options?: { persistent?: boolean },
+) {
   const now = Math.floor(Date.now() / 1000);
   const window = now - now % REST_WINDOW;
   const ip = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for") : null;
-  const db = getDb();
+  const partition = ip && isIP(ip) ? ip : "local";
+  const persistent = options?.persistent === true;
+  const db = persistent ? getDb() : null;
   let count: number;
 
   if (db) {
-    const partition = ip && isIP(ip) ? ip : "local";
     const key = createHmac("sha256", process.env.DATABASE_URL!)
       .update(scope ? `${scope}:${window}:${partition}` : `${window}:${partition}`).digest("hex");
     // The key is window-specific. A guarded upsert shares one quota across
@@ -67,11 +73,18 @@ export async function consumeQuota(request: Request, scope = "", limit = REST_LI
     `);
     count = result.rows[0]?.used ?? limit + 1;
   } else {
-    // The static fixture mode also behaves correctly on a single local server.
-    if (process.env.VERCEL_ENV === "production") throw new Error("Public API quota storage is unavailable.");
-    const state = localQuotas.get(scope);
+    if (persistent && process.env.VERCEL_ENV === "production") {
+      throw new Error("Public API quota storage is unavailable.");
+    }
+    if (localQuotas.size > 1000) {
+      for (const [k, entry] of localQuotas) {
+        if (entry.window < window) localQuotas.delete(k);
+      }
+    }
+    const localKey = `${scope}:${partition}`;
+    const state = localQuotas.get(localKey);
     count = state?.window === window ? state.count + 1 : 1;
-    localQuotas.set(scope, { window, count });
+    localQuotas.set(localKey, { window, count });
   }
 
   return {

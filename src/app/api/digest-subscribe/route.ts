@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
   const token = randomUUID();
   try {
-    if (!(await consumeQuota(request, "digest-signup", 5)).allowed) {
+    if (!(await consumeQuota(request, "digest-signup", 5, { persistent: true })).allowed) {
       return reply(429, { error: "Too many signup requests. Try again in a minute." });
     }
     const { rows: [created] } = await db.execute<{ confirmation_token: string }>(sql`

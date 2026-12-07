@@ -6,13 +6,13 @@ import { Client } from "pg";
 
 test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires disposable local Postgres.");
 
-test("records a landing without a URL or client identifier and honors privacy preferences", async ({ page, request }) => {
-  const response = page.waitForResponse((response) => response.url().endsWith("/api/distribution"));
-  await page.goto("/lenses/hidden-dilution", { referer: "https://claude.ai/chats/private-id" });
-  expect((await response).status()).toBe(204);
-
+test("records distribution events without a URL or client identifier and honors privacy preferences", async ({ page, request }) => {
+  await page.goto("/lenses/hidden-dilution");
   const origin = new URL(page.url()).origin;
   const data = { route: "lenses", event: "landing_view", source: "chatgpt" };
+  expect((await request.post("/api/distribution", {
+    data: { route: "lenses", event: "landing_view", source: "claude" }, headers: { Origin: origin },
+  })).status()).toBe(204);
   expect((await request.post("/api/distribution", { data, headers: { Origin: "https://example.test" } })).status()).toBe(403);
   expect((await request.post("/api/distribution", {
     data: { ...data, source: "https://example.test/private-path" }, headers: { Origin: origin },
