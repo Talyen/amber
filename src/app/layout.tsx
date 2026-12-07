@@ -43,9 +43,8 @@ export const metadata: Metadata = {
   },
 };
 
-const structuredDataJsonLd = [
+const structuredDataNodes = [
   {
-    "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: SITE_NAME,
     applicationCategory: "FinanceApplication",
@@ -60,7 +59,6 @@ const structuredDataJsonLd = [
     },
   },
   {
-    "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE_NAME,
     url: SITE_URL,
@@ -77,6 +75,10 @@ const structuredDataJsonLd = [
 
 // No color-scheme meta: it would follow the system setting, not the theme toggle.
 // globals.css sets color-scheme on <html>, including the manual light/dark override.
+// One object with a shared @context and an @graph: readers that expect a single JSON-LD object
+// (some browser extensions) throw on a top-level array.
+const structuredDataJsonLd = { "@context": "https://schema.org", "@graph": structuredDataNodes };
+
 export const viewport: Viewport = {};
 
 export default function RootLayout({

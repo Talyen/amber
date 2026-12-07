@@ -73,7 +73,9 @@ test.describe("server-rendered discovery", () => {
     await expect(page.locator("meta[property='og:image']")).toHaveAttribute("content", /opengraph-image/);
     await expect(page.locator("meta[property='og:type']")).toHaveAttribute("content", "website");
     await expect(page.locator("meta[name=keywords]")).toHaveAttribute("content", /stock screener/);
-    const nodes = JSON.parse(await page.locator("script[type='application/ld+json']").first().textContent() ?? "[]");
+    const jsonLd = JSON.parse(await page.locator("script[type='application/ld+json']").first().textContent() ?? "{}");
+    expect(jsonLd["@context"]).toBe("https://schema.org");
+    const nodes = jsonLd["@graph"];
     expect(nodes).toContainEqual(expect.objectContaining({
       "@type": "Organization", contactPoint: expect.objectContaining({ email: "research@amberstocks.com" }),
     }));
