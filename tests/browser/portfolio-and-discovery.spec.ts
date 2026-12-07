@@ -37,7 +37,7 @@ test("foreign annual filers have no quarterly projection in the watchlist feed",
   await page.addInitScript(() => localStorage.setItem("amber-watchlist-v1", JSON.stringify(["BABA"])));
   await page.route("**/api/watchlist-news?*", route => route.fulfill({ json: { items: [], trending: [] } }));
   await page.goto("/feed");
-  await expect(page.getByText("Watchlist Edition", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /My Watchlist/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: "Next Filing Window" })).toHaveCount(0);
 });
 

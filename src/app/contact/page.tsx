@@ -17,10 +17,7 @@ export default function ContactPage() {
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="legal" />
       <main className="mx-auto max-w-3xl px-4 pb-16 pt-10 sm:px-6">
-        <div className="font-mono-num text-xs font-semibold text-[var(--amber)]">
-          CONTACT
-        </div>
-        <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">
+        <h1 className="text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
           Contact {SITE_NAME}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">

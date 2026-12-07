@@ -204,10 +204,10 @@ export default async function InvestorProfilePage({
 
         {/* Active Portfolio Summary */}
         {primary && (
-          <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+          <section className="mt-6 card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                <div className="text-[11px] font-semibold text-[var(--text-muted)]">
                   {portfolioLabel} ({primary.periodKey})
                 </div>
                 <h2 className="mt-1 text-base font-semibold text-[var(--text-primary)]">
@@ -279,11 +279,11 @@ export default async function InvestorProfilePage({
                   href={`/t/${item.ticker}?tab=dcf&model=scenario&lens=${item.lens}&rev=${item.revGrowth}&m=${item.targetMargin}&exit=${item.exitMultiple}`}
                   prefetch={false}
                   rel="nofollow"
-                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--amber-border)]"
+                  className="card p-4 transition-colors hover:border-[var(--amber-border)]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="font-mono-num text-sm font-semibold text-[var(--amber)]">
+                      <span className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
                         {item.ticker}
                       </span>
                       <span className="ml-2 text-xs text-[var(--text-secondary)]">
@@ -326,7 +326,7 @@ export default async function InvestorProfilePage({
               <Trophy className="h-4 w-4 text-[var(--amber)]" />
               Past Periods
             </h2>
-            <div className="mt-3 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+            <div className="mt-3 divide-y divide-[var(--border)] card">
               {pastEntries.map((item) => {
                 const spy = benchmarks[item.id];
                 const beat = typeof spy === "number" && item.totalReturnPct > spy;

@@ -142,9 +142,6 @@ export function LockPortfolioModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="font-mono-num text-[11px] font-semibold text-[var(--amber)]">
-              PORTFOLIO ARENA
-            </div>
             <h2
               id="lock-arena-title"
               className="mt-0.5 text-base font-semibold text-[var(--text-primary)]"

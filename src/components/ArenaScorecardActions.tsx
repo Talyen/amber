@@ -303,7 +303,7 @@ export function ArenaBenchmarkCard({
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+    <section className="mt-6 card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">

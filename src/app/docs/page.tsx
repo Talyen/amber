@@ -17,10 +17,7 @@ export default function DocsPage() {
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="legal" />
       <main className="mx-auto max-w-3xl px-4 pb-16 pt-10 sm:px-6">
-        <div className="font-mono-num text-xs font-semibold text-[var(--amber)]">
-          DEVELOPERS &amp; AI AGENTS
-        </div>
-        <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">
+        <h1 className="text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
           Amber API Documentation
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -67,7 +64,7 @@ export default function DocsPage() {
             </h2>
             <div className="mt-3 space-y-4">
               <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-                <div className="font-mono-num text-xs font-semibold text-[var(--amber)]">
+                <div className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                   GET /api/v1/t/{"{ticker}"}
                 </div>
                 <p className="mt-1.5">

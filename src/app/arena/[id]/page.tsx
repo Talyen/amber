@@ -153,7 +153,7 @@ export default async function ArenaDetailPage({
         {[portfolio.weightedTrueFcfMargin, portfolio.weightedSbcPct, portfolio.weightedDilutionCagr, portfolio.weightedImpliedCagr].some(v => v !== undefined) && (
           <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {typeof portfolio.weightedTrueFcfMargin === "number" && (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div className="card p-4">
                 <div className="text-[11px] text-[var(--text-muted)]">
                   Weighted True FCF Margin
                 </div>
@@ -163,7 +163,7 @@ export default async function ArenaDetailPage({
               </div>
             )}
             {typeof portfolio.weightedSbcPct === "number" && (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div className="card p-4">
                 <div className="text-[11px] text-[var(--text-muted)]">
                   Weighted SBC Burden
                 </div>
@@ -173,7 +173,7 @@ export default async function ArenaDetailPage({
               </div>
             )}
             {typeof portfolio.weightedDilutionCagr === "number" && (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div className="card p-4">
                 <div className="text-[11px] text-[var(--text-muted)]">
                   Weighted Dilution (4Y)
                 </div>
@@ -191,7 +191,7 @@ export default async function ArenaDetailPage({
               </div>
             )}
             {typeof portfolio.weightedImpliedCagr === "number" && (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div className="card p-4">
                 <div className="text-[11px] text-[var(--text-muted)]">
                   Weighted Implied 10Y
                 </div>
@@ -226,7 +226,7 @@ export default async function ArenaDetailPage({
                     <th scope="row">
                       {pos.ticker === "SPY" ? (
                         <span className="inline-flex items-center gap-2">
-                          <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">
+                          <span className="font-mono-num w-12 font-semibold text-[var(--text-primary)]">
                             {pos.ticker}
                           </span>
                           <span className="font-medium text-[var(--text-primary)]">
@@ -239,7 +239,7 @@ export default async function ArenaDetailPage({
                           prefetch={false}
                           className="inline-flex items-center gap-2 hover:text-[var(--amber)]"
                         >
-                          <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">
+                          <span className="font-mono-num w-12 font-semibold text-[var(--text-primary)]">
                             {pos.ticker}
                           </span>
                           <span className="font-medium text-[var(--text-primary)]">
@@ -282,7 +282,7 @@ export default async function ArenaDetailPage({
               <RefreshCw className="h-3.5 w-3.5 text-[var(--amber)]" />
               Rebalance History
             </h2>
-            <div className="mt-3 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+            <div className="mt-3 divide-y divide-[var(--border)] card">
               {portfolio.rebalances.map((reb) => {
                 const cumRet = reb.navAtRebalance - 100;
                 return (

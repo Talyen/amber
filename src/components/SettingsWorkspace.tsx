@@ -315,10 +315,7 @@ export function SettingsWorkspace({
 
       <main className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6">
         <div className="border-b border-[var(--border)] pb-5">
-          <div className="font-mono-num text-xs font-semibold text-[var(--amber)]">
-            ACCOUNT &amp; PREFERENCES
-          </div>
-          <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">
+          <h1 className="text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
             Settings
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -327,7 +324,7 @@ export function SettingsWorkspace({
         </div>
 
         {!isAuthenticated ? (
-          <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
+          <section className="mt-6 card p-6 text-center">
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               Sign in to manage account settings
             </h2>
@@ -345,7 +342,7 @@ export function SettingsWorkspace({
         ) : (
           <div className="mt-6 space-y-6">
             {/* Standalone Public Profile */}
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <section className="card p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -447,7 +444,7 @@ export function SettingsWorkspace({
             </section>
 
             {/* Account & Privacy */}
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <section className="card p-5 sm:p-6">
               <div className="flex items-center gap-2">
                 <Shield className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -466,7 +463,7 @@ export function SettingsWorkspace({
             </section>
 
             {/* SEC Filing Alerts */}
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <section className="card p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Bell className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
@@ -539,7 +536,7 @@ export function SettingsWorkspace({
             </section>
 
             {/* Appearance */}
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <section className="card p-5 sm:p-6">
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                 Appearance
               </h2>
@@ -573,7 +570,7 @@ export function SettingsWorkspace({
             </section>
 
             {/* Danger Zone & Sign Out */}
-            <section className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <section className="space-y-3 card p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   {profile?.portfolio && !confirmWithdraw && (

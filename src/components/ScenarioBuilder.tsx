@@ -455,15 +455,12 @@ function ScenarioSession({
       )}
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* Left: Simple 3-Slider Controls */}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-5">
+      <section className="card p-5 sm:p-6 lg:col-span-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
               Your 5-Year Thesis
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Choose a preset or adjust the assumptions to see the annual return they imply.
-            </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <button
@@ -738,13 +735,13 @@ function ScenarioSession({
       </section>
 
       {showBaseIssue ? (
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7">
+        <section className="card p-5 sm:p-6 lg:col-span-7">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">Base case unavailable</h2>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">{base.issue}</p>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">Adjust the assumptions to explore a custom scenario.</p>
         </section>
       ) : (
-      <section className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-7">
+      <section className="flex flex-col justify-between card p-5 sm:p-6 lg:col-span-7">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--text-secondary)]">
@@ -872,7 +869,7 @@ function ScenarioSession({
                     className={`font-mono-num inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
                       isSelected
                         ? "bg-[var(--amber-soft)] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                        : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <span>{m.label}:</span>
@@ -930,7 +927,7 @@ function ScenarioSession({
         }}
       />
 
-      <section className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+      <section className="mt-4 card px-4 py-3">
         <button
           type="button"
           onClick={() => {

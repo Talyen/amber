@@ -81,7 +81,7 @@ export function BuybackRealityCard({
   const sbcPct = latest.sbc > 0 ? (latest.sbc / tugTotal) * 100 : 0;
 
   return (
-    <section className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <section className="mt-5 card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
           Capital Return vs. SBC
@@ -211,7 +211,7 @@ export function BuybackRealityCard({
         return (
           <div className="mt-4 border-t border-[var(--border)] pt-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              <span className="font-semibold text-[var(--text-muted)]">
                 {mix.years}Y Capital Deployment Mix ({formatCurrencyCompact(mix.total)})
               </span>
               <div className="flex flex-wrap items-center gap-3 text-[var(--text-secondary)]">

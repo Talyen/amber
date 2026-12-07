@@ -27,7 +27,7 @@ export function UpcomingFilingsPanel({
   if (items.length === 0) {
     if (compact) return null;
     return (
-      <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
+      <section className="mt-6 card p-6 text-center">
         <CalendarClock className="mx-auto h-5 w-5 text-[var(--text-muted)]" aria-hidden="true" />
         <p className="mt-2 text-xs text-[var(--text-secondary)]">
           {watchlistOnly
@@ -72,7 +72,7 @@ export function UpcomingFilingsPanel({
               prefetch={false}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--amber-border)]"
             >
-              <span className="font-mono-num font-semibold text-[var(--amber)]">
+              <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                 {item.ticker}
               </span>
               <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
@@ -102,16 +102,13 @@ export function UpcomingFilingsPanel({
             <CalendarClock className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
             Upcoming SEC Filing Calendar
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            Projected 10-Q / 10-K windows based on each issuer&apos;s ~91-day SEC reporting cadence.
-          </p>
         </div>
         <span className="font-mono-num text-xs text-[var(--text-muted)]">
           {items.length} expected in next 30 days
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-x-auto card">
         <table className="w-full min-w-[600px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[11px] font-medium text-[var(--text-muted)]">
@@ -135,7 +132,7 @@ export function UpcomingFilingsPanel({
               prefetch={false}
                     className="inline-flex items-baseline gap-2 hover:text-[var(--amber)]"
                   >
-                    <span className="font-mono-num font-semibold text-[var(--amber)]">
+                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                       {item.ticker}
                     </span>
                     <span className="truncate max-w-[200px] text-[var(--text-primary)]">

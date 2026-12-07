@@ -14,7 +14,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const EXEC_TITLE_PATTERN = /\b(ceo|cfo|coo|chief|pres|president|founder)\b/i;
 const BOILERPLATE_8K_PATTERN = /filed\s+SEC\s+Form\s+8-K\s+on\s+\d{4}-\d{2}-\d{2}\s+disclosing\b/i;
 
-function isBoilerplateEightK(diff: MarketFilingDiffItem): boolean {
+export function isBoilerplateEightK(diff: Pick<MarketFilingDiffItem, "filingType" | "summary" | "headline">): boolean {
   if (diff.filingType !== "8-K") return false;
   const summary = diff.summary.trim();
   const headline = diff.headline.trim();

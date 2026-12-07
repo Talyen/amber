@@ -1,15 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  GitCompareArrows,
-  LayoutGrid,
-  Moon,
-  PieChart,
-  Rss,
-  Sun,
-  Trophy,
-} from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { AmberLogo } from "@/components/AmberLogo";
 import { AuthButton } from "@/components/AuthButton";
 import { CommandSearch } from "@/components/CommandSearch";
@@ -33,14 +25,21 @@ const NAV_LINKS: Array<{
   href: string;
   label: string;
   route: NonNullable<TopNavProps["activeRoute"]>;
-  icon: typeof LayoutGrid;
 }> = [
-  { href: "/", label: "Explore", route: "index", icon: LayoutGrid },
-  { href: "/feed", label: "Feed", route: "feed", icon: Rss },
-  { href: "/compare", label: "Compare", route: "compare", icon: GitCompareArrows },
-  { href: "/portfolio", label: "Portfolio", route: "portfolio", icon: PieChart },
-  { href: "/arena", label: "Arena", route: "arena", icon: Trophy },
+  { href: "/", label: "Explore", route: "index" },
+  { href: "/feed", label: "Feed", route: "feed" },
+  { href: "/compare", label: "Compare", route: "compare" },
+  { href: "/portfolio", label: "Portfolio", route: "portfolio" },
+  { href: "/arena", label: "Arena", route: "arena" },
 ];
+
+function navLinkClass(isActive: boolean) {
+  return `inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[13px] transition-colors ${
+    isActive
+      ? "bg-[var(--surface-subtle)] font-medium text-[var(--text-primary)]"
+      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+  }`;
+}
 
 export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: TopNavProps) {
   const currentRoute = activeRoute ?? (activeTicker ? "ticker" : "index");
@@ -49,9 +48,9 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
   const isDark = theme === "dark" || (theme === "system" && systemDark);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/80 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex items-center gap-4 min-w-0">
+        <div className="flex items-center gap-6 min-w-0">
           <Link
             href="/"
             className="inline-flex h-8 shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--amber)] rounded-sm"
@@ -60,30 +59,19 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
             <AmberLogo />
           </Link>
 
-          <span
-            className="hidden h-4 w-px bg-[var(--border)] md:inline-block"
-            aria-hidden="true"
-          />
-
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 py-1 md:flex"
+            className="hidden items-center gap-0.5 md:flex"
           >
             {NAV_LINKS.map((item) => {
               const isActive = currentRoute === item.route;
-              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    isActive
-                      ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
-                  }`}
+                  className={navLinkClass(isActive)}
                 >
-                  <Icon className="h-4 w-4 opacity-85" aria-hidden="true" />
                   {item.label}
                 </Link>
               );
@@ -98,7 +86,7 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
             type="button"
             onClick={() => setTheme(isDark ? "light" : "dark")}
             aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             {theme !== null ? (
               isDark ? (
@@ -115,26 +103,19 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
         </div>
       </div>
 
-      {/* Dedicated mobile & compact-tablet navigation bar (zero clipping) */}
-      <nav
+            <nav
         aria-label="Mobile navigation"
-        className="flex items-center justify-between gap-1 overflow-x-auto border-t border-[var(--border)] px-3 py-1.5 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-center justify-between gap-1 overflow-x-auto px-3 pb-2 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {NAV_LINKS.map((item) => {
           const isActive = currentRoute === item.route;
-          const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-                isActive
-                  ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
-              }`}
+              className={navLinkClass(isActive)}
             >
-              <Icon className="h-3.5 w-3.5 opacity-85" aria-hidden="true" />
               {item.label}
             </Link>
           );

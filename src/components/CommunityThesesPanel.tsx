@@ -39,9 +39,6 @@ export function CommunityThesesPanel() {
             <Sparkles className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
             Community Valuation Theses
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Public 5-year models shared by Amber investors. Open any thesis to test or fork the assumptions.
-          </p>
         </div>
         <Link
           href="/"
@@ -59,7 +56,7 @@ export function CommunityThesesPanel() {
           return (
             <div
               key={`${item.handle}-${item.ticker}-${item.updatedAt}`}
-              className="flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--amber-border)]"
+              className="flex flex-col justify-between gap-2.5 card p-4 transition-colors hover:border-[var(--amber-border)]"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -70,7 +67,7 @@ export function CommunityThesesPanel() {
                       rel="nofollow"
                       className="inline-flex items-baseline gap-1.5 hover:text-[var(--amber)]"
                     >
-                      <span className="font-mono-num text-sm font-semibold text-[var(--amber)]">
+                      <span className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
                         {item.ticker}
                       </span>
                       <span className="truncate text-xs text-[var(--text-secondary)]">

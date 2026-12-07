@@ -39,7 +39,6 @@ export function LensReportHeader({
 }: LensReportHeaderProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "downloaded" | "failed" | "csv">("idle");
   const top10 = matches.slice(0, 10);
-  const top3 = matches.slice(0, 3);
   const year = new Date().getFullYear();
   const research = researchLinks[lensId];
 
@@ -201,18 +200,15 @@ export function LensReportHeader({
   }
 
   return (
-    <section className="mt-6">
-      <div className="rounded-xl border border-[var(--amber-border)] bg-[var(--surface)] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="pt-2 sm:pt-4">
+      <div>
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--amber)]">
-              Live {year} SEC EDGAR Ranking · {matches.length} of {totalUniverse} Companies
-            </div>
-            <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-              {title}: {subtitle}
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-              {whyItMatters}
+            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
+              {title}
+            </h1>
+            <p className="mt-2 text-base text-[var(--text-secondary)]" title={whyItMatters}>
+              {subtitle}
             </p>
             {research && (
               <Link href={research.href} className="mt-2 inline-block text-sm font-medium text-[var(--amber)] underline-offset-4 hover:underline">
@@ -225,7 +221,7 @@ export function LensReportHeader({
             <button
               type="button"
               onClick={() => handleExportTop10("copy").catch(() => setStatus("failed"))}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
+              className="btn-pill"
             >
               {status === "copied" || status === "downloaded" ? (
                 <>
@@ -243,7 +239,7 @@ export function LensReportHeader({
             <button
               type="button"
               onClick={handleDownloadCsv}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="btn-pill"
             >
               {status === "csv" ? (
                 <>
@@ -261,32 +257,6 @@ export function LensReportHeader({
         </div>
 
         {status === "failed" && <p role="alert" className="mt-2 text-xs text-[var(--negative)]">Could not export the ranking PNG. Please try again.</p>}
-        {top3.length > 0 && (
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {top3.map((c, idx) => (
-              <Link
-                key={c.ticker}
-                href={`/t/${c.ticker}`}
-                prefetch={false}
-                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 transition-colors hover:border-[var(--amber-border)]"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="font-mono-num text-[var(--text-muted)]">#{idx + 1}</span>
-                    <span className="font-mono-num font-bold text-[var(--amber)]">{c.ticker}</span>
-                    <span className="truncate text-[var(--text-primary)]">{c.name}</span>
-                  </div>
-                  <div className="font-mono-num mt-0.5 text-[11px] text-[var(--text-muted)]">
-                    True FCF {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)} · SBC {formatPct(c.sbcPctRevenue)}
-                  </div>
-                </div>
-                <span className="font-mono-num shrink-0 text-xs font-semibold text-[var(--text-secondary)]">
-                  {formatCurrencyCompact(c.marketCap)}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
       </div>
     </section>
   );

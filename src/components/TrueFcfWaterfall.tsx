@@ -68,7 +68,7 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
   ];
 
   return (
-    <section className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <section className="mt-5 card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
           True FCF Bridge ({period.fiscalYear})

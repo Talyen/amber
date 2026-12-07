@@ -4,25 +4,15 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle,
   ArrowDown,
   ArrowUp,
-  ArrowUpDown,
-  Compass,
-  FileDiff,
-  Flame,
-  Landmark,
   SlidersHorizontal,
   Star,
-  TrendingUp,
-  UserCheck,
   X,
 } from "lucide-react";
 import type { ExploreEntry } from "@/data/search-index";
 import type {
   InsiderBuySummary,
-  MarketFilingDiffItem,
-  MarketInsiderFeedItem,
   MaterialEventSummary,
 } from "@/data/repository";
 import { useWatchlist } from "@/lib/watchlist";
@@ -41,8 +31,8 @@ import {
 import { TopNav } from "@/components/TopNav";
 import { normalizeCompanySearchText } from "@/lib/company-search";
 import { CommandSearch } from "@/components/CommandSearch";
-import { ExploreSignalStrip } from "@/components/ExploreSignalStrip";
 import { SiteFooter } from "@/components/SiteFooter";
+import { UpsidePill } from "@/components/UpsidePill";
 
 const ExploreScreenerDrawer = dynamic(
   () => import("@/components/ExploreScreenerDrawer").then((m) => m.ExploreScreenerDrawer),
@@ -63,40 +53,6 @@ import {
 import { readExploreLink, writeExploreLink } from "@/lib/explore-link";
 
 type SortKey = IndexSortKey;
-
-const LENS_STYLES: Record<
-  string,
-  { icon: typeof Landmark; badge: string }
-> = {
-  "cash-machines": {
-    icon: Landmark,
-    badge: "bg-emerald-500/12 text-emerald-600 ring-emerald-500/25 dark:text-emerald-400",
-  },
-  "buyback-cannibals": {
-    icon: Flame,
-    badge: "bg-orange-500/12 text-orange-600 ring-orange-500/25 dark:text-orange-400",
-  },
-  underpriced: {
-    icon: Compass,
-    badge: "bg-teal-500/12 text-teal-600 ring-teal-500/25 dark:text-teal-400",
-  },
-  "rule-of-40": {
-    icon: TrendingUp,
-    badge: "bg-indigo-500/12 text-indigo-600 ring-indigo-500/25 dark:text-indigo-400",
-  },
-  "hidden-dilution": {
-    icon: AlertTriangle,
-    badge: "bg-rose-500/12 text-rose-600 ring-rose-500/25 dark:text-rose-400",
-  },
-  "insider-buys": {
-    icon: UserCheck,
-    badge: "bg-green-500/12 text-green-600 ring-green-500/25 dark:text-green-400",
-  },
-  "material-events": {
-    icon: FileDiff,
-    badge: "bg-sky-500/12 text-sky-600 ring-sky-500/25 dark:text-sky-400",
-  },
-};
 
 interface ScreenerColumn {
   key?: SortKey;
@@ -122,9 +78,10 @@ const impliedCagr: ScreenerColumn = {
 };
 
 const defaultColumns: readonly ScreenerColumn[] = [
-  marketCap, trueFcf, trueFcfMargin, stockComp,
+  marketCap, trueFcfMargin, stockComp,
   { key: "netDilutionCagr", label: "Share Chg (4Y)", tip: "Annualized 4-year change in diluted share count (negative = buyback shrinkage)" },
   impliedCagr,
+  { key: "fairValueUpsidePct", label: "Amber Value", tip: "Amber's estimated value per share versus the closing price on the valuation date" },
 ];
 
 const lensColumns = new Map<string, readonly ScreenerColumn[]>([
@@ -169,8 +126,6 @@ export function SignalIndex({
   initialLensId = null,
   lensHeader = null,
   researchGuide = null,
-  featuredDiffs = [],
-  featuredInsiderBuy = null,
   insiderBuySummaries = {},
   materialEventSummaries = {},
 }: {
@@ -178,8 +133,6 @@ export function SignalIndex({
   initialLensId?: string | null;
   lensHeader?: React.ReactNode;
   researchGuide?: React.ReactNode;
-  featuredDiffs?: MarketFilingDiffItem[];
-  featuredInsiderBuy?: MarketInsiderFeedItem | null;
   insiderBuySummaries?: Record<string, InsiderBuySummary>;
   materialEventSummaries?: Record<string, MaterialEventSummary>;
 }) {
@@ -213,7 +166,7 @@ export function SignalIndex({
   const [savedScreens, setSavedScreens] = useState<SavedScreen[]>([]);
   const [visibleLimit, setVisibleLimit] = useState(30);
   const heroSearchRef = useRef<HTMLDivElement>(null);
-  const [heroSearchVisible, setHeroSearchVisible] = useState(true);
+  const [heroSearchVisible, setHeroSearchVisible] = useState(lensHeader === null);
   const watchlist = useWatchlist();
   const { data: session } = authClient.useSession();
   const sessionUserId = session?.user?.id ?? null;
@@ -430,46 +383,6 @@ export function SignalIndex({
   }
 
   // Guardrails: exclude extreme XBRL anomalies & banks from FCF margin leaderboards
-  const leaderboardEligible = useMemo(
-    () =>
-      entries.filter(
-        (c) =>
-          !c.scenarioBasis.equityLensOnly &&
-          c.revenue >= 250 &&
-          c.trueFcfMargin <= 75 &&
-          c.trueFcfMargin >= -120 &&
-          c.sbcPctRevenue <= 85
-      ),
-    [entries]
-  );
-
-  const steepestSbc = useMemo(
-    () =>
-      leaderboardEligible
-        .filter((c) => c.sbcPctRevenue > 0)
-        .sort((a, b) => b.sbcPctRevenue - a.sbcPctRevenue)
-        .slice(0, 5),
-    [leaderboardEligible]
-  );
-
-  const cleanestCash = useMemo(
-    () =>
-      leaderboardEligible
-        .filter((c) => c.trueFcfMargin > 0 && c.sbcPctRevenue <= 10)
-        .sort((a, b) => b.trueFcfMargin - a.trueFcfMargin)
-        .slice(0, 5),
-    [leaderboardEligible]
-  );
-
-  const steepestImplied = useMemo(
-    () =>
-      leaderboardEligible
-        .filter((c) => c.impliedCagr !== null && c.impliedCagr > 0 && c.impliedCagr < 60)
-        .sort((a, b) => (b.impliedCagr ?? -Infinity) - (a.impliedCagr ?? -Infinity))
-        .slice(0, 5),
-    [leaderboardEligible]
-  );
-
   const filtered = useMemo(() => {
     const q = normalizeCompanySearchText(filter);
     const minFcfVal = minFcfMargin.trim() !== "" ? Number(minFcfMargin) : null;
@@ -565,9 +478,7 @@ export function SignalIndex({
       } else if (sortKey === "fairValueUpsidePct" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
         const metric = (row: ExploreEntry) => {
           if ((sortKey === "trueFcfMargin" || sortKey === "trueFcf") && row.scenarioBasis.equityLensOnly) return null;
-          if (sortKey === "fairValueUpsidePct" && activeLens?.id === "underpriced") {
-            return underpricedUpside(row);
-          }
+          if (sortKey === "fairValueUpsidePct") return underpricedUpside(row) ?? null;
           return row[sortKey];
         };
         const first = metric(a);
@@ -583,7 +494,7 @@ export function SignalIndex({
       }
       return sortDir === "desc" ? -diff : diff;
     });
-  }, [filtered, activeLens, sortKey, sortDir, insiderBuySummaries, lensCtx]);
+  }, [filtered, sortKey, sortDir, insiderBuySummaries, lensCtx]);
 
   const visibleRows = useMemo(() => rows.slice(0, visibleLimit), [rows, visibleLimit]);
 
@@ -634,7 +545,7 @@ export function SignalIndex({
     const eventInfo = materialEventSummaries[c.ticker];
 
     return (
-      <tr key={c.ticker} className="cv-row">
+      <tr key={c.ticker} className="cv-row group/row">
         <th scope="row">
           <div className="inline-flex items-center gap-2">
             <button
@@ -651,10 +562,10 @@ export function SignalIndex({
                   ? `Remove ${c.ticker} from watchlist`
                   : `Add ${c.ticker} to watchlist`
               }
-              className={`transition-colors cursor-pointer disabled:cursor-wait ${
+              className={`transition cursor-pointer disabled:cursor-wait ${
                 starred
                   ? "text-[var(--amber)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--amber)]"
+                  : "text-[var(--text-muted)] opacity-0 hover:text-[var(--amber)] focus-visible:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"
               }`}
             >
               <Star
@@ -666,12 +577,12 @@ export function SignalIndex({
               href={href}
               prefetch={false}
               rel={isInsiderLens ? "nofollow" : undefined}
-              className="group inline-flex items-center gap-2 hover:text-[var(--amber)]"
+              className="group inline-flex min-w-0 items-baseline gap-2.5"
             >
-              <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">
+              <span className="w-14 font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                 {c.ticker}
               </span>
-              <span className="font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+              <span className="max-w-[16rem] truncate font-normal text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
                 {c.name}
               </span>
             </Link>
@@ -707,13 +618,6 @@ export function SignalIndex({
               );
             })()}
           </div>
-          {c.officialValuation && !isUnderpricedLens && (
-            <div className="mt-1 text-xs font-normal text-[var(--text-secondary)]">
-              {c.officialValuation.status === "valued"
-                ? `Estimated value at ${c.officialValuation.valuationDate} close $${c.officialValuation.fairValue.toFixed(2)} per share`
-                : `Estimate unavailable · ${c.officialValuation.reason}`}
-            </div>
-          )}
         </th>
         <td data-label="Mkt Cap" className="font-mono-num">
           {formatCurrencyCompact(c.marketCap)}
@@ -858,44 +762,14 @@ export function SignalIndex({
           </>
         ) : (
           <>
-            <td
-              data-label="True FCF"
-              className={`font-mono-num font-semibold ${
-                c.trueFcf >= 0
-                  ? "text-[var(--amber)]"
-                  : "text-[var(--negative)]"
-              }`}
-            >
-              {c.scenarioBasis.equityLensOnly ? "—" : formatCurrencyCompact(c.trueFcf)}
-            </td>
-            <td data-label="True FCF %" className="font-mono-num">
-              <div className="inline-flex flex-col items-end gap-1">
-                <span>{formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}</span>
-                {!c.scenarioBasis.equityLensOnly && c.trueFcfMargin > 0 && (
-                  <span className="block h-1 w-12 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                    <span
-                      className="block h-full rounded-full bg-[var(--amber)]"
-                      style={{ width: `${Math.min(100, Math.max(6, (c.trueFcfMargin / 50) * 100))}%` }}
-                    />
-                  </span>
-                )}
-              </div>
+            <td data-label="True FCF %" className={`font-mono-num ${!c.scenarioBasis.equityLensOnly && c.trueFcfMargin < 0 ? "text-[var(--negative)]" : ""}`}>
+              {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
             </td>
             <td
               data-label="Stock Comp %"
-              className="font-mono-num text-[var(--sbc)]"
+              className={`font-mono-num ${c.sbcPctRevenue >= 10 ? "text-[var(--sbc)]" : "text-[var(--text-secondary)]"}`}
             >
-              <div className="inline-flex flex-col items-end gap-1">
-                <span>{formatPct(c.sbcPctRevenue)}</span>
-                {c.sbcPctRevenue > 0 && (
-                  <span className="block h-1 w-12 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                    <span
-                      className="block h-full rounded-full bg-[var(--sbc)]"
-                      style={{ width: `${Math.min(100, Math.max(6, (c.sbcPctRevenue / 25) * 100))}%` }}
-                    />
-                  </span>
-                )}
-              </div>
+              {formatPct(c.sbcPctRevenue)}
             </td>
             <td
               data-label="Share Chg (4Y)"
@@ -907,21 +781,22 @@ export function SignalIndex({
                     : "text-[var(--text-secondary)]"
               }`}
             >
-              <span className="inline-flex items-center gap-0.5">
-                {c.netDilutionCagr > 1.5 && (
-                  <ArrowUp className="h-3 w-3 shrink-0" aria-hidden="true" />
-                )}
-                {c.netDilutionCagr < -0.5 && (
-                  <ArrowDown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                )}
-                {formatPct(c.netDilutionCagr, true)}
-              </span>
+              {formatPct(c.netDilutionCagr, true)}
             </td>
             <td
               data-label="Priced-In Growth"
-              className="font-mono-num font-medium"
+              className="font-mono-num"
             >
               {formatPct(c.impliedCagr)}
+            </td>
+            <td
+              data-label="Amber Value"
+              title={c.officialValuation?.status === "valued"
+                ? `$${c.officialValuation.fairValue.toFixed(2)} per share vs. $${c.officialValuation.comparison.price.toFixed(2)} close on ${c.officialValuation.valuationDate}`
+                : c.officialValuation?.reason}
+              className="font-mono-num"
+            >
+              <UpsidePill pct={underpricedUpside(c)} />
             </td>
           </>
         )}
@@ -935,64 +810,22 @@ export function SignalIndex({
       <TopNav hideNavSearch={heroSearchVisible} />
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
-        {/* Quiet Tool Header */}
-        <section className="border-b border-[var(--border)] pb-6">
-          <h1 className="max-w-2xl text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
-            Understand any public company in 60 seconds.
-          </h1>
-          {/* On narrow screens the count gets its own line so the feature list never wraps mid-separator */}
-          <ul className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-secondary)]">
-            <li className="font-mono-num basis-full font-medium text-[var(--text-primary)] sm:basis-auto">
-              {entries.length} SEC-verified companies
-            </li>
-            {["True FCF", "Filing Diffs", "Form 4 Insiders"].map((label, idx) => (
-              <li key={label} className="inline-flex items-center gap-2.5 whitespace-nowrap">
-                <span
-                  aria-hidden="true"
-                  className={`text-[var(--border-strong)] ${idx === 0 ? "hidden sm:inline" : ""}`}
-                >
-                  ·
-                </span>
-                {label}
-              </li>
-            ))}
-          </ul>
-
-          <div ref={heroSearchRef} className="mt-4 flex flex-wrap items-center gap-2.5">
-            <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={entries} />
-            <nav aria-label="Example companies" className="flex items-center gap-1.5">
-              <span className="mr-0.5 text-xs text-[var(--text-muted)]">Try</span>
-              {(["NVDA", "MSFT", "COST"] as const).map((sym) => (
-                <Link
-                  key={sym}
-                  href={`/t/${sym}`}
-                  prefetch={false}
-                  className="font-mono-num inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
-                >
-                  {sym}
-                </Link>
-              ))}
-            </nav>
-          </div>
-        </section>
+        {lensHeader === null && (
+          <section className="pb-2 pt-6 sm:pt-10">
+            <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
+              Understand any public company in 60 seconds.
+            </h1>
+            <div ref={heroSearchRef} className="mt-6 max-w-xl">
+              <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={entries} />
+            </div>
+          </section>
+        )}
 
         {/* Living Lens Report Header (on /lenses/[slug]) */}
         {lensHeader}
 
-        {/* Trending Filings & Insider Activity */}
-        {!initialLensId && (
-          <ExploreSignalStrip
-            entries={entries}
-            featuredDiffs={featuredDiffs}
-            featuredInsiderBuy={featuredInsiderBuy}
-            canEditWatchlist={watchlist.canEdit}
-            hasInWatchlist={watchlist.has}
-            onToggleWatchlist={watchlist.toggle}
-          />
-        )}
-
         {/* Companies Table + Integrated Lens Filters */}
-        <section className="mt-8 @container/explore">
+        <section className="mt-12 @container/explore">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <h2
@@ -1014,8 +847,8 @@ export function SignalIndex({
                 aria-pressed={watchlistOnly}
                 className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   watchlistOnly
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                    : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--text-primary)] text-[var(--bg)]"
+                    : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <Star
@@ -1097,11 +930,6 @@ export function SignalIndex({
             {DISCOVERY_LENSES.map((lens) => {
               const isSelected = activeLensId === lens.id;
               const matchCount = lensCounts.get(lens.id) ?? 0;
-              const style = LENS_STYLES[lens.id] ?? {
-                icon: Compass,
-                badge: "bg-amber-500/12 text-amber-600 ring-amber-500/25 dark:text-amber-400",
-              };
-              const LensIcon = style.icon;
               return (
                 <button
                   key={lens.id}
@@ -1109,22 +937,15 @@ export function SignalIndex({
                   onClick={() => selectLens(lens.id)}
                   aria-pressed={isSelected}
                   title={isSelected ? `Clear ${lens.title} filter` : lens.subtitle}
-                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--text-primary)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                      ? "bg-[var(--text-primary)] text-[var(--bg)]"
+                      : "bg-[var(--surface)] text-[var(--text-primary)] shadow-[0_0_0_1px_var(--border)] hover:bg-[var(--surface-subtle)]"
                   }`}
                 >
-                  <span
-                    className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ${style.badge}`}
-                  >
-                    <LensIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                  <span className={isSelected ? "font-semibold text-[var(--amber)]" : ""}>
-                    {lens.title}
-                  </span>
+                  <span>{lens.title}</span>
                   {isSelected ? (
-                    <X className="h-3.5 w-3.5 text-[var(--amber)] opacity-80" aria-hidden="true" />
+                    <X className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
                   ) : (
                     <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                       {matchCount}
@@ -1346,19 +1167,17 @@ export function SignalIndex({
                             title={col.tip}
                             className={`inline-flex items-center gap-1 transition-colors cursor-pointer ${
                               isSorted
-                                ? "font-semibold text-[var(--amber)]"
+                                ? "font-semibold text-[var(--text-primary)]"
                                 : "hover:text-[var(--text-primary)]"
                             }`}
                           >
                             {col.label}
-                            {isSorted ? (
+                            {isSorted && (
                               sortDir === "desc" ? (
-                                <ArrowDown className="h-3 w-3 text-[var(--amber)]" />
+                                <ArrowDown className="h-3 w-3" />
                               ) : (
-                                <ArrowUp className="h-3 w-3 text-[var(--amber)]" />
+                                <ArrowUp className="h-3 w-3" />
                               )
-                            ) : (
-                              <ArrowUpDown className="h-3 w-3 opacity-45" />
                             )}
                           </button>
                         ) : (
@@ -1412,7 +1231,7 @@ export function SignalIndex({
                         <tr>
                           <td
                             colSpan={colCount}
-                            className="!bg-[var(--surface-subtle)] !py-2 !text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                            className="!bg-[var(--surface-subtle)] !py-2 !text-left text-[11px] font-semibold text-[var(--text-muted)]"
                           >
                             {sector}{" "}
                             <span className="font-mono-num ml-1 opacity-75">
@@ -1443,124 +1262,6 @@ export function SignalIndex({
               </button>
             </div>
           )}
-        </section>
-
-        {/* Market Extremes & Leaderboards */}
-        <section aria-label="High-signal leaderboards" className="mt-12">
-          <div className="mb-3">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Market Extremes &amp; Leaderboards
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Top 5 standouts across stock compensation, real cash margins, and priced-in growth.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {/* Card 1: Highest Stock Comp % */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                  Highest Stock Comp %
-                </h3>
-                <span className="font-mono-num text-[11px] text-[var(--sbc)]">
-                  Stock Comp / Rev
-                </span>
-              </div>
-              <ul className="mt-3.5 divide-y divide-[var(--border)]">
-                {steepestSbc.map((c) => (
-                  <li key={c.ticker}>
-                    <Link
-                      href={`/t/${c.ticker}`}
-                      prefetch={false}
-                      className="flex items-center justify-between py-2.5 text-xs transition-colors hover:text-[var(--amber)]"
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono-num w-12 shrink-0 font-semibold text-[var(--amber)]">
-                          {c.ticker}
-                        </span>
-                        <span className="truncate text-[var(--text-secondary)]">
-                          {c.name}
-                        </span>
-                      </span>
-                      <span className="font-mono-num shrink-0 font-semibold text-[var(--sbc)]">
-                        {formatPct(c.sbcPctRevenue)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Card 2: Cleanest True FCF Margins */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                  Cleanest True FCF Margins
-                </h3>
-                <span className="font-mono-num text-[11px] text-[var(--amber)]">
-                  True FCF %
-                </span>
-              </div>
-              <ul className="mt-3.5 divide-y divide-[var(--border)]">
-                {cleanestCash.map((c) => (
-                  <li key={c.ticker}>
-                    <Link
-                      href={`/t/${c.ticker}`}
-                      prefetch={false}
-                      className="flex items-center justify-between py-2.5 text-xs transition-colors hover:text-[var(--amber)]"
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono-num w-12 shrink-0 font-semibold text-[var(--amber)]">
-                          {c.ticker}
-                        </span>
-                        <span className="truncate text-[var(--text-secondary)]">
-                          {c.name}
-                        </span>
-                      </span>
-                      <span className="font-mono-num shrink-0 font-semibold text-[var(--positive)]">
-                        {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Card 3: Highest Priced-In Growth */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                  Highest Priced-In Growth
-                </h3>
-                <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                  10Y Rev CAGR
-                </span>
-              </div>
-              <ul className="mt-3.5 divide-y divide-[var(--border)]">
-                {steepestImplied.map((c) => (
-                  <li key={c.ticker}>
-                    <Link
-                      href={`/t/${c.ticker}`}
-                      prefetch={false}
-                      className="flex items-center justify-between py-2.5 text-xs transition-colors hover:text-[var(--amber)]"
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono-num w-12 shrink-0 font-semibold text-[var(--amber)]">
-                          {c.ticker}
-                        </span>
-                        <span className="truncate text-[var(--text-secondary)]">
-                          {c.name}
-                        </span>
-                      </span>
-                      <span className="font-mono-num shrink-0 font-semibold text-[var(--text-primary)]">
-                        {formatPct(c.impliedCagr)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
         </section>
 
         {researchGuide}

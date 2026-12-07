@@ -70,7 +70,7 @@ export default async function FilingDiffPermalinkPage({
           </Link>
         </div>
 
-        <article className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6">
+        <article className="mt-4 card p-6">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-mono-num font-semibold text-[var(--amber)]">
               <FileDiff className="h-3.5 w-3.5" />
@@ -105,7 +105,7 @@ export default async function FilingDiffPermalinkPage({
             <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
               {diff.priorExcerpt && (
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
-                  <div className="font-mono-num text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                  <div className="font-mono-num text-[11px] font-semibold text-[var(--text-muted)]">
                     Prior Filing Language ({diff.section})
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -115,7 +115,7 @@ export default async function FilingDiffPermalinkPage({
               )}
               {diff.currentExcerpt && (
                 <div className="rounded-lg border border-[var(--amber-border)] bg-[var(--bg)] p-4">
-                  <div className="font-mono-num text-[11px] font-semibold uppercase tracking-wide text-[var(--amber)]">
+                  <div className="font-mono-num text-[11px] font-semibold text-[var(--amber)]">
                     Current Filing Language ({diff.filingDate})
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--text-primary)]">
@@ -128,7 +128,7 @@ export default async function FilingDiffPermalinkPage({
 
           {diff.signalNote && (
             <div className="mt-5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-              <div className="font-mono-num text-[11px] font-semibold uppercase tracking-wide text-[var(--amber)]">
+              <div className="font-mono-num text-[11px] font-semibold text-[var(--amber)]">
                 Why It Matters
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[var(--text-primary)]">

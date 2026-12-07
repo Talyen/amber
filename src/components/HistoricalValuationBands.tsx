@@ -114,7 +114,7 @@ export function HistoricalValuationBands({
           };
 
   return (
-    <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <section className="mt-6 card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">

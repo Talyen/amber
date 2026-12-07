@@ -79,7 +79,7 @@ export function SectorPeersTable({
   ];
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+    <section className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-[var(--text-primary)]">
           {current.sector} Peers
@@ -138,7 +138,7 @@ export function SectorPeersTable({
                 <th scope="row">
                   {row.isCurrent ? (
                     <div className="inline-flex items-center gap-2">
-                      <span className="font-mono-num w-12 font-bold text-[var(--amber)]">
+                      <span className="font-mono-num w-12 font-semibold text-[var(--text-primary)]">
                         {row.ticker}
                       </span>
                       <span className="truncate font-semibold text-[var(--text-primary)]">
@@ -154,7 +154,7 @@ export function SectorPeersTable({
                       prefetch={false}
                       className="group inline-flex items-center gap-2 hover:text-[var(--amber)]"
                     >
-                      <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">
+                      <span className="font-mono-num w-12 font-semibold text-[var(--text-primary)]">
                         {row.ticker}
                       </span>
                       <span className="truncate font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">

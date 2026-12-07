@@ -371,9 +371,6 @@ export function AuthButton() {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="font-mono-num text-[11px] font-semibold text-[var(--amber)]">
-              AMBER ACCOUNT
-            </div>
             <h2
               id="amber-auth-title"
               className="mt-0.5 text-base font-semibold text-[var(--text-primary)]"

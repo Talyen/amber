@@ -40,7 +40,7 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
     <div className="space-y-5">
       {/* Summary Strip */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="card p-4">
           <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
             <ArrowUpRight className="h-3.5 w-3.5 text-[var(--positive)]" aria-hidden="true" />
             Buys
@@ -49,7 +49,7 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
             {totalBuys > 0 ? formatCurrencyCompact(totalBuys) : "$0"}
           </div>
         </div>
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="card p-4">
           <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
             <ArrowDownRight className="h-3.5 w-3.5 text-[var(--sbc)]" aria-hidden="true" />
             Sales
@@ -58,7 +58,7 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
             {totalSells > 0 ? formatCurrencyCompact(totalSells) : "$0"}
           </div>
         </div>
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="card p-4">
           <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
             <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
             Net Flow
@@ -96,8 +96,8 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
                 onClick={() => setTypeFilter(pill.id)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                    : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--text-primary)] text-[var(--bg)]"
+                    : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {pill.label}
@@ -112,15 +112,12 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
 
       {/* Table or Empty State */}
       {visibleTrades.length === 0 ? (
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+        <div className="card p-8 text-center">
           <div className="text-sm font-medium text-[var(--text-primary)]">
             {trades.length === 0
               ? `No recent open-market Form 4 filings for ${ticker}`
               : `No ${typeFilter === "Buy" ? "open-market purchases" : "open-market sales"} recorded for ${ticker}`}
           </div>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Amber excludes routine RSU grants and tax-withholding awards, surfacing only open-market SEC Form 4 purchases (Code P) and sales (Code S).
-          </p>
         </div>
       ) : (
         <div

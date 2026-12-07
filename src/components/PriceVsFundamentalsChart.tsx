@@ -83,19 +83,17 @@ export function PriceVsFundamentalsChart({
     .join(" ");
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
             Price vs. {fundLabel} (Indexed to 100 in {indexed[0].fiscalYear})
           </h3>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            See whether the stock rose on fundamental growth or multiple expansion.
-          </p>
         </div>
 
         <span
-          className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${verdict.tone}`}
+          title={verdict.detail}
+          className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${verdict.tone}`}
         >
           {verdict.badge}
         </span>
@@ -247,9 +245,6 @@ export function PriceVsFundamentalsChart({
         </svg>
       </div>
 
-      <p className="mt-2 text-xs text-[var(--text-secondary)]">
-        {verdict.detail}
-      </p>
     </section>
   );
 }

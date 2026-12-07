@@ -38,17 +38,6 @@ test("the sector stock compensation median covers all companies reporting that m
   await expect(page.getByText("Median Stock Comp %", { exact: true }).locator("..")).toContainText(median.toFixed(1) + "%");
 });
 
-test("featured watchlist controls expose whether the company is already followed", async ({ page }) => {
-  await page.goto("/");
-  const strip = page.getByRole("region", { name: "Trending filings and insider activity" });
-  const button = strip.getByRole("button", { name: /^Follow / }).first();
-  const name = await button.getAttribute("aria-label");
-  await button.click();
-  await expect(strip.getByRole("button", { name: name!, exact: true }).first()).toHaveAttribute("aria-pressed", "true");
-  await strip.getByRole("button", { name: name!, exact: true }).first().click();
-  await expect(strip.getByRole("button", { name: name!, exact: true }).first()).toHaveAttribute("aria-pressed", "false");
-});
-
 test("the embedded cash-flow chart opens the workspace at the cadence on screen", async ({ page }) => {
   await page.goto("/embed/COST?chart=true-fcf");
   await page.getByRole("button", { name: /^Quarterly/ }).click();
@@ -74,14 +63,6 @@ test("historical ROIC omits fiscal periods without reported debt or cash", async
   const excluded = labels.filter(label => missingYears.has(label.year!));
   expect(excluded.length).toBeGreaterThan(0);
   for (const { x } of excluded) await expect(chart.locator(`circle[cx="${x}"][fill="var(--positive)"]`)).toHaveCount(0);
-});
-
-test("a featured filing headline opens the disclosure named on the homepage", async ({ page }) => {
-  await page.goto("/");
-  const story = page.getByRole("region", { name: "Trending filings and insider activity" }).locator("a").filter({ has: page.locator("h3") }).first();
-  const title = await story.locator("h3").innerText();
-  await story.click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 });
 
 test("comparison exports offer manual copying when the browser denies clipboard access", async ({ page }) => {

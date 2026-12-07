@@ -5,7 +5,7 @@ export function RssFeedBanner() {
   return (
     <section
       aria-label="Subscribe to SEC signals"
-      className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5"
+      className="mt-8 card p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-[var(--text-primary)]">

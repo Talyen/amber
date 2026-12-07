@@ -100,15 +100,12 @@ export function TrueFcfChart({
 
   return (
     <>
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
             Reported FCF vs. Stock-Based Compensation &amp; True FCF
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Select any period to inspect the economic cash flow bridge and diluted share trend.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -128,7 +125,7 @@ export function TrueFcfChart({
       {/* Zero-CLS live readout bar synced to hovered fiscal year */}
       {cadence === "quarterly" && quarterlySeries.length >= 4 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+          <span className="text-[11px] font-semibold text-[var(--text-muted)]">
             Quarterly Momentum
           </span>
           {momentum.latestYoyRevGrowthPct !== null && (

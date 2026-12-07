@@ -134,19 +134,18 @@ export function ArenaLeaderboard({
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="arena" />
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
-        <section className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
+        <section className="flex flex-col justify-between gap-4 pb-2 pt-2 sm:flex-row sm:items-end sm:pt-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
-              Portfolio Arena
+            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
+              Arena
             </h1>
             <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)]">
-              Strategy bots and community portfolios tracked against the S&amp;P 500.{" "}
               <button
                 type="button"
                 onClick={() => setShowRules((prev) => !prev)}
                 aria-expanded={showRules}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <Info className="h-3 w-3" aria-hidden="true" />
                 How it works
@@ -170,7 +169,7 @@ export function ArenaLeaderboard({
 
         {/* Primary Timeframe + Type Controls */}
         <section className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs">
+          <div className="segmented">
             {(
               [
                 { id: "monthly", label: "Monthly" },
@@ -182,11 +181,7 @@ export function ArenaLeaderboard({
                 key={tf.id}
                 type="button"
                 onClick={() => setTimeframe(tf.id)}
-                className={`rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer ${
-                  timeframe === tf.id
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
+                aria-pressed={timeframe === tf.id}
               >
                 {tf.label}
               </button>
@@ -219,10 +214,10 @@ export function ArenaLeaderboard({
                 key={f.id}
                 type="button"
                 onClick={() => setTypeFilter(f.id)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                   typeFilter === f.id
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                    : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--text-primary)] text-[var(--bg)]"
+                    : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {f.label}
@@ -259,10 +254,10 @@ export function ArenaLeaderboard({
                     key={ym}
                     type="button"
                     onClick={() => setSelectedMonth(ym)}
-                    className={`font-mono-num rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`font-mono-num rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                        : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "bg-[var(--text-primary)] text-[var(--bg)]"
+                        : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {formatMonthKey(ym)}
@@ -287,10 +282,10 @@ export function ArenaLeaderboard({
                   key={yr}
                   type="button"
                   onClick={() => setSelectedYear(yr)}
-                  className={`font-mono-num rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`font-mono-num rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                      : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      ? "bg-[var(--text-primary)] text-[var(--bg)]"
+                      : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {yr}
@@ -304,7 +299,7 @@ export function ArenaLeaderboard({
         {/* Top 10 Ranked Leaderboard */}
         <section className="mt-6 space-y-3">
           {topTen.length === 0 ? (
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+            <div className="card p-8 text-center">
               <div className="text-sm font-medium text-[var(--text-primary)]">
                 No portfolios in this leaderboard yet
               </div>
@@ -325,7 +320,7 @@ export function ArenaLeaderboard({
                 key={p.id}
                 href={`/arena/${p.id}`}
                 prefetch={false}
-                className="group flex flex-col justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--amber-border)] sm:flex-row sm:items-center"
+                className="group flex flex-col justify-between gap-4 card p-5 transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)] sm:flex-row sm:items-center"
               >
                 <div className="flex items-start gap-3.5 min-w-0">
                   <div className="flex shrink-0 items-center gap-2.5">

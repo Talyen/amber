@@ -96,38 +96,33 @@ export default async function SectorHubPage({
           All Companies
         </Link>
 
-        <section className="mt-3 border-b border-[var(--border)] pb-6">
-          <div className="font-mono-num text-xs font-semibold uppercase tracking-[0.06em] text-[var(--amber)]">
-            Sector Benchmark Hub · {sectorEntries.length} Companies
-          </div>
-          <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">
+        <section className="mt-3 pb-6">
+          <h1 className="text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
             {sectorName}
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
-            SEC EDGAR-verified True Free Cash Flow (after Stock-Based Compensation), 4-year share dilution, and Reverse DCF expectations across {sectorEntries.length} {sectorName} issuers.
-          </p>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">{sectorEntries.length} companies</p>
 
           {benchmark && (
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
+              <div className="card p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">Median True FCF %</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--amber)]">
                   {formatPct(benchmark.medianTrueFcfMargin)}
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
+              <div className="card p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">Median Stock Comp %</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--sbc)]">
                   {formatPct(benchmark.medianSbcPctRevenue)}
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
+              <div className="card p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">Median 4Y Share Chg</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--text-primary)]">
                   {medianDilution !== null ? `${formatPct(medianDilution, true)}/yr` : "—"}
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
+              <div className="card p-3.5">
                 <div className="text-[11px] text-[var(--text-muted)]">Median Priced-In 10Y</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--text-primary)]">
                   {medianImplied !== null ? `${formatPct(medianImplied)}/yr` : "—"}
@@ -171,7 +166,7 @@ export default async function SectorHubPage({
                         prefetch={false}
                         className="inline-flex items-center gap-2 hover:text-[var(--amber)]"
                       >
-                        <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">
+                        <span className="font-mono-num w-12 font-semibold text-[var(--text-primary)]">
                           {c.ticker}
                         </span>
                         <span className="font-medium text-[var(--text-primary)]">

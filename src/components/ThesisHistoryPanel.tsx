@@ -30,7 +30,7 @@ export function ThesisHistoryPanel({
   if (entries.length === 0) return null;
 
   return (
-    <section className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+    <section className="mt-4 card px-4 py-3">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}

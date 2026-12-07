@@ -140,7 +140,7 @@ export function CommandSearch({
           type="button"
           aria-label="Search tickers"
           onClick={openDialog}
-          className="inline-flex h-8 items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+          className="inline-flex h-8 items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-3 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
         >
           <Search className="h-3.5 w-3.5 text-[var(--text-muted)]" />
           <span className="hidden md:inline">Search tickers…</span>
@@ -152,10 +152,10 @@ export function CommandSearch({
         <button
           type="button"
           onClick={openDialog}
-          className="flex w-full max-w-md items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] cursor-pointer"
+          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-4 text-left text-base text-[var(--text-muted)] shadow-[0_0_0_1px_var(--border),0_8px_30px_-12px_rgba(0,0,0,0.25)] transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong),0_8px_30px_-12px_rgba(0,0,0,0.35)] cursor-pointer"
         >
           <span className="inline-flex items-center gap-2.5">
-            <Search className="h-4 w-4 text-[var(--amber)]" />
+            <Search className="h-5 w-5 text-[var(--text-muted)]" />
             <span>
               {entries.length > 0
                 ? `Search ${entries.length} SEC-verified companies…`
@@ -173,10 +173,10 @@ export function CommandSearch({
         ref={dialogRef}
         aria-label="Search companies"
         {...lightDismiss}
-        className="amber-dialog m-auto mt-[12vh] w-[min(600px,calc(100vw-2rem))] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-0 text-[var(--text-primary)] shadow-2xl"
+        className="amber-dialog m-auto mt-[12vh] w-[min(600px,calc(100vw-2rem))] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-0 text-[var(--text-primary)] shadow-2xl"
       >
         <div className="flex items-center gap-2.5 border-b border-[var(--border)] px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-[var(--amber)]" />
+          <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
           <input
             ref={inputRef}
             type="search"
@@ -250,7 +250,7 @@ export function CommandSearch({
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono-num text-xs font-semibold text-[var(--amber)]">
+                          <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                             {item.ticker}
                           </span>
                           <span className="truncate text-sm font-medium text-[var(--text-primary)]">

@@ -128,15 +128,12 @@ export function SectorQuadrantChart({
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <section className="mt-6 card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
             {sector} 2×2 Map: True FCF Margin vs. Priced-In Growth
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Top-left quadrant = high economic cash margins with lower priced-in expectations. Bubble size reflects market cap.
-          </p>
         </div>
 
         <ChartShareBar

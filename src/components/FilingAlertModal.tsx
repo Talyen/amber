@@ -116,23 +116,16 @@ function FilingAlertForm({
       <button
         type="button"
         onClick={openModal}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
-          isTracking
-            ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
-            : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-        }`}
+        data-active={isTracking}
+        aria-label={compactLabel ? (isTracking ? "Alerts On" : "Alerts") : undefined}
+        className={compactLabel ? "btn-pill max-sm:w-8 max-sm:px-0 max-sm:justify-center" : "btn-pill"}
       >
-        {isTracking ? (
-          <>
-            <Check className="h-3.5 w-3.5" />
-            {compactLabel ? "Alerts On" : `Tracking ${ticker} filings`}
-          </>
-        ) : (
-          <>
-            <Bell className="h-3.5 w-3.5" />
-            {compactLabel ? "Alerts" : "Alert me on next filing"}
-          </>
-        )}
+        {isTracking ? <Check className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+        <span className={compactLabel ? "max-sm:hidden" : undefined}>
+          {isTracking
+            ? compactLabel ? "Alerts On" : `Tracking ${ticker} filings`
+            : compactLabel ? "Alerts" : "Alert me on next filing"}
+        </span>
       </button>
 
       <dialog
@@ -143,7 +136,7 @@ function FilingAlertForm({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="font-mono-num text-[11px] font-semibold text-[var(--amber)]">
+            <div className="font-mono-num text-[11px] font-semibold text-[var(--text-primary)]">
               {ticker} Filing Alerts
             </div>
             <h2

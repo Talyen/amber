@@ -206,19 +206,13 @@ export function CompareStudio({
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="compare" />
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
         {/* Header */}
-        <section className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
+        <section className="flex flex-col justify-between gap-4 pb-4 pt-2 sm:flex-row sm:items-end sm:pt-4">
           <div>
-            <div className="font-mono-num text-xs font-semibold text-[var(--amber)]">
-              COMPARISON STUDIO
-            </div>
-            <h1 className="mt-1 text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
-              Side-by-Side Comparison
+            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
+              Compare
             </h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Compare up to {MAX_COMPARE_TICKERS} stocks on True FCF, dilution, and priced-in growth.
-            </p>
           </div>
 
           <div ref={exportMenuRef} className="relative shrink-0">
@@ -228,7 +222,7 @@ export function CompareStudio({
               disabled={selectedItems.length === 0}
               aria-expanded={exportMenuOpen}
               aria-haspopup="menu"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3.5 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
+              className="btn-pill"
             >
               {exportFeedback ? (
                 <>
@@ -324,12 +318,12 @@ export function CompareStudio({
             {selectedItems.map((item) => (
               <span
                 key={item.ticker}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 py-1.5 text-xs"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--surface)] px-3 py-1.5 text-xs shadow-[0_0_0_1px_var(--border)]"
               >
                 <Link
                   href={`/t/${item.ticker}`}
                   prefetch={false}
-                  className="font-mono-num font-semibold text-[var(--amber)] hover:underline"
+                  className="font-semibold text-[var(--text-primary)] hover:underline"
                 >
                   {item.ticker}
                 </Link>
@@ -399,7 +393,7 @@ export function CompareStudio({
                               : "hover:bg-[var(--surface-subtle)]"
                           }`}
                         >
-                          <span className="font-mono-num font-semibold text-[var(--amber)]">
+                          <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                             {s.ticker}
                           </span>
                           <span className="truncate text-[var(--text-secondary)]">
@@ -450,8 +444,8 @@ export function CompareStudio({
         {/* Visual Metric Comparison Cards */}
         {selectedItems.length > 0 && <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* True FCF Margin */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+          <div className="card p-5">
+            <div className="text-xs font-semibold text-[var(--text-muted)]">
               True FCF Margin (FCF − SBC)
             </div>
             <div className="mt-4 space-y-3.5">
@@ -512,8 +506,8 @@ export function CompareStudio({
           </div>
 
           {/* Stock Comp % */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+          <div className="card p-5">
+            <div className="text-xs font-semibold text-[var(--text-muted)]">
               Stock Comp % (% of Revenue)
             </div>
             <div className="mt-4 space-y-3.5">
@@ -541,8 +535,8 @@ export function CompareStudio({
           </div>
 
           {/* Priced-In Growth */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+          <div className="card p-5">
+            <div className="text-xs font-semibold text-[var(--text-muted)]">
               Priced-In Growth (10Y Rev CAGR)
             </div>
             <div className="mt-4 space-y-3.5">

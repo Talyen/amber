@@ -32,7 +32,7 @@ export function FinancialLedgerTable({
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <h3
           id="ledger-caption"
-          className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]"
+          className="text-xs font-semibold text-[var(--text-muted)]"
         >
           {ticker} {isQuarterly ? "Quarterly " : ""}{showFcf ? "Cash Flow & Dilution" : "SBC & Dilution"} Ledger (SEC {filingType !== "10-K" && filingType !== "10-Q" ? filingType : "10-K / 10-Q"})
         </h3>

@@ -9,29 +9,29 @@
   color-scheme: light dark;
 
   /* Raw palette tokens */
-  --bg-light: #fafaf9;
-  --bg-dark: #0b0c0e;
+  --bg-light: #f5f5f7;
+  --bg-dark: #000000;
 
   --surface-light: #ffffff;
-  --surface-dark: #111317;
+  --surface-dark: #141416;
 
-  --surface-subtle-light: #f4f4f2;
-  --surface-subtle-dark: #171a20;
+  --surface-subtle-light: #f2f2f4;
+  --surface-subtle-dark: #1c1c1f;
 
-  --border-light: #e6e4e0;
-  --border-dark: #23262e;
+  --border-light: #e6e6ea;
+  --border-dark: #242428;
 
-  --border-strong-light: #d1cec7;
-  --border-strong-dark: #343844;
+  --border-strong-light: #d2d2d7;
+  --border-strong-dark: #38383d;
 
-  --text-primary-light: #151517;
+  --text-primary-light: #1d1d1f;
   --text-primary-dark: #f2f2f3;
 
-  --text-secondary-light: #52525b;
-  --text-secondary-dark: #9ca0ab;
+  --text-secondary-light: #6e6e73;
+  --text-secondary-dark: #a1a1a6;
 
-  --text-muted-light: #63636e;
-  --text-muted-dark: #8b909e;
+  --text-muted-light: #6e6e73;
+  --text-muted-dark: #86868b;
 
   /* Warm, tasteful Amber accent (>= 4.5:1 contrast on surfaces, exact 36° gold hue) */
   --amber-light: #a86810;
@@ -64,8 +64,8 @@
   --reported-light: #a8a29e;
   --reported-dark: #4b5263;
 
-  --scrollbar-track-light: #f4f4f2;
-  --scrollbar-track-dark: #111317;
+  --scrollbar-track-light: #f5f5f7;
+  --scrollbar-track-dark: #000000;
   --scrollbar-thumb-light: #a1a1aa;
   --scrollbar-thumb-dark: #4b5263;
 
@@ -232,11 +232,25 @@ svg.lucide {
   stroke-width: 1.9;
 }
 
-/* Financial tabular numerals everywhere */
+/* Financial figures: the UI face with tabular numerals, so columns align without a terminal look */
 .font-mono-num {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1, "zero" 1;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  letter-spacing: -0.01em;
+}
+
+code,
+kbd,
+pre,
+.font-code {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Quiet grouped surface used for panels */
+.card {
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
 }
 
 .tabular-nums {
@@ -338,7 +352,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 .amber-tab {
   position: relative;
   flex: none;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.875rem;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-secondary);
@@ -366,8 +380,8 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 .amber-tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 0 0;
-  border-block-end: 2px solid var(--amber);
+  inset: auto 0.875rem -1px;
+  border-block-end: 2px solid var(--text-primary);
 }
 
 @layer components {
@@ -376,9 +390,9 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   overflow: auto;
   max-inline-size: 100%;
   container-type: inline-size;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 1rem;
   background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
 }
 
 .amber-table-wrapper:focus-visible {
@@ -397,14 +411,15 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-  background: var(--surface-subtle);
+  background: var(--surface);
 }
 
 .amber-table thead th {
   padding: 0.75rem 1rem;
   text-align: right;
+  font-size: 0.75rem;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -413,8 +428,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   position: sticky;
   inset-inline-start: 0;
   z-index: 3;
-  background: var(--surface-subtle);
-  border-inline-end: 1px solid var(--border);
+  background: var(--surface);
   text-align: left;
 }
 
@@ -423,8 +437,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   inset-inline-start: 0;
   z-index: 2;
   background: var(--surface);
-  border-inline-end: 1px solid var(--border);
-  padding: 0.75rem 1rem;
+  padding: 0.875rem 1rem;
   text-align: left;
   font-weight: 600;
   color: var(--text-primary);
@@ -433,7 +446,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 }
 
 .amber-table tbody td {
-  padding: 0.75rem 1rem;
+  padding: 0.875rem 1rem;
   text-align: right;
   color: var(--text-primary);
   border-bottom: 1px solid var(--border);
@@ -598,4 +611,70 @@ dialog.amber-dialog::backdrop {
 .cv-row {
   content-visibility: auto;
   contain-intrinsic-size: auto 56px;
+}
+
+/* Quiet pill buttons for secondary actions */
+@layer components {
+  .btn-pill {
+    display: inline-flex;
+    height: 2rem;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    padding-inline: 0.875rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+    transition: background-color 120ms ease, color 120ms ease;
+    cursor: pointer;
+  }
+  .btn-pill:hover {
+    background: var(--border);
+  }
+  .btn-pill:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+  .btn-pill[data-active="true"] {
+    background: var(--amber-soft);
+    color: var(--amber);
+  }
+  .btn-pill-icon {
+    width: 2rem;
+    padding-inline: 0;
+    justify-content: center;
+  }
+}
+
+/* Segmented control: grey track, raised selected segment */
+@layer components {
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    border-radius: 999px;
+    padding: 3px;
+    background: var(--surface-subtle);
+  }
+  .segmented > button,
+  .segmented > a {
+    border-radius: 999px;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: background-color 120ms ease, color 120ms ease;
+    cursor: pointer;
+  }
+  .segmented > button:hover,
+  .segmented > a:hover {
+    color: var(--text-primary);
+  }
+  .segmented > [aria-pressed="true"],
+  .segmented > [aria-selected="true"],
+  .segmented > [data-active="true"] {
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px var(--border);
+  }
 }

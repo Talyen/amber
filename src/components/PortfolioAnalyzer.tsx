@@ -11,7 +11,6 @@ import {
   ArrowRight,
   Bookmark,
   Check,
-  CheckCircle2,
   ClipboardPaste,
   Download,
   DollarSign,
@@ -507,6 +506,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
       ...metrics.flags,
     ];
   }, [metrics.flags, thesisSummary, normalizedWeights]);
+  const warnFlags = allFlags.filter((flag) => flag.tone === "warn");
 
   const search = useMemo(() => createCompanySearch(entries, { includeSector: false }), [entries]);
   const suggestions = useMemo(() => (
@@ -727,26 +727,16 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           </div>
         )}
 
-        <section className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
+        <section className="flex flex-col justify-between gap-4 pb-4 pt-2 sm:flex-row sm:items-end sm:pt-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono-num text-xs font-semibold text-[var(--amber)]">
-                PORTFOLIO ANALYZER
-              </span>
-              {metrics.valuationStance && <span
-                className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${metrics.valuationStance.tone}`}
-              >
-                {metrics.valuationStance.label}
-              </span>}
-            </div>
-            <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
-              What your portfolio is really betting on
+            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
+              Portfolio
             </h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {usingStarter
-                ? "Sample 5-stock basket. Add or paste your tickers, or publish to the Arena."
-                : `${holdings.length} holdings analyzed for real cash flow, dilution, and priced-in growth.`}
-            </p>
+            {metrics.valuationStance && <span
+              className={`mt-3 inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${metrics.valuationStance.tone}`}
+            >
+              {metrics.valuationStance.label}
+            </span>}
           </div>
 
           {/* Primary Portfolio Actions (Holdings editing lives in the table toolbar below) */}
@@ -755,7 +745,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               type="button"
               onClick={copyWeightsLink}
               disabled={!hasAllocation}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
+              className="btn-pill"
             >
               <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
               Copy weights link
@@ -771,7 +761,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 type="button"
                 onClick={handleSavePortfolio}
                 disabled={!initialLocation || portfolioSaveStatus === "saving"}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer disabled:opacity-50"
+                className="btn-pill"
               >
                 {portfolioSaveStatus === "saved" ? (
                   <>
@@ -793,7 +783,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               type="button"
               onClick={handleExportPng}
               disabled={!hasAllocation}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-pill"
             >
               <Download className="h-3.5 w-3.5" />
               PNG
@@ -820,16 +810,14 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         </section>
 
         {usingStarter && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs">
-            <span className="text-[var(--text-secondary)]">
-              <strong className="font-semibold text-[var(--text-primary)]">Sample basket:</strong>{" "}
-              Showing 5 starter stocks. Paste your own holdings or start from scratch below.
-            </span>
-            <div className="flex items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+            <span className="rounded-full bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-secondary)]">Sample</span>
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setPasteOpen(true)}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-[11px] font-semibold text-[var(--amber)] hover:opacity-90 cursor-pointer"
+                className="btn-pill"
+                data-active="true"
               >
                 <ClipboardPaste className="h-3 w-3" aria-hidden="true" />
                 Paste my holdings
@@ -850,8 +838,8 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
         {/* 4 Weighted Portfolio KPIs */}
         <section className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+          <div className="card p-5">
+            <div className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
               <span>Priced-In Growth</span>
               <MetricHint
                 label="Weighted Priced-In Growth"
@@ -859,16 +847,18 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 align="left"
               />
             </div>
-            <div className="font-mono-num mt-1.5 text-2xl font-semibold text-[var(--amber)]">
+            <div className="font-mono-num mt-1.5 text-2xl font-semibold text-[var(--text-primary)]">
               {hasAllocation ? formatPct(metrics.wImplied) : "—"}
             </div>
-            <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-              {formatAllocationPct(metrics.growthWeight * 100)} of allocated weight covered
-            </div>
+            {metrics.growthWeight < 0.995 && (
+              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {formatAllocationPct(metrics.growthWeight * 100)} covered
+              </div>
+            )}
           </div>
 
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+          <div className="card p-5">
+            <div className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
               <span>True FCF Margin</span>
               <MetricHint
                 label="Weighted True FCF Margin"
@@ -878,13 +868,15 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             <div className="font-mono-num mt-1.5 text-2xl font-semibold text-[var(--text-primary)]">
               {hasAllocation ? formatPct(metrics.wTrueMargin) : "—"}
             </div>
-            <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-              {formatAllocationPct(metrics.cashWeight * 100)} of allocated weight covered
-            </div>
+            {metrics.cashWeight < 0.995 && (
+              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {formatAllocationPct(metrics.cashWeight * 100)} covered
+              </div>
+            )}
           </div>
 
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+          <div className="card p-5">
+            <div className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
               <span>Stock Comp %</span>
               <MetricHint
                 label="Weighted Stock Comp %"
@@ -894,13 +886,10 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             <div className="font-mono-num mt-1.5 text-2xl font-semibold text-[var(--sbc)]">
               {hasAllocation ? formatPct(metrics.wSbcPct) : "—"}
             </div>
-            <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-              Stock comp % of revenue
-            </div>
           </div>
 
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+          <div className="card p-5">
+            <div className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
               <span>Share Chg (4Y)</span>
               <MetricHint
                 label="Weighted 4Y Share Count Trend"
@@ -918,9 +907,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               }`}
             >
               {hasAllocation ? formatPct(metrics.wDilution, true) : "—"}
-            </div>
-            <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-              Annual share count drift
             </div>
           </div>
         </section>
@@ -960,28 +946,24 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
         {/* Reality Check Flags + Sector Exposure */}
         {hasAllocation && <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-6">
+          {warnFlags.length > 0 && <section className="card p-5 lg:col-span-6">
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Portfolio Reality Check
+              Watch-outs
             </h2>
-            <ul className="mt-3.5 space-y-2.5">
-              {allFlags.map((flag, i) => (
+            <ul className="mt-2 divide-y divide-[var(--border)]">
+              {warnFlags.map((flag, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]"
+                  className="flex items-start gap-2.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)]"
                 >
-                  {flag.tone === "warn" ? (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--amber)]" />
-                  ) : (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--positive)]" />
-                  )}
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--amber)]" />
                   <span>{flag.text}</span>
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
 
-          <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-6">
+          <section className={`card p-5 ${warnFlags.length > 0 ? "lg:col-span-6" : "lg:col-span-12"}`}>
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               Sector Concentration
             </h2>
@@ -1050,7 +1032,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                           onClick={() => addToPortfolio(s.ticker)}
                           className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--surface-subtle)] cursor-pointer"
                         >
-                          <span className="font-mono-num font-semibold text-[var(--amber)]">
+                          <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                             {s.ticker}
                           </span>
                           <span className="truncate text-[var(--text-secondary)]">
@@ -1230,7 +1212,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                           prefetch={false}
                           className="inline-flex items-center gap-2 hover:text-[var(--amber)]"
                         >
-                          <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">
+                          <span className="font-mono-num w-12 font-semibold text-[var(--text-primary)]">
                             {h.ticker}
                           </span>
                           <span className="font-medium text-[var(--text-primary)]">
@@ -1386,7 +1368,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         </section>
         {/* Holdings Radar: Live SEC Filing Diffs, 8-Ks & Insider Buys for Portfolio Positions */}
         {(holdingSignals.failed || holdingSignals.diffs.length > 0 || holdingSignals.insiderBuys.length > 0) && (
-          <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+          <section className="mt-8 card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -1417,7 +1399,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               {holdingSignals.diffs.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
                     <FileDiff className="h-3.5 w-3.5 text-[var(--amber)]" />
                     Filing Diffs & 8-K Events
                   </div>
@@ -1430,7 +1412,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         className="block px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-mono-num font-semibold text-[var(--amber)]">
+                          <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                             {d.ticker} · {d.filingType}
                           </span>
                           <span className="font-mono-num text-[var(--text-muted)]">
@@ -1451,7 +1433,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
               {holdingSignals.insiderBuys.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
                     <UserCheck className="h-3.5 w-3.5 text-[var(--positive)]" />
                     Open-Market Insider Buys (Form 4)
                   </div>
@@ -1466,7 +1448,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 text-xs">
-                            <span className="font-mono-num font-semibold text-[var(--amber)]">
+                            <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                               {b.ticker}
                             </span>
                             <span className="truncate font-medium text-[var(--text-primary)]">

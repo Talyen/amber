@@ -133,7 +133,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
   const roicPath = buildPath((p) => p.roic);
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
           Moat &amp; Capital Efficiency

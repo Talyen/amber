@@ -93,24 +93,19 @@ export function ChartShareBar({
   }
 
   return (
-    <div ref={popoverRef} className="relative inline-flex items-center gap-1.5">
+    <div ref={popoverRef} className="relative inline-flex items-center gap-0.5">
       <button
         type="button"
         disabled={status === "working"}
         onClick={() => handleAction("copy")}
-        title="Copy high-resolution PNG card directly to clipboard"
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--amber-border)] hover:bg-[var(--amber-soft)] hover:text-[var(--amber)] cursor-pointer"
+        title={status === "copied" ? "Copied PNG" : "Copy PNG"}
+        aria-label={status === "copied" ? "Copied PNG" : "Copy PNG"}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
       >
         {status === "copied" ? (
-          <>
-            <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
-            Copied PNG
-          </>
+          <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
         ) : (
-          <>
-            <Copy className="h-3.5 w-3.5" />
-            Copy PNG
-          </>
+          <Copy className="h-3.5 w-3.5" />
         )}
       </button>
 
@@ -120,7 +115,7 @@ export function ChartShareBar({
         onClick={() => handleAction("download")}
         aria-label="Download PNG card"
         title="Download PNG"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
       >
         {status === "downloaded" ? (
           <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
@@ -142,11 +137,7 @@ export function ChartShareBar({
           aria-expanded={embedOpen}
           aria-label="Embed or share chart"
           title="Embed chart in Substack, blog, or Markdown"
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors cursor-pointer ${
-            embedOpen
-              ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
-              : "border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-          }`}
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer ${embedOpen ? "bg-[var(--surface-subtle)] text-[var(--text-primary)]" : ""}`}
         >
           <Code2 className="h-3.5 w-3.5" />
         </button>
@@ -161,9 +152,6 @@ export function ChartShareBar({
           <div className="text-xs font-semibold text-[var(--text-primary)]">
             Embed or cite this chart
           </div>
-          <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-            Live SEC-backed chart for blogs, newsletters, and notes.
-          </p>
 
           {manualCopy && <p role="status" className="mt-2 text-xs">Clipboard access is unavailable. Copy the selected snippet manually.</p>}
           <div className="mt-3 space-y-2.5">

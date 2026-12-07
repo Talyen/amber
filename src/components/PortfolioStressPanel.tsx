@@ -67,7 +67,7 @@ export function PortfolioStressPanel({
   return (
     <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* Left: What-If Stress Test */}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-6">
+      <section className="card p-5 lg:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <SlidersHorizontal className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
@@ -89,7 +89,7 @@ export function PortfolioStressPanel({
                   onClick={() => setInputs(preset.inputs)}
                   className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                     active
-                      ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
+                      ? "bg-[var(--text-primary)] text-[var(--bg)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -189,7 +189,7 @@ export function PortfolioStressPanel({
               aria-describedby="stress-top-holding-impact"
               className="amber-range w-full"
             />
-            <p id="stress-top-holding-impact" className="text-[11px] text-[var(--text-muted)]">
+            <p id="stress-top-holding-impact" className="sr-only">
               Applies to the estimated value and the modeled exit price of this holding.
             </p>
           </div>
@@ -263,7 +263,7 @@ export function PortfolioStressPanel({
       </section>
 
       {/* Right: SBC & Dilution Attribution */}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-6">
+      <section className="card p-5 lg:col-span-6">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
             SBC &amp; Dilution Attribution
@@ -282,7 +282,7 @@ export function PortfolioStressPanel({
                   prefetch={false}
                   className="inline-flex min-w-0 items-center gap-1.5 hover:text-[var(--amber)]"
                 >
-                  <span className="font-mono-num font-semibold text-[var(--amber)]">
+                  <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                     {row.ticker}
                   </span>
                   <span className="truncate text-[var(--text-secondary)]">

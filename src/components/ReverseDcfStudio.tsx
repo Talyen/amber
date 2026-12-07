@@ -153,15 +153,12 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* Left: Interactive Controls */}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 lg:col-span-5">
+      <section className="card p-5 sm:p-6 lg:col-span-5">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
               Assumptions
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              Drag sliders to stress-test what the market prices in.
-            </p>
           </div>
           <button
             type="button"
@@ -322,7 +319,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
       {/* Right: Implied Output + 5x5 Sensitivity Matrix */}
       <section className="flex flex-col gap-5 lg:col-span-7">
         {/* Hero Implied CAGR Card */}
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
@@ -399,14 +396,14 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
         </div>
 
         {/* 5x5 Sensitivity Matrix */}
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="card p-5 sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Implied 10Y CAGR Sensitivity Matrix
               </h3>
               <p className="text-[11px] text-[var(--text-muted)]">
-                Rows: WACC, Columns: Terminal True FCF Multiple. Click any cell to snap sliders.
+                Rows: WACC · Columns: terminal True FCF multiple
               </p>
             </div>
           </div>

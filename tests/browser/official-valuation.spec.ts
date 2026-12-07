@@ -62,6 +62,8 @@ test("the screener displays a bank's official valuation", async ({ page, request
   await page.goto("/");
   await page.getByRole("searchbox", { name: "Filter companies table" }).fill("ZION");
   const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: /ZION/ }) });
-  await expect(row).toContainText(`$${officialValuation.fairValue.toFixed(2)} per share`);
-  await expect(row).toContainText(officialValuation.valuationDate);
+  const value = row.locator('[data-label="Amber Value"]');
+  const title = await value.getAttribute("title");
+  expect(title).toContain(`$${officialValuation.fairValue.toFixed(2)} per share`);
+  expect(title).toContain(officialValuation.valuationDate);
 });

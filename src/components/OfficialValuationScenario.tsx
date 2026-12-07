@@ -40,11 +40,11 @@ function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued;
     ? changed ? calculated : valuation.fairValue : null;
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-      <h3 className="text-base font-semibold">{changed ? "Your earnings sensitivity" : "Amber valuation sensitivity"}</h3>
-      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+    <section className="card p-5 sm:p-6">
+      <h3 className="text-sm font-semibold">{changed ? "Your earnings sensitivity" : "Amber valuation sensitivity"}</h3>
+      <details className="mt-1 text-xs text-[var(--text-muted)]"><summary className="cursor-pointer list-none hover:text-[var(--text-primary)]">About this scenario</summary><p className="mt-1.5 max-w-2xl leading-relaxed">
         Filed operating earnings were ${earnings.toFixed(2)} per diluted share, annualized. The starting inputs pair unchanged earnings with the multiple implied by Amber’s five-year target. Adjust them to explore a personal scenario. Amber’s published forecast uses peer growth and valuation signals. This sensitivity interprets its target using hypothetical earnings and a multiple.
-      </p>
+      </p></details>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <label className="text-sm">Annual operating earnings per share growth (%)
           <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
@@ -90,13 +90,13 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
     ? targetValue / (1 + hurdleValue / 100) ** 5 : null;
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-      <h3 className="text-base font-semibold">{changed ? "Your valuation scenario" : "Amber valuation scenario"}</h3>
-      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+    <section className="card p-5 sm:p-6">
+      <h3 className="text-sm font-semibold">{changed ? "Your valuation scenario" : "Amber valuation scenario"}</h3>
+      <details className="mt-1 text-xs text-[var(--text-muted)]"><summary className="cursor-pointer list-none hover:text-[var(--text-primary)]">About this scenario</summary><p className="mt-1.5 max-w-2xl leading-relaxed">
         {referenceGrowth === undefined
           ? "Adjust the target or hurdle to explore a personal scenario."
           : "Explore a sensitivity using the filed revenue growth reference and a relative operating margin. The controls scale the published target as a personal scenario."}
-      </p>
+      </p></details>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         {referenceGrowth === undefined ? (
           <label className="text-sm">Five-year price target ($)
@@ -146,9 +146,9 @@ function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullabl
     Number(capital) !== bank.minimumCapitalGrowth * 100;
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-      <h3 className="text-base font-semibold">{changed ? "Your bank valuation scenario" : "Amber bank valuation scenario"}</h3>
-      <p className="mt-2 text-sm text-[var(--text-secondary)]">Adjust returns and minimum capital growth. Fair value includes projected distributions and the discounted five-year share price.</p>
+    <section className="card p-5 sm:p-6">
+      <h3 className="text-sm font-semibold">{changed ? "Your bank valuation scenario" : "Amber bank valuation scenario"}</h3>
+      <details className="mt-1 text-xs text-[var(--text-muted)]"><summary className="cursor-pointer list-none hover:text-[var(--text-primary)]">About this scenario</summary><p className="mt-1.5 max-w-2xl leading-relaxed">Adjust returns and minimum capital growth. Fair value includes projected distributions and the discounted five-year share price.</p></details>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="text-sm">Return on tangible equity (%)
           <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"

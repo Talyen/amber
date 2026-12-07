@@ -173,15 +173,12 @@ export function CompareHistoryCharts({
     activeTab.unit === "%" ? `${v.toFixed(1)}%` : v.toFixed(0);
 
   return (
-    <section className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+    <section className="mt-8 card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
             5-Year Historical Trajectory
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            {activeTab.subtitle}
-          </p>
         </div>
 
         <div className="flex flex-wrap gap-1">
@@ -192,7 +189,7 @@ export function CompareHistoryCharts({
               onClick={() => setMetric(tab.key)}
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 metric === tab.key
-                  ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
+                  ? "bg-[var(--text-primary)] text-[var(--bg)]"
                   : "border border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >

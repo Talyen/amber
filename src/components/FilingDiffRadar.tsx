@@ -22,7 +22,7 @@ const CATEGORIES: Array<"All" | FilingDiffItem["category"]> = [
 function materialityStyle(level: FilingDiffItem["materiality"]): string {
   switch (level) {
     case "High":
-      return "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]";
+      return "bg-[var(--text-primary)] text-[var(--bg)]";
     case "Medium":
       return "bg-[var(--surface-subtle)] text-[var(--text-primary)] ring-1 ring-inset ring-[var(--border-strong)]";
     case "Watch":
@@ -105,7 +105,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
       {topTakeaways.length > 0 && (
         <section className="rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--amber)]">
+            <h2 className="text-xs font-semibold text-[var(--amber)]">
               Key Filing Takeaways{takeawaysMatchLatest && ` (${company.lastFiling.type})`}
             </h2>
             {takeawaysMatchLatest && (
@@ -176,8 +176,8 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                 onClick={() => setSelectedCategory(cat)}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                    : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--text-primary)] text-[var(--bg)]"
+                    : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {cat}
@@ -193,13 +193,10 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
 
       {/* Diff Cards */}
       {visibleDiffs.length === 0 ? (
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+        <div className="card p-8 text-center">
           <div className="text-sm font-medium text-[var(--text-primary)]">
             No filing diffs in this category yet for {company.ticker}
           </div>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Material SEC disclosure changes will appear here as new filings are processed.
-          </p>
         </div>
       ) : (
       <div className="space-y-4">
@@ -219,7 +216,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
           return (
           <article
             key={diff.id}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
+            className="card p-5 sm:p-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -287,7 +284,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
             {/* Before vs After Comparison */}
             <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                <div className="text-[10px] font-semibold text-[var(--text-muted)]">
                   Before
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -296,7 +293,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
               </div>
 
               <div className="rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] p-3.5">
-                <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--amber)]">
+                <div className="flex items-center gap-1 text-[10px] font-semibold text-[var(--amber)]">
                   <ArrowRight className="h-3 w-3" />
                   After
                 </div>

@@ -297,22 +297,12 @@ export function RevenueSankey({
   }
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
             Where Every $1 of Revenue Goes ({period.fiscalYear})
           </h3>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            {hasLoss
-              ? "Filed amounts are shown on a common scale. Losses extend to the left of zero."
-              : useBars ? "Filed amounts are shown on a common scale."
-              : hasIncomeBreakdown
-              ? netInc === null
-                ? "SEC income statement through operating income. Net income is unavailable for this period."
-                : "Automated SEC income statement flow from top-line Revenue to Net Income."
-              : "Automated SEC cash flow breakdown from Revenue to Operating Cash Flow and True FCF."}
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
