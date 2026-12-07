@@ -14,8 +14,8 @@ import {
   GitCompareArrows,
   LayoutDashboard,
   Link2,
+  MoreHorizontal,
   PieChart,
-  Share2,
   Sparkles,
   Star,
   Table2,
@@ -58,6 +58,7 @@ import { OfficialValuationScenario } from "@/components/OfficialValuationScenari
 import { UpsidePill } from "@/components/UpsidePill";
 
 const usdPerShare = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const menuItemClass = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer";
 
 const TrueFcfChart = dynamic(() => import("@/components/TrueFcfChart").then((m) => m.TrueFcfChart));
 const BuybackRealityCard = dynamic(() => import("@/components/BuybackRealityCard").then((m) => m.BuybackRealityCard));
@@ -71,6 +72,14 @@ const FilingAlertModal = dynamic(() => import("@/components/FilingAlertModal").t
 const InsiderRadar = dynamic(() => import("@/components/InsiderRadar").then((m) => m.InsiderRadar));
 
 type ActiveTab = "overview" | "fcf" | "dcf" | "diffs" | "insiders";
+
+/** Readable tab names people type or share, mapped to the internal tab ids. */
+const TAB_ALIASES: Record<string, ActiveTab> = {
+  valuation: "dcf",
+  cash: "fcf",
+  dilution: "fcf",
+  filings: "diffs",
+};
 
 interface CompanyWorkspaceProps {
   company: CompanySnapshot;
@@ -99,6 +108,7 @@ export function CompanyWorkspace({
 }: CompanyWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [valuationMode, setValuationMode] = useState<"scenario" | "reverse">("scenario");
+  const [builderOpen, setBuilderOpen] = useState(false);
   const [fcfCadence, setFcfCadence] = useState<"annual" | "quarterly">("annual");
   const quarterlyMomentum = useMemo(
     () => computeQuarterlyMomentum(company.quarterlyFinancials ?? []),
@@ -157,9 +167,13 @@ export function CompanyWorkspace({
       if (!active) return;
       const params = new URLSearchParams(window.location.search);
       if (params.get("cadence") === "quarterly") setFcfCadence("quarterly");
-      const tabParam = params.get("tab");
+      const rawTab = params.get("tab");
+      const tabParam = rawTab ? (TAB_ALIASES[rawTab] ?? rawTab) : null;
       const model = valuationModelFromUrl(params);
-      if (model) setValuationMode(model);
+      if (model) {
+        setValuationMode(model);
+        setBuilderOpen(true);
+      }
       if (
         tabParam === "overview" ||
         tabParam === "dcf" ||
@@ -189,11 +203,12 @@ export function CompanyWorkspace({
     } else {
       url.searchParams.set("tab", activeTab);
     }
-    if (activeTab === "dcf") url.searchParams.set("model", valuationMode);
+    if (activeTab === "dcf" && builderOpen) url.searchParams.set("model", valuationMode);
+    else url.searchParams.delete("model");
     if (activeTab === "fcf" && fcfCadence === "quarterly") url.searchParams.set("cadence", fcfCadence);
     else url.searchParams.delete("cadence");
     if (url.href !== window.location.href) window.history.replaceState(null, "", url);
-  }, [activeTab, initialTab, restoredLocation, valuationMode, fcfCadence]);
+  }, [activeTab, initialTab, restoredLocation, valuationMode, fcfCadence, builderOpen]);
 
   // Keyboard shortcuts: 1–5 switch analysis tabs when not focused in an input
   useEffect(() => {
@@ -230,7 +245,7 @@ export function CompanyWorkspace({
     }
   }, []);
 
-  const { series, latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
+  const { series, latest, netDilutionCagr, reverseDcf, defaultDcf } =
     useMemo(() => computeCompanyValuation(company), [company]);
   const impliedGrowth = solvedReverseDcfGrowth(reverseDcf);
   const latestFy = useMemo(() => {
@@ -238,7 +253,6 @@ export function CompanyWorkspace({
     return fy[fy.length - 1] ?? latest;
   }, [series, latest]);
   const isFinancialInstitution = checkFinancialInstitution(company);
-  const annualForm = company.lastFiling.type === "6-K" ? "20-F" : company.lastFiling.type === "10-Q" ? "10-K" : company.lastFiling.type;
   const isReitCompany = checkIsReit(company);
   const valuationBusiness = getValuationBusiness(company);
   const financialMetrics = useMemo(
@@ -255,8 +269,8 @@ export function CompanyWorkspace({
   );
   const sectorValuationMultiple = isReitCompany ? financialMetrics?.priceToFfo
     : isFinancialInstitution ? financialMetrics?.priceToTbv : operatingEarningsMultiple;
-  const valuationMetricLabel = reverseDcf ? "Priced-In Growth"
-    : isReitCompany ? "Price / FFO" : isFinancialInstitution ? "Price / Tangible Book" : "Price / Earnings";
+  const valuationMetricLabel = reverseDcf ? "Priced-in growth"
+    : isReitCompany ? "Price / FFO" : isFinancialInstitution ? "Price / tangible book" : "Price / earnings";
 
   const briefing = useMemo(
     () =>
@@ -268,6 +282,21 @@ export function CompanyWorkspace({
       ),
     [company, series, impliedGrowth, insiderTrades]
   );
+
+  const fiscalSeries = series.filter((row) => row.fiscalYear !== "TTM");
+  const firstFiscal = fiscalSeries[0];
+  const lastFiscal = fiscalSeries.at(-1);
+  const amberUpsidePct = officialValuation.status === "valued"
+    ? company.price > 0
+      ? (officialValuation.fairValue / company.price - 1) * 100
+      : officialValuation.comparison.upside * 100
+    : null;
+  const compareHref = `/compare?t=${[
+    company.ticker,
+    ...(sectorPeers.length > 0 ? sectorPeers.map((p) => p.ticker) : ["NVDA", "MSFT", "AAPL", "COST", "META"])
+      .filter((t) => t !== company.ticker)
+      .slice(0, 3),
+  ].join(",")}`;
 
   async function copyCompanyExport(kind: "link" | "text" | "markdown" | "ai") {
     let content = window.location.href;
@@ -318,7 +347,7 @@ export function CompanyWorkspace({
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
         <section className="pt-2 sm:pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--text-secondary)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)]">
               <span className="font-semibold text-[var(--text-primary)]">{company.ticker}</span>
               <span aria-hidden="true">·</span>
               <span>{company.exchange}</span>
@@ -332,7 +361,7 @@ export function CompanyWorkspace({
               )}
               {(company.lastFiling.type === "20-F" || company.lastFiling.type === "40-F" || company.lastFiling.type === "6-K") && (
                 <span
-                  className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px]"
+                  className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs"
                   title={`International ${company.lastFiling.type} filer normalized to USD`}
                 >
                   {company.lastFiling.type} · USD
@@ -340,48 +369,20 @@ export function CompanyWorkspace({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={!watchlist.canEdit}
                 onClick={() => watchlist.toggle(company.ticker)}
                 data-active={isStarred}
                 aria-label={isStarred ? "Following" : "Follow"}
-                className="btn-pill max-sm:w-8 max-sm:px-0 max-sm:justify-center"
+                className="btn-pill max-sm:w-[2.125rem] max-sm:px-0 max-sm:justify-center"
               >
                 <Star className="h-3.5 w-3.5" fill={isStarred ? "currentColor" : "none"} />
                 <span className="max-sm:hidden">{isStarred ? "Following" : "Follow"}</span>
               </button>
 
               <FilingAlertModal ticker={company.ticker} companyName={company.name} compactLabel />
-
-              <Link
-                href={`/compare?t=${[
-                  company.ticker,
-                  ...(sectorPeers.length > 0
-                    ? sectorPeers.map((p) => p.ticker)
-                    : ["NVDA", "MSFT", "AAPL", "COST", "META"]
-                  )
-                    .filter((t) => t !== company.ticker)
-                    .slice(0, 3),
-                ].join(",")}`}
-                rel="nofollow"
-                aria-label="Compare"
-                className="btn-pill max-sm:w-8 max-sm:px-0 max-sm:justify-center"
-              >
-                <GitCompareArrows className="h-3.5 w-3.5" />
-                <span className="max-sm:hidden">Compare</span>
-              </Link>
-
-              <Link
-                href={`/portfolio?add=${company.ticker}`}
-                rel="nofollow"
-                aria-label="Portfolio"
-                title="Add to portfolio"
-                className="btn-pill btn-pill-icon"
-              >
-                <PieChart className="h-3.5 w-3.5" />
-              </Link>
 
               <div ref={copyMenuRef} className="relative">
                 <button
@@ -390,22 +391,41 @@ export function CompanyWorkspace({
                   disabled={!restoredLocation}
                   aria-expanded={copyMenuOpen}
                   aria-haspopup="menu"
-                  aria-label={copiedLabel ?? "Share"}
-                  title={copiedLabel ?? "Share"}
+                  aria-label={copiedLabel ?? "More actions"}
+                  title={copiedLabel ?? "More"}
                   className="btn-pill btn-pill-icon"
                 >
                   {copiedLabel ? (
                     <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
                   ) : (
-                    <Share2 className="h-3.5 w-3.5" />
+                    <MoreHorizontal className="h-4 w-4" />
                   )}
                 </button>
 
                 {copyMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 z-40 mt-2 w-52 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xl"
+                    className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xl"
                   >
+                    <Link
+                      role="menuitem"
+                      href={compareHref}
+                      rel="nofollow"
+                      className={menuItemClass}
+                    >
+                      <GitCompareArrows className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                      Compare with peers
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      href={`/portfolio?add=${company.ticker}`}
+                      rel="nofollow"
+                      className={menuItemClass}
+                    >
+                      <PieChart className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                      Add to portfolio
+                    </Link>
+                    <div role="separator" className="my-1 h-px bg-[var(--border)]" />
                     {([
                       ["link", "Copy page link", Link2],
                       ["text", "Plain-text summary", FileText],
@@ -417,7 +437,7 @@ export function CompanyWorkspace({
                         type="button"
                         role="menuitem"
                         onClick={() => copyCompanyExport(kind)}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
+                        className={menuItemClass}
                       >
                         <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                         {label}
@@ -432,7 +452,7 @@ export function CompanyWorkspace({
                           exportTrueFcfCard(company, series);
                           setCopyMenuOpen(false);
                         }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
+                        className={menuItemClass}
                       >
                         <Download className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                         Download PNG card
@@ -444,15 +464,15 @@ export function CompanyWorkspace({
             </div>
           </div>
           {manualCopy && (
-            <div className="mt-3 rounded-xl border border-[var(--border)] p-3">
+            <div className="mt-3 rounded-lg border border-[var(--border)] p-3">
               <label htmlFor="company-manual-copy" className="text-xs">Clipboard unavailable. Copy the selected text manually.</label>
               <textarea id="company-manual-copy" ref={copyField} readOnly value={manualCopy}
-                className="mt-2 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2 text-xs" />
+                className="mt-2 block w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2 text-xs" />
               <button type="button" className="mt-2 text-xs" onClick={() => setManualCopy("")}>Done</button>
             </div>
           )}
 
-          <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
               {company.name}
             </h1>
@@ -460,9 +480,10 @@ export function CompanyWorkspace({
               <div className="font-mono-num text-4xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
                 {usdPerShare.format(company.price)}
               </div>
-              <div className="mt-1 text-xs text-[var(--text-muted)]">
+              <div className="font-mono-num mt-1 text-xs text-[var(--text-muted)]">
                 {company.priceAsOf ? `Close ${company.priceAsOf}` : "Close date unavailable"}
                 {company.priceAsOf && !hasFreshQuote && " · Stale quote"}
+                {` · Mkt cap ${formatCurrencyCompact(company.marketCap)}`}
               </div>
             </div>
           </div>
@@ -476,25 +497,23 @@ export function CompanyWorkspace({
             title={officialValuation.status === "valued"
               ? `Valued ${officialValuation.valuationDate}; compared with the ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close${company.price > 0 && company.priceAsOf ? ` on ${company.priceAsOf}` : ""}`
               : officialValuation.reason}
-            className="group mt-5 flex w-full items-center justify-between gap-4 rounded-2xl bg-[var(--surface)] px-5 py-4 text-left shadow-[0_0_0_1px_var(--border)] transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)] cursor-pointer"
+            className="group mt-6 flex w-full items-center justify-between gap-4 rounded-2xl bg-[var(--surface)] px-5 py-5 text-left shadow-[0_0_0_1px_var(--border)] transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)] cursor-pointer sm:px-6"
           >
-            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-sm text-[var(--text-secondary)]">Amber value</span>
-              {officialValuation.status === "valued" ? (
-                <>
-                  <span className="font-mono-num text-2xl font-semibold tracking-[-0.02em]">
-                    {usdPerShare.format(officialValuation.fairValue)}
-                  </span>
-                  <UpsidePill
-                    pct={company.price > 0
-                      ? (officialValuation.fairValue / company.price - 1) * 100
-                      : officialValuation.comparison.upside * 100}
-                    size="lg"
-                  />
-                </>
-              ) : (
-                <span className="text-sm text-[var(--text-muted)]">Unavailable</span>
-              )}
+            <span className="flex min-w-0 flex-col gap-2">
+              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
+                <span className="text-sm text-[var(--text-secondary)]">Amber value</span>
+                {officialValuation.status === "valued" ? (
+                  <>
+                    <span className="font-mono-num text-3xl font-semibold tracking-[-0.025em]">
+                      {usdPerShare.format(officialValuation.fairValue)}
+                    </span>
+                    <UpsidePill pct={amberUpsidePct} size="lg" />
+                  </>
+                ) : (
+                  <span className="text-sm text-[var(--text-muted)]">Unavailable</span>
+                )}
+              </span>
+              <span className="text-sm text-[var(--text-secondary)]">{briefing.realityCheckSummary}</span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </button>
@@ -512,7 +531,7 @@ export function CompanyWorkspace({
                   {isReitCompany ? (
                     <>
                       <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">Price / FFO {financialMetrics.ffoFiscalYear ?? ""}</div>
+                        <div className="text-2xs text-[var(--text-muted)]">Price / FFO {financialMetrics.ffoFiscalYear ?? ""}</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.priceToFfo !== null
                             ? `${financialMetrics.priceToFfo.toFixed(1)}×`
@@ -520,7 +539,7 @@ export function CompanyWorkspace({
                         </div>
                       </div>
                       <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">FFO / Share {financialMetrics.ffoFiscalYear ?? ""}</div>
+                        <div className="text-2xs text-[var(--text-muted)]">FFO / Share {financialMetrics.ffoFiscalYear ?? ""}</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.ffoPerShare !== null
                             ? `$${financialMetrics.ffoPerShare.toFixed(2)}`
@@ -528,7 +547,7 @@ export function CompanyWorkspace({
                         </div>
                       </div>
                       <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">Price / Book</div>
+                        <div className="text-2xs text-[var(--text-muted)]">Price / Book</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.priceToBook !== null
                             ? `${financialMetrics.priceToBook.toFixed(2)}×`
@@ -536,7 +555,7 @@ export function CompanyWorkspace({
                         </div>
                       </div>
                       <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">Book Value / Share</div>
+                        <div className="text-2xs text-[var(--text-muted)]">Book Value / Share</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.bookValuePerShare !== null
                             ? `$${financialMetrics.bookValuePerShare.toFixed(2)}`
@@ -547,7 +566,7 @@ export function CompanyWorkspace({
                   ) : (
                     <>
                       <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">
+                        <div className="text-2xs text-[var(--text-muted)]">
                           {financialMetrics.priceToTbv !== null ? "Price / Tangible Book" : "Price / Book"}
                         </div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
@@ -558,13 +577,13 @@ export function CompanyWorkspace({
                               : "—"}
                         </div>
                         {financialMetrics.priceToTbv !== null && financialMetrics.priceToBook !== null && (
-                          <div className="font-mono-num text-[10px] text-[var(--text-muted)]">
+                          <div className="font-mono-num text-2xs text-[var(--text-muted)]">
                             P/B {financialMetrics.priceToBook.toFixed(2)}×
                           </div>
                         )}
                       </div>
                       <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">
+                        <div className="text-2xs text-[var(--text-muted)]">
                           {financialMetrics.rotcePct !== null ? "ROTCE" : "Return on Equity (ROE)"}
                         </div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
@@ -575,13 +594,13 @@ export function CompanyWorkspace({
                               : "—"}
                         </div>
                         {financialMetrics.rotcePct !== null && financialMetrics.roePct !== null && (
-                          <div className="font-mono-num text-[10px] text-[var(--text-muted)]">
+                          <div className="font-mono-num text-2xs text-[var(--text-muted)]">
                             ROE {formatPct(financialMetrics.roePct)}
                           </div>
                         )}
                       </div>
                       <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">P/E Multiple</div>
+                        <div className="text-2xs text-[var(--text-muted)]">P/E Multiple</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.peRatio !== null
                             ? `${financialMetrics.peRatio.toFixed(1)}×`
@@ -589,7 +608,7 @@ export function CompanyWorkspace({
                         </div>
                       </div>
                       <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">
+                        <div className="text-2xs text-[var(--text-muted)]">
                           {financialMetrics.tangibleBookPerShare !== null ? "TBV / Share" : "Book Value / Share"}
                         </div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
@@ -608,37 +627,44 @@ export function CompanyWorkspace({
         )}
 
         <section
-          aria-label="Key fundamental signals"
+          aria-label="Key fundamentals"
           className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-4"
         >
-          <KpiCell label="Market Cap" value={formatCurrencyCompact(company.marketCap)} detail={`EV ${formatCurrencyCompact(enterpriseValue)}`} />
+          <KpiCell
+            label="Revenue growth"
+            value={`${formatPct(briefing.revenueCagr, true)}/yr`}
+            tone={briefing.revenueCagr < 0 ? "negative" : undefined}
+            detail={firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : undefined}
+          />
+          {isFinancialInstitution ? (
+            <KpiCell label="Stock comp" value={formatPct(latest.sbcPctRevenue)} detail={`Shares ${formatPct(netDilutionCagr, true)}/yr`} onClick={() => setActiveTab("fcf")} />
+          ) : (
+            <KpiCell
+              label="True FCF margin"
+              hint="Operating cash flow minus capital spending minus stock-based compensation, as a share of revenue."
+              value={formatPct(latest.trueFcfMargin)}
+              tone={latest.trueFcf >= 0 ? undefined : "negative"}
+              detail={`${formatCurrencyCompact(latest.trueFcf)} ${latest.fiscalYear} · shares ${formatPct(netDilutionCagr, true)}/yr`}
+              onClick={() => setActiveTab("fcf")}
+            />
+          )}
+          {isFinancialInstitution ? (
+            <KpiCell label="Market cap" value={formatCurrencyCompact(company.marketCap)} />
+          ) : (
+            <KpiCell
+              label={briefing.netCash >= 0 ? "Net cash" : "Net debt"}
+              value={formatCurrencyCompact(Math.abs(briefing.netCash))}
+              tone={briefing.netCash >= 0 ? "positive" : undefined}
+              detail={`Cash ${formatCurrencyCompact(company.cashAndEquiv)} · Debt ${formatCurrencyCompact(company.totalDebt)}`}
+            />
+          )}
           <KpiCell
             label={valuationMetricLabel}
             hint={reverseDcf ? "The 10-year annual revenue growth rate today's price already assumes (reverse DCF)." : undefined}
             value={reverseDcf ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped)
               : sectorValuationMultiple == null ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
-            detail={`${formatPct(briefing.revenueCagr)}/yr historical`}
+            detail={`vs ${formatPct(briefing.revenueCagr)}/yr history`}
             onClick={() => setActiveTab("dcf")}
-          />
-          {isFinancialInstitution ? (
-            <KpiCell label="Stock Comp" value={formatPct(latest.sbcPctRevenue)} detail="of revenue" onClick={() => setActiveTab("fcf")} />
-          ) : (
-            <KpiCell
-              label={`True FCF ${latest.fiscalYear}`}
-              hint="Operating cash flow minus capital spending minus stock-based compensation."
-              value={formatCurrencyCompact(latest.trueFcf)}
-              tone={latest.trueFcf >= 0 ? undefined : "negative"}
-              detail={`${formatPct(latest.trueFcfMargin)} margin`}
-              onClick={() => setActiveTab("fcf")}
-            />
-          )}
-          <KpiCell
-            label="Share Count, 4Y"
-            hint="Annualized change in diluted shares. Negative means buybacks are shrinking the count."
-            value={formatPct(netDilutionCagr, true)}
-            tone={netDilutionCagr > 1.5 ? "negative" : netDilutionCagr < -0.5 ? "positive" : undefined}
-            detail={`${formatPct(latest.sbcPctRevenue)} stock comp`}
-            onClick={() => setActiveTab("fcf")}
           />
         </section>
 
@@ -668,7 +694,7 @@ export function CompanyWorkspace({
                 >
                   <span>{tab.label}</span>
                   {tab.badge && (
-                    <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                    <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                       {tab.badge}
                     </span>
                   )}
@@ -685,17 +711,7 @@ export function CompanyWorkspace({
             >
               {activeTab === "overview" && (
                 <div className="space-y-6">
-                  <CompanyBriefing
-                    ticker={company.ticker}
-                    companyName={company.name}
-                    annualForm={annualForm}
-                    briefing={briefing}
-                    series={series}
-                    cashAndEquiv={company.cashAndEquiv}
-                    totalDebt={company.totalDebt}
-                    impliedCagr={impliedGrowth}
-                    onNavigateTab={(t) => setActiveTab(t)}
-                  />
+                  <CompanyBriefing briefing={briefing} />
                   {!isFinancialInstitution && <RevenueSankey
                     ticker={company.ticker}
                     companyName={company.name}
@@ -736,7 +752,7 @@ export function CompanyWorkspace({
               {activeTab === "fcf" && (
                 <div>
                   {isFinancialInstitution ? (
-                    <p className="rounded-xl border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
+                    <p className="rounded-lg border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
                       True FCF is unavailable for {company.ticker}. Use sector-specific valuation metrics.
                     </p>
                   ) : (
@@ -784,7 +800,7 @@ export function CompanyWorkspace({
                         <div className="col-span-2 sm:col-span-1">
                           <dt className="text-xs text-[var(--text-secondary)]">Value today</dt>
                           <dd className="font-mono-num mt-1 text-3xl font-semibold tracking-[-0.02em]">{usdPerShare.format(officialValuation.fairValue)}</dd>
-                          <dd className="mt-1.5"><UpsidePill pct={officialValuation.comparison.upside * 100} /></dd>
+                          <dd className="mt-1.5"><UpsidePill pct={amberUpsidePct} /></dd>
                         </div>
                         {operatingPreview.targets.map((target) => (
                           <div key={target.years}>
@@ -861,29 +877,51 @@ export function CompanyWorkspace({
                   {officialValuation.status === "valued" && (
                     <OfficialValuationScenario key={`${officialValuation.ticker}-${officialValuation.valuationDate}`} valuation={officialValuation} />
                   )}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="segmented">
-                      <button
-                        type="button"
-                        onClick={() => setValuationMode("scenario")}
-                        aria-pressed={!reverseDcf || valuationMode === "scenario"}
-                      >
-                        Custom Scenario
-                      </button>
-                      {reverseDcf && <button
-                        type="button"
-                        onClick={() => setValuationMode("reverse")}
-                        aria-pressed={valuationMode === "reverse"}
-                      >
-                        Reverse DCF
-                      </button>}
-                    </div>
-                  </div>
-
-                  {!reverseDcf || valuationMode === "scenario" ? (
-                    <ScenarioBuilder company={company} hasFreshQuote={hasFreshQuote} />
-                  ) : (
-                    <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} />
+                  <section className="card overflow-hidden" aria-labelledby="build-your-own">
+                    <button
+                      type="button"
+                      id="build-your-own"
+                      aria-expanded={builderOpen}
+                      onClick={() => setBuilderOpen((open) => !open)}
+                      className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer sm:px-6"
+                    >
+                      <span className="text-base font-semibold">Build your own model</span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className={`h-4 w-4 text-[var(--text-muted)] transition-transform ${builderOpen ? "rotate-90" : ""}`}
+                      />
+                    </button>
+                  </section>
+                  {builderOpen && (
+                    <>
+                      {reverseDcf && (
+                        <div className="segmented">
+                          <button
+                            type="button"
+                            onClick={() => setValuationMode("scenario")}
+                            aria-pressed={valuationMode === "scenario"}
+                          >
+                            Custom Scenario
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setValuationMode("reverse")}
+                            aria-pressed={valuationMode === "reverse"}
+                          >
+                            Reverse DCF
+                          </button>
+                        </div>
+                      )}
+                      {!reverseDcf || valuationMode === "scenario" ? (
+                        <ScenarioBuilder
+                          company={company}
+                          hasFreshQuote={hasFreshQuote}
+                          amberValue={officialValuation.status === "valued" ? officialValuation.fairValue : undefined}
+                        />
+                      ) : (
+                        <ReverseDcfStudio company={company} latest={latest} defaults={defaultDcf} />
+                      )}
+                    </>
                   )}
 
                   <PriceVsFundamentalsChart company={company} series={series} />

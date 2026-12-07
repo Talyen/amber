@@ -34,7 +34,7 @@ const NAV_LINKS: Array<{
 ];
 
 function navLinkClass(isActive: boolean) {
-  return `inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[13px] transition-colors ${
+  return `inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-xs transition-colors ${
     isActive
       ? "bg-[var(--surface-subtle)] font-medium text-[var(--text-primary)]"
       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -53,7 +53,7 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
         <div className="flex items-center gap-6 min-w-0">
           <Link
             href="/"
-            className="inline-flex h-8 shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--amber)] rounded-sm"
+            className="inline-flex h-8 shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--amber)] rounded-lg"
             aria-label="Amber Home"
           >
             <AmberLogo />

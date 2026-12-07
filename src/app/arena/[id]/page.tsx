@@ -73,12 +73,12 @@ export default async function ArenaDetailPage({
             <div>
             <div className="flex flex-wrap items-center gap-2">
               {portfolio.isBot ? (
-                <span className="inline-flex items-center gap-1 rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]">
                   <Bot className="h-3.5 w-3.5 text-[var(--amber)]" />
                   Strategy Bot ({portfolio.botTheme})
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded bg-[var(--amber-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--amber-soft)] px-2 py-0.5 text-2xs font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
                   Community Portfolio
                 </span>
               )}
@@ -154,7 +154,7 @@ export default async function ArenaDetailPage({
           <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {typeof portfolio.weightedTrueFcfMargin === "number" && (
               <div className="card p-4">
-                <div className="text-[11px] text-[var(--text-muted)]">
+                <div className="text-2xs text-[var(--text-muted)]">
                   Weighted True FCF Margin
                 </div>
                 <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
@@ -164,7 +164,7 @@ export default async function ArenaDetailPage({
             )}
             {typeof portfolio.weightedSbcPct === "number" && (
               <div className="card p-4">
-                <div className="text-[11px] text-[var(--text-muted)]">
+                <div className="text-2xs text-[var(--text-muted)]">
                   Weighted SBC Burden
                 </div>
                 <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--sbc)]">
@@ -174,7 +174,7 @@ export default async function ArenaDetailPage({
             )}
             {typeof portfolio.weightedDilutionCagr === "number" && (
               <div className="card p-4">
-                <div className="text-[11px] text-[var(--text-muted)]">
+                <div className="text-2xs text-[var(--text-muted)]">
                   Weighted Dilution (4Y)
                 </div>
                 <div
@@ -192,7 +192,7 @@ export default async function ArenaDetailPage({
             )}
             {typeof portfolio.weightedImpliedCagr === "number" && (
               <div className="card p-4">
-                <div className="text-[11px] text-[var(--text-muted)]">
+                <div className="text-2xs text-[var(--text-muted)]">
                   Weighted Implied 10Y
                 </div>
                 <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--amber)]">

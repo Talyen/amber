@@ -94,7 +94,7 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
                 key={pill.id}
                 type="button"
                 onClick={() => setTypeFilter(pill.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? "bg-[var(--text-primary)] text-[var(--bg)]"
                     : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -150,14 +150,14 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
                       <div className="font-medium text-[var(--text-primary)]">
                         {formatInsiderName(t.insiderName)}
                       </div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
+                      <div className="text-2xs text-[var(--text-muted)]">
                         {formatInsiderTitle(t.insiderTitle)}
                       </div>
                     </div>
                   </td>
                   <td data-label="Type">
                     <span
-                      className={`inline-flex rounded px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex rounded-lg px-2 py-0.5 text-2xs font-semibold ${
                         t.transactionType === "Buy"
                           ? "bg-[var(--surface-subtle)] text-[var(--positive)]"
                           : "bg-[var(--amber-soft)] text-[var(--sbc)]"

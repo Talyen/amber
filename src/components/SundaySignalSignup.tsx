@@ -36,9 +36,9 @@ export function SundaySignalSignup() {
       <label htmlFor="sunday-signal-email" className="mt-3 block text-xs font-medium text-[var(--text-secondary)]">Email address</label>
       <div className="mt-1.5 flex flex-wrap gap-2">
         <input id="sunday-signal-email" name="email" type="email" autoComplete="email" readOnly={pending} required maxLength={254}
-          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text-primary)]" />
+          className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text-primary)]" />
         <button type="submit" disabled={pending}
-          className="rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--amber)] disabled:opacity-60">
+          className="rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--amber)] disabled:opacity-60">
           {pending ? "Sending…" : "Subscribe"}
         </button>
       </div>

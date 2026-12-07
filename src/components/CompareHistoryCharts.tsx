@@ -133,6 +133,7 @@ export function CompareHistoryCharts({
         color,
         coords,
         latestVal: coords[coords.length - 1]?.value ?? null,
+        latestFy: coords[coords.length - 1]?.fy ?? null,
       };
     });
 
@@ -187,7 +188,7 @@ export function CompareHistoryCharts({
               key={tab.key}
               type="button"
               onClick={() => setMetric(tab.key)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 metric === tab.key
                   ? "bg-[var(--text-primary)] text-[var(--bg)]"
                   : "border border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -226,7 +227,7 @@ export function CompareHistoryCharts({
                 </span>
                 {line.latestVal !== null && (
                   <span className="font-mono-num text-[var(--text-muted)]">
-                    ({fmtVal(line.latestVal)})
+                    {fmtVal(line.latestVal)}{line.latestFy ? ` in ${line.latestFy}` : ""}
                   </span>
                 )}
               </div>
@@ -258,7 +259,7 @@ export function CompareHistoryCharts({
                       x={padL - 8}
                       y={y + 3.5}
                       textAnchor="end"
-                      className="fill-[var(--text-muted)] font-mono-num text-[10px]"
+                      className="fill-[var(--text-muted)] font-mono-num text-2xs"
                     >
                       {activeTab.unit === "%" ? `${tick}%` : tick}
                     </text>
@@ -273,7 +274,7 @@ export function CompareHistoryCharts({
                   x={xScale(chartData.positions[idx])}
                   y={height - 8}
                   textAnchor="middle"
-                  className="fill-[var(--text-muted)] font-mono-num text-[10px]"
+                  className="fill-[var(--text-muted)] font-mono-num text-2xs"
                 >
                   {fy}
                 </text>

@@ -40,15 +40,15 @@ export default async function HomePage() {
 function ResearchGuide() {
   const linkClass = "underline decoration-[var(--border-strong)] underline-offset-2 hover:text-[var(--text-primary)]";
   return (
-    <section aria-labelledby="amber-research" className="mt-24 grid gap-x-10 gap-y-6 text-xs leading-relaxed text-[var(--text-muted)] sm:grid-cols-2">
+    <section aria-labelledby="amber-research" className="mt-20 grid gap-x-12 gap-y-8 border-t border-[var(--border)] pt-10 text-xs leading-relaxed text-[var(--text-secondary)] sm:grid-cols-2">
       <div>
-        <h2 id="amber-research" className="text-xs font-semibold text-[var(--text-secondary)]">Stock screener and fundamental stock research</h2>
+        <h2 id="amber-research" className="text-sm font-semibold text-[var(--text-primary)]">Stock screener and fundamental stock research</h2>
         <p className="mt-2">
           Amber covers US-listed companies using financial statements and disclosures filed with the Securities and Exchange Commission. Use the stock screener to narrow the list by sector or market capitalization, then compare companies on cash generation, stock-based compensation, and changes in diluted shares. Each company page identifies the latest filing and reporting period, so you can tell which results the figures reflect.
         </p>
       </div>
       <div>
-        <h3 className="font-semibold text-[var(--text-secondary)]">Compare cash flow and valuation</h3>
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Compare cash flow and valuation</h3>
         <p className="mt-2">
           True Free Cash Flow subtracts capital expenditures and stock-based compensation from operating cash flow. Read it alongside reported free cash flow and the four-year change in diluted shares to see whether a company&apos;s cash generation and ownership trends tell the same story. Reverse DCF estimates the revenue growth implied by the current valuation under the model&apos;s assumptions. Use the <Link href="/compare" className={linkClass}>company comparison</Link> to put up to five tickers side by side.
         </p>
@@ -57,13 +57,13 @@ function ResearchGuide() {
         </p>
       </div>
       <div>
-        <h3 className="font-semibold text-[var(--text-secondary)]">Read SEC filings and insider activity</h3>
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Read SEC filings and insider activity</h3>
         <p className="mt-2">
           Browse the <Link href="/feed" className={linkClass}>signal feed</Link> to see what companies added or removed from risk factors and management discussion in recent annual and quarterly SEC filings, alongside open-market Form 4 insider purchases. Follow the source links to read the relevant disclosure and review the filing date separately from the transaction or reporting period.
         </p>
       </div>
       <div>
-        <h3 className="font-semibold text-[var(--text-secondary)]">Use Amber data in your own research</h3>
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Use Amber data in your own research</h3>
         <p className="mt-2">
           Fetch a company snapshot, run a screen, or retrieve recent signals from the <Link href="/docs" className={linkClass}>Amber API documentation</Link>. The <Link href="/developers" className={linkClass}>developer portal</Link> has a first request you can run without an account, and the <Link href="/mcp" className={linkClass}>Amber MCP server</Link> offers the same core research tasks to compatible clients. Cite the original filing or the linked Amber page when sharing figures.
         </p>

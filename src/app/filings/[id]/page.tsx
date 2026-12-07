@@ -87,7 +87,7 @@ export default async function FilingDiffPermalinkPage({
             <span className="text-[var(--border-strong)]">·</span>
             <span className="font-mono-num text-[var(--text-muted)]">{diff.filingDate}</span>
             <span
-              className={`ml-auto rounded px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${materialityBadge}`}
+              className={`ml-auto rounded-lg px-2 py-0.5 text-2xs font-semibold ring-1 ring-inset ${materialityBadge}`}
             >
               {diff.materiality} Signal · {diff.category}
             </span>
@@ -105,7 +105,7 @@ export default async function FilingDiffPermalinkPage({
             <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
               {diff.priorExcerpt && (
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
-                  <div className="font-mono-num text-[11px] font-semibold text-[var(--text-muted)]">
+                  <div className="font-mono-num text-2xs font-semibold text-[var(--text-muted)]">
                     Prior Filing Language ({diff.section})
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -115,7 +115,7 @@ export default async function FilingDiffPermalinkPage({
               )}
               {diff.currentExcerpt && (
                 <div className="rounded-lg border border-[var(--amber-border)] bg-[var(--bg)] p-4">
-                  <div className="font-mono-num text-[11px] font-semibold text-[var(--amber)]">
+                  <div className="font-mono-num text-2xs font-semibold text-[var(--amber)]">
                     Current Filing Language ({diff.filingDate})
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--text-primary)]">
@@ -128,7 +128,7 @@ export default async function FilingDiffPermalinkPage({
 
           {diff.signalNote && (
             <div className="mt-5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-              <div className="font-mono-num text-[11px] font-semibold text-[var(--amber)]">
+              <div className="font-mono-num text-2xs font-semibold text-[var(--amber)]">
                 Why It Matters
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[var(--text-primary)]">
@@ -144,7 +144,7 @@ export default async function FilingDiffPermalinkPage({
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={`/t/${diff.ticker}/valuation`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 font-medium text-[var(--text-secondary)] hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-medium text-[var(--text-secondary)] hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
               >
                 Reverse DCF Model
               </Link>

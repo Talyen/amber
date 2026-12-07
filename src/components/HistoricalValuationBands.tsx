@@ -117,14 +117,14 @@ export function HistoricalValuationBands({
     <section className="mt-6 card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+          <h2 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
             Historical Valuation Bands ({metricLabel})
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             Current multiple ({latest.multiple.toFixed(1)}x) vs. {historicalCount}-period median ({med.toFixed(1)}x) with a ±20% fair band.
           </p>
         </div>
-        <span className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${badge.cls}`}>
+        <span className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${badge.cls}`}>
           {badge.text}
         </span>
       </div>
@@ -164,7 +164,7 @@ export function HistoricalValuationBands({
                   x={pad.left - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fontSize="10"
+                  fontSize="11"
                   fill="var(--text-muted)"
                   className="font-mono-num"
                 >
@@ -187,7 +187,7 @@ export function HistoricalValuationBands({
           <text
             x={pad.left + plotW + 6}
             y={medY + 3.5}
-            fontSize="10"
+            fontSize="11"
             fontWeight="600"
             fill="var(--amber)"
             className="font-mono-num"
@@ -224,7 +224,7 @@ export function HistoricalValuationBands({
                   x={cx}
                   y={cy - 10}
                   textAnchor="middle"
-                  fontSize="10"
+                  fontSize="11"
                   fontWeight={isLast ? "700" : "500"}
                   fill={isLast ? "var(--amber)" : "var(--text-secondary)"}
                   className="font-mono-num"
@@ -235,7 +235,7 @@ export function HistoricalValuationBands({
                   x={cx}
                   y={height - 10}
                   textAnchor="middle"
-                  fontSize="10"
+                  fontSize="11"
                   fill="var(--text-muted)"
                   className="font-mono-num"
                 >

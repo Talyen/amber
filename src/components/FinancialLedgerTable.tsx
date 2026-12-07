@@ -37,13 +37,13 @@ export function FinancialLedgerTable({
           {ticker} {isQuarterly ? "Quarterly " : ""}{showFcf ? "Cash Flow & Dilution" : "SBC & Dilution"} Ledger (SEC {filingType !== "10-K" && filingType !== "10-Q" ? filingType : "10-K / 10-Q"})
         </h3>
         <div className="flex items-center gap-3">
-          <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
+          <span className="hidden text-2xs text-[var(--text-muted)] sm:inline">
             USD, Tabular numerals
           </span>
           <button
             type="button"
             onClick={() => exportFinancialLedgerCsv(ticker, series, showFcf, isQuarterly ? yoyRevByPeriod : undefined)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Export CSV
@@ -82,7 +82,7 @@ export function FinancialLedgerTable({
                   <span>{formatCurrencyCompact(row.revenue)}</span>
                   {yoy !== null && (
                     <span
-                      className={`ml-1.5 text-[10px] ${
+                      className={`ml-1.5 text-2xs ${
                         yoy >= 0 ? "text-[var(--positive)]" : "text-[var(--negative)]"
                       }`}
                     >
@@ -132,7 +132,7 @@ export function FinancialLedgerTable({
                   {row.dilutedShares.toLocaleString()}M
                   {row.yoyShareChangePct !== null && (
                     <span
-                      className={`ml-1.5 text-[11px] ${
+                      className={`ml-1.5 text-2xs ${
                         row.yoyShareChangePct > 0.5
                           ? "text-[var(--negative)]"
                           : row.yoyShareChangePct < -0.5

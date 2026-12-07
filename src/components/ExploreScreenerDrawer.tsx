@@ -240,9 +240,9 @@ export function ExploreScreenerDrawer({
   }
 
   return (
-    <div className="mb-4 space-y-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-4">
+    <div className="mb-4 space-y-3 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-4">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] mr-1">
+        <span className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--text-muted)] mr-1">
           <Sparkles className="h-3 w-3 text-[var(--amber)]" aria-hidden="true" />
           Presets:
         </span>
@@ -252,7 +252,7 @@ export function ExploreScreenerDrawer({
             type="button"
             title={preset.description}
             onClick={() => onApplyPreset(preset)}
-            className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
+            className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
           >
             {preset.label}
           </button>
@@ -263,14 +263,14 @@ export function ExploreScreenerDrawer({
 
       {savedScreens.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] mr-1">
+          <span className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--text-muted)] mr-1">
             <Bookmark className="h-3 w-3 text-[var(--amber)]" aria-hidden="true" />
             Saved:
           </span>
           {savedScreens.map((screen) => (
             <span
               key={screen.id}
-              className="inline-flex items-center overflow-hidden rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] text-[11px]"
+              className="inline-flex items-center overflow-hidden rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] text-2xs"
             >
               <button
                 type="button"
@@ -294,13 +294,13 @@ export function ExploreScreenerDrawer({
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <label className="col-span-2 block sm:col-span-1">
-          <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+          <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
             Sector
           </span>
           <select
             value={selectedSector}
             onChange={(e) => onChangeSector(e.target.value)}
-            className="h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0 text-xs leading-normal text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
+            className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-0 text-xs leading-normal text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
           >
             {sectors.map((s) => (
               <option key={s} value={s}>
@@ -311,7 +311,7 @@ export function ExploreScreenerDrawer({
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+          <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
             True FCF ≥ %
           </span>
           <input
@@ -320,12 +320,12 @@ export function ExploreScreenerDrawer({
             value={minFcfMargin}
             onChange={(e) => onChangeMinFcf(e.target.value)}
             placeholder="20"
-            className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+            className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+          <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
             Stock Comp ≤ %
           </span>
           <input
@@ -334,12 +334,12 @@ export function ExploreScreenerDrawer({
             value={maxSbcPct}
             onChange={(e) => onChangeMaxSbc(e.target.value)}
             placeholder="5"
-            className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+            className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+          <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
             Priced-In ≤ %
           </span>
           <input
@@ -348,12 +348,12 @@ export function ExploreScreenerDrawer({
             value={maxImplied}
             onChange={(e) => onChangeMaxImplied(e.target.value)}
             placeholder="10"
-            className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+            className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+          <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
             Share Chg ≤ %
           </span>
           <input
@@ -362,12 +362,12 @@ export function ExploreScreenerDrawer({
             value={maxDilution}
             onChange={(e) => onChangeMaxDilution(e.target.value)}
             placeholder="0"
-            className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+            className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+          <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
             Mkt Cap ≥ $B
           </span>
           <input
@@ -377,7 +377,7 @@ export function ExploreScreenerDrawer({
             value={minMarketCapB}
             onChange={(e) => onChangeMinCapB(e.target.value)}
             placeholder="10"
-            className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+            className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
           />
         </label>
       </div>
@@ -388,7 +388,7 @@ export function ExploreScreenerDrawer({
           type="button"
           onClick={() => setAdvancedOpen((prev) => !prev)}
           aria-expanded={showAdvanced}
-          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--amber)] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--amber)] cursor-pointer"
         >
           <ChevronDown
             className={`h-3.5 w-3.5 transition-transform ${showAdvanced ? "rotate-180" : ""}`}
@@ -400,7 +400,7 @@ export function ExploreScreenerDrawer({
         {showAdvanced && (
           <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
                 Sh. Yield ≥ %
               </span>
               <input
@@ -409,12 +409,12 @@ export function ExploreScreenerDrawer({
                 value={minShareholderYield}
                 onChange={(e) => onChangeMinShareholderYield(e.target.value)}
                 placeholder="3"
-                className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+                className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
                 P/TBV ≤ (Banks)
               </span>
               <input
@@ -424,12 +424,12 @@ export function ExploreScreenerDrawer({
                 value={maxPtbv}
                 onChange={(e) => onChangeMaxPtbv(e.target.value)}
                 placeholder="2.5"
-                className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+                className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
                 ROTCE ≥ % (Banks)
               </span>
               <input
@@ -438,12 +438,12 @@ export function ExploreScreenerDrawer({
                 value={minRotce}
                 onChange={(e) => onChangeMinRotce(e.target.value)}
                 placeholder="14"
-                className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+                className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
                 P/FFO ≤ (REITs)
               </span>
               <input
@@ -453,12 +453,12 @@ export function ExploreScreenerDrawer({
                 value={maxPffo}
                 onChange={(e) => onChangeMaxPffo(e.target.value)}
                 placeholder="16"
-                className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+                className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
                 Thesis IRR ≥ % (enterprise or equity by lens)
               </span>
               <input
@@ -467,7 +467,7 @@ export function ExploreScreenerDrawer({
                 value={minThesisIrr}
                 onChange={(e) => onChangeMinThesisIrr(e.target.value)}
                 placeholder="15"
-                className="font-mono-num h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+                className="font-mono-num h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
             </label>
           </div>
@@ -481,7 +481,7 @@ export function ExploreScreenerDrawer({
               key={chip.label}
               type="button"
               onClick={chip.onClear}
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--amber-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)] hover:opacity-85 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--amber-soft)] px-2.5 py-0.5 text-2xs font-medium text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)] hover:opacity-85 cursor-pointer"
             >
               <span>{chip.label}</span>
               <X className="h-3 w-3" aria-hidden="true" />
@@ -495,7 +495,7 @@ export function ExploreScreenerDrawer({
           type="button"
           aria-pressed={groupBySector}
           onClick={onToggleGroupBySector}
-          className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+          className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
             groupBySector
               ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
               : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -517,12 +517,12 @@ export function ExploreScreenerDrawer({
                     placeholder="Screen name..."
                     maxLength={48}
                     autoFocus
-                    className="h-7 w-36 rounded-md border border-[var(--amber-border)] bg-[var(--bg)] px-2 text-xs text-[var(--text-primary)] focus:outline-none"
+                    className="h-7 w-36 rounded-lg border border-[var(--amber-border)] bg-[var(--bg)] px-2 text-xs text-[var(--text-primary)] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={saving || screenName.trim().length < 2}
-                    className="h-7 rounded-full bg-[var(--cta-bg)] px-2.5 text-[11px] font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] disabled:opacity-50 cursor-pointer"
+                    className="h-7 rounded-full bg-[var(--cta-bg)] px-2.5 text-2xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] disabled:opacity-50 cursor-pointer"
                   >
                     {saving ? "Saving…" : "Save"}
                   </button>
@@ -582,7 +582,7 @@ export function ExploreScreenerDrawer({
             readOnly
             value={manualLink}
             ref={linkInput}
-            className="mt-1 block w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1"
+            className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1"
           />
         </label>
       )}

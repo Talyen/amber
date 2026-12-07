@@ -74,7 +74,7 @@ export function CommunityThesesPanel() {
                         {item.companyName}
                       </span>
                     </Link>
-                    <div className="font-mono-num mt-0.5 text-[11px] text-[var(--text-muted)]">
+                    <div className="font-mono-num mt-0.5 text-2xs text-[var(--text-muted)]">
                       {item.lens.toUpperCase()} · {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x
                     </div>
                   </div>
@@ -100,7 +100,7 @@ export function CommunityThesesPanel() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 text-2xs">
                 <Link
                   href={`/u/${encodeURIComponent(item.handle)}`}
                   prefetch={false}

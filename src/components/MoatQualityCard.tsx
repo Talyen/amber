@@ -135,21 +135,21 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
   return (
     <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+        <h3 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
           Moat &amp; Capital Efficiency
         </h3>
         <span
-          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${moatVerdict.tone}`}
+          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-2xs font-semibold ring-1 ring-inset ${moatVerdict.tone}`}
         >
           <Shield className="h-3 w-3" aria-hidden="true" />
           {moatVerdict.label}
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
         {latestGm !== null && (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
-            <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
               <span className="h-2 w-2 rounded-full bg-[var(--amber)]" />
               Gross Margin ({gpSeries[gpSeries.length - 1].fiscalYear})
             </div>
@@ -158,7 +158,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
             </div>
             {gmBpsChange !== null && (
               <div
-                className={`font-mono-num mt-1 inline-flex items-center gap-1 text-[11px] ${
+                className={`font-mono-num mt-1 inline-flex items-center gap-1 text-2xs ${
                   gmBpsChange >= 100
                     ? "text-[var(--positive)]"
                     : gmBpsChange <= -100
@@ -181,8 +181,8 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
         )}
 
         {latestOp !== null && (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
-            <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
               <span className="h-2 w-2 rounded-full bg-[var(--text-primary)]" />
               Operating Margin ({opSeries[opSeries.length - 1].fiscalYear})
             </div>
@@ -191,7 +191,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
             </div>
             {opBpsChange !== null && (
               <div
-                className={`font-mono-num mt-1 inline-flex items-center gap-1 text-[11px] ${
+                className={`font-mono-num mt-1 inline-flex items-center gap-1 text-2xs ${
                   opBpsChange >= 100
                     ? "text-[var(--positive)]"
                     : opBpsChange <= -100
@@ -214,18 +214,14 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
         )}
 
         {latestRoic !== null && (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
-            <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
               <span className="h-2 w-2 rounded-full bg-[var(--positive)]" />
               ROIC ({roicSeries[roicSeries.length - 1].fiscalYear})
             </div>
             <div
               className={`font-mono-num mt-1 text-xl font-semibold ${
-                latestRoic >= 18
-                  ? "text-[var(--positive)]"
-                  : latestRoic >= 10
-                    ? "text-[var(--amber)]"
-                    : "text-[var(--text-primary)]"
+                latestRoic >= 18 ? "text-[var(--positive)]" : "text-[var(--text-primary)]"
               }`}
             >
               {formatPct(latestRoic)}
@@ -235,7 +231,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
       </div>
 
       {hasTrendChart && (
-        <div className="mt-4 overflow-x-auto border-t border-[var(--border)] pt-4">
+        <div className="mt-5 overflow-x-auto">
           <svg
             viewBox={`0 0 ${W} ${H}`}
             className="h-auto w-full min-w-[420px]"
@@ -259,7 +255,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
                     x={pad.left - 8}
                     y={y + 3.5}
                     textAnchor="end"
-                    fontSize="10"
+                    fontSize="11"
                     fill="var(--text-muted)"
                     className="font-mono-num"
                   >
@@ -333,7 +329,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
                     x={cx}
                     y={H - 6}
                     textAnchor="middle"
-                    fontSize="10"
+                    fontSize="11"
                     fill="var(--text-muted)"
                     className="font-mono-num"
                   >
@@ -351,9 +347,9 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
         if (!latest) return null;
         const health = computeBalanceSheetHealth(company, latest, latestRoic, wacc);
         return (
-          <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-[var(--border)] pt-3.5 sm:grid-cols-3">
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
-              <div className="text-[11px] text-[var(--text-muted)]">Balance Sheet</div>
+          <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--border)] pt-5 sm:grid-cols-3">
+            <div className="min-w-0">
+              <div className="text-2xs text-[var(--text-muted)]">Balance Sheet</div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
                 {health.isNetCash ? (
                   <span className="text-[var(--positive)]">
@@ -375,8 +371,8 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
               </div>
             </div>
 
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
-              <div className="text-[11px] text-[var(--text-muted)]">
+            <div className="min-w-0">
+              <div className="text-2xs text-[var(--text-muted)]">
                 ROIC − WACC Spread ({wacc}% WACC)
               </div>
               <div
@@ -385,9 +381,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
                     ? "text-[var(--text-muted)]"
                     : health.roicSpreadPct >= 5
                       ? "text-[var(--positive)]"
-                      : health.roicSpreadPct < 0
-                        ? "text-[var(--negative)]"
-                        : "text-[var(--amber)]"
+                      : health.roicSpreadPct < 0 ? "text-[var(--negative)]" : "text-[var(--text-primary)]"
                 }`}
               >
                 {health.roicSpreadPct !== null
@@ -396,8 +390,8 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
               </div>
             </div>
 
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
-              <div className="text-[11px] text-[var(--text-muted)]">
+            <div className="min-w-0">
+              <div className="text-2xs text-[var(--text-muted)]">
                 Cash Conversion (True FCF / EBIT)
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">

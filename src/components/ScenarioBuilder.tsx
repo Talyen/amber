@@ -6,7 +6,6 @@ import { ArrowRight, Check, ChevronDown, Copy, Link2, Sparkles } from "lucide-re
 import {
   type CompanySnapshot,
   evaluateValuationSnapshot,
-  computeScenarioFairValue,
   computeScenarioProjection,
   computeScenarioReturn,
   getScenarioDefaults,
@@ -35,11 +34,14 @@ import {
   type ThesisHistoryEntry,
 } from "@/lib/valuation-presets";
 import { ThesisHistoryPanel } from "@/components/ThesisHistoryPanel";
+import { UpsidePill } from "@/components/UpsidePill";
 import { authClient } from "@/lib/auth-client";
 
 interface ScenarioBuilderProps {
   hasFreshQuote: boolean;
   company: CompanySnapshot;
+  /** Amber's published value per share; scenario results are shown relative to it. */
+  amberValue?: number;
 }
 
 function progressPct(value: number, min: number, max: number): string {
@@ -75,7 +77,7 @@ export function ScenarioBuilder(props: ScenarioBuilderProps) {
     scenarioLensAvailable(basis, lens) && !scenarioInputIssue(basis, lens)), [basis]);
   const initialLens = availableLenses.includes(defaults.defaultLens) ? defaults.defaultLens : availableLenses[0];
   if (!initialLens) {
-    return <p className="rounded-xl border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
+    return <p className="rounded-lg border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
       {base.issue ?? "A five-year scenario is unavailable for the reported fundamentals."}
     </p>;
   }
@@ -91,6 +93,7 @@ function ScenarioSession({
   availableLenses,
   initialLens,
   userId,
+  amberValue,
 }: ScenarioBuilderProps & {
   basis: ReturnType<typeof evaluateValuationSnapshot>["basis"];
   defaults: ReturnType<typeof getScenarioDefaults>;
@@ -404,12 +407,6 @@ function ScenarioSession({
     setExitMultiple(next.exitMultiple);
   }
 
-  const modelStrip = useMemo(() => availableLenses.flatMap((id) => {
-    const fairValue = id === defaultLens && base.projection ? base.projection.fairValueToday
-      : computeScenarioFairValue(basis, scenarioPresetAssumptions(id, defaults, "base"));
-    return fairValue !== null && fairValue > 0 ? [{ id, label: LENSES[id].label, fairValue }] : [];
-  }), [basis, availableLenses, defaults, defaultLens, base.projection]);
-
   const communityProjections = useMemo(() => communityTheses.map(item => ({
     item, projection: computeScenarioReturn(basis, item),
   })), [basis, communityTheses]);
@@ -458,8 +455,8 @@ function ScenarioSession({
       <section className="card p-5 sm:p-6 lg:col-span-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-              Your 5-Year Thesis
+            <h2 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+              Your five-year thesis
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -467,7 +464,7 @@ function ScenarioSession({
               type="button"
               onClick={handleSaveThesis}
               disabled={!canSave || showBaseIssue}
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer disabled:cursor-wait disabled:opacity-60"
             >
               {saveStatus === "saved" && showingSavedDraft ? (
                 <>
@@ -481,7 +478,7 @@ function ScenarioSession({
               onClick={handleCopyThesisLink}
               disabled={showBaseIssue}
               title="Copy shareable link so others can stress-test your assumptions"
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-[11px] font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-2xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
             >
               {copiedThesis ? (
                 <>
@@ -500,7 +497,7 @@ function ScenarioSession({
               onClick={copyScenarioCard}
               disabled={showBaseIssue || copiedCard === "working"}
               title="Copy 5-Year Valuation Thesis card PNG to clipboard"
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
             >
               {copiedCard === "copied" || copiedCard === "downloaded" ? (
                 <>
@@ -522,7 +519,7 @@ function ScenarioSession({
             <label htmlFor="scenario-manual-link">Clipboard unavailable. Copy this challenge link manually.</label>
             <input id="scenario-manual-link" ref={manualLinkRef} readOnly value={manualLink}
               onFocus={(event) => event.currentTarget.select()}
-              className="mt-2 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2" />
+              className="mt-2 block w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2" />
             <button type="button" className="mt-2" onClick={() => setManualLink("")}>Done</button>
           </div>
         )}
@@ -546,7 +543,7 @@ function ScenarioSession({
         )}
 
         <div className="mt-4">
-          <span className="text-[11px] text-[var(--text-muted)]">Valuation model</span>
+          <span className="text-2xs text-[var(--text-muted)]">Valuation model</span>
           <div className="segmented mt-1 flex w-full flex-wrap">
             {availableLenses.map((model) => (
               <button
@@ -615,7 +612,7 @@ function ScenarioSession({
                 } as React.CSSProperties
               }
             />
-            <div className="font-mono-num mt-1 flex justify-between text-[10px] text-[var(--text-muted)]">
+            <div className="font-mono-num mt-1 flex justify-between text-2xs text-[var(--text-muted)]">
               <span>−10%</span>
               <span>Year-5 pace {formatPct(projection.terminalGrowthPct, true)}</span>
               <span>+45%</span>
@@ -653,7 +650,7 @@ function ScenarioSession({
                 } as React.CSSProperties
               }
             />
-            <div className="font-mono-num mt-1 flex justify-between text-[10px] text-[var(--text-muted)]">
+            <div className="font-mono-num mt-1 flex justify-between text-2xs text-[var(--text-muted)]">
               <span>1%</span>
               <span>Now: {formatPct(currentMargin, false, 1)}</span>
               <span>{MARGIN_RANGE.max}%</span>
@@ -691,7 +688,7 @@ function ScenarioSession({
                 } as React.CSSProperties
               }
             />
-            <div className="font-mono-num mt-1 flex justify-between text-[10px] text-[var(--text-muted)]">
+            <div className="font-mono-num mt-1 flex justify-between text-2xs text-[var(--text-muted)]">
               <span>5×</span>
               <span>Base {baseMultiple}×</span>
               <span>{MULTIPLE_RANGE.max}×</span>
@@ -711,10 +708,10 @@ function ScenarioSession({
             }}
             placeholder="Optional 1-line thesis note (shown in Portfolio & Watchlist)…"
             aria-label="Optional thesis note"
-            className="h-8 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+            className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
           />
           {userId && (
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-2xs text-[var(--text-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isPublicThesis}
@@ -739,34 +736,29 @@ function ScenarioSession({
       ) : (
       <section className="flex flex-col justify-between card p-5 sm:p-6 lg:col-span-7">
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Fair value today at a {projection.hurdleRatePct.toFixed(1).replace(/\.0$/, "")}% hurdle
-            </span>
+          <span className="text-xs text-[var(--text-secondary)]">
+            Your fair value today at a {projection.hurdleRatePct.toFixed(1).replace(/\.0$/, "")}% hurdle
+          </span>
+
+          <div className="font-mono-num mt-1.5 text-4xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
+            {projection.equityValueBeforeFloor <= 0 ? "Not covered" : `$${projection.fairValueToday.toFixed(2)}`}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-baseline gap-4">
-            <span
-              className={`font-mono-num text-4xl font-semibold tracking-[-0.03em] sm:text-5xl ${verdict.color}`}
-            >
-              {verdict.label}
-            </span>
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-baseline gap-3 text-sm text-[var(--text-secondary)]">
-            <span>
-              Fair value:{" "}
-              <strong className="font-mono-num text-[var(--text-primary)]">
-                ${projection.fairValueToday.toFixed(2)}
-              </strong>
-            </span>
-            <span>/</span>
-            <span>
-              Current price:{" "}
-              <strong className="font-mono-num text-[var(--text-primary)]">
-                ${company.price.toFixed(2)}
-              </strong>
-            </span>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]">
+            {projection.equityValueBeforeFloor <= 0 ? (
+              <span className={verdict.color}>{verdict.label}</span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <UpsidePill pct={projection.upsidePct} />
+                vs <span className="font-mono-num text-[var(--text-primary)]">${company.price.toFixed(2)}</span> price
+              </span>
+            )}
+            {typeof amberValue === "number" && amberValue > 0 && projection.equityValueBeforeFloor > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <UpsidePill pct={(projection.fairValueToday / amberValue - 1) * 100} />
+                vs <span className="font-mono-num text-[var(--amber)]">${amberValue.toFixed(2)}</span> Amber value
+              </span>
+            )}
           </div>
 
           {isDefault && base.valuation && (
@@ -781,10 +773,10 @@ function ScenarioSession({
           )}
 
           {/* Visual Fair Value vs. Current Price Comparison Bars */}
-          <div className="mt-5 space-y-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
+          <div className="mt-6 space-y-3">
             <div>
-              <div className="mb-1 flex justify-between text-[11px]">
-                <span className="text-[var(--text-secondary)]">Current Share Price</span>
+              <div className="mb-1 flex justify-between text-2xs">
+                <span className="text-[var(--text-secondary)]">Price</span>
                 <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                   ${company.price.toFixed(2)}
                 </span>
@@ -798,8 +790,8 @@ function ScenarioSession({
             </div>
 
             <div>
-              <div className="mb-1 flex justify-between text-[11px]">
-                <span className="text-[var(--text-secondary)]">Your Fair Value Today</span>
+              <div className="mb-1 flex justify-between text-2xs">
+                <span className="text-[var(--text-secondary)]">Your fair value</span>
                 <span className={`font-mono-num font-semibold ${verdict.color}`}>
                   ${projection.fairValueToday.toFixed(2)}
                 </span>
@@ -822,7 +814,7 @@ function ScenarioSession({
           </div>
 
           {/* Visual 3-Step Valuation Flow (replaces 4-line prose paragraph) */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-xs">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5">
               <span className="text-[var(--text-muted)]">Today</span>
               <strong className="font-mono-num text-[var(--text-primary)]">
@@ -831,73 +823,48 @@ function ScenarioSession({
             </div>
             <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
             <div className="flex items-center gap-1.5">
-              <span className="text-[var(--text-muted)]">5Y Scenario Exit</span>
-              <strong className="font-mono-num text-[var(--amber)]">
+              <span className="text-[var(--text-muted)]">Year-5 exit</span>
+              <strong className="font-mono-num text-[var(--text-primary)]">
                 ${projection.yr5TargetPrice.toFixed(2)}
               </strong>
               {projection.irrPct !== null && (
-                <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+                <span className="font-mono-num text-2xs text-[var(--text-secondary)]">
                   ({formatPct(projection.irrPct, true)} {scenarioIrrLabel(lens)})
                 </span>
               )}
             </div>
             <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
             <div className="flex items-center gap-1.5">
-              <span className="text-[var(--text-muted)]">Fair Value Today</span>
+              <span className="text-[var(--text-muted)]">Fair value today</span>
               <strong className={`font-mono-num ${verdict.color}`}>
                 ${projection.fairValueToday.toFixed(2)}
               </strong>
             </div>
           </div>
 
-          {modelStrip.length >= 2 && (
-            <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-              <span className="text-[11px] text-[var(--text-muted)]">
-                Base Case across models:
-              </span>
-              {modelStrip.map((m) => {
-                const isSelected = lens === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => switchLens(m.id)}
-                    className={`font-mono-num inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-[var(--amber-soft)] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
-                        : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <span>{m.label}:</span>
-                    <strong>${m.fairValue.toFixed(2)}</strong>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-4">
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">{scenarioIrrLabel(lens)} / yr</div>
+            <div className="text-2xs text-[var(--text-muted)]">{scenarioIrrLabel(lens)} / yr</div>
             <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
               {projection.irrPct === null ? "—" : formatPct(projection.irrPct, true)}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Year-5 Exit Value / Share</div>
-            <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--amber)]">
+            <div className="text-2xs text-[var(--text-muted)]">Year-5 exit / share</div>
+            <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
               ${projection.yr5TargetPrice.toFixed(2)}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Year-5 Revenue</div>
+            <div className="text-2xs text-[var(--text-muted)]">Year-5 Revenue</div>
             <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
               {formatCurrencyCompact(projection.yr5Rev)}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">{LENSES[lens].metric}</div>
+            <div className="text-2xs text-[var(--text-muted)]">{LENSES[lens].metric}</div>
             <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
               {formatCurrencyCompact(projection.yr5TrueFcf)}
             </div>
@@ -975,11 +942,11 @@ function ScenarioSession({
                         >
                           {item.handle}
                         </Link>
-                        <span className="font-mono-num rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                        <span className="font-mono-num rounded-lg bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-muted)]">
                           {item.lens.toUpperCase()}
                         </span>
                       </div>
-                      <div className="font-mono-num mt-0.5 text-[11px] text-[var(--text-muted)]">
+                      <div className="font-mono-num mt-0.5 text-2xs text-[var(--text-muted)]">
                         {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x
                       </div>
                     </div>
@@ -1002,7 +969,7 @@ function ScenarioSession({
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 text-[11px]">
+                  <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 text-2xs">
                     <span className="font-mono-num text-[var(--text-muted)]">
                       {itemProj ? `FV $${itemProj.fairValueToday.toFixed(2)}` : "Projection unavailable"}
                     </span>

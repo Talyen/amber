@@ -46,7 +46,7 @@ export function EmbedChartFrame(props: EmbedChartFrameProps) {
           <ReverseDcfStudio {...props.data} onQueryChange={setWorkspaceQuery} key={props.data.initialQuery} />
         ) : props.children}
 
-        <footer className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--text-muted)]">
+        <footer className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-2xs text-[var(--text-muted)]">
           <div className="inline-flex items-center gap-2">
             <a
               href={`${SITE_URL}${targetPath}`}

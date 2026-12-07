@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { valueBank } from "@/lib/bank-valuation/model";
 import type { OfficialValuation } from "@/lib/official-valuation";
+import { UpsidePill } from "@/components/UpsidePill";
 
 type Valued = Extract<OfficialValuation, { status: "valued" }>;
 
@@ -15,6 +16,105 @@ function useExactInput(exact: number) {
   return [text, setText, text === shown ? exact : Number(text)] as const;
 }
 
+/**
+ * One assumption: label and editable value on a line, a slider beneath.
+ * The number field is the accessible control; the slider is a pointer shortcut for it.
+ */
+function AssumptionField({
+  label,
+  shortLabel,
+  text,
+  onChange,
+  min,
+  max,
+  step,
+  suffix,
+  invalid,
+}: {
+  label: string;
+  /** Visible label when the full accessible name is too long for the column. */
+  shortLabel?: string;
+  text: string;
+  onChange: (next: string) => void;
+  min: number;
+  max: number;
+  step: number;
+  suffix?: string;
+  invalid?: boolean;
+}) {
+  const numeric = Number(text);
+  const sliderValue = Number.isFinite(numeric) ? Math.min(max, Math.max(min, numeric)) : min;
+  const progress = `${((sliderValue - min) / (max - min)) * 100}%`;
+  return (
+    <div>
+      <label className="flex items-baseline justify-between gap-3 text-xs text-[var(--text-secondary)]">
+        <span>{shortLabel ?? label}</span>
+        <span className="inline-flex items-baseline gap-0.5">
+          <input
+            className="font-mono-num w-20 rounded-lg bg-transparent px-1 py-0.5 text-right text-sm font-semibold text-[var(--text-primary)] outline-none focus-visible:bg-[var(--surface-subtle)]"
+            type="number"
+            aria-label={label}
+            min={min}
+            step="any"
+            aria-invalid={invalid || undefined}
+            value={text}
+            onChange={(event) => onChange(event.currentTarget.value)}
+          />
+          {suffix && <span className="text-sm text-[var(--text-muted)]">{suffix}</span>}
+        </span>
+      </label>
+      <input
+        type="range"
+        aria-hidden="true"
+        tabIndex={-1}
+        min={min}
+        max={max}
+        step={step}
+        value={sliderValue}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        className="amber-range mt-1.5"
+        style={{ "--range-progress": progress } as React.CSSProperties}
+      />
+    </div>
+  );
+}
+
+function ScenarioResult({
+  valuation,
+  value,
+  changed,
+  onReset,
+}: {
+  valuation: Valued;
+  value: number | null;
+  changed: boolean;
+  onReset: () => void;
+}) {
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-[var(--text-secondary)]">
+        <span>Value at {valuation.valuationDate}</span>
+        <strong className="font-mono-num text-xl font-semibold text-[var(--text-primary)]">
+          {value === null ? "Unavailable" : `$${value.toFixed(2)} per share`}
+        </strong>
+        {changed && value !== null && (
+          <span className="inline-flex items-center gap-1.5 text-xs">
+            <UpsidePill pct={(value / valuation.fairValue - 1) * 100} /> vs Amber value
+          </span>
+        )}
+      </p>
+      <button
+        type="button"
+        className="btn-pill"
+        disabled={!changed}
+        onClick={onReset}
+      >
+        Reset to Amber valuation
+      </button>
+    </div>
+  );
+}
+
 export function OfficialValuationScenario({ valuation }: { valuation: Valued }) {
   // Server-rendered inputs can receive keystrokes before React can retain the edit.
   const interactive = useSyncExternalStore(subscribeToHydration, () => true, () => false);
@@ -25,6 +125,15 @@ export function OfficialValuationScenario({ valuation }: { valuation: Valued }) 
         : earnings ? <OperatingEarningsScenario valuation={valuation} earnings={earnings} />
         : <OperatingScenario valuation={valuation} />}
     </fieldset>
+  );
+}
+
+function ScenarioCard({ title, about, children }: { title: string; about: string; children: React.ReactNode }) {
+  return (
+    <section className="card p-5 sm:p-6">
+      <h3 className="text-base font-semibold" title={about}>{title}</h3>
+      {children}
+    </section>
   );
 }
 
@@ -45,33 +154,21 @@ function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued;
     ? changed ? calculated : valuation.fairValue : null;
 
   return (
-    <section className="card p-5 sm:p-6">
-      <h3 className="text-sm font-semibold">{changed ? "Your earnings sensitivity" : "Amber valuation sensitivity"}</h3>
-      <details className="mt-1 text-xs text-[var(--text-muted)]"><summary className="cursor-pointer list-none hover:text-[var(--text-primary)]">About this scenario</summary><p className="mt-1.5 max-w-2xl leading-relaxed">
-        Filed operating earnings were ${earnings.toFixed(2)} per diluted share, annualized. The starting inputs pair unchanged earnings with the multiple implied by Amber’s five-year target. Adjust them to explore a personal scenario. Amber’s published forecast uses peer growth and valuation signals. This sensitivity interprets its target using hypothetical earnings and a multiple.
-      </p></details>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <label className="text-sm">Annual operating earnings per share growth (%)
-          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-            type="number" min="-99.99" step="any" value={growth} onChange={(event) => setGrowth(event.currentTarget.value)} />
-        </label>
-        <label className="text-sm">Year-five price / operating earnings
-          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-            type="number" min="0" step="any" value={multiple} onChange={(event) => setMultiple(event.currentTarget.value)} />
-        </label>
-        <label className="text-sm">Annual hurdle (%)
-          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-            type="number" min="-99.99" step="any" value={hurdle} onChange={(event) => setHurdle(event.currentTarget.value)} />
-        </label>
+    <ScenarioCard
+      title={changed ? "Your scenario" : "Adjust Amber's assumptions"}
+      about={`Filed operating earnings were $${earnings.toFixed(2)} per diluted share, annualized. The starting inputs pair unchanged earnings with the multiple implied by Amber's five-year target.`}
+    >
+      <div className="mt-5 grid gap-6 sm:grid-cols-3">
+        <AssumptionField label="Annual operating earnings per share growth (%)" shortLabel="Earnings growth / yr" text={growth} onChange={setGrowth}
+          min={-20} max={40} step={0.5} suffix="%" />
+        <AssumptionField label="Year-five price / operating earnings" shortLabel="Year-5 P/E" text={multiple} onChange={setMultiple}
+          min={5} max={Math.max(60, Math.ceil(defaultMultiple * 1.5))} step={0.5} suffix="×" />
+        <AssumptionField label="Annual hurdle (%)" shortLabel="Hurdle rate" text={hurdle} onChange={setHurdle}
+          min={4} max={20} step={0.5} suffix="%" />
       </div>
-      <p className="mt-4 text-sm">Estimated value at {valuation.valuationDate}
-        <strong className="ml-2">{value === null ? "Unavailable" : `$${value.toFixed(2)} per share`}</strong>
-      </p>
-      <button type="button" className="mt-3 text-sm text-[var(--amber)] hover:underline"
-        onClick={() => { setGrowth("0"); setMultiple(String(defaultMultiple)); setHurdle(String(valuation.hurdleRate * 100)); }}>
-        Reset to Amber valuation
-      </button>
-    </section>
+      <ScenarioResult valuation={valuation} value={value} changed={changed}
+        onReset={() => { setGrowth("0"); setMultiple(String(Number(defaultMultiple.toFixed(2)))); setHurdle(String(Number((valuation.hurdleRate * 100).toFixed(2)))); }} />
+    </ScenarioCard>
   );
 }
 
@@ -91,46 +188,33 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
     (referenceGrowth === undefined ? target.trim() : growth.trim() && margin.trim() && growthValue > -100 && marginValue > 0);
   const value = valid && Number.isFinite(targetValue) && targetValue > 0
     ? targetValue / (1 + hurdleValue / 100) ** 5 : null;
+  const roundedText = (n: number) => String(Number(n.toFixed(2)));
 
   return (
-    <section className="card p-5 sm:p-6">
-      <h3 className="text-sm font-semibold">{changed ? "Your valuation scenario" : "Amber valuation scenario"}</h3>
-      <details className="mt-1 text-xs text-[var(--text-muted)]"><summary className="cursor-pointer list-none hover:text-[var(--text-primary)]">About this scenario</summary><p className="mt-1.5 max-w-2xl leading-relaxed">
-        {referenceGrowth === undefined
-          ? "Adjust the target or hurdle to explore a personal scenario."
-          : "Explore a sensitivity using the filed revenue growth reference and a relative operating margin. The controls scale the published target as a personal scenario."}
-      </p></details>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+    <ScenarioCard
+      title={changed ? "Your scenario" : "Adjust Amber's assumptions"}
+      about={referenceGrowth === undefined
+        ? "Adjust the target or hurdle to explore a personal scenario."
+        : "Uses the filed revenue growth reference and a relative operating margin to scale the published target."}
+    >
+      <div className="mt-5 grid gap-6 sm:grid-cols-3">
         {referenceGrowth === undefined ? (
-          <label className="text-sm">Five-year price target ($)
-            <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-              type="number" min="0" step="any" value={target} onChange={(event) => setTarget(event.currentTarget.value)} />
-          </label>
+          <AssumptionField label="Five-year price target ($)" shortLabel="Year-5 price target" text={target} onChange={setTarget}
+            min={0} max={Math.ceil(valuation.fiveYearTarget * 3)} step={1} />
         ) : (
           <>
-            <label className="text-sm">Annual revenue growth (%)
-              <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-                type="number" min="-99.99" step="any" value={growth} onChange={(event) => setGrowth(event.currentTarget.value)} />
-            </label>
-            <label className="text-sm">Relative operating margin (%)
-              <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-                type="number" min="0" step="any" value={margin} onChange={(event) => setMargin(event.currentTarget.value)} />
-            </label>
+            <AssumptionField label="Annual revenue growth (%)" shortLabel="Revenue growth / yr" text={growth} onChange={setGrowth}
+              min={-20} max={Math.max(40, Math.ceil(referenceGrowth * 200))} step={0.5} suffix="%" />
+            <AssumptionField label="Relative operating margin (%)" shortLabel="Operating margin vs today" text={margin} onChange={setMargin}
+              min={50} max={150} step={1} suffix="%" />
           </>
         )}
-        <label className="text-sm">Annual hurdle (%)
-          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-            type="number" min="-99.99" step="any" value={hurdle} onChange={(event) => setHurdle(event.currentTarget.value)} />
-        </label>
+        <AssumptionField label="Annual hurdle (%)" shortLabel="Hurdle rate" text={hurdle} onChange={setHurdle}
+          min={4} max={20} step={0.5} suffix="%" />
       </div>
-      <p className="mt-4 text-sm">Estimated value at {valuation.valuationDate}
-        <strong className="ml-2">{value === null ? "Unavailable" : `$${value.toFixed(2)} per share`}</strong>
-      </p>
-      <button type="button" className="mt-3 text-sm text-[var(--amber)] hover:underline"
-        onClick={() => { setGrowth(String((referenceGrowth ?? 0) * 100)); setMargin("100"); setTarget(String(valuation.fiveYearTarget)); setHurdle(String(valuation.hurdleRate * 100)); }}>
-        Reset to Amber valuation
-      </button>
-    </section>
+      <ScenarioResult valuation={valuation} value={value} changed={changed}
+        onReset={() => { setGrowth(roundedText((referenceGrowth ?? 0) * 100)); setMargin("100"); setTarget(roundedText(valuation.fiveYearTarget)); setHurdle(roundedText(valuation.hurdleRate * 100)); }} />
+    </ScenarioCard>
   );
 }
 
@@ -146,29 +230,22 @@ function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullabl
   }) : null;
   const changed = returnPct !== bank.normalizedReturnOnTangibleEquity * 100 ||
     capitalValue !== bank.minimumCapitalGrowth * 100;
+  const roundedText = (n: number) => String(Number(n.toFixed(2)));
 
   return (
-    <section className="card p-5 sm:p-6">
-      <h3 className="text-sm font-semibold">{changed ? "Your bank valuation scenario" : "Amber bank valuation scenario"}</h3>
-      <details className="mt-1 text-xs text-[var(--text-muted)]"><summary className="cursor-pointer list-none hover:text-[var(--text-primary)]">About this scenario</summary><p className="mt-1.5 max-w-2xl leading-relaxed">Adjust returns and minimum capital growth. Fair value includes projected distributions and the discounted five-year share price.</p></details>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className="text-sm">Return on tangible equity (%)
-          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-            type="number" min="0" max="25" step="any" aria-invalid={!validReturn} value={roe} onChange={(event) => setRoe(event.currentTarget.value)} />
-        </label>
-        <label className="text-sm">Minimum annual capital growth (%)
-          <input className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2"
-            type="number" min="0" max="20" step="any" value={capital} onChange={(event) => setCapital(event.currentTarget.value)} />
-        </label>
+    <ScenarioCard
+      title={changed ? "Your bank scenario" : "Adjust Amber's assumptions"}
+      about="Fair value includes projected distributions and the discounted five-year share price."
+    >
+      <div className="mt-5 grid gap-6 sm:grid-cols-2">
+        <AssumptionField label="Return on tangible equity (%)" shortLabel="Return on tangible equity" text={roe} onChange={setRoe}
+          min={0} max={25} step={0.25} suffix="%" invalid={!validReturn} />
+        <AssumptionField label="Minimum annual capital growth (%)" shortLabel="Capital growth / yr" text={capital} onChange={setCapital}
+          min={0} max={20} step={0.25} suffix="%" />
       </div>
-      {!validReturn && <p role="status" className="mt-2 text-sm">Enter a return on tangible equity between 0% and 25%.</p>}
-      <p className="mt-4 text-sm">Estimated value at {valuation.valuationDate}
-        <strong className="ml-2">{estimate ? `$${estimate.fairValue.toFixed(2)} per share` : "Unavailable"}</strong>
-      </p>
-      <button type="button" className="mt-3 text-sm text-[var(--amber)] hover:underline"
-        onClick={() => { setRoe(String(bank.normalizedReturnOnTangibleEquity * 100)); setCapital(String(bank.minimumCapitalGrowth * 100)); }}>
-        Reset to Amber valuation
-      </button>
-    </section>
+      {!validReturn && <p role="status" className="mt-3 text-sm text-[var(--negative)]">Enter a return on tangible equity between 0% and 25%.</p>}
+      <ScenarioResult valuation={valuation} value={estimate ? estimate.fairValue : null} changed={changed}
+        onReset={() => { setRoe(roundedText(bank.normalizedReturnOnTangibleEquity * 100)); setCapital(roundedText(bank.minimumCapitalGrowth * 100)); }} />
+    </ScenarioCard>
   );
 }

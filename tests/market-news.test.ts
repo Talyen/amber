@@ -114,3 +114,12 @@ test("numeric XML entities and publisher typography preserve covered news", asyn
   const [item] = (await fetchCuratedNews("MCD")).items;
   assert.deepEqual([item?.source, item?.title], ["Barron's", "McDonald’s reports earnings"]);
 });
+
+test("stock quote pages are not treated as news", async t => {
+  const items = await headlines(t, "AAPL", [
+    { title: "Apple Inc. (AAPL) Stock Price and Data" },
+    { title: "Apple Stock Quote" },
+    { title: "Apple raises its dividend" },
+  ]);
+  assert.deepEqual(items.map(item => item.title), ["Apple raises its dividend"]);
+});

@@ -706,7 +706,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
         {myArena && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-2.5 text-xs">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <Trophy className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
               <span className="font-semibold text-[var(--text-primary)]">
@@ -801,6 +801,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 ) : "Loading Arena entry…"}
               </span>
             ) : <LockPortfolioModal
+              variant={usingStarter ? "secondary" : "primary"}
               existing={myArena ?? null}
               positions={[...normalizedWeights]
                 .filter(([, weight]) => weight > 0)
@@ -810,16 +811,18 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         </section>
 
         {usingStarter && (
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
-            <span className="rounded-full bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-secondary)]">Sample</span>
-            <div className="flex items-center gap-3">
+          <section className="mt-4 card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">This is a sample portfolio</h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">Paste your holdings to see your own growth, cash and dilution exposure.</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setPasteOpen(true)}
-                className="btn-pill"
-                data-active="true"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
               >
-                <ClipboardPaste className="h-3 w-3" aria-hidden="true" />
+                <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
                 Paste my holdings
               </button>
               <button
@@ -828,12 +831,12 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                   markPortfolioEdited();
                   setSharedTickers([]);
                 }}
-                className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 Start empty
               </button>
             </div>
-          </div>
+          </section>
         )}
 
         {/* 4 Weighted Portfolio KPIs */}
@@ -851,7 +854,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               {hasAllocation ? formatPct(metrics.wImplied) : "—"}
             </div>
             {metrics.growthWeight < 0.995 && (
-              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+              <div className="mt-1 text-2xs text-[var(--text-muted)]">
                 {formatAllocationPct(metrics.growthWeight * 100)} covered
               </div>
             )}
@@ -869,7 +872,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               {hasAllocation ? formatPct(metrics.wTrueMargin) : "—"}
             </div>
             {metrics.cashWeight < 0.995 && (
-              <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+              <div className="mt-1 text-2xs text-[var(--text-muted)]">
                 {formatAllocationPct(metrics.cashWeight * 100)} covered
               </div>
             )}
@@ -913,7 +916,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
         {/* Saved Theses Summary Strip */}
         {hasAllocation && thesisSummary.coveredCount > 0 && thesisSummary.weightedIrrPct !== null && (
-          <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-3 text-xs">
+          <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-3 text-xs">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <div>
                 <span className="text-[var(--text-muted)]">Weighted Saved Thesis IRR </span>
@@ -938,7 +941,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 </div>
               )}
             </div>
-            <span className="text-[11px] text-[var(--text-secondary)]">
+            <span className="text-2xs text-[var(--text-secondary)]">
               Averages each thesis’s enterprise or equity IRR across {thesisSummary.coveredCount} of {thesisSummary.totalAllocatedCount} holdings ({formatAllocationPct(thesisSummary.coveredWeightPct)} of weight)
             </span>
           </section>
@@ -1030,7 +1033,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         <button
                           type="button"
                           onClick={() => addToPortfolio(s.ticker)}
-                          className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--surface-subtle)] cursor-pointer"
+                          className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-[var(--surface-subtle)] cursor-pointer"
                         >
                           <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                             {s.ticker}
@@ -1132,7 +1135,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           {pasteOpen && (
             <form
               onSubmit={applyQuickPaste}
-              className="mb-3 flex flex-col gap-2 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] p-3.5 sm:flex-row sm:items-center"
+              className="mb-3 flex flex-col gap-2 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] p-3.5 sm:flex-row sm:items-center"
             >
               <textarea
                 rows={1}
@@ -1146,7 +1149,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 onChange={(e) => setPasteInput(e.target.value)}
                 placeholder="Paste tickers & optional weights (e.g. NVDA 30%, MSFT 25%, PLTR 20%, COST 25%)"
                 aria-label="Quick paste portfolio tickers"
-                className="h-9 flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+                className="h-9 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
               <button
                 type="submit"
@@ -1237,9 +1240,9 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                                 }));
                               }}
                               aria-label={`${h.ticker} dollar allocation`}
-                              className="h-7 w-24 rounded border border-[var(--border)] bg-[var(--bg)] px-2 text-right text-xs text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
+                              className="h-7 w-24 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 text-right text-xs text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
                             />
-                            <span className="w-9 text-right text-[11px] text-[var(--text-muted)]">
+                            <span className="w-9 text-right text-2xs text-[var(--text-muted)]">
                               {formatAllocationPct(pct)}
                             </span>
                           </div>
@@ -1301,7 +1304,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                               prefetch={false}
                               rel="nofollow"
                               title={[drift?.summary, thesis.thesisNote ?? `${thesis.lens.toUpperCase()} thesis — Fair value $${thesis.fairValueToday.toFixed(2)}`].filter(Boolean).join(" — ")}
-                              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold hover:border-[var(--amber-border)]"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold hover:border-[var(--amber-border)]"
                             >
                               <span
                                 className={
@@ -1314,14 +1317,14 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                               >
                                 {formatPct(thesis.irrPct, true)} {scenarioIrrLabel(thesis.lens)}
                               </span>
-                              <span className="text-[10px] uppercase text-[var(--text-muted)]">
+                              <span className="text-2xs uppercase text-[var(--text-muted)]">
                                 {thesis.lens}
                               </span>
                             </Link>
                             {drift && drift.status !== "on_track" && (
                               <span
                                 title={drift.summary}
-                                className={`text-[10px] font-medium ${
+                                className={`text-2xs font-medium ${
                                   drift.status === "trailing"
                                     ? "text-[var(--negative)]"
                                     : "text-[var(--positive)]"
@@ -1336,7 +1339,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                             href={`/t/${h.ticker}?tab=dcf&model=scenario`}
                             prefetch={false}
                             rel="nofollow"
-                            className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--amber)]"
+                            className="text-2xs font-medium text-[var(--text-muted)] hover:text-[var(--amber)]"
                           >
                             + Thesis
                           </Link>
@@ -1393,7 +1396,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               {holdingSignals.diffs.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                  <div className="flex items-center gap-1.5 text-2xs font-semibold text-[var(--text-muted)]">
                     <FileDiff className="h-3.5 w-3.5 text-[var(--amber)]" />
                     Filing Diffs & 8-K Events
                   </div>
@@ -1405,7 +1408,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         prefetch={false}
                         className="block px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]"
                       >
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 text-2xs">
                           <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                             {d.ticker} · {d.filingType}
                           </span>
@@ -1416,7 +1419,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         <div className="mt-1 text-xs font-medium text-[var(--text-primary)] line-clamp-1">
                           {d.headline}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] line-clamp-2">
+                        <div className="mt-0.5 text-2xs text-[var(--text-secondary)] line-clamp-2">
                           {d.summary}
                         </div>
                       </Link>
@@ -1427,7 +1430,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
               {holdingSignals.insiderBuys.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                  <div className="flex items-center gap-1.5 text-2xs font-semibold text-[var(--text-muted)]">
                     <UserCheck className="h-3.5 w-3.5 text-[var(--positive)]" />
                     Open-Market Insider Buys (Form 4)
                   </div>
@@ -1449,7 +1452,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                               {formatInsiderName(b.insiderName)}
                             </span>
                           </div>
-                          <div className="truncate text-[11px] text-[var(--text-muted)]">
+                          <div className="truncate text-2xs text-[var(--text-muted)]">
                             {formatInsiderTitle(b.insiderTitle)} · {b.filingDate}
                           </div>
                         </div>

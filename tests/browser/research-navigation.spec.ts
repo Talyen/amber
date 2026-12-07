@@ -80,5 +80,5 @@ test("selecting a historical cash-flow period updates its detailed bridge", asyn
   const period = page.locator('g[aria-label*=": Reported FCF"]').first();
   await period.focus();
   const label = (await period.getAttribute("aria-label"))!.split(":")[0];
-  await expect(page.getByRole("heading", { name: /True FCF Bridge/ })).toHaveText(`True FCF Bridge (${label})`);
+  await expect(page.getByRole("heading", { name: /True FCF bridge/ })).toHaveText(`True FCF bridge (${label})`);
 });

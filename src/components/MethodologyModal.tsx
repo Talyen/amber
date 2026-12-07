@@ -32,7 +32,7 @@ export function MethodologyModal() {
         ref={dialogRef}
         aria-labelledby="methodology-title"
         {...lightDismiss}
-        className="amber-dialog m-auto w-[min(580px,calc(100vw-2rem))] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-6 text-[var(--text-primary)] shadow-2xl"
+        className="amber-dialog m-auto w-[min(580px,calc(100vw-2rem))] rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-6 text-[var(--text-primary)] shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
           <h2
@@ -45,7 +45,7 @@ export function MethodologyModal() {
             type="button"
             onClick={closeModal}
             aria-label="Close methodology dialog"
-            className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -57,7 +57,7 @@ export function MethodologyModal() {
               1. True Free Cash Flow (Owner Earnings)
             </h3>
             <p className="mt-1">
-              <code className="font-mono-num rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[var(--amber)]">
+              <code className="font-mono-num rounded-lg bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[var(--amber)]">
                 True FCF = Operating Cash Flow − CapEx − Stock-Based Compensation
               </code>
             </p>
@@ -75,7 +75,7 @@ export function MethodologyModal() {
             </h3>
             <p className="mt-1">
               When a company files a 10-Q more recent than its latest 10-K, Amber computes{" "}
-              <code className="font-mono-num rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[var(--text-primary)]">
+              <code className="font-mono-num rounded-lg bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[var(--text-primary)]">
                 TTM = Latest FY (10-K) + Current YTD (10-Q) − Prior-Year YTD (10-Q)
               </code>
               .
@@ -95,7 +95,7 @@ export function MethodologyModal() {
             <h3 className="font-semibold text-[var(--text-primary)]">
               4. Official US-GAAP XBRL Tags
             </h3>
-            <ul className="font-mono-num mt-1.5 space-y-1 break-all text-[11px] text-[var(--text-muted)]">
+            <ul className="font-mono-num mt-1.5 space-y-1 break-all text-2xs text-[var(--text-muted)]">
               <li>• OCF: NetCashProvidedByUsedInOperatingActivities</li>
               <li>• CapEx: PaymentsToAcquirePropertyPlantAndEquipment</li>
               <li>• SBC: ShareBasedCompensation / AllocatedShareBasedCompensationExpense</li>
@@ -103,7 +103,7 @@ export function MethodologyModal() {
             </ul>
           </div>
 
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-[11px] text-[var(--text-muted)]">
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-2xs text-[var(--text-muted)]">
             Banks, insurers, and REITs are excluded from FCF margin leaderboards because GAAP Operating Cash Flow for financial institutions mixes customer deposits and loan activity with operating earnings.
           </div>
         </div>

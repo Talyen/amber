@@ -51,7 +51,7 @@ export default async function EmbedTickerPage({
     const valuation = await getOfficialValuation(company.ticker, company.cik);
     return (
       <EmbedChartFrame {...frame} chart="static" path={valuationPath}>
-        <section className="rounded-xl border border-[var(--border)] p-4">
+        <section className="rounded-lg border border-[var(--border)] p-4">
           <h1 className="font-semibold">{company.ticker} · Amber valuation</h1>
           {valuation.status === "valued" ? (
             <div className="mt-2 space-y-1">
@@ -69,7 +69,7 @@ export default async function EmbedTickerPage({
     const label = chart === "reverse-dcf" ? "Reverse DCF" : chart === "true-fcf" ? "True FCF" : "Revenue Sankey";
     return (
       <EmbedChartFrame {...frame} chart="static" path={valuationPath}>
-        <p className="rounded-xl border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
+        <p className="rounded-lg border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
           {label} is unavailable for {company.ticker}. See Amber for available valuation metrics.
         </p>
       </EmbedChartFrame>
@@ -108,7 +108,7 @@ export default async function EmbedTickerPage({
   return (
     <EmbedChartFrame {...frame} chart="static" path={`/t/${company.ticker}`} key={key}>
       {period && !requested ? (
-        <p className="rounded-xl border border-[var(--border)] p-4 text-sm">
+        <p className="rounded-lg border border-[var(--border)] p-4 text-sm">
           Revenue flow is unavailable for {company.ticker} in the requested period.
         </p>
       ) : (

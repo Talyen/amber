@@ -81,13 +81,13 @@ export function SectorPeersTable({
   return (
     <section className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-          {current.sector} Peers
+        <h3 className="text-base font-semibold text-[var(--text-primary)]">
+          {current.sector} peers
         </h3>
         <Link
           href={`/compare?t=${compareTickers.join(",")}`}
           rel="nofollow"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90"
+          className="btn-pill"
         >
           <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
           Compare
@@ -133,7 +133,7 @@ export function SectorPeersTable({
             {rows.map((row) => (
               <tr
                 key={row.ticker}
-                className={row.isCurrent ? "bg-[var(--amber-soft)]/50" : undefined}
+                className={row.isCurrent ? "[&>*]:!bg-[var(--surface-subtle)]" : undefined}
               >
                 <th scope="row">
                   {row.isCurrent ? (
@@ -143,9 +143,6 @@ export function SectorPeersTable({
                       </span>
                       <span className="truncate font-semibold text-[var(--text-primary)]">
                         {row.name}
-                      </span>
-                      <span className="rounded bg-[var(--amber-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
-                        Current
                       </span>
                     </div>
                   ) : (
@@ -171,7 +168,7 @@ export function SectorPeersTable({
                 </td>
                 {isReitCompany ? (
                   <>
-                    <td data-label="Price / FFO" className="font-mono-num font-semibold text-[var(--amber)]">
+                    <td data-label="Price / FFO" className="font-mono-num font-semibold">
                       {row.priceToFfo !== null ? `${row.priceToFfo.toFixed(1)}×` : "—"}
                     </td>
                     <td data-label="Shareholder Yield" className="font-mono-num">
@@ -183,7 +180,7 @@ export function SectorPeersTable({
                   </>
                 ) : isBankOrFin ? (
                   <>
-                    <td data-label="P/TBV" className="font-mono-num font-semibold text-[var(--amber)]">
+                    <td data-label="P/TBV" className="font-mono-num font-semibold">
                       {row.priceToTbv !== null ? `${row.priceToTbv.toFixed(2)}×` : "—"}
                     </td>
                     <td data-label="ROTCE" className="font-mono-num">
@@ -201,13 +198,13 @@ export function SectorPeersTable({
                     <td data-label="True FCF Margin" className="font-mono-num">
                       {formatPct(row.trueFcfMargin)}
                     </td>
-                    <td data-label="SBC / Rev" className="font-mono-num text-[var(--sbc)]">
+                    <td data-label="SBC / Rev" className="font-mono-num">
                       {formatPct(row.sbcPctRevenue)}
                     </td>
                     <td data-label="Dilution (4Y)" className="font-mono-num">
                       {formatPct(row.netDilutionCagr, true)}
                     </td>
-                    <td data-label="Implied 10Y" className="font-mono-num font-semibold text-[var(--amber)]">
+                    <td data-label="Implied 10Y" className="font-mono-num font-semibold">
                       {formatPct(row.impliedCagr)}
                     </td>
                   </>

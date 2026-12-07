@@ -37,8 +37,8 @@ const ICONS: Record<AvatarId, typeof Compass> = {
 
 const SIZES = {
   sm: { box: "h-8 w-8 rounded-lg", icon: "h-4 w-4" },
-  md: { box: "h-10 w-10 rounded-xl", icon: "h-5 w-5" },
-  lg: { box: "h-12 w-12 rounded-xl", icon: "h-6 w-6" },
+  md: { box: "h-10 w-10 rounded-lg", icon: "h-5 w-5" },
+  lg: { box: "h-12 w-12 rounded-lg", icon: "h-6 w-6" },
 };
 
 export function ProfileAvatar({

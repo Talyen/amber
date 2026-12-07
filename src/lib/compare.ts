@@ -1,10 +1,14 @@
 import type { SearchIndexEntry } from "../data/search-index.ts";
 import { ESTABLISHED_COMPARISON_SLUGS } from "./established-comparison-slugs.ts";
 
-function toComparisonValuation(value: NonNullable<SearchIndexEntry["officialValuation"]>) {
+type ComparisonValuation =
+  | { status: "unavailable"; reason: string }
+  | { status: "valued"; fairValue: number; fiveYearTarget: number; valuationDate: string; price?: number; upside?: number };
+
+function toComparisonValuation(value: NonNullable<SearchIndexEntry["officialValuation"]>): ComparisonValuation {
   if (value.status === "unavailable") return { status: value.status, reason: value.reason };
-  const { status, fairValue, fiveYearTarget, valuationDate } = value;
-  return { status, fairValue, fiveYearTarget, valuationDate };
+  const { status, fairValue, fiveYearTarget, valuationDate, comparison } = value;
+  return { status, fairValue, fiveYearTarget, valuationDate, price: comparison.price, upside: comparison.upside };
 }
 
 export function toComparisonEntry(entry: SearchIndexEntry) {

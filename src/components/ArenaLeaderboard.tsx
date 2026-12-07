@@ -190,7 +190,7 @@ export function ArenaLeaderboard({
 
           <div className="flex flex-wrap items-center gap-2">
             {typeof spyBenchmark === "number" && (
-              <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs">
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs">
                 <span className="text-[var(--text-muted)]">S&amp;P 500</span>
                 <span
                   className={`font-mono-num font-semibold ${
@@ -229,7 +229,7 @@ export function ArenaLeaderboard({
         {/* Past Month / Past Year Selector Bar */}
         {timeframe === "monthly" && availableMonths.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] mr-1">
+            <span className="inline-flex items-center gap-1 text-2xs text-[var(--text-muted)] mr-1">
               <Calendar className="h-3 w-3" />
               Month:
             </span>
@@ -238,7 +238,7 @@ export function ArenaLeaderboard({
                 aria-label="Select Arena month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="font-mono-num h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0 text-xs leading-normal font-medium text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
+                className="font-mono-num h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0 text-xs leading-normal font-medium text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
               >
                 {availableMonths.map((ym) => (
                   <option key={ym} value={ym}>
@@ -271,7 +271,7 @@ export function ArenaLeaderboard({
 
         {timeframe === "yearly" && availableYears.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] mr-1">
+            <span className="inline-flex items-center gap-1 text-2xs text-[var(--text-muted)] mr-1">
               <Calendar className="h-3 w-3" />
               Year:
             </span>
@@ -351,24 +351,18 @@ export function ArenaLeaderboard({
 
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                      <span className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                         {p.title}
                       </span>
                       {idx === 0 && isViewingArchive && allFinalized && (
-                        <span className="inline-flex items-center gap-1 rounded bg-[var(--amber-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--amber-soft)] px-2 py-0.5 text-2xs font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
                           <Trophy className="h-3 w-3" />
                           Period Winner
                         </span>
                       )}
-                      {typeof entryBenchmarks[p.id] === "number" &&
-                        p.totalReturnPct > entryBenchmarks[p.id] && (
-                          <span className="inline-flex rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--positive)] ring-1 ring-inset ring-[var(--border)]">
-                            Beat SPY
-                          </span>
-                        )}
                       {p.isBot && (
-                        <span className="inline-flex items-center gap-1 rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]">
-                          <Bot className="h-3 w-3 text-[var(--amber)]" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]">
+                          <Bot className="h-3 w-3" aria-hidden="true" />
                           {p.botTheme}
                         </span>
                       )}
@@ -389,7 +383,7 @@ export function ArenaLeaderboard({
                         return p.positions.map((pos, idx) => (
                           <span
                             key={pos.ticker}
-                            className="font-mono-num rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                            className="font-mono-num rounded-lg bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs text-[var(--text-secondary)]"
                           >
                             <strong className="text-[var(--text-primary)]">
                               {pos.ticker}
@@ -401,7 +395,7 @@ export function ArenaLeaderboard({
                     </div>
 
                     {[p.weightedTrueFcfMargin, p.weightedSbcPct, p.weightedImpliedCagr].some(v => v !== undefined) && (
-                      <div className="font-mono-num mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--text-muted)]">
+                      <div className="font-mono-num mt-2 hidden flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-[var(--text-muted)] group-hover:flex group-focus-visible:flex">
                         {typeof p.weightedTrueFcfMargin === "number" && (
                           <span>
                             True FCF Margin{" "}
@@ -421,7 +415,7 @@ export function ArenaLeaderboard({
                         {typeof p.weightedImpliedCagr === "number" && (
                           <span>
                             Implied 10Y{" "}
-                            <strong className="text-[var(--amber)]">
+                            <strong className="text-[var(--text-secondary)]">
                               {formatPct(p.weightedImpliedCagr)}
                             </strong>
                           </span>
@@ -432,7 +426,7 @@ export function ArenaLeaderboard({
                 </div>
 
                 <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--border)] pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-                  <div className="text-[11px] text-[var(--text-muted)]">
+                  <div className="text-2xs text-[var(--text-muted)]">
                     {p.isFinalized ? "Period Return" : "Total Return"}
                   </div>
                   <div className="text-right">
@@ -448,7 +442,7 @@ export function ArenaLeaderboard({
                       {formatPct(p.totalReturnPct, true)}
                     </div>
                     {typeof entryBenchmarks[p.id] === "number" && (
-                      <div className="font-mono-num mt-0.5 text-[11px] text-[var(--text-muted)]">
+                      <div className="font-mono-num mt-0.5 text-2xs text-[var(--text-muted)]">
                         {formatPct(p.totalReturnPct - entryBenchmarks[p.id], true)} vs SPY
                       </div>
                     )}

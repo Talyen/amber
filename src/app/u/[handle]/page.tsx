@@ -170,12 +170,12 @@ export default async function InvestorProfilePage({
                   {displayHandle}
                 </h1>
                 {primary?.isBot ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]">
                     <Bot className="h-3.5 w-3.5 text-[var(--amber)]" />
                     Strategy Bot ({primary.botTheme})
                   </span>
                 ) : (
-                  <span className="inline-flex rounded bg-[var(--amber-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
+                  <span className="inline-flex rounded-lg bg-[var(--amber-soft)] px-2 py-0.5 text-2xs font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
                     Community Investor
                   </span>
                 )}
@@ -207,7 +207,7 @@ export default async function InvestorProfilePage({
           <section className="mt-6 card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="text-[11px] font-semibold text-[var(--text-muted)]">
+                <div className="text-2xs font-semibold text-[var(--text-muted)]">
                   {portfolioLabel} ({primary.periodKey})
                 </div>
                 <h2 className="mt-1 text-base font-semibold text-[var(--text-primary)]">
@@ -228,7 +228,7 @@ export default async function InvestorProfilePage({
                   {formatPct(primary.totalReturnPct, true)}
                 </div>
                 {typeof spyForPrimary === "number" && (
-                  <div className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                  <div className="font-mono-num text-2xs text-[var(--text-muted)]">
                     {formatPct(primary.totalReturnPct - spyForPrimary, true)} vs SPY
                   </div>
                 )}
@@ -240,7 +240,7 @@ export default async function InvestorProfilePage({
                 pos.ticker === "SPY" ? (
                   <span
                     key={pos.ticker}
-                    className="font-mono-num rounded bg-[var(--surface-subtle)] px-2.5 py-1 text-xs text-[var(--text-secondary)]"
+                    className="font-mono-num rounded-lg bg-[var(--surface-subtle)] px-2.5 py-1 text-xs text-[var(--text-secondary)]"
                   >
                     <strong className="text-[var(--text-primary)]">
                       {pos.ticker}
@@ -252,7 +252,7 @@ export default async function InvestorProfilePage({
                     key={pos.ticker}
                     href={`/t/${pos.ticker}`}
                     prefetch={false}
-                    className="font-mono-num rounded bg-[var(--surface-subtle)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--amber)]"
+                    className="font-mono-num rounded-lg bg-[var(--surface-subtle)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--amber)]"
                   >
                     <strong className="text-[var(--text-primary)]">
                       {pos.ticker}
@@ -304,7 +304,7 @@ export default async function InvestorProfilePage({
                       </span>
                     )}
                   </div>
-                  <div className="font-mono-num mt-1.5 text-[11px] text-[var(--text-muted)]">
+                  <div className="font-mono-num mt-1.5 text-2xs text-[var(--text-muted)]">
                     {item.lens.toUpperCase()} · {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x exit
                     {item.fairValueToday !== null ? ` · Thesis value $${item.fairValueToday.toFixed(2)}` : ""}
                   </div>
@@ -345,7 +345,7 @@ export default async function InvestorProfilePage({
                         {item.title}{!item.isFinalized && " · Awaiting final score"}
                       </span>
                       {beat && (
-                        <span className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--positive)] ring-1 ring-inset ring-[var(--border)]">
+                        <span className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--positive)] ring-1 ring-inset ring-[var(--border)]">
                           Beat SPY
                         </span>
                       )}

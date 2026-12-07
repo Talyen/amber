@@ -13,6 +13,29 @@
 }
 
 /*
+ * Type scale (Apple-style): few sizes, clear jumps.
+ * 2xs 12 caption · xs 13 footnote · sm 15 body · base 17 · lg 20 · xl 22 · 2xl 26 · 3xl 34 · 4xl 40 · 5xl 48
+ */
+@theme {
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 2.5rem;
+}
+
+/*
  * Amber Design System Tokens
  * Calm, institutional neutrality with a warm, restrained Amber signal accent.
  * Follows modern color-scheme + light-dark() with prefers-color-scheme fallback.
@@ -22,16 +45,16 @@
 
   /* Raw palette tokens */
   --bg-light: #f5f5f7;
-  --bg-dark: #000000;
+  --bg-dark: #0a0a0b;
 
   --surface-light: #ffffff;
-  --surface-dark: #141416;
+  --surface-dark: #161618;
 
   --surface-subtle-light: #f2f2f4;
-  --surface-subtle-dark: #1c1c1f;
+  --surface-subtle-dark: #1f1f22;
 
   --border-light: #e6e6ea;
-  --border-dark: #242428;
+  --border-dark: #27272b;
 
   --border-strong-light: #d2d2d7;
   --border-strong-dark: #38383d;
@@ -40,10 +63,10 @@
   --text-primary-dark: #f2f2f3;
 
   --text-secondary-light: #6e6e73;
-  --text-secondary-dark: #a1a1a6;
+  --text-secondary-dark: #b4b4ba;
 
-  --text-muted-light: #6e6e73;
-  --text-muted-dark: #86868b;
+  --text-muted-light: #76767b;
+  --text-muted-dark: #98989f;
 
   /* Warm, tasteful Amber accent (>= 4.5:1 contrast on surfaces, exact 36° gold hue) */
   --amber-light: #a86810;
@@ -77,7 +100,7 @@
   --reported-dark: #4b5263;
 
   --scrollbar-track-light: #f5f5f7;
-  --scrollbar-track-dark: #000000;
+  --scrollbar-track-dark: #0a0a0b;
   --scrollbar-thumb-light: #a1a1aa;
   --scrollbar-thumb-dark: #4b5263;
 
@@ -365,7 +388,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   position: relative;
   flex: none;
   padding: 0.75rem 0.875rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-secondary);
   background: transparent;
@@ -416,7 +439,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .amber-table thead {
@@ -429,7 +452,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 .amber-table thead th {
   padding: 0.75rem 1rem;
   text-align: right;
-  font-size: 0.75rem;
+  font-size: var(--text-2xs);
   font-weight: 500;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border);
@@ -675,12 +698,12 @@ dialog.amber-dialog::backdrop {
 @layer components {
   .btn-pill {
     display: inline-flex;
-    height: 2rem;
+    height: 2.125rem;
     align-items: center;
     gap: 0.375rem;
     border-radius: 999px;
     padding-inline: 0.875rem;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     font-weight: 500;
     background: var(--surface-subtle);
     color: var(--text-primary);
@@ -699,7 +722,7 @@ dialog.amber-dialog::backdrop {
     color: var(--amber);
   }
   .btn-pill-icon {
-    width: 2rem;
+    width: 2.125rem;
     padding-inline: 0;
     justify-content: center;
   }
@@ -718,7 +741,7 @@ dialog.amber-dialog::backdrop {
   .segmented > a {
     border-radius: 999px;
     padding: 0.375rem 0.875rem;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     font-weight: 500;
     color: var(--text-secondary);
     transition: background-color 120ms ease, color 120ms ease;

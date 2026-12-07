@@ -42,7 +42,7 @@ export function PortfolioStressPanel({
   inputMode,
   totalDollars,
 }: PortfolioStressPanelProps) {
-  const [inputs, setInputs] = useState<PortfolioStressInputs>(STRESS_PRESETS[0].inputs);
+  const [inputs, setInputs] = useState<PortfolioStressInputs>(STRESS_PRESETS[1].inputs);
 
   const stress = useMemo(
     () => computePortfolioStress(holdings, normalizedWeights, savedPresets, inputs),
@@ -70,9 +70,9 @@ export function PortfolioStressPanel({
       <section className="card p-5 lg:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <SlidersHorizontal className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
+            <SlidersHorizontal className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Portfolio Stress Test
+              Stress test
             </h2>
           </div>
           <div className="flex items-center gap-1.5">
@@ -87,7 +87,7 @@ export function PortfolioStressPanel({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setInputs(preset.inputs)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`rounded-lg px-2 py-1 text-2xs font-medium transition-colors cursor-pointer ${
                     active
                       ? "bg-[var(--text-primary)] text-[var(--bg)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
@@ -102,7 +102,7 @@ export function PortfolioStressPanel({
                 type="button"
                 onClick={() => setInputs(STRESS_PRESETS[0].inputs)}
                 aria-label="Reset stress test"
-                className="rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -195,9 +195,9 @@ export function PortfolioStressPanel({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+        <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3">
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">Est. Value Impact</div>
+            <div className="text-2xs text-[var(--text-muted)]">Est. Value Impact</div>
             <div
               className={`font-mono-num mt-0.5 text-lg font-semibold ${
                 stress.estimatedDrawdownPct < -15
@@ -210,14 +210,14 @@ export function PortfolioStressPanel({
               {formatPct(stress.estimatedDrawdownPct, true)}
             </div>
             {dollarImpact !== null && (
-              <div className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+              <div className="font-mono-num text-2xs text-[var(--text-secondary)]">
                 {dollarImpact < 0 ? `-$${Math.abs(dollarImpact).toLocaleString()}` : "$0"}
               </div>
             )}
           </div>
 
           <div>
-            <div className="text-[11px] text-[var(--text-muted)]">
+            <div className="text-2xs text-[var(--text-muted)]">
               Stressed 5Y Weighted IRR
             </div>
             <div className="font-mono-num mt-0.5 text-lg font-semibold text-[var(--text-primary)]">
@@ -225,7 +225,7 @@ export function PortfolioStressPanel({
                 ? `${formatPct(stress.stressedModelIrrPct, true)}/yr`
                 : "—"}
             </div>
-            <div className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+            <div className="font-mono-num text-2xs text-[var(--text-secondary)]">
               <span className="block">Enterprise or equity by lens</span>
               {stress.irrSource === "theses" && stress.thesisIrrDeltaPct !== null ? (
                 `${formatPct(stress.thesisIrrDeltaPct, true)} pts vs. base (${stress.thesisCoveredCount})`
@@ -268,7 +268,7 @@ export function PortfolioStressPanel({
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
             SBC &amp; Dilution Attribution
           </h2>
-          <span className="text-[11px] text-[var(--text-muted)]">
+          <span className="text-2xs text-[var(--text-muted)]">
             % of SBC drag
           </span>
         </div>
@@ -289,7 +289,7 @@ export function PortfolioStressPanel({
                     {formatAllocationPct(row.weightPct)} wt · {formatPct(row.sbcPctRevenue)} SBC/Rev
                   </span>
                 </Link>
-                <div className="font-mono-num shrink-0 text-right text-[11px]">
+                <div className="font-mono-num shrink-0 text-right text-2xs">
                   <span className="font-semibold text-[var(--sbc)]">
                     {row.shareOfPortfolioSbcPct}% of drag
                   </span>

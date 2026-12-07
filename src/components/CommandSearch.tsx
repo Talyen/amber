@@ -144,7 +144,7 @@ export function CommandSearch({
         >
           <Search className="h-3.5 w-3.5 text-[var(--text-muted)]" />
           <span className="hidden md:inline">Search tickers…</span>
-          <kbd className="font-mono-num hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)] sm:inline">
+          <kbd className="font-mono-num hidden rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-muted)] sm:inline">
             {shortcut}
           </kbd>
         </button>
@@ -165,7 +165,7 @@ export function CommandSearch({
               </span>
             </span>
           </span>
-          <kbd className="font-mono-num hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)] sm:inline">
+          <kbd className="font-mono-num hidden rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-muted)] sm:inline">
             {shortcut}
           </kbd>
         </button>
@@ -203,7 +203,7 @@ export function CommandSearch({
             type="button"
             onClick={closeDialog}
             aria-label="Close search"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -260,14 +260,14 @@ export function CommandSearch({
                             {item.name}
                           </span>
                         </div>
-                        <div className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
+                        <div className="mt-0.5 truncate text-2xs text-[var(--text-muted)]">
                           {item.sector}, Mkt Cap {formatCurrencyCompact(item.marketCap)}
                         </div>
                       </div>
 
                       <div className="flex shrink-0 items-center gap-4 text-right">
                         <div className="hidden sm:block">
-                          <div className="text-[10px] text-[var(--text-muted)]">
+                          <div className="text-2xs text-[var(--text-muted)]">
                             True FCF
                           </div>
                           <div
@@ -281,7 +281,7 @@ export function CommandSearch({
                           </div>
                         </div>
                         <div className="hidden sm:block">
-                          <div className="text-[10px] text-[var(--text-muted)]">
+                          <div className="text-2xs text-[var(--text-muted)]">
                             SBC / Rev
                           </div>
                           <div className="font-mono-num text-xs font-medium text-[var(--sbc)]">
@@ -304,7 +304,7 @@ export function CommandSearch({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2 text-[11px] text-[var(--text-muted)]">
+        <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2 text-2xs text-[var(--text-muted)]">
           <span>↑↓ Navigate  ↵ Open  Esc Close</span>
           <span className="font-mono-num">
             {entries.length} companies

@@ -105,25 +105,25 @@ export default async function SectorHubPage({
           {benchmark && (
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="card p-3.5">
-                <div className="text-[11px] text-[var(--text-muted)]">Median True FCF %</div>
+                <div className="text-2xs text-[var(--text-muted)]">Median True FCF %</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--amber)]">
                   {formatPct(benchmark.medianTrueFcfMargin)}
                 </div>
               </div>
               <div className="card p-3.5">
-                <div className="text-[11px] text-[var(--text-muted)]">Median Stock Comp %</div>
+                <div className="text-2xs text-[var(--text-muted)]">Median Stock Comp %</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--sbc)]">
                   {formatPct(benchmark.medianSbcPctRevenue)}
                 </div>
               </div>
               <div className="card p-3.5">
-                <div className="text-[11px] text-[var(--text-muted)]">Median 4Y Share Chg</div>
+                <div className="text-2xs text-[var(--text-muted)]">Median 4Y Share Chg</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--text-primary)]">
                   {medianDilution !== null ? `${formatPct(medianDilution, true)}/yr` : "—"}
                 </div>
               </div>
               <div className="card p-3.5">
-                <div className="text-[11px] text-[var(--text-muted)]">Median Priced-In 10Y</div>
+                <div className="text-2xs text-[var(--text-muted)]">Median Priced-In 10Y</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--text-primary)]">
                   {medianImplied !== null ? `${formatPct(medianImplied)}/yr` : "—"}
                 </div>

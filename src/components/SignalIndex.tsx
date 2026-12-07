@@ -611,7 +611,7 @@ export function SignalIndex({
                   prefetch={false}
                   rel="nofollow"
                   title={tooltipParts.join(" — ")}
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold hover:opacity-90 ${badgeClass}`}
+                  className={`rounded-lg border px-1.5 py-0.5 text-2xs font-semibold hover:opacity-90 ${badgeClass}`}
                 >
                   {label}
                 </Link>
@@ -631,7 +631,7 @@ export function SignalIndex({
             >
               {buyInfo ? formatCurrencyCompact(buyInfo.totalBuyValue) : "—"}
               {buyInfo && buyInfo.buyCount > 1 && (
-                <span className="ml-1 text-[11px] font-normal text-[var(--text-muted)]">
+                <span className="ml-1 text-2xs font-normal text-[var(--text-muted)]">
                   ({buyInfo.buyCount})
                 </span>
               )}
@@ -641,7 +641,7 @@ export function SignalIndex({
                 {buyInfo?.latestBuyer ? formatInsiderName(buyInfo.latestBuyer) : "—"}
               </div>
               {buyInfo?.latestTitle && (
-                <div className="max-w-[200px] truncate text-[11px] text-[var(--text-muted)]">
+                <div className="max-w-[200px] truncate text-2xs text-[var(--text-muted)]">
                   {formatInsiderTitle(buyInfo.latestTitle)}
                 </div>
               )}
@@ -667,7 +667,7 @@ export function SignalIndex({
                 {eventInfo?.headline ?? "—"}
               </Link>
               {eventInfo && eventInfo.eventCount > 1 && (
-                <span className="text-[11px] text-[var(--text-muted)]">
+                <span className="text-2xs text-[var(--text-muted)]">
                   +{eventInfo.eventCount - 1} more recent 8-K
                 </span>
               )}
@@ -818,6 +818,7 @@ export function SignalIndex({
             <div ref={heroSearchRef} className="mt-6 max-w-xl">
               <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={entries} />
             </div>
+            <FeaturedCompanies entries={entries} />
           </section>
         )}
 
@@ -845,7 +846,7 @@ export function SignalIndex({
                   setVisibleLimit(30);
                 }}
                 aria-pressed={watchlistOnly}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   watchlistOnly
                     ? "bg-[var(--text-primary)] text-[var(--bg)]"
                     : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -874,7 +875,7 @@ export function SignalIndex({
                 }}
                 placeholder="Filter results…"
                 aria-label="Filter companies table"
-                className="h-8 min-w-0 basis-full rounded-md border sm:basis-auto sm:w-44 border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)]"
+                className="h-8 min-w-0 basis-full rounded-lg border sm:basis-auto sm:w-44 border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)]"
               />
 
               <select
@@ -885,7 +886,7 @@ export function SignalIndex({
                   setSortKey(k);
                   setSortDir(d);
                 }}
-                className="h-8 min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0 text-xs leading-normal sm:flex-none text-[var(--text-secondary)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)] @min-[642px]/explore:hidden"
+                className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-0 text-xs leading-normal sm:flex-none text-[var(--text-secondary)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)] @min-[642px]/explore:hidden"
               >
                 {sortColumns.flatMap(({ key, label }) => key ? (
                   (["desc", "asc"] as const).map((direction) => (
@@ -903,7 +904,7 @@ export function SignalIndex({
                 onClick={() => setScreenerOpen((prev) => !prev)}
                 aria-expanded={screenerOpen}
                 aria-controls="explore-filters"
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer ${
                   screenerOpen || hasCustomScreen
                     ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -912,7 +913,7 @@ export function SignalIndex({
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Filters
                 {activeFilterCount > 0 && (
-                  <span className="font-mono-num rounded-full bg-[var(--cta-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--cta-fg)]">
+                  <span className="font-mono-num rounded-full bg-[var(--cta-bg)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--cta-fg)]">
                     {activeFilterCount}
                   </span>
                 )}
@@ -937,7 +938,7 @@ export function SignalIndex({
                   onClick={() => selectLens(lens.id)}
                   aria-pressed={isSelected}
                   title={isSelected ? `Clear ${lens.title} filter` : lens.subtitle}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
                       ? "bg-[var(--text-primary)] text-[var(--bg)]"
                       : "bg-[var(--surface)] text-[var(--text-primary)] shadow-[0_0_0_1px_var(--border)] hover:bg-[var(--surface-subtle)]"
@@ -947,7 +948,7 @@ export function SignalIndex({
                   {isSelected ? (
                     <X className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
                   ) : (
-                    <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                    <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                       {matchCount}
                     </span>
                   )}
@@ -1219,7 +1220,7 @@ export function SignalIndex({
                           setMaxPffo("");
                           setMinThesisIrr("");
                         }}
-                        className="mt-3 inline-flex h-8 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--amber)] hover:border-[var(--amber-border)] cursor-pointer"
+                        className="mt-3 inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--amber)] hover:border-[var(--amber-border)] cursor-pointer"
                       >
                         Reset filters
                       </button>
@@ -1231,7 +1232,7 @@ export function SignalIndex({
                         <tr>
                           <td
                             colSpan={colCount}
-                            className="!bg-[var(--surface-subtle)] !py-2 !text-left text-[11px] font-semibold text-[var(--text-muted)]"
+                            className="!bg-[var(--surface-subtle)] !py-2 !text-left text-2xs font-semibold text-[var(--text-muted)]"
                           >
                             {sector}{" "}
                             <span className="font-mono-num ml-1 opacity-75">
@@ -1249,7 +1250,7 @@ export function SignalIndex({
 
           {rows.length > visibleLimit && (
             <div className="mt-4 flex flex-col items-center gap-2">
-              <p className="font-mono-num text-[11px] text-[var(--text-muted)]" aria-live="polite">
+              <p className="font-mono-num text-2xs text-[var(--text-muted)]" aria-live="polite">
                 Showing {visibleLimit} of {rows.length}
               </p>
               <button
@@ -1268,5 +1269,52 @@ export function SignalIndex({
         <SiteFooter />
       </main>
     </div>
+  );
+}
+
+const FEATURED_TICKERS = ["AAPL", "NVDA", "COST", "JPM", "MSFT", "AMZN"];
+
+/** A few well-known companies, each in one line: Amber's value and what the price assumes. */
+function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
+  const featured = FEATURED_TICKERS.flatMap((ticker) => {
+    const entry = entries.find((e) => e.ticker === ticker);
+    return entry?.officialValuation?.status === "valued" ? [entry] : [];
+  }).slice(0, 3);
+  if (featured.length < 3) return null;
+  return (
+    <ul aria-label="Example companies" className="mt-8 grid gap-3 sm:grid-cols-3">
+      {featured.map((c) => {
+        const valuation = c.officialValuation?.status === "valued" ? c.officialValuation : null;
+        if (!valuation) return null;
+        return (
+          <li key={c.ticker}>
+            <Link
+              href={`/t/${c.ticker}`}
+              prefetch={false}
+              className="card group flex h-full flex-col gap-3 p-5 transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)]"
+            >
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="font-semibold text-[var(--text-primary)]">{c.ticker}</span>
+                <span className="truncate text-xs text-[var(--text-muted)]">{c.name}</span>
+              </span>
+              <span className="flex items-baseline gap-2">
+                <span className="text-xs text-[var(--text-secondary)]">Amber value</span>
+                <span className="font-mono-num text-xl font-semibold">${valuation.fairValue.toFixed(2)}</span>
+                <UpsidePill pct={valuation.comparison.upside * 100} />
+              </span>
+              {typeof c.impliedCagr === "number" && typeof c.revenueCagr === "number" ? (
+                <span className="text-xs text-[var(--text-secondary)]">
+                  Priced for {formatPct(c.impliedCagr)}/yr growth; it has grown {formatPct(c.revenueCagr)}/yr.
+                </span>
+              ) : typeof c.trueFcfMargin === "number" && !c.scenarioBasis.equityLensOnly ? (
+                <span className="text-xs text-[var(--text-secondary)]">
+                  Keeps {formatPct(c.trueFcfMargin)} of revenue as real cash.
+                </span>
+              ) : null}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

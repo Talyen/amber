@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { UpsidePill } from "@/components/UpsidePill";
 import { createCompanySearch } from "@/lib/company-search";
 import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -241,7 +242,7 @@ export function CompareStudio({
             {exportMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 z-40 mt-1.5 w-52 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-xl"
+                className="absolute right-0 z-40 mt-1.5 w-52 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-xl"
               >
                 <button
                   type="button"
@@ -306,7 +307,7 @@ export function CompareStudio({
               ref={copyField}
               readOnly
               value={manualCopy}
-              className="mt-2 block w-full rounded border border-[var(--border)] bg-[var(--bg)] p-2 text-xs"
+              className="mt-2 block w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2 text-xs"
             />
             <button type="button" className="mt-2 text-xs" onClick={() => setManualCopy("")}>Done</button>
           </div>
@@ -387,7 +388,7 @@ export function CompareStudio({
                           type="button"
                           onMouseEnter={() => setActiveSuggestionIdx(idx)}
                           onClick={() => addTicker(s.ticker)}
-                          className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs cursor-pointer ${
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs cursor-pointer ${
                             idx === activeSuggestionIdx
                               ? "bg-[var(--amber-soft)]"
                               : "hover:bg-[var(--surface-subtle)]"
@@ -444,7 +445,7 @@ export function CompareStudio({
         {selectedItems.length > 0 && <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* True FCF Margin */}
           <div className="card p-5">
-            <div className="text-xs font-semibold text-[var(--text-muted)]">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
               True FCF Margin (FCF − SBC)
             </div>
             <div className="mt-4 space-y-3.5">
@@ -462,9 +463,7 @@ export function CompareStudio({
                       </span>
                       <span
                         className={`font-mono-num font-semibold ${
-                          margin >= 0
-                            ? "text-[var(--amber)]"
-                            : "text-[var(--negative)]"
+                          margin >= 0 ? "text-[var(--text-primary)]" : "text-[var(--negative)]"
                         }`}
                       >
                         {formatPct(item.trueFcfMargin)}
@@ -506,7 +505,7 @@ export function CompareStudio({
 
           {/* Stock Comp % */}
           <div className="card p-5">
-            <div className="text-xs font-semibold text-[var(--text-muted)]">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
               Stock Comp % (% of Revenue)
             </div>
             <div className="mt-4 space-y-3.5">
@@ -516,7 +515,7 @@ export function CompareStudio({
                     <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                       {item.ticker}
                     </span>
-                    <span className="font-mono-num font-semibold text-[var(--sbc)]">
+                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                       {formatPct(item.sbcPctRevenue)}
                     </span>
                   </div>
@@ -535,7 +534,7 @@ export function CompareStudio({
 
           {/* Priced-In Growth */}
           <div className="card p-5">
-            <div className="text-xs font-semibold text-[var(--text-muted)]">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
               Priced-In Growth (10Y Rev CAGR)
             </div>
             <div className="mt-4 space-y-3.5">
@@ -588,7 +587,7 @@ export function CompareStudio({
                       <Link
                         href={`/t/${item.ticker}`}
                         prefetch={false}
-                        className="text-[var(--amber)] hover:underline"
+                        className="font-semibold text-[var(--text-primary)] hover:underline"
                       >
                         {item.ticker}
                       </Link>
@@ -598,12 +597,18 @@ export function CompareStudio({
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row">Amber fair value per share</th>
+                  <th scope="row">Amber value vs price</th>
                   {selectedItems.map(({ ticker, officialValuation: value }) => (
                     <td key={ticker} data-label={ticker} className="font-mono-num">
                       {value?.status === "valued" ? (
-                        <>{`$${value.fairValue.toFixed(2)}`}<small className="block text-[var(--text-muted)]">{value.valuationDate}</small></>
-                      ) : "Unavailable"}
+                        <span className="inline-flex flex-col items-end gap-1">
+                          <span className="text-[var(--amber)]">{`$${value.fairValue.toFixed(2)}`}</span>
+                          {typeof value.upside === "number" && <UpsidePill pct={value.upside * 100} />}
+                          {typeof value.price === "number" && (
+                            <small className="text-2xs text-[var(--text-muted)]">{`vs $${value.price.toFixed(2)} · ${value.valuationDate}`}</small>
+                          )}
+                        </span>
+                      ) : <span className="text-[var(--text-muted)]">Unavailable</span>}
                     </td>
                   ))}
                 </tr>
@@ -645,7 +650,7 @@ export function CompareStudio({
                     <td
                       key={i.ticker}
                       data-label={i.ticker}
-                      className="font-mono-num text-[var(--sbc)]"
+                      className="font-mono-num"
                     >
                       {formatCurrencyCompact(i.sbc)}
                     </td>
@@ -658,9 +663,7 @@ export function CompareStudio({
                       key={i.ticker}
                       data-label={i.ticker}
                       className={`font-mono-num font-semibold ${
-                        (i.trueFcf ?? 0) >= 0
-                          ? "text-[var(--amber)]"
-                          : "text-[var(--negative)]"
+                        (i.trueFcf ?? 0) >= 0 ? "" : "text-[var(--negative)]"
                       }`}
                     >
                       {i.trueFcf === null ? "—" : formatCurrencyCompact(i.trueFcf)}

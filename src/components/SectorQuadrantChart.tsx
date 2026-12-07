@@ -181,13 +181,13 @@ export function SectorQuadrantChart({
           />
 
           {/* Quadrant labels */}
-          <text x={pad.left + 12} y={pad.top + 18} fontSize="10" fontWeight="600" fill="var(--positive)">
+          <text x={pad.left + 12} y={pad.top + 18} fontSize="11" fontWeight="600" fill="var(--positive)">
             HIGH TRUE FCF · LOWER EXPECTATIONS
           </text>
-          <text x={pad.left + plotW - 12} y={pad.top + 18} textAnchor="end" fontSize="10" fontWeight="600" fill="var(--amber)">
+          <text x={pad.left + plotW - 12} y={pad.top + 18} textAnchor="end" fontSize="11" fontWeight="600" fill="var(--amber)">
             HIGH TRUE FCF · HIGH GROWTH PRICED IN
           </text>
-          <text x={pad.left + plotW - 12} y={pad.top + plotH - 10} textAnchor="end" fontSize="10" fontWeight="600" fill="var(--negative)">
+          <text x={pad.left + plotW - 12} y={pad.top + plotH - 10} textAnchor="end" fontSize="11" fontWeight="600" fill="var(--negative)">
             LOWER FCF · HIGH EXPECTATIONS
           </text>
 
@@ -247,7 +247,7 @@ export function SectorQuadrantChart({
                     x={cx}
                     y={cy - r - 4}
                     textAnchor="middle"
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="700"
                     fill="var(--text-primary)"
                     className="font-mono-num"

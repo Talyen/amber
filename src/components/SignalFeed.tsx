@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { isQuotePageHeadline } from "@/lib/headline-quality";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -171,12 +172,13 @@ export function SignalFeed({
     return `/api/watchlist-news?scope=market`;
   }, [watchlist.ready, selectedTicker, watchlistOnly, watchlist.tickers]);
 
-  const headlines =
+  const headlines = (
     news?.url === newsQueryUrl
       ? news.items
       : newsQueryUrl === null && !watchlistOnly && !selectedTicker
         ? initialHeadlines
-        : [];
+        : []
+  ).filter((item) => !isQuotePageHeadline(item.title));
   const loadingNews =
     newsQueryUrl !== null &&
     news?.url !== newsQueryUrl;
@@ -338,32 +340,11 @@ export function SignalFeed({
               <p className="mt-1 text-sm text-[var(--text-muted)]">{formatEditionDate(nowMs)}</p>
             </div>
 
-            <div className="segmented shrink-0 self-start sm:self-auto">
-              <button
-                type="button"
-                aria-pressed={!watchlistOnly}
-                onClick={() => selectScope("market")}
-              >
-                All Market
-              </button>
-              <button
-                type="button"
-                aria-pressed={watchlistOnly}
-                onClick={() => selectScope("watchlist")}
-              >
-                My Watchlist
-                {watchlist.tickers.length > 0 && (
-                  <span className="font-mono-num ml-1 opacity-60">
-                    {watchlist.tickers.length}
-                  </span>
-                )}
-              </button>
-            </div>
           </div>
 
           {/* Slim Inline Trending Ticker Strip */}
           {!watchlistOnly && trending.length > 0 && (
-            <div className="mt-5 flex flex-wrap items-center gap-x-1 gap-y-1.5">
+            <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-1.5">
               <span className="mr-1 text-xs text-[var(--text-muted)]">
                 Trending
               </span>
@@ -402,7 +383,7 @@ export function SignalFeed({
 
         {/* Empty Watchlist Quick-Start */}
         {isEmptyWatchlist ? (
-          <section className="mt-8 card p-8 text-center">
+          <section className="mt-6 card p-8 text-center">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Build your morning briefing
             </h2>
@@ -420,7 +401,7 @@ export function SignalFeed({
                       if (!watchlist.has(t)) watchlist.toggle(t);
                     }
                   }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-wait"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-wait"
                 >
                   <Star className="h-3.5 w-3.5" />
                   Follow {pack.label}
@@ -434,7 +415,7 @@ export function SignalFeed({
                   type="button"
                   disabled={!watchlist.canEdit}
                   onClick={() => watchlist.toggle(t)}
-                  className="font-mono-num inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer disabled:cursor-wait"
+                  className="font-mono-num inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer disabled:cursor-wait"
                 >
                   <Star className="h-3 w-3 text-[var(--amber)]" />
                   {t}
@@ -458,6 +439,28 @@ export function SignalFeed({
               aria-label="Feed sections"
               className="mt-4 flex flex-wrap items-center gap-1.5"
             >
+            <div className="segmented order-last shrink-0 sm:ml-auto">
+              <button
+                type="button"
+                aria-pressed={!watchlistOnly}
+                onClick={() => selectScope("market")}
+              >
+                All Market
+              </button>
+              <button
+                type="button"
+                aria-pressed={watchlistOnly}
+                onClick={() => selectScope("watchlist")}
+              >
+                My Watchlist
+                {watchlist.tickers.length > 0 && (
+                  <span className="font-mono-num ml-1 opacity-60">
+                    {watchlist.tickers.length}
+                  </span>
+                )}
+              </button>
+            </div>
+
               {(
                 [
                   { id: "all", label: "All" },
@@ -508,7 +511,7 @@ export function SignalFeed({
                       setSelectedTheme(null);
                       setFilter(tab.id);
                     }}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? "bg-[var(--text-primary)] text-[var(--bg)]"
                         : "bg-[var(--surface)] text-[var(--text-primary)] shadow-[0_0_0_1px_var(--border)] hover:bg-[var(--surface-subtle)]"
@@ -523,7 +526,7 @@ export function SignalFeed({
                 <button
                   type="button"
                   onClick={() => selectTicker(null)}
-                  className="ml-1 inline-flex items-center gap-1 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--amber)] cursor-pointer"
+                  className="ml-1 inline-flex items-center gap-1 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--amber)] cursor-pointer"
                 >
                   Filtered: {selectedTicker}
                   <X className="h-3.5 w-3.5" />
@@ -554,10 +557,87 @@ export function SignalFeed({
             {showFrontPage && (
               <section
                 aria-label="Front page lead stories"
-                className="mt-5 grid grid-cols-1 gap-6 border-b border-[var(--border)] pb-7 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-[var(--border)]"
+                className="mt-6 flex flex-col gap-10 border-b border-[var(--border)] pb-8"
               >
-                {/* Left 8 Columns: Hero Lead Story + 2 Secondary Stories */}
-                <div className="lg:col-span-8 lg:pr-7">
+                {/* Lead: Amber's own SEC & insider signals (instant SSR) */}
+                <aside aria-labelledby="feed-filings-heading" className="order-first">
+                  <h2 id="feed-filings-heading" className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                    Today in filings
+                  </h2>
+
+                  {briefDiffs.length === 0 && !briefInsiderBuy ? (
+                    <p className="mt-3 py-4 text-sm text-[var(--text-muted)]">
+                      No recent SEC filing changes or insider buys in this view.
+                    </p>
+                  ) : (
+                    <div className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+                      {briefDiffs.map((diff) => (
+                        <Link
+                          key={diff.id}
+                          href={`/filings/${encodeURIComponent(diff.id)}`}
+                          prefetch={false}
+                          className="group block border-t border-[var(--border)] pt-4"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-2xs">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                              <FileDiff className="h-3 w-3" />
+                              <span className="font-mono-num font-semibold text-[var(--text-primary)]">{diff.ticker}</span>
+                              · {diff.filingType} · {diff.materiality}
+                            </span>
+                            <span className="font-mono-num text-[var(--text-muted)]">
+                              {diff.filingDate}
+                            </span>
+                          </div>
+                          <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                            {diff.headline}
+                          </h3>
+                          <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+                            {diff.summary}
+                          </p>
+                        </Link>
+                      ))}
+
+                      {briefInsiderBuy && (
+                        <Link
+                          href={`/t/${briefInsiderBuy.ticker}?tab=insiders`}
+                          prefetch={false}
+                          rel="nofollow"
+                          className="group block border-t border-[var(--border)] pt-4"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-2xs">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--positive)]">
+                              <UserCheck className="h-3 w-3" />
+                              Insider Buy
+                            </span>
+                            <span className="font-mono-num text-[var(--text-muted)]">
+                              {briefInsiderBuy.filingDate}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex items-baseline gap-1.5">
+                            <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                              {briefInsiderBuy.ticker}
+                            </span>
+                            <h3 className="text-base font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                              {formatCurrencyCompact(briefInsiderBuy.totalValue)} open-market purchase
+                            </h3>
+                          </div>
+                          <p className="mt-1 line-clamp-1 text-xs text-[var(--text-secondary)]">
+                            {formatInsiderName(briefInsiderBuy.insiderName)}
+                            {briefInsiderBuy.insiderTitle
+                              ? ` (${formatInsiderTitle(briefInsiderBuy.insiderTitle)})`
+                              : ""}
+                          </p>
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </aside>
+
+                {/* Headlines: lead story + 2 secondary stories */}
+                <div>
+                  <h2 className="mb-4 text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                    Headlines
+                  </h2>
                   {loadingNews && headlines.length === 0 ? (
                     <div className="space-y-4">
                       <div className="h-44 animate-pulse rounded-lg bg-[var(--surface)]" />
@@ -584,7 +664,7 @@ export function SignalFeed({
                         <button
                           type="button"
                           onClick={() => selectScope("market")}
-                          className="mt-3 inline-flex h-8 items-center rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
+                          className="mt-3 inline-flex h-8 items-center rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
                         >
                           Switch to All Market
                         </button>
@@ -595,7 +675,7 @@ export function SignalFeed({
                       {/* HERO LEAD STORY */}
                       <article className="group pb-6">
                         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <div className="flex flex-wrap items-center gap-2 text-2xs">
                             <span className="font-semibold text-[var(--text-secondary)]">
                               {heroStory.source || "Financial Wire"}
                             </span>
@@ -610,7 +690,7 @@ export function SignalFeed({
                                 key={sym}
                                 href={`/t/${sym}`}
                                 prefetch={false}
-                                className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--border)]"
+                                className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--border)]"
                               >
                                 {sym}
                               </Link>
@@ -624,15 +704,15 @@ export function SignalFeed({
                           rel="noopener noreferrer"
                           className="block"
                         >
-                          <h2 className="text-2xl font-bold leading-[1.16] tracking-[-0.028em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--amber)] sm:text-[31px]">
+                          <h3 className="text-2xl font-semibold leading-tight tracking-[-0.025em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--amber)]">
                             {heroStory.title}
                             <ArrowUpRight className="ml-1.5 inline-block h-5 w-5 -translate-y-0.5 text-[var(--text-muted)] transition-colors group-hover:text-[var(--amber)]" />
-                          </h2>
+                          </h3>
                         </a>
 
                         {/* Amber Fundamental Context Strip for the Lead Company */}
                         {heroCompany && (
-                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs">
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--text-secondary)]">
                               <span className="font-semibold text-[var(--text-primary)]">
                                 {cleanEntity(heroCompany.name)}
@@ -679,7 +759,7 @@ export function SignalFeed({
                               }`}
                             >
                               <div>
-                                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-2xs">
                                   <div className="flex items-center gap-1.5 text-[var(--text-muted)]">
                                     <span className="font-semibold text-[var(--text-secondary)]">
                                       {item.source || "Financial Wire"}
@@ -694,7 +774,7 @@ export function SignalFeed({
                                         key={sym}
                                         href={`/t/${sym}`}
                                         prefetch={false}
-                                        className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--amber)] hover:border-[var(--amber-border)] hover:bg-[var(--amber-soft)]"
+                                        className="font-mono-num rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--border)]"
                                       >
                                         {sym}
                                       </Link>
@@ -705,7 +785,7 @@ export function SignalFeed({
                                   href={item.link}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="block text-[17px] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--amber)]"
+                                  className="block text-base font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--amber)]"
                                 >
                                   {item.title}
                                   <ArrowUpRight className="ml-1 inline-block h-3.5 w-3.5 -translate-y-0.5 text-[var(--text-muted)] group-hover:text-[var(--amber)]" />
@@ -719,85 +799,6 @@ export function SignalFeed({
                   )}
                 </div>
 
-                {/* Right 4 Columns: SEC & Insider Brief (Instant SSR) */}
-                <aside className="lg:col-span-4 lg:pl-6">
-                  <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
-                    <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-                      SEC &amp; Insider Brief
-                    </h2>
-                  </div>
-
-                  {briefDiffs.length === 0 && !briefInsiderBuy ? (
-                    <p className="py-4 text-xs text-[var(--text-muted)]">
-                      No recent SEC filing changes or insider buys in this view.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-[var(--border)]">
-                      {briefDiffs.map((diff) => (
-                        <Link
-                          key={diff.id}
-                          href={`/filings/${encodeURIComponent(diff.id)}`}
-                          prefetch={false}
-                          className="group block py-3 first:pt-0"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--amber)]">
-                              <FileDiff className="h-3 w-3" />
-                              {diff.filingType} · {diff.materiality}
-                            </span>
-                            <span className="font-mono-num text-[var(--text-muted)]">
-                              {diff.filingDate}
-                            </span>
-                          </div>
-                          <div className="mt-1 flex items-baseline gap-1.5">
-                            <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                              {diff.ticker}
-                            </span>
-                            <h3 className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                              {diff.headline}
-                            </h3>
-                          </div>
-                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                            {diff.summary}
-                          </p>
-                        </Link>
-                      ))}
-
-                      {briefInsiderBuy && (
-                        <Link
-                          href={`/t/${briefInsiderBuy.ticker}?tab=insiders`}
-                          prefetch={false}
-                          rel="nofollow"
-                          className="group block pt-3"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--positive)]">
-                              <UserCheck className="h-3 w-3" />
-                              Insider Buy
-                            </span>
-                            <span className="font-mono-num text-[var(--text-muted)]">
-                              {briefInsiderBuy.filingDate}
-                            </span>
-                          </div>
-                          <div className="mt-1 flex items-baseline gap-1.5">
-                            <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                              {briefInsiderBuy.ticker}
-                            </span>
-                            <h3 className="text-[13.5px] font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                              {formatCurrencyCompact(briefInsiderBuy.totalValue)} open-market purchase
-                            </h3>
-                          </div>
-                          <p className="mt-1 line-clamp-1 text-xs text-[var(--text-secondary)]">
-                            {formatInsiderName(briefInsiderBuy.insiderName)}
-                            {briefInsiderBuy.insiderTitle
-                              ? ` (${formatInsiderTitle(briefInsiderBuy.insiderTitle)})`
-                              : ""}
-                          </p>
-                        </Link>
-                      )}
-                    </div>
-                  )}
-                </aside>
               </section>
             )}
 
@@ -843,7 +844,7 @@ export function SignalFeed({
                               href={item.link}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-start justify-between gap-2 text-[13.5px] font-medium leading-snug text-[var(--text-primary)] transition-colors group-hover:text-[var(--amber)]"
+                              className="flex items-start justify-between gap-2 text-sm font-medium leading-snug text-[var(--text-primary)] transition-colors group-hover:text-[var(--amber)]"
                             >
                               <span>{item.title}</span>
                               <ArrowUpRight
@@ -851,7 +852,7 @@ export function SignalFeed({
                                 aria-hidden="true"
                               />
                             </a>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-2xs text-[var(--text-muted)]">
                               <span className="font-semibold text-[var(--text-secondary)]">
                                 {item.source || "Financial Wire"}
                               </span>
@@ -863,7 +864,7 @@ export function SignalFeed({
                                   key={sym}
                                   href={`/t/${sym}`}
                                   prefetch={false}
-                                  className="font-mono-num rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--amber)] transition-colors hover:border-[var(--amber-border)] hover:bg-[var(--amber-soft)]"
+                                  className="font-mono-num rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--border)]"
                                 >
                                   {sym}
                                 </Link>
@@ -880,7 +881,7 @@ export function SignalFeed({
                     <button
                       type="button"
                       onClick={() => setShowAllHeadlines((v) => !v)}
-                      className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
                     >
                       {showAllHeadlines
                         ? "Show fewer wire stories"
@@ -907,7 +908,7 @@ export function SignalFeed({
 
                   {/* Contextual Topics Filter */}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-0.5 inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                    <span className="mr-0.5 inline-flex items-center gap-1 text-2xs text-[var(--text-muted)]">
                       <Radar className="h-3 w-3 text-[var(--amber)]" />
                       Topics:
                     </span>
@@ -923,14 +924,14 @@ export function SignalFeed({
                             setSelectedTheme(active ? null : theme.id);
                             setFilter(active ? "all" : "diffs");
                           }}
-                          className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-2xs font-medium transition-colors cursor-pointer ${
                             active
                               ? "bg-[var(--text-primary)] text-[var(--bg)]"
                               : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--amber-border)] hover:text-[var(--text-primary)]"
                           }`}
                         >
                           <span>{theme.label}</span>
-                          <span className="font-mono-num text-[10px] opacity-75">
+                          <span className="font-mono-num text-2xs opacity-75">
                             {count}
                           </span>
                           {active && <X className="h-3 w-3" />}
@@ -959,15 +960,15 @@ export function SignalFeed({
                                 {d.ticker}
                               </Link>
                               <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                className={`rounded-full px-2 py-0.5 text-2xs font-medium ${
                                   d.materiality === "High"
-                                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
+                                    ? "bg-[var(--surface-subtle)] font-semibold text-[var(--text-primary)]"
                                     : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]"
                                 }`}
                               >
                                 {d.filingType} · {d.materiality}
                               </span>
-                              <span className="text-[11px] text-[var(--text-muted)]">
+                              <span className="text-2xs text-[var(--text-muted)]">
                                 {d.category}
                               </span>
                             </div>
@@ -977,7 +978,7 @@ export function SignalFeed({
                               disabled={!watchlist.canEdit}
                               onClick={() => watchlist.toggle(d.ticker)}
                               aria-label={isFollowing ? `Unfollow ${d.ticker}` : `Follow ${d.ticker}`}
-                              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer disabled:cursor-wait ${
+                              className={`inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-2xs transition-colors cursor-pointer disabled:cursor-wait ${
                                 isFollowing
                                   ? "bg-[var(--amber-soft)] text-[var(--amber)]"
                                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -996,7 +997,7 @@ export function SignalFeed({
                             prefetch={false}
                             className="mt-2 block group"
                           >
-                            <h3 className="text-[15px] font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                            <h3 className="text-sm font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                               {d.headline}
                             </h3>
                             {!isBoilerplateEightK(d) && (
@@ -1007,7 +1008,7 @@ export function SignalFeed({
                           </Link>
                         </div>
 
-                        <div className="mt-4 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                        <div className="mt-4 flex items-center justify-between text-2xs text-[var(--text-muted)]">
                           <span className="truncate">{d.companyName}</span>
                           <span className="font-mono-num shrink-0">{d.filingDate}</span>
                         </div>
@@ -1024,7 +1025,7 @@ export function SignalFeed({
                     <button
                       type="button"
                       onClick={() => setShowAllDiffs((prev) => !prev)}
-                      className="inline-flex h-8 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
+                      className="inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
                     >
                       {showAllDiffs
                         ? "Show fewer SEC changes"
@@ -1046,7 +1047,7 @@ export function SignalFeed({
                       <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                         Insider Activity (Form 4)
                       </h2>
-                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                      <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                         {buyCount} Buys / {sellCount} Sales
                       </span>
                     </div>
@@ -1075,7 +1076,7 @@ export function SignalFeed({
                                     {t.ticker}
                                   </span>
                                   <span
-                                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    className={`rounded-lg px-1.5 py-0.5 text-2xs font-semibold ${
                                       isBuy
                                         ? "bg-[var(--surface-subtle)] text-[var(--positive)]"
                                         : "bg-[var(--amber-soft)] text-[var(--sbc)]"
@@ -1083,7 +1084,7 @@ export function SignalFeed({
                                   >
                                     {t.transactionType}
                                   </span>
-                                  <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                                  <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                                     {t.filingDate}
                                   </span>
                                 </div>
@@ -1122,7 +1123,7 @@ export function SignalFeed({
                           <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                             Next Filing Window
                           </h2>
-                          <span className="text-[11px] text-[var(--text-muted)]">
+                          <span className="text-2xs text-[var(--text-muted)]">
                             Quarterly SEC cadence
                           </span>
                         </div>
@@ -1138,11 +1139,11 @@ export function SignalFeed({
                                 <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                                   {item.ticker}
                                 </span>
-                                <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
+                                <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                                   {item.daysUntil <= 0 ? "Soon" : `~${item.daysUntil}d`}
                                 </span>
                               </div>
-                              <div className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
+                              <div className="mt-0.5 truncate text-2xs text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
                                 {cleanEntity(item.name)}
                               </div>
                             </Link>
@@ -1155,7 +1156,7 @@ export function SignalFeed({
                       <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                         Recent SEC Filings
                       </h2>
-                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                      <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                         Periodic reports
                       </span>
                     </div>
@@ -1181,7 +1182,7 @@ export function SignalFeed({
                                 <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                                   {cleanEntity(c.name)}
                                 </span>
-                                <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                                <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                                   {c.lastFilingType} {c.lastFilingDate}
                                 </span>
                               </div>

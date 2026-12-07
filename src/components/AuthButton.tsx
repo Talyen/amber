@@ -99,7 +99,7 @@ export function SignOutButton({ menuItem = false, onSuccess }: { menuItem?: bool
         onClick={signOut}
         className={menuItem
           ? "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--negative)] cursor-pointer"
-          : "inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"}
+          : "inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"}
       >
         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
         {status === "pending" ? "Signing out…" : "Sign out"}
@@ -271,7 +271,7 @@ export function AuthButton() {
     return (
       <div
         aria-hidden="true"
-        className="h-8 w-[84px] animate-pulse rounded-md border border-[var(--border)] bg-[var(--surface-subtle)]"
+        className="h-8 w-[84px] animate-pulse rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]"
       />
     );
   }
@@ -286,7 +286,7 @@ export function AuthButton() {
           aria-expanded={menuOpen}
           aria-haspopup="menu"
           aria-label="Account menu"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
         >
           <User className="h-3.5 w-3.5 text-[var(--amber)]" aria-hidden="true" />
           <span className="hidden max-w-[110px] truncate sm:inline">
@@ -301,14 +301,14 @@ export function AuthButton() {
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-0 z-40 mt-1.5 w-48 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-xl"
+            className="absolute right-0 z-40 mt-1.5 w-48 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-xl"
           >
             {session.user.email && (
               <div className="border-b border-[var(--border)] px-2.5 py-2">
                 <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
                   {displayLabel}
                 </div>
-                <div className="truncate text-[11px] text-[var(--text-muted)]">
+                <div className="truncate text-2xs text-[var(--text-muted)]">
                   {session.user.email}
                 </div>
               </div>
@@ -367,7 +367,7 @@ export function AuthButton() {
         ref={dialogRef}
         aria-labelledby="amber-auth-title"
         {...lightDismiss}
-        className="amber-dialog m-auto w-[min(400px,calc(100vw-2rem))] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-5 text-[var(--text-primary)] shadow-2xl"
+        className="amber-dialog m-auto w-[min(400px,calc(100vw-2rem))] rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-5 text-[var(--text-primary)] shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -382,7 +382,7 @@ export function AuthButton() {
             type="button"
             onClick={closeModal}
             aria-label="Close sign in dialog"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -433,7 +433,7 @@ export function AuthButton() {
               {providers.magicLink && anySocialConfigured && (
                 <div className="relative my-3 flex items-center">
                   <div className="flex-1 border-t border-[var(--border)]" />
-                  <span className="px-2.5 text-[11px] text-[var(--text-muted)]">or</span>
+                  <span className="px-2.5 text-2xs text-[var(--text-muted)]">or</span>
                   <div className="flex-1 border-t border-[var(--border)]" />
                 </div>
               )}
@@ -484,7 +484,7 @@ export function AuthButton() {
 
         {error && <p className="mt-3 text-xs text-[var(--negative)]">{error}</p>}
 
-        <p className="mt-4 border-t border-[var(--border)] pt-3 text-center text-[11px] text-[var(--text-muted)]">
+        <p className="mt-4 border-t border-[var(--border)] pt-3 text-center text-2xs text-[var(--text-muted)]">
           By signing in you agree to Amber&apos;s{" "}
           <Link href="/terms" onClick={closeModal} className="text-[var(--text-secondary)] hover:text-[var(--amber)] hover:underline">
             Terms

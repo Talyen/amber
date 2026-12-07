@@ -6,9 +6,12 @@ import {
 
 interface TrueFcfWaterfallProps {
   period: ComputedAnnual;
+  /** Periods the reader can switch between; the bridge keeps its own selection. */
+  periods?: ComputedAnnual[];
+  onSelectPeriod?: (fiscalYear: string) => void;
 }
 
-export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
+export function TrueFcfWaterfall({ period, periods, onSelectPeriod }: TrueFcfWaterfallProps) {
   const maxAbs = Math.max(
     Math.abs(period.operatingCashFlow),
     Math.abs(period.capex),
@@ -70,12 +73,29 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
   return (
     <section className="mt-5 card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-          True FCF Bridge ({period.fiscalYear})
-        </h3>
-        <span className="font-mono-num rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
-          Rev {formatCurrencyCompact(period.revenue)}
-        </span>
+        <div className="flex items-baseline gap-2">
+          <h3 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+            True FCF bridge ({period.fiscalYear})
+          </h3>
+          <span className="font-mono-num text-xs text-[var(--text-muted)]">
+            Revenue {formatCurrencyCompact(period.revenue)}
+          </span>
+        </div>
+        {periods && periods.length > 1 && onSelectPeriod && (
+          <div className="segmented" role="group" aria-label="Bridge period">
+            {periods.slice(-5).map((p) => (
+              <button
+                key={p.fiscalYear}
+                type="button"
+                aria-pressed={p.fiscalYear === period.fiscalYear}
+                onClick={() => onSelectPeriod(p.fiscalYear)}
+                className="font-mono-num"
+              >
+                {p.fiscalYear}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="mt-4 space-y-3">
@@ -91,8 +111,8 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
               }`}
             >
               <div className="sm:col-span-4">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-mono-num inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--surface-subtle)] text-[11px] font-semibold text-[var(--text-muted)]">
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="font-mono-num inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-subtle)] text-2xs font-semibold text-[var(--text-muted)]">
                     {step.sign || "="}
                   </span>
                   <span
@@ -105,7 +125,7 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
                     {step.label}
                   </span>
                 </div>
-                <div className="font-mono-num pl-6 text-[10px] text-[var(--text-muted)]">
+                <div className="font-mono-num pl-6 text-2xs text-[var(--text-muted)]">
                   {step.sub}
                 </div>
               </div>
@@ -123,7 +143,7 @@ export function TrueFcfWaterfall({ period }: TrueFcfWaterfallProps) {
               </div>
 
               <div
-                className="font-mono-num text-right text-xs font-semibold sm:col-span-2"
+                className="font-mono-num text-right text-sm font-semibold sm:col-span-2"
                 style={{ color: step.color }}
               >
                 {formatCurrencyCompact(step.value)}

@@ -187,7 +187,7 @@ export function ArenaScorecardExport({
       <button
         type="button"
         onClick={() => handleExport("copy").catch(() => setStatus("failed"))}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 cursor-pointer"
       >
         {status === "copied-png" ? (
           <>
@@ -205,7 +205,7 @@ export function ArenaScorecardExport({
       <button
         type="button"
         onClick={handleCopyLink}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
       >
         {status === "copied-link" ? (
           <>
@@ -225,7 +225,7 @@ export function ArenaScorecardExport({
         onClick={() => handleExport("download").catch(() => setStatus("failed"))}
         aria-label="Download scorecard PNG"
         title="Download PNG"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
       >
         {status === "downloaded" ? (
           <Check className="h-3.5 w-3.5 text-[var(--positive)]" aria-hidden="true" />
@@ -237,7 +237,7 @@ export function ArenaScorecardExport({
         <label className="w-full text-xs text-[var(--text-secondary)]">
           Copy this scorecard link
           <input ref={linkField} readOnly value={manualLink} onFocus={event => event.target.select()}
-            className="mt-1 block w-full rounded border border-[var(--border)] p-2" />
+            className="mt-1 block w-full rounded-lg border border-[var(--border)] p-2" />
         </label>
       )}
       {status === "failed" && <p role="alert" className="w-full text-xs text-[var(--negative)]">Could not export the scorecard PNG. Please try again.</p>}
@@ -316,7 +316,7 @@ export function ArenaBenchmarkCard({
           </p>
         </div>
         {alpha > 0 && (
-          <span className="inline-flex rounded-md bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)] ring-1 ring-inset ring-[var(--border-strong)]">
+          <span className="inline-flex rounded-lg bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)] ring-1 ring-inset ring-[var(--border-strong)]">
             Beat S&amp;P 500 ({formatPct(alpha, true)})
           </span>
         )}
@@ -343,7 +343,7 @@ export function ArenaBenchmarkCard({
               x={pad.left - 8}
               y={zeroY + 3.5}
               textAnchor="end"
-              fontSize="10"
+              fontSize="11"
               fill="var(--text-muted)"
               className="font-mono-num"
             >
@@ -353,7 +353,7 @@ export function ArenaBenchmarkCard({
               x={pad.left - 8}
               y={pad.top + 4}
               textAnchor="end"
-              fontSize="10"
+              fontSize="11"
               fill="var(--text-muted)"
               className="font-mono-num"
             >
@@ -363,7 +363,7 @@ export function ArenaBenchmarkCard({
               x={pad.left - 8}
               y={pad.top + plotH}
               textAnchor="end"
-              fontSize="10"
+              fontSize="11"
               fill="var(--text-muted)"
               className="font-mono-num"
             >
@@ -394,7 +394,7 @@ export function ArenaBenchmarkCard({
             <text
               x={pad.left}
               y={H - 6}
-              fontSize="10"
+              fontSize="11"
               fill="var(--text-muted)"
               className="font-mono-num"
             >
@@ -404,14 +404,14 @@ export function ArenaBenchmarkCard({
               x={pad.left + plotW}
               y={H - 6}
               textAnchor="end"
-              fontSize="10"
+              fontSize="11"
               fill="var(--text-muted)"
               className="font-mono-num"
             >
               {curvePoints[curvePoints.length - 1].date}
             </text>
           </svg>
-          <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] text-[var(--text-secondary)]">
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-2xs text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-0.5 w-3.5 bg-[var(--amber)]" />
               Portfolio ({formatPct(portfolioReturnPct, true)})

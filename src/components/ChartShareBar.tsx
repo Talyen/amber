@@ -125,7 +125,7 @@ export function ChartShareBar({
       </button>
 
       {status === "failed" && (
-        <p role="alert" className="absolute right-0 top-full z-20 mt-1 w-52 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-xs text-[var(--text-primary)]">
+        <p role="alert" className="absolute right-0 top-full z-20 mt-1 w-52 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-xs text-[var(--text-primary)]">
           Could not export the PNG. Try again.
         </p>
       )}
@@ -147,7 +147,7 @@ export function ChartShareBar({
         <div
           role="dialog"
           aria-label="Embed chart options"
-          className="absolute right-0 top-full z-30 mt-1.5 w-[min(360px,calc(100vw-2rem))] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-3.5 shadow-xl"
+          className="absolute right-0 top-full z-30 mt-1.5 w-[min(360px,calc(100vw-2rem))] rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-3.5 shadow-xl"
         >
           <div className="text-xs font-semibold text-[var(--text-primary)]">
             Embed or cite this chart
@@ -156,7 +156,7 @@ export function ChartShareBar({
           {manualCopy && <p role="status" className="mt-2 text-xs">Clipboard access is unavailable. Copy the selected snippet manually.</p>}
           <div className="mt-3 space-y-2.5">
             <div>
-              <div className="mb-1 flex items-center justify-between text-[11px]">
+              <div className="mb-1 flex items-center justify-between text-2xs">
                 <span className="font-medium text-[var(--text-secondary)]">HTML Embed (&lt;iframe&gt;)</span>
                 <button
                   type="button"
@@ -173,13 +173,13 @@ export function ChartShareBar({
                   )}
                 </button>
               </div>
-              <pre data-snippet="iframe" className="font-mono-num overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg)] p-2 text-[10px] text-[var(--text-secondary)]">
+              <pre data-snippet="iframe" className="font-mono-num overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2 text-2xs text-[var(--text-secondary)]">
                 {iframeCode}
               </pre>
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between text-[11px]">
+              <div className="mb-1 flex items-center justify-between text-2xs">
                 <span className="font-medium text-[var(--text-secondary)]">Markdown link (Substack / Reddit)</span>
                 <button
                   type="button"
@@ -196,7 +196,7 @@ export function ChartShareBar({
                   )}
                 </button>
               </div>
-              <pre data-snippet="markdown" className="font-mono-num overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg)] p-2 text-[10px] text-[var(--text-secondary)]">
+              <pre data-snippet="markdown" className="font-mono-num overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2 text-2xs text-[var(--text-secondary)]">
                 {markdownCode}
               </pre>
             </div>

@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { getFundamentalsIndex } from "@/data/repository";
 import type { SearchIndexEntry } from "@/data/search-index";
 import { getTrendingTickers, type TrendingTickerItem } from "@/lib/trending";
+import { isQuotePageHeadline } from "./headline-quality.ts";
 
 export type { TrendingTickerItem };
 
@@ -403,7 +404,7 @@ async function fetchCuratedGoogleNewsBatch(
       }
       title = title.replace(/^(?:Exclusive|FirstFT|Essay)\s*[|:]\s*/i, "").trim();
 
-      if (!title || SLOP_HEADLINE_RE.test(title)) continue;
+      if (!title || SLOP_HEADLINE_RE.test(title) || isQuotePageHeadline(title)) continue;
 
       const detected = detectTickersInHeadline(title, byTicker, matchBrands);
       const relevant = detected.filter((t) => requestedSet.has(t));

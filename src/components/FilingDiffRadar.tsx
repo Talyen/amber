@@ -103,13 +103,13 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
   return (
     <div className="space-y-5">
       {topTakeaways.length > 0 && (
-        <section className="rounded-xl border border-[var(--amber-border)] bg-[var(--amber-soft)] p-4 sm:p-5">
+        <section className="rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold text-[var(--amber)]">
               Key Filing Takeaways{takeawaysMatchLatest && ` (${company.lastFiling.type})`}
             </h2>
             {takeawaysMatchLatest && (
-              <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+              <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                 Filed {company.lastFiling.date}
               </span>
             )}
@@ -170,7 +170,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? "bg-[var(--text-primary)] text-[var(--bg)]"
                     : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -217,7 +217,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ${materialityStyle(diff.materiality)}`}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-2xs font-semibold ${materialityStyle(diff.materiality)}`}
                 >
                   <span
                     aria-hidden="true"
@@ -231,17 +231,17 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                   />
                   {diff.materiality === "Medium" ? "Med" : diff.materiality}
                 </span>
-                <span className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--text-secondary)]">
                   {diff.category}
                 </span>
-                <span className="font-mono-num inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                <span className="font-mono-num inline-flex items-center gap-1 text-2xs text-[var(--text-muted)]">
                   <FileText className="h-3 w-3" />
                   {diff.filingType} ({diff.filingDate})
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                   {diff.section}
                 </span>
                 <button
@@ -262,7 +262,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                       accessionNumber: diff.accessionNumber,
                     })
                   }
-                  className="inline-flex h-6 items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
+                  className="inline-flex h-6 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
                 >
                   <Download className="h-3 w-3" />
                   PNG
@@ -270,7 +270,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
               </div>
             </div>
 
-            <h3 className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+            <h3 className="mt-3 text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
               {diff.headline}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -280,7 +280,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
             {/* Before vs After Comparison */}
             <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
-                <div className="text-[10px] font-semibold text-[var(--text-muted)]">
+                <div className="text-2xs font-semibold text-[var(--text-muted)]">
                   Before
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -289,7 +289,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
               </div>
 
               <div className="rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] p-3.5">
-                <div className="flex items-center gap-1 text-[10px] font-semibold text-[var(--amber)]">
+                <div className="flex items-center gap-1 text-2xs font-semibold text-[var(--amber)]">
                   <ArrowRight className="h-3 w-3" />
                   After
                 </div>
@@ -302,7 +302,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                     return isNovel ? (
                       <mark
                         key={i}
-                        className="rounded bg-[var(--amber)]/20 px-0.5 text-[var(--text-primary)]"
+                        className="rounded-lg bg-[var(--amber)]/20 px-0.5 text-[var(--text-primary)]"
                       >
                         {tok}
                       </mark>
@@ -328,12 +328,12 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                   href={edgarUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-mono-num text-[10px] text-[var(--amber)] hover:underline"
+                  className="font-mono-num text-2xs text-[var(--amber)] hover:underline"
                 >
                   EDGAR {diff.accessionNumber} ↗
                 </a>
               ) : (
-                <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
+                <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                   EDGAR {diff.accessionNumber}
                 </span>
               )}

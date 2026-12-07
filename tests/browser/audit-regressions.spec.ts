@@ -323,7 +323,7 @@ test("Valuation Studio shows the range and opens a shared FFO scenario", async (
   await page.goto("/t/REG?tab=dcf&model=scenario");
   await expect(page.getByRole("button", { name: "Funds From Operations", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Bear–bull range", { exact: false })).toBeVisible();
-  await expect(page.getByText(/% Modeled (Upside|Downside)/)).toBeVisible();
+  await expect(page.getByText("Your fair value today", { exact: false })).toBeVisible();
 
   await page.goto("/t/REG?tab=dcf&model=scenario&lens=ffo&rev=7&m=30&exit=14.7");
   await expect(page.getByText("Shared 5-Year Thesis", { exact: false })).toBeVisible();

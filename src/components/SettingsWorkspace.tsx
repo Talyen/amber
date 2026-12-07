@@ -414,7 +414,7 @@ export function SettingsWorkspace({
                     value={handle}
                     onChange={(e) => updateDraft({ handle: e.target.value })}
                     placeholder="e.g. value_owl"
-                    className="font-mono-num h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+                    className="font-mono-num h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
                   />
                 </div>
 
@@ -472,7 +472,7 @@ export function SettingsWorkspace({
                   type="button"
                   disabled={syncingWatchlistAlerts || removingAlerts.length > 0}
                   onClick={handleSyncWatchlistAlerts}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-[11px] font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2.5 text-2xs font-semibold text-[var(--amber)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   {syncingWatchlistAlerts ? "Syncing…" : "Enable for Watchlist"}
                 </button>
@@ -504,7 +504,7 @@ export function SettingsWorkspace({
                   {alertTickers.map((t) => (
                     <span
                       key={t}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs"
                     >
                       <Link
                         href={`/t/${t}`}
@@ -517,7 +517,7 @@ export function SettingsWorkspace({
                         disabled={syncingWatchlistAlerts || removingAlerts.includes(t)}
                         onClick={() => handleUnsubscribeAlert(t)}
                         aria-label={`Unsubscribe from ${t} filing alerts`}
-                        className="inline-flex h-4 w-4 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--negative)] disabled:opacity-50 cursor-pointer"
+                        className="inline-flex h-4 w-4 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--negative)] disabled:opacity-50 cursor-pointer"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -570,7 +570,7 @@ export function SettingsWorkspace({
                     <button
                       type="button"
                       onClick={() => setConfirmWithdraw(true)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--negative)] hover:text-[var(--negative)] cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--negative)] hover:text-[var(--negative)] cursor-pointer"
                     >
                       Withdraw Arena Portfolio
                     </button>
@@ -580,7 +580,7 @@ export function SettingsWorkspace({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteAccount(true)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--negative)] transition-colors hover:border-[var(--negative)] cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--negative)] transition-colors hover:border-[var(--negative)] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete Account
@@ -601,14 +601,14 @@ export function SettingsWorkspace({
                       type="button"
                       disabled={deleting}
                       onClick={handleWithdrawPortfolio}
-                      className="h-7 rounded-md bg-[var(--negative)] px-3 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                      className="h-7 rounded-lg bg-[var(--negative)] px-3 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
                     >
                       {deleting ? "Removing…" : "Confirm Withdraw"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmWithdraw(false)}
-                      className="h-7 rounded-md border border-[var(--border)] px-2.5 text-xs text-[var(--text-secondary)] cursor-pointer"
+                      className="h-7 rounded-lg border border-[var(--border)] px-2.5 text-xs text-[var(--text-secondary)] cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -626,14 +626,14 @@ export function SettingsWorkspace({
                       type="button"
                       disabled={deleting}
                       onClick={handleDeleteAccount}
-                      className="h-7 rounded-md bg-[var(--negative)] px-3 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                      className="h-7 rounded-lg bg-[var(--negative)] px-3 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
                     >
                       {deleting ? "Deleting…" : "Yes, Delete Account"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteAccount(false)}
-                      className="h-7 rounded-md border border-[var(--border)] px-2.5 text-xs text-[var(--text-secondary)] cursor-pointer"
+                      className="h-7 rounded-lg border border-[var(--border)] px-2.5 text-xs text-[var(--text-secondary)] cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -724,7 +724,7 @@ function DigestSettings() {
           <div className="text-xs font-semibold text-[var(--text-primary)]">
             Daily Watchlist Digest
           </div>
-          <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+          <p className="mt-0.5 text-2xs text-[var(--text-secondary)]">
             One concise email whenever your starred companies trigger new SEC signals — includes Filing Diff Radar highlights.
           </p>
         </div>
@@ -820,7 +820,7 @@ function DigestSettings() {
             Saved Thesis IRR Targets (enterprise or equity by lens)
           </label>
           {digestPrefs.includeValuationTriggers && (
-            <div className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
+            <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-2xs">
               {[12, 15, 20].map((pct) => (
                 <button
                   key={pct}
@@ -832,7 +832,7 @@ function DigestSettings() {
                       valuationIrrThreshold: pct,
                     })
                   }
-                  className={`font-mono-num rounded px-1.5 py-0.5 transition-colors cursor-pointer ${
+                  className={`font-mono-num rounded-lg px-1.5 py-0.5 transition-colors cursor-pointer ${
                     digestPrefs.valuationIrrThreshold === pct
                       ? "bg-[var(--amber-soft)] font-semibold text-[var(--amber)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"

@@ -93,40 +93,40 @@ export function PriceVsFundamentalsChart({
 
         <span
           title={verdict.detail}
-          className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${verdict.tone}`}
+          className={`inline-flex rounded-full px-2.5 py-1 text-2xs font-semibold ring-1 ring-inset ${verdict.tone}`}
         >
           {verdict.badge}
         </span>
       </div>
 
       {/* Live Hover Readout */}
-      <div className="mt-4 grid grid-cols-3 gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs">
+      <div className="mt-5 grid grid-cols-3 gap-6 text-xs">
         <div>
-          <div className="text-[10px] text-[var(--text-muted)]">Period</div>
+          <div className="text-2xs text-[var(--text-muted)]">Period</div>
           <div className="font-mono-num font-semibold text-[var(--text-primary)]">
             {active.fiscalYear}
           </div>
         </div>
         <div>
-          <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
             <span className="h-0.5 w-2.5 bg-[var(--amber)]" />
             Share Price
           </div>
           <div className="font-mono-num font-semibold text-[var(--amber)]">
             ${active.price.toFixed(2)}{" "}
-            <span className="text-[10px] font-normal text-[var(--text-muted)]">
+            <span className="text-2xs font-normal text-[var(--text-muted)]">
               ({formatPct(active.priceIdx - 100, true, 0)})
             </span>
           </div>
         </div>
         <div>
-          <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
             <span className="h-0.5 w-2.5 bg-[var(--text-primary)]" />
             {fundLabel}
           </div>
           <div className="font-mono-num font-semibold text-[var(--text-primary)]">
             ${active.fundVal.toFixed(2)}{" "}
-            <span className="text-[10px] font-normal text-[var(--text-muted)]">
+            <span className="text-2xs font-normal text-[var(--text-muted)]">
               ({formatPct(active.fundIdx - 100, true, 0)})
             </span>
           </div>
@@ -154,7 +154,7 @@ export function PriceVsFundamentalsChart({
             x={padL - 8}
             y={yFor(100) + 3.5}
             textAnchor="end"
-            className="font-mono-num fill-[var(--text-muted)] text-[10px]"
+            className="font-mono-num fill-[var(--text-muted)] text-2xs"
           >
             100
           </text>
@@ -162,7 +162,7 @@ export function PriceVsFundamentalsChart({
             x={padL - 8}
             y={padT + 6}
             textAnchor="end"
-            className="font-mono-num fill-[var(--text-muted)] text-[10px]"
+            className="font-mono-num fill-[var(--text-muted)] text-2xs"
           >
             {Math.round(maxVal)}
           </text>
@@ -231,7 +231,7 @@ export function PriceVsFundamentalsChart({
                   x={cx}
                   y={H - 8}
                   textAnchor="middle"
-                  className={`font-mono-num text-[10px] ${
+                  className={`font-mono-num text-2xs ${
                     isActive
                       ? "fill-[var(--text-primary)] font-semibold"
                       : "fill-[var(--text-muted)]"

@@ -68,7 +68,7 @@ export function MetricHint({
         <span
           id={tipId}
           role="tooltip"
-          className={`pointer-events-none absolute bottom-full z-50 mb-2 w-56 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-left text-[11px] font-normal leading-relaxed text-[var(--text-secondary)] shadow-xl whitespace-normal normal-case tracking-normal ${alignClass}`}
+          className={`pointer-events-none absolute bottom-full z-50 mb-2 w-56 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-left text-2xs font-normal leading-relaxed text-[var(--text-secondary)] shadow-xl whitespace-normal normal-case tracking-normal ${alignClass}`}
         >
           <strong className="block font-semibold text-[var(--text-primary)]">
             {label}

@@ -156,14 +156,14 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
       <section className="card p-5 sm:p-6 lg:col-span-5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+            <h2 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
               Assumptions
             </h2>
           </div>
           <button
             type="button"
             onClick={resetDefaults}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
           >
             <RotateCcw className="h-3 w-3" />
             Reset
@@ -199,7 +199,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 } as React.CSSProperties
               }
             />
-            <div className="font-mono-num mt-1 flex justify-between text-[10px] text-[var(--text-muted)]">
+            <div className="font-mono-num mt-1 flex justify-between text-2xs text-[var(--text-muted)]">
               <span>6.5%</span>
               <span>10.5%</span>
               <span>15.0%</span>
@@ -234,7 +234,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 } as React.CSSProperties
               }
             />
-            <div className="font-mono-num mt-1 flex justify-between text-[10px] text-[var(--text-muted)]">
+            <div className="font-mono-num mt-1 flex justify-between text-2xs text-[var(--text-muted)]">
               <span>12x</span>
               <span>25x</span>
               <span>40x</span>
@@ -269,7 +269,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 } as React.CSSProperties
               }
             />
-            <div className="font-mono-num mt-1 flex justify-between text-[10px] text-[var(--text-muted)]">
+            <div className="font-mono-num mt-1 flex justify-between text-2xs text-[var(--text-muted)]">
               <span>1%</span>
               <span>28%</span>
               <span>55%</span>
@@ -304,7 +304,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 } as React.CSSProperties
               }
             />
-            <div className="mt-2 flex items-center justify-between rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs">
+            <div className="mt-2 flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs">
               <span className="text-[var(--text-secondary)]">
                 Net Year-10 True FCF Margin
               </span>
@@ -341,7 +341,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 </span>
               </div>
               {atSolverLimit && (
-                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                <p className="mt-1 text-2xs text-[var(--text-muted)]">
                   Reached solver bound ({result.clamped === "high" ? "+85%" : "-25%"}) under current assumptions.
                 </p>
               )}
@@ -369,7 +369,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
 
           <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-3">
             <div>
-              <div className="text-[11px] text-[var(--text-muted)]">
+              <div className="text-2xs text-[var(--text-muted)]">
                 Current Enterprise Value
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
@@ -377,7 +377,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[var(--text-muted)]">
+              <div className="text-2xs text-[var(--text-muted)]">
                 {atSolverLimit ? "Year-10 Revenue at Solver Limit" : "Implied Year-10 Revenue"}
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
@@ -385,7 +385,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[var(--text-muted)]">
+              <div className="text-2xs text-[var(--text-muted)]">
                 {atSolverLimit ? "Year-10 True FCF at Solver Limit" : "Implied Year-10 True FCF"}
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
@@ -402,7 +402,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Implied 10Y CAGR Sensitivity Matrix
               </h3>
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-2xs text-[var(--text-muted)]">
                 Rows: WACC · Columns: terminal True FCF multiple
               </p>
             </div>
@@ -412,13 +412,13 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
             <table className="w-full border-separate border-spacing-1 text-center text-xs">
               <thead>
                 <tr>
-                  <th className="px-2 py-1.5 text-left text-[11px] font-medium text-[var(--text-muted)]">
+                  <th className="px-2 py-1.5 text-left text-2xs font-medium text-[var(--text-muted)]">
                     WACC \ Mult
                   </th>
                   {multSteps.map((m, mIdx) => (
                     <th
                       key={`m-${mIdx}`}
-                      className={`font-mono-num px-2 py-1.5 text-[11px] font-medium ${
+                      className={`font-mono-num px-2 py-1.5 text-2xs font-medium ${
                         m === terminalMultiple
                           ? "text-[var(--amber)]"
                           : "text-[var(--text-secondary)]"
@@ -434,7 +434,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                   <tr key={`w-${rIdx}`}>
                     <th
                       scope="row"
-                      className={`font-mono-num px-2 py-1.5 text-left text-[11px] font-medium ${
+                      className={`font-mono-num px-2 py-1.5 text-left text-2xs font-medium ${
                         w === wacc
                           ? "text-[var(--amber)]"
                           : "text-[var(--text-secondary)]"
@@ -454,7 +454,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                               setWacc(w);
                               setTerminalMultiple(multSteps[cIdx]);
                             }}
-                            className={`font-mono-num w-full rounded-md px-2 py-2 text-xs transition-colors cursor-pointer ${
+                            className={`font-mono-num w-full rounded-lg px-2 py-2 text-xs transition-colors cursor-pointer ${
                               isSelected
                                 ? "bg-[var(--amber-soft)] font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
                                 : "bg-[var(--surface-subtle)] text-[var(--text-primary)] hover:bg-[var(--border)]"

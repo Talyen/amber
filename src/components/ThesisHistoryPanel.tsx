@@ -40,7 +40,7 @@ export function ThesisHistoryPanel({
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
           <History className="h-3.5 w-3.5 text-[var(--amber)]" aria-hidden="true" />
           Thesis Journal
-          <span className="font-mono-num rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+          <span className="font-mono-num rounded-lg bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs font-medium text-[var(--text-muted)]">
             {entries.length}
           </span>
         </span>
@@ -60,12 +60,12 @@ export function ThesisHistoryPanel({
               className="flex flex-col justify-between gap-2 py-2.5 sm:flex-row sm:items-start"
             >
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs">
                   <span className="font-semibold text-[var(--text-primary)]">
                     {formatShortDate(item.createdAt)}
                   </span>
                   {idx === 0 && (
-                    <span className="rounded bg-[var(--amber-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--amber)]">
+                    <span className="rounded-lg bg-[var(--amber-soft)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--amber)]">
                       Latest
                     </span>
                   )}
@@ -96,13 +96,13 @@ export function ThesisHistoryPanel({
                 <button
                   type="button"
                   onClick={() => onRestore(item)}
-                  className="inline-flex shrink-0 items-center gap-1 self-start rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
+                  className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   Restore
                 </button>
               ) : (
-                <span className="text-[11px] text-[var(--text-muted)]">Model unavailable</span>
+                <span className="text-2xs text-[var(--text-muted)]">Model unavailable</span>
               )}
             </li>
           ))}

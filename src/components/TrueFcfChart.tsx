@@ -41,6 +41,7 @@ export function TrueFcfChart({
   const cadence = quarterlySeries.length >= 4 ? controlledCadence ?? internalCadence : "annual";
   const setCadence = (next: "annual" | "quarterly") => {
     setHoveredIdx(null);
+    setBridgeYear(null);
     setInternalCadence(next);
     onCadenceChange?.(next);
   };
@@ -51,10 +52,12 @@ export function TrueFcfChart({
   const active =
     activeSeries[Math.min(hoveredIdx, activeSeries.length - 1)] ??
     activeSeries[activeSeries.length - 1];
+  const [bridgeYear, setBridgeYear] = useState<string | null>(null);
+  const bridgePeriod = activeSeries.find((d) => d.fiscalYear === bridgeYear) ?? activeSeries[activeSeries.length - 1];
 
   // Precision SVG coordinate space (fixed aspect ratio, zero layout shift)
   const W = 760;
-  const H = 300;
+  const H = 280;
   const padL = 64;
   const padR = 54;
   const padT = 22;
@@ -76,13 +79,16 @@ export function TrueFcfChart({
     padT + ((maxCash - val) / cashRange) * plotH;
   const zeroY = yCash(0);
 
-  // Secondary axis for Diluted Shares (line overlay)
+  // Diluted shares get their own small chart beneath the cash bars.
+  const SH = 72;
+  const first = activeSeries[0];
+  const last = activeSeries[activeSeries.length - 1];
   const shareValues = activeSeries.map((d) => d.dilutedShares);
-  const minShares = Math.min(...shareValues) * 0.92;
-  const maxShares = Math.max(...shareValues) * 1.06;
-  const shareRange = Math.max(1, maxShares - minShares);
+  const minShares = Math.min(...shareValues);
+  const maxShares = Math.max(...shareValues);
+  const shareRange = Math.max(maxShares * 0.02, maxShares - minShares);
   const yShare = (shares: number) =>
-    padT + ((maxShares - shares) / shareRange) * plotH;
+    8 + ((maxShares - shares) / shareRange) * (SH - 16);
 
   const groupW = plotW / activeSeries.length;
   const barW = Math.min(24, (groupW - 36) / 3);
@@ -103,8 +109,8 @@ export function TrueFcfChart({
     <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-            Reported FCF vs. Stock-Based Compensation &amp; True FCF
+          <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+            Reported FCF, stock comp and True FCF
           </h2>
         </div>
 
@@ -124,8 +130,8 @@ export function TrueFcfChart({
 
       {/* Zero-CLS live readout bar synced to hovered fiscal year */}
       {cadence === "quarterly" && quarterlySeries.length >= 4 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs">
-          <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+          <span className="text-2xs font-semibold text-[var(--text-muted)]">
             Quarterly Momentum
           </span>
           {momentum.latestYoyRevGrowthPct !== null && (
@@ -169,39 +175,39 @@ export function TrueFcfChart({
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 sm:grid-cols-5">
+      <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
         <div>
-          <div className="text-[11px] font-medium text-[var(--text-muted)]">
+          <div className="text-2xs font-medium text-[var(--text-muted)]">
             Period
           </div>
-          <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
+          <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
             {active.fiscalYear}
           </div>
         </div>
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-            <span className="h-2 w-2 rounded-xs bg-[var(--reported)]" />
+          <div className="flex items-center gap-1.5 text-2xs font-medium text-[var(--text-muted)]">
+            <span className="h-2 w-2 rounded-lg bg-[var(--reported)]" />
             Reported FCF
           </div>
-          <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
+          <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
             {formatCurrencyCompact(active.reportedFcf)}
           </div>
         </div>
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-            <span className="h-2 w-2 rounded-xs bg-[var(--sbc)]" />
+          <div className="flex items-center gap-1.5 text-2xs font-medium text-[var(--text-muted)]">
+            <span className="h-2 w-2 rounded-lg bg-[var(--sbc)]" />
             SBC Expense
           </div>
-          <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--sbc)]">
+          <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--sbc)]">
             {formatCurrencyCompact(active.sbc)}{" "}
-            <span className="text-[11px] font-normal text-[var(--text-muted)]">
+            <span className="text-2xs font-normal text-[var(--text-muted)]">
               ({formatPct(active.revenue > 0 ? active.sbcPctRevenue : null)})
             </span>
           </div>
         </div>
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-            <span className="h-2 w-2 rounded-xs bg-[var(--amber)]" />
+          <div className="flex items-center gap-1.5 text-2xs font-medium text-[var(--text-muted)]">
+            <span className="h-2 w-2 rounded-lg bg-[var(--amber)]" />
             True FCF
           </div>
           <div
@@ -212,21 +218,21 @@ export function TrueFcfChart({
             }`}
           >
             {formatCurrencyCompact(active.trueFcf)}{" "}
-            <span className="text-[11px] font-normal text-[var(--text-muted)]">
+            <span className="text-2xs font-normal text-[var(--text-muted)]">
               ({formatPct(active.revenue > 0 ? active.trueFcfMargin : null)})
             </span>
           </div>
         </div>
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-2xs font-medium text-[var(--text-muted)]">
             <span className="h-0.5 w-2.5 bg-[var(--text-primary)]" />
             Diluted Shares
           </div>
-          <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
+          <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
             {active.dilutedShares.toLocaleString()}M
             {active.yoyShareChangePct !== null && (
               <span
-                className={`ml-1 text-[11px] font-normal ${
+                className={`ml-1 text-2xs font-normal ${
                   active.yoyShareChangePct > 0.5
                     ? "text-[var(--negative)]"
                     : active.yoyShareChangePct < -0.5
@@ -247,7 +253,7 @@ export function TrueFcfChart({
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto w-full select-none"
           role="img"
-          aria-label={`${company.ticker} Reported FCF, SBC, True FCF, and Diluted Shares chart`}
+          aria-label={`${company.ticker} Reported FCF, SBC and True FCF chart`}
         >
           {/* Horizontal grid lines */}
           {ticks.map((val, i) => {
@@ -268,7 +274,7 @@ export function TrueFcfChart({
                   x={padL - 10}
                   y={y + 3.5}
                   textAnchor="end"
-                  className="font-mono-num fill-[var(--text-muted)] text-[10px]"
+                  className="font-mono-num fill-[var(--text-muted)] text-2xs"
                 >
                   {formatCurrencyCompact(val)}
                 </text>
@@ -310,8 +316,8 @@ export function TrueFcfChart({
               <g
                 key={d.fiscalYear}
                 onMouseEnter={() => setHoveredIdx(idx)}
-                onClick={() => setHoveredIdx(idx)}
-                onFocus={() => setHoveredIdx(idx)}
+                onClick={() => { setHoveredIdx(idx); setBridgeYear(d.fiscalYear); }}
+                onFocus={() => { setHoveredIdx(idx); setBridgeYear(d.fiscalYear); }}
                 className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
                 tabIndex={0}
                 aria-label={`${d.fiscalYear}: Reported FCF ${formatCurrencyCompact(d.reportedFcf)}, SBC ${formatCurrencyCompact(d.sbc)}, True FCF ${formatCurrencyCompact(d.trueFcf)}`}
@@ -352,7 +358,7 @@ export function TrueFcfChart({
                   x={centerX}
                   y={H - 10}
                   textAnchor="middle"
-                  className={`font-mono-num text-[11px] ${
+                  className={`font-mono-num text-2xs ${
                     isHovered
                       ? "fill-[var(--text-primary)] font-semibold"
                       : "fill-[var(--text-muted)]"
@@ -364,55 +370,51 @@ export function TrueFcfChart({
             );
           })}
 
-          {/* Diluted Shares Line Overlay */}
+        </svg>
+      </div>
+
+      <div className="mt-2 border-t border-[var(--border)] pt-4">
+        <div className="flex items-baseline justify-between gap-3 text-xs">
+          <span className="text-[var(--text-secondary)]">Diluted shares</span>
+          <span className="font-mono-num text-[var(--text-muted)]">
+            {first.dilutedShares.toLocaleString()}M → <strong className="text-[var(--text-primary)]">{last.dilutedShares.toLocaleString()}M</strong>
+          </span>
+        </div>
+        <svg
+          viewBox={`0 0 ${W} ${SH}`}
+          className="mt-2 h-auto w-full select-none"
+          role="img"
+          aria-label={`${company.ticker} diluted share count from ${first.dilutedShares.toLocaleString()}M to ${last.dilutedShares.toLocaleString()}M`}
+        >
           <path
             d={sharePath}
             fill="none"
-            stroke="var(--text-primary)"
-            strokeWidth={1.6}
-            strokeOpacity={0.65}
-            pointerEvents="none"
+            stroke={last.dilutedShares > first.dilutedShares * 1.01 ? "var(--negative)" : last.dilutedShares < first.dilutedShares * 0.99 ? "var(--positive)" : "var(--text-secondary)"}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
-
-          {activeSeries.map((d, idx) => {
-            const cx = padL + idx * groupW + groupW / 2;
-            const cy = yShare(d.dilutedShares);
-            const isHovered = idx === hoveredIdx;
-            return (
-              <circle
-                key={`pt-${d.fiscalYear}`}
-                cx={cx}
-                cy={cy}
-                r={isHovered ? 4.5 : 3}
-                fill={isHovered ? "var(--amber)" : "var(--surface)"}
-                stroke="var(--text-primary)"
-                strokeWidth={1.5}
-                pointerEvents="none"
-              />
-            );
-          })}
-
-          {/* Right axis label for share count */}
-          <text
-            x={W - 6}
-            y={padT + 4}
-            textAnchor="end"
-            className="font-mono-num fill-[var(--text-muted)] text-[10px]"
-          >
-            {Math.round(maxShares).toLocaleString()}M sh
-          </text>
-          <text
-            x={W - 6}
-            y={padT + plotH}
-            textAnchor="end"
-            className="font-mono-num fill-[var(--text-muted)] text-[10px]"
-          >
-            {Math.round(minShares).toLocaleString()}M sh
-          </text>
+          {activeSeries.map((d, idx) => (
+            <circle
+              key={`pt-${d.fiscalYear}`}
+              cx={padL + idx * groupW + groupW / 2}
+              cy={yShare(d.dilutedShares)}
+              r={idx === hoveredIdx ? 4 : 2.5}
+              fill={idx === hoveredIdx ? "var(--text-primary)" : "var(--surface)"}
+              stroke="var(--text-secondary)"
+              strokeWidth={1.5}
+            />
+          ))}
         </svg>
       </div>
     </section>
-    {showBridge && <TrueFcfWaterfall period={active} />}
+    {showBridge && (
+      <TrueFcfWaterfall
+        period={bridgePeriod}
+        periods={activeSeries}
+        onSelectPeriod={setBridgeYear}
+      />
+    )}
     </>
   );
 }

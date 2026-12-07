@@ -404,7 +404,7 @@ export function RevenueSankey({
             x={x0 - 10}
             y={revY0 + revH / 2 - 6}
             textAnchor="end"
-            className="fill-[var(--text-secondary)] text-[11px] font-medium"
+            className="fill-[var(--text-secondary)] text-2xs font-medium"
           >
             Revenue
           </text>
@@ -412,7 +412,7 @@ export function RevenueSankey({
             x={x0 - 10}
             y={revY0 + revH / 2 + 10}
             textAnchor="end"
-            className="font-mono-num fill-[var(--text-primary)] text-[12px] font-semibold"
+            className="font-mono-num fill-[var(--text-primary)] text-2xs font-semibold"
           >
             {formatCurrencyCompact(rev)}
           </text>
@@ -430,7 +430,7 @@ export function RevenueSankey({
             x={x1 + barW / 2}
             y={gpY0 - 16}
             textAnchor="middle"
-            className="fill-[var(--text-secondary)] text-[10px] font-medium"
+            className="fill-[var(--text-secondary)] text-2xs font-medium"
           >
             {hasIncomeBreakdown ? "Gross Profit" : "Op. Cash Flow"}
           </text>
@@ -438,7 +438,7 @@ export function RevenueSankey({
             x={x1 + barW / 2}
             y={gpY0 - 4}
             textAnchor="middle"
-            className="font-mono-num fill-[var(--amber)] text-[11px] font-semibold"
+            className="font-mono-num fill-[var(--amber)] text-2xs font-semibold"
           >
             {formatCurrencyCompact(grossProfit)} ({formatPct((grossProfit / rev) * 100, false, 0)})
           </text>
@@ -456,7 +456,7 @@ export function RevenueSankey({
             x={x1 + barW + 8}
             y={corY0 + corH / 2 + 4}
             textAnchor="start"
-            className="fill-[var(--text-muted)] text-[10px]"
+            className="fill-[var(--text-muted)] text-2xs"
           >
             {hasIncomeBreakdown ? "Cost of Rev" : "Op. Costs"}{" "}
             <tspan className="font-mono-num fill-[var(--text-secondary)] font-medium">
@@ -481,7 +481,7 @@ export function RevenueSankey({
                     x={x2 + barW / 2}
                     y={n.y0 - 16}
                     textAnchor="middle"
-                    className="fill-[var(--text-secondary)] text-[10px] font-medium"
+                    className="fill-[var(--text-secondary)] text-2xs font-medium"
                   >
                     {n.label}
                   </text>
@@ -489,7 +489,7 @@ export function RevenueSankey({
                     x={x2 + barW / 2}
                     y={n.y0 - 4}
                     textAnchor="middle"
-                    className="font-mono-num fill-[var(--amber)] text-[11px] font-semibold"
+                    className="font-mono-num fill-[var(--amber)] text-2xs font-semibold"
                   >
                     {formatCurrencyCompact(n.val)} ({formatPct((n.val / rev) * 100, false, 0)})
                   </text>
@@ -499,7 +499,7 @@ export function RevenueSankey({
                   x={x2 + barW + 8}
                   y={col2LabelY[idx] + 3.5}
                   textAnchor="start"
-                  className="fill-[var(--text-muted)] text-[10px]"
+                  className="fill-[var(--text-muted)] text-2xs"
                 >
                   {n.label}{" "}
                   <tspan className="font-mono-num fill-[var(--text-secondary)] font-medium">
@@ -536,7 +536,7 @@ export function RevenueSankey({
                   x={x3 + barW + 10}
                   y={n.labelY - 2}
                   textAnchor="start"
-                  className="fill-[var(--text-secondary)] text-[10px] font-medium"
+                  className="fill-[var(--text-secondary)] text-2xs font-medium"
                 >
                   {n.label}
                 </text>
@@ -544,7 +544,7 @@ export function RevenueSankey({
                   x={x3 + barW + 10}
                   y={n.labelY + 10}
                   textAnchor="start"
-                  className="font-mono-num fill-[var(--text-primary)] text-[10px] font-semibold"
+                  className="font-mono-num fill-[var(--text-primary)] text-2xs font-semibold"
                 >
                   {formatCurrencyCompact(n.val)} ({formatPct((n.val / rev) * 100, false, 0)})
                 </text>

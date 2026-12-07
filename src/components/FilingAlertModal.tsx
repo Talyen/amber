@@ -134,11 +134,11 @@ function FilingAlertForm({
         ref={dialogRef}
         aria-labelledby={titleId}
         {...lightDismiss}
-        className="amber-dialog m-auto w-[min(440px,calc(100vw-2rem))] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-5 text-[var(--text-primary)] shadow-2xl"
+        className="amber-dialog m-auto w-[min(440px,calc(100vw-2rem))] rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-5 text-[var(--text-primary)] shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="font-mono-num text-[11px] font-semibold text-[var(--text-primary)]">
+            <div className="font-mono-num text-2xs font-semibold text-[var(--text-primary)]">
               {ticker} Filing Alerts
             </div>
             <h2
@@ -152,7 +152,7 @@ function FilingAlertForm({
             type="button"
             onClick={closeModal}
             aria-label="Close alert dialog"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -172,7 +172,7 @@ function FilingAlertForm({
             <button
               type="button"
               onClick={closeModal}
-              className="mt-3 inline-flex h-8 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
+              className="mt-3 inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer"
             >
               Done
             </button>
@@ -195,7 +195,7 @@ function FilingAlertForm({
                 value={email}
                 onChange={(e) => setEnteredEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)]"
+                className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)]"
               />
             </div>
 
@@ -214,7 +214,7 @@ function FilingAlertForm({
               <button
                 type="button"
                 onClick={closeModal}
-                className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="h-8 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 Cancel
               </button>

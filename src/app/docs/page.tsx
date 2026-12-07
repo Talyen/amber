@@ -73,7 +73,7 @@ export default function DocsPage() {
                 <p>
                   <code className="font-mono-num text-xs">metrics.reverse_dcf</code> contains the Valuation Studio’s baseline assumptions and solver status. A <code className="font-mono-num text-xs">low</code> or <code className="font-mono-num text-xs">high</code> status means the implied-growth value is a bound. With <code className="font-mono-num text-xs">negative-ev</code>, the solver has no usable starting value.
                 </p>
-                <pre className="mt-2.5 overflow-x-auto rounded bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
+                <pre className="mt-2.5 overflow-x-auto rounded-lg bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
 {`curl -s "${SITE_URL}/api/v1/t/NVDA"
 curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
                 </pre>
@@ -86,7 +86,7 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
                 <p className="mt-1.5">
                   Screen 700+ companies by <code className="font-mono-num text-xs">lens</code>, <code className="font-mono-num text-xs">sector</code>, <code className="font-mono-num text-xs">minTrueFcfMargin</code>, <code className="font-mono-num text-xs">maxSbcPct</code>, <code className="font-mono-num text-xs">maxImpliedCagr</code>, <code className="font-mono-num text-xs">maxDilution</code>, <code className="font-mono-num text-xs">minMarketCapB</code>, and <code className="font-mono-num text-xs">limit</code> (1–50).
                 </p>
-                <pre className="mt-2.5 overflow-x-auto rounded bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
+                <pre className="mt-2.5 overflow-x-auto rounded-lg bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
 {`curl -s "${SITE_URL}/api/v1/screener?lens=cash-machines&minTrueFcfMargin=20&maxSbcPct=5&limit=10"`}
                 </pre>
               </div>
@@ -98,7 +98,7 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
                 <p className="mt-1.5">
                   Fetch recent high-materiality SEC 10-K/10-Q filing diffs and open-market Form 4 executive buys. Filter by <code className="font-mono-num text-xs">ticker</code>, <code className="font-mono-num text-xs">type</code> (<code className="font-mono-num text-xs">all</code> | <code className="font-mono-num text-xs">diffs</code> | <code className="font-mono-num text-xs">insiders</code>), and <code className="font-mono-num text-xs">limit</code> (1–50).
                 </p>
-                <pre className="mt-2.5 overflow-x-auto rounded bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
+                <pre className="mt-2.5 overflow-x-auto rounded-lg bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
 {`curl -s "${SITE_URL}/api/v1/signals?type=all&limit=15"`}
                 </pre>
               </div>

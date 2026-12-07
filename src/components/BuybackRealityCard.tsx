@@ -88,7 +88,7 @@ export function BuybackRealityCard({
         </h3>
 
         <span
-          className={`inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${verdict.tone}`}
+          className={`inline-flex items-center rounded-lg px-2.5 py-1 text-2xs font-semibold ring-1 ring-inset ${verdict.tone}`}
         >
           {verdict.label}
         </span>
@@ -96,8 +96,8 @@ export function BuybackRealityCard({
 
       {/* Visual Tug-of-War: Capital Returned vs. SBC Dilution */}
       {(returned > 0 || latest.sbc > 0) && (
-        <div className="mt-3.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5">
-          <div className="font-mono-num flex items-center justify-between text-[11px]">
+        <div className="mt-4">
+          <div className="font-mono-num flex items-center justify-between text-2xs">
             <span className="text-[var(--text-secondary)]">
               Returned{" "}
               <strong className="text-[var(--positive)]">
@@ -129,12 +129,12 @@ export function BuybackRealityCard({
       )}
 
       <div
-        className={`mt-4 grid grid-cols-2 gap-3 ${
+        className={`mt-5 grid grid-cols-2 gap-x-6 gap-y-4 ${
           hasDividends ? "sm:grid-cols-5" : "sm:grid-cols-4"
         }`}
       >
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
-          <div className="text-[11px] text-[var(--text-muted)]">
+        <div className="min-w-0">
+          <div className="text-2xs text-[var(--text-muted)]">
             Buybacks ({latest.fiscalYear})
           </div>
           <div className="font-mono-num mt-1 text-base font-semibold text-[var(--text-primary)]">
@@ -143,21 +143,21 @@ export function BuybackRealityCard({
         </div>
 
         {hasDividends && (
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
-            <div className="text-[11px] text-[var(--text-muted)]">
+          <div className="min-w-0">
+            <div className="text-2xs text-[var(--text-muted)]">
               Dividends ({latest.fiscalYear})
             </div>
             <div className="font-mono-num mt-1 text-base font-semibold text-[var(--positive)]">
               {formatCurrencyCompact(latestDividends)}
             </div>
-            <div className="font-mono-num mt-0.5 text-[10px] text-[var(--text-muted)]">
+            <div className="font-mono-num mt-0.5 text-2xs text-[var(--text-muted)]">
               {formatPct(dividendYieldPct, false, 2)} yield
             </div>
           </div>
         )}
 
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
-          <div className="text-[11px] text-[var(--text-muted)]">
+        <div className="min-w-0">
+          <div className="text-2xs text-[var(--text-muted)]">
             SBC Issued ({latest.fiscalYear})
           </div>
           <div className="font-mono-num mt-1 text-base font-semibold text-[var(--sbc)]">
@@ -165,8 +165,8 @@ export function BuybackRealityCard({
           </div>
         </div>
 
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
-          <div className="text-[11px] text-[var(--text-muted)]">
+        <div className="min-w-0">
+          <div className="text-2xs text-[var(--text-muted)]">
             {hasDividends ? "Total Shareholder Yield" : "Net Buyback Yield"}
           </div>
           <div
@@ -182,8 +182,8 @@ export function BuybackRealityCard({
           </div>
         </div>
 
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
-          <div className="text-[11px] text-[var(--text-muted)]">
+        <div className="min-w-0">
+          <div className="text-2xs text-[var(--text-muted)]">
             {fyOnly.length}Y Cumulative Net
           </div>
           <div
@@ -210,7 +210,7 @@ export function BuybackRealityCard({
         };
         return (
           <div className="mt-4 border-t border-[var(--border)] pt-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-2xs">
               <span className="font-semibold text-[var(--text-muted)]">
                 {mix.years}Y Capital Deployment Mix ({formatCurrencyCompact(mix.total)})
               </span>
@@ -218,7 +218,7 @@ export function BuybackRealityCard({
                 {mix.segments.map((seg) => (
                   <span key={seg.key} className="inline-flex items-center gap-1.5">
                     <span
-                      className={`h-2 w-2 rounded-xs ${segmentColors[seg.key] ?? "bg-[var(--border-strong)]"}`}
+                      className={`h-2 w-2 rounded-lg ${segmentColors[seg.key] ?? "bg-[var(--border-strong)]"}`}
                     />
                     <span>{seg.label}</span>
                     <strong className="font-mono-num text-[var(--text-primary)]">
