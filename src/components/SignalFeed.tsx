@@ -794,6 +794,7 @@ export function SignalFeed({
                       {briefInsiderBuy && (
                         <Link
                           href={`/t/${briefInsiderBuy.ticker}?tab=insiders`}
+                          rel="nofollow"
                           className="group block pt-3"
                         >
                           <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -1088,6 +1089,7 @@ export function SignalFeed({
                             <Link
                               key={t.id}
                               href={`/t/${t.ticker}?tab=insiders`}
+                              rel="nofollow"
                               className={`block px-4 py-3 transition-colors hover:bg-[var(--surface-subtle)] ${
                                 isBuy ? "border-l-2 border-l-[var(--positive)]" : ""
                               }`}

@@ -67,6 +67,7 @@ export function CommunityThesesPanel() {
                   <div className="min-w-0">
                     <Link
                       href={`/t/${item.ticker}?tab=dcf&model=scenario&lens=${item.lens}&rev=${item.revGrowth}&m=${item.targetMargin}&exit=${item.exitMultiple}`}
+                      rel="nofollow"
                       className="inline-flex items-baseline gap-1.5 hover:text-[var(--amber)]"
                     >
                       <span className="font-mono-num text-sm font-semibold text-[var(--amber)]">
@@ -112,6 +113,7 @@ export function CommunityThesesPanel() {
                 </Link>
                 <Link
                   href={`/t/${item.ticker}?tab=dcf&model=scenario&lens=${item.lens}&rev=${item.revGrowth}&m=${item.targetMargin}&exit=${item.exitMultiple}`}
+                  rel="nofollow"
                   className="shrink-0 font-medium text-[var(--amber)] hover:underline"
                 >
                   {item.fairValueToday !== null ? `Thesis value $${item.fairValueToday.toFixed(2)} →` : "Open model →"}

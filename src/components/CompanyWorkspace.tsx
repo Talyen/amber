@@ -400,6 +400,7 @@ export function CompanyWorkspace({
 
               <Link
                 href={`/portfolio?add=${company.ticker}`}
+                rel="nofollow"
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
                 <PieChart className="h-3.5 w-3.5" />
@@ -416,6 +417,7 @@ export function CompanyWorkspace({
                     .filter((t) => t !== company.ticker)
                     .slice(0, 3),
                 ].join(",")}`}
+                rel="nofollow"
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
                 <GitCompareArrows className="h-3.5 w-3.5" />

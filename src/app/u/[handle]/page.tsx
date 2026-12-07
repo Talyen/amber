@@ -19,6 +19,7 @@ import {
   computePresetExpectedReturn,
   type SavedScenarioLens,
 } from "@/lib/valuation-presets";
+import { SITE_URL } from "@/lib/site";
 
 // Published notes must reflect current visibility on every request.
 export const dynamic = "force-dynamic";
@@ -29,7 +30,9 @@ export async function generateMetadata({
   params: Promise<{ handle: string }>;
 }): Promise<Metadata> {
   const { handle } = await params;
+  const canonicalUrl = `${SITE_URL}/u/${encodeURIComponent(handle)}`;
   return {
+    alternates: { canonical: canonicalUrl },
     title: `${handle} | Investor Profile`,
     description: `Active portfolio and Arena track record for ${handle} on Amber.`,
   };
@@ -272,6 +275,7 @@ export default async function InvestorProfilePage({
                 <Link
                   key={item.ticker}
                   href={`/t/${item.ticker}?tab=dcf&model=scenario&lens=${item.lens}&rev=${item.revGrowth}&m=${item.targetMargin}&exit=${item.exitMultiple}`}
+                  rel="nofollow"
                   className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--amber-border)]"
                 >
                   <div className="flex items-start justify-between gap-2">

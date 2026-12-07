@@ -1320,6 +1320,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                           <div className="inline-flex flex-col items-end gap-0.5">
                             <Link
                               href={`/t/${h.ticker}?tab=dcf&model=scenario`}
+                              rel="nofollow"
                               title={[drift?.summary, thesis.thesisNote ?? `${thesis.lens.toUpperCase()} thesis — Fair value $${thesis.fairValueToday.toFixed(2)}`].filter(Boolean).join(" — ")}
                               className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold hover:border-[var(--amber-border)]"
                             >
@@ -1354,6 +1355,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         ) : (
                           <Link
                             href={`/t/${h.ticker}?tab=dcf&model=scenario`}
+                            rel="nofollow"
                             className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--amber)]"
                           >
                             + Thesis
@@ -1453,6 +1455,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       <Link
                         key={b.id}
                         href={`/t/${b.ticker}?tab=insiders`}
+                        rel="nofollow"
                         className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]"
                       >
                         <div className="min-w-0">

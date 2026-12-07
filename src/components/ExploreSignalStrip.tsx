@@ -139,6 +139,7 @@ export function ExploreSignalStrip({
               </div>
               <Link
                 href={`/t/${featuredInsiderBuy.ticker}?tab=insiders`}
+                rel="nofollow"
                 className="mt-2 block group"
               >
                 <div className="flex items-center gap-2 text-xs">

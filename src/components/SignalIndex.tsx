@@ -628,7 +628,7 @@ export function SignalIndex({
       : isEventLens
         ? `/t/${c.ticker}/filings`
         : isUnderpricedLens
-          ? `/t/${c.ticker}?tab=dcf`
+          ? `/t/${c.ticker}/valuation`
           : `/t/${c.ticker}`;
     const buyInfo = insiderBuySummaries[c.ticker];
     const eventInfo = materialEventSummaries[c.ticker];
@@ -664,6 +664,7 @@ export function SignalIndex({
             </button>
             <Link
               href={href}
+              rel={isInsiderLens ? "nofollow" : undefined}
               className="group inline-flex items-center gap-2 hover:text-[var(--amber)]"
             >
               <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">
@@ -695,6 +696,7 @@ export function SignalIndex({
               return (
                 <Link
                   href={`/t/${c.ticker}?tab=dcf&model=scenario`}
+                  rel="nofollow"
                   title={tooltipParts.join(" — ")}
                   className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold hover:opacity-90 ${badgeClass}`}
                 >

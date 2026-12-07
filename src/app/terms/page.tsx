@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TopNav } from "@/components/TopNav";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: `${SITE_URL}/terms` },
   title: "Terms of Service",
   description: "Terms of use and financial data disclaimers for Amber.",
 };

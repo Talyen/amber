@@ -5,11 +5,13 @@ import {
   getFundamentalsIndex,
 } from "@/data/repository";
 import { getCachedMarketNews } from "@/lib/market-news";
+import { SITE_URL } from "@/lib/site";
 import { SignalFeed, type FeedCompanyEntry } from "@/components/SignalFeed";
 
 export const revalidate = 86400;
 
 export const metadata: Metadata = {
+  alternates: { canonical: `${SITE_URL}/feed` },
   title: "Feed | SEC Filings, 8-K Events & Insider Trades",
   description:
     "Recent SEC 10-K/10-Q filing changes, Form 8-K events, Form 4 insider trades, and headlines across your watchlist or the full market.",
