@@ -33,6 +33,7 @@ import { formatAllocationPct, formatPct, scenarioIrrLabel } from "@/lib/finance"
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 
 import type { ExistingArenaPortfolio } from "@/components/LockPortfolioModal";
+import { UpsidePill } from "@/components/UpsidePill";
 
 const LockPortfolioModal = dynamic(
   () => import("@/components/LockPortfolioModal").then((m) => m.LockPortfolioModal),
@@ -1184,7 +1185,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                   <th scope="col">SBC / Rev</th>
                   <th scope="col">Dilution (4Y)</th>
                   <th scope="col">Implied 10Y</th>
-                  <th scope="col">Fair Value</th>
+                  <th scope="col">Upside</th>
                   <th scope="col">Saved Thesis</th>
                   <th scope="col" className="w-10">
                     <span className="sr-only">Remove</span>
@@ -1286,11 +1287,11 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       >
                         {formatPct(h.impliedCagr)}
                       </td>
-                      <td data-label="Fair Value" className="font-mono-num">
+                      <td data-label="Upside" className="font-mono-num">
                         {h.officialValuation?.status === "valued" ? (
                           <>
-                            ${h.officialValuation.fairValue.toFixed(2)}
-                            <span className="block text-xs text-[var(--text-secondary)]">{h.officialValuation.valuationDate}</span>
+                            <UpsidePill pct={h.officialValuation.comparison.upside * 100} />
+                            <span className="block text-xs text-[var(--text-muted)]">${h.officialValuation.fairValue.toFixed(2)} · {h.officialValuation.valuationDate}</span>
                           </>
                         ) : (
                           <span title={h.officialValuation?.reason ?? "Estimate unavailable"}>Unavailable</span>

@@ -81,7 +81,7 @@ const defaultColumns: readonly ScreenerColumn[] = [
   marketCap, trueFcfMargin, stockComp,
   { key: "netDilutionCagr", label: "Share Chg (4Y)", tip: "Annualized 4-year change in diluted share count (negative = buyback shrinkage)" },
   impliedCagr,
-  { key: "fairValueUpsidePct", label: "Fair Value", tip: "Estimated value per share versus the closing price on the valuation date" },
+  { key: "fairValueUpsidePct", label: "Upside", tip: "Fair value estimate versus the closing price on the valuation date" },
 ];
 
 const lensColumns = new Map<string, readonly ScreenerColumn[]>([
@@ -701,7 +701,7 @@ export function SignalIndex({
                 </span>
               )}
             </td>
-            <td data-label="Fair Value" title={c.officialValuation?.status === "valued" ? "Estimated value at the displayed close" : c.fairValueIssue} className="font-mono-num font-medium text-[var(--text-primary)]">
+            <td data-label="Upside" title={c.officialValuation?.status === "valued" ? "Estimated value at the displayed close" : c.fairValueIssue} className="font-mono-num font-medium text-[var(--text-primary)]">
               {typeof c.fairValue === "number" ? `$${c.fairValue.toFixed(2)}` : "—"}
               {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
@@ -790,7 +790,7 @@ export function SignalIndex({
               {formatPct(c.impliedCagr)}
             </td>
             <td
-              data-label="Fair Value"
+              data-label="Upside"
               title={c.officialValuation?.status === "valued"
                 ? `$${c.officialValuation.fairValue.toFixed(2)} per share vs. $${c.officialValuation.comparison.price.toFixed(2)} close on ${c.officialValuation.valuationDate}`
                 : c.officialValuation?.reason}
@@ -1274,7 +1274,7 @@ export function SignalIndex({
 
 const FEATURED_TICKERS = ["AAPL", "NVDA", "COST", "JPM", "MSFT", "AMZN"];
 
-/** A few well-known companies: what the price assumes against the record, then the estimate. */
+/** A few well-known companies: the gap to fair value at a glance, with growth context. */
 function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
   const featured = FEATURED_TICKERS.flatMap((ticker) => {
     const entry = entries.find((e) => e.ticker === ticker);
@@ -1297,25 +1297,33 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
                 <span className="font-semibold text-[var(--text-primary)]">{c.ticker}</span>
                 <span className="truncate text-xs text-[var(--text-muted)]">{c.name}</span>
               </span>
-              {typeof c.impliedCagr === "number" && typeof c.revenueCagr === "number" ? (
-                <span className="text-base leading-snug text-[var(--text-primary)]">
-                  Priced for <span className="font-mono-num font-semibold">{formatPct(c.impliedCagr)}</span>/yr growth.
-                  <span className="text-[var(--text-secondary)]"> Has grown <span className="font-mono-num">{formatPct(c.revenueCagr)}</span>/yr.</span>
+              <span className="flex items-baseline gap-2">
+                <span className={`font-mono-num text-3xl font-semibold tracking-[-0.03em] ${upsideTone(valuation.comparison.upside * 100)}`}>
+                  {formatSignedUpside(valuation.comparison.upside * 100)}
                 </span>
-              ) : typeof c.trueFcfMargin === "number" && !c.scenarioBasis.equityLensOnly ? (
-                <span className="text-base leading-snug text-[var(--text-primary)]">
-                  Keeps <span className="font-mono-num font-semibold">{formatPct(c.trueFcfMargin)}</span> of revenue as real cash.
+                <span className="text-xs text-[var(--text-secondary)]">
+                  {valuation.comparison.upside >= 0 ? "upside" : "downside"}
                 </span>
-              ) : null}
-              <span className="mt-auto flex items-center gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-secondary)]">
-                Fair value estimate
-                <span className="font-mono-num font-semibold text-[var(--text-primary)]">${valuation.fairValue.toFixed(2)}</span>
-                <UpsidePill pct={valuation.comparison.upside * 100} />
               </span>
+              {typeof c.impliedCagr === "number" && typeof c.revenueCagr === "number" && (
+                <span className="font-mono-num text-xs text-[var(--text-muted)]">
+                  Priced for {formatPct(c.impliedCagr)}/yr · grew {formatPct(c.revenueCagr)}/yr
+                </span>
+              )}
             </Link>
           </li>
         );
       })}
     </ul>
   );
+}
+
+function upsideTone(pct: number): string {
+  return pct >= 10 ? "text-[var(--positive)]" : pct <= -10 ? "text-[var(--negative)]" : "text-[var(--text-primary)]";
+}
+
+function formatSignedUpside(pct: number): string {
+  const digits = Math.abs(pct) >= 100 ? 0 : 1;
+  const shown = Number(pct.toFixed(digits));
+  return `${shown > 0 ? "+" : shown < 0 ? "\u2212" : ""}${Math.abs(shown).toFixed(digits)}%`;
 }

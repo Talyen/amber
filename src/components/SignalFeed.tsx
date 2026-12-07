@@ -591,9 +591,6 @@ export function SignalFeed({
                           <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                             {diff.headline}
                           </h3>
-                          <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                            {diff.summary}
-                          </p>
                         </Link>
                       ))}
 
@@ -1001,7 +998,7 @@ export function SignalFeed({
                               {d.headline}
                             </h3>
                             {!isBoilerplateEightK(d) && (
-                              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                              <p className="mt-1 line-clamp-1 text-xs text-[var(--text-muted)]">
                                 {d.summary}
                               </p>
                             )}
