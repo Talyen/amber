@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { isScenarioLens } from "@/lib/finance";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
@@ -233,6 +234,7 @@ export async function PUT(request: Request) {
     if (!preset) {
       return NextResponse.json({ error: "This thesis has been deleted." }, { status: 409 });
     }
+    revalidateTag("community-theses");
     return NextResponse.json({
       ok: true,
       preset: serializePreset(preset),
@@ -270,5 +272,6 @@ export async function DELETE(request: Request) {
       .where(and(eq(userValuationPresets.userId, userId), eq(userValuationPresets.ticker, ticker))),
   ]);
 
+  revalidateTag("community-theses");
   return NextResponse.json({ ok: true, deleted: ticker });
 }

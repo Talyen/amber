@@ -79,6 +79,7 @@ export function ExploreSignalStrip({
               </div>
               <Link
                 href={`/filings/${encodeURIComponent(diff.id)}`}
+                prefetch={false}
                 className="mt-2 block group"
               >
                 <div className="flex items-center gap-2 text-xs">
@@ -139,6 +140,7 @@ export function ExploreSignalStrip({
               </div>
               <Link
                 href={`/t/${featuredInsiderBuy.ticker}?tab=insiders`}
+                prefetch={false}
                 rel="nofollow"
                 className="mt-2 block group"
               >

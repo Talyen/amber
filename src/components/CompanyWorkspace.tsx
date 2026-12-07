@@ -370,7 +370,7 @@ export function CompanyWorkspace({
               <ul aria-label="Related stock comparisons" className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                 {relatedComparisons.map(({ slug, label }) => (
                   <li key={slug}>
-                    <Link href={`/compare/${slug}`} className="text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--amber)]">
+                    <Link href={`/compare/${slug}`} prefetch={false} className="text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--amber)]">
                       {label}
                     </Link>
                   </li>

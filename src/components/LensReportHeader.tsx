@@ -267,6 +267,7 @@ export function LensReportHeader({
               <Link
                 key={c.ticker}
                 href={`/t/${c.ticker}`}
+                prefetch={false}
                 className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 transition-colors hover:border-[var(--amber-border)]"
               >
                 <div className="min-w-0">

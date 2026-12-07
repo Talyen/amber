@@ -281,6 +281,7 @@ export function SectorQuadrantChart({
           </div>
           <Link
             href={`/t/${hoveredItem.ticker}`}
+            prefetch={false}
             className="inline-flex items-center gap-1 font-semibold text-[var(--amber)] hover:underline"
           >
             Open workspace

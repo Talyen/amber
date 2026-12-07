@@ -6,6 +6,9 @@ const browserFixture = process.env.AMBER_BROWSER_TEST_DATABASE_URL;
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
+  images: {
+    unoptimized: true,
+  },
   ...(browserFixture && {
     experimental: {
       fetchCacheKeyPrefix: new URL(browserFixture).pathname,

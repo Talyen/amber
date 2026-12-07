@@ -2,7 +2,7 @@ name: Verify valuation exchange calendar
 
 on:
   schedule:
-    - cron: "41 18 4 * *"
+    - cron: "32 19 4 * *"
   workflow_dispatch:
 
 permissions:

@@ -17,13 +17,13 @@ export default async function ArenaDetailOpenGraphImage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const portfolio = await getArenaPortfolioById(id);
+  const portfolio = await getArenaPortfolioById(id, { forSocialImage: true });
 
   if (!portfolio) {
     return fallbackImage("Amber Portfolio Arena", { fontSize: 44, fontWeight: 700, fontFamily: "system-ui, -apple-system, sans-serif" });
   }
 
-  const { spyReturn } = await getArenaPerformance(portfolio);
+  const { spyReturn } = await getArenaPerformance(portfolio, { forSocialImage: true });
   const alpha = typeof spyReturn === "number" ? portfolio.totalReturnPct - spyReturn : null;
   const roundedWeights = roundWeightsToHundred(portfolio.positions.map((p) => p.weightPct));
   const retColor =

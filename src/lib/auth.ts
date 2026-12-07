@@ -93,6 +93,12 @@ function createAuthInstance() {
     emailAndPassword: {
       enabled: false,
     },
+    session: {
+      cookieCache: {
+        enabled: true,
+        maxAge: 300,
+      },
+    },
     socialProviders,
     plugins: process.env.RESEND_API_KEY
       ? [

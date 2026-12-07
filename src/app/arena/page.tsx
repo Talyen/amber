@@ -4,7 +4,7 @@ import { ArenaLeaderboard } from "@/components/ArenaLeaderboard";
 import { arenaMonth } from "@/lib/arena-period";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 21600;
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/arena` },

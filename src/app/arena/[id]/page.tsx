@@ -85,6 +85,7 @@ export default async function ArenaDetailPage({
               <span className="font-mono-num inline-flex flex-wrap items-center gap-x-3 text-xs text-[var(--text-muted)]">
                 <Link
                   href={`/u/${encodeURIComponent(portfolio.handle)}`}
+                  prefetch={false}
                   className="hover:text-[var(--amber)] hover:underline"
                 >
                   {portfolio.handle}
@@ -235,6 +236,7 @@ export default async function ArenaDetailPage({
                       ) : (
                         <Link
                           href={`/t/${pos.ticker}`}
+                          prefetch={false}
                           className="inline-flex items-center gap-2 hover:text-[var(--amber)]"
                         >
                           <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">

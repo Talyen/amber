@@ -3,7 +3,7 @@ import { getFilingDiffsForTickers, getInsiderTradesForTickers } from "@/data/rep
 import { MAX_PORTFOLIO_HOLDINGS } from "@/lib/portfolio-link";
 
 const PORTFOLIO_SIGNALS_HEADERS = {
-  "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+  "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
 };
 
 export async function GET(request: Request) {

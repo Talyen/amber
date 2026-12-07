@@ -76,6 +76,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0040_valuation_delisting_index_sources.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0041_search_index_snapshots.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0042_repair_listed_share_units.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0043_query_performance_indexes.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -713,6 +714,22 @@ async function migrate() {
     throw new Error("Could not verify the search_index_snapshots table.");
   }
   console.log("[amber-migrate] Verified search_index_snapshots.");
+
+  const [queryIndexes] = await sql`
+    select count(*)::int as valid_indexes
+    from pg_index
+    where indisvalid and indisready
+      and indexrelid in (
+        to_regclass('public.user_valuation_presets_public_updated_idx'),
+        to_regclass('public.user_valuation_presets_public_ticker_updated_idx'),
+        to_regclass('public.diffs_date_idx'),
+        to_regclass('public.diffs_type_date_idx')
+      )
+  `;
+  if (queryIndexes?.valid_indexes !== 4) {
+    throw new Error("Could not verify query performance indexes on user_valuation_presets and filing_diffs.");
+  }
+  console.log("[amber-migrate] Verified query performance indexes.");
 }
 
 await migrate();

@@ -7,7 +7,8 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, Download, FileSpreadsheet, Link2, Plus, Share2, X } from "lucide-react";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
-import { DEFAULT_COMPARE_TICKERS, MAX_COMPARE_TICKERS, type ComparisonEntry } from "@/lib/compare";
+import { DEFAULT_COMPARE_TICKERS, MAX_COMPARE_TICKERS, toComparisonEntry, type ComparisonEntry } from "@/lib/compare";
+import type { SearchIndexEntry } from "@/data/search-index";
 import type { CompareCompanyHistory } from "@/lib/compare-history";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { exportComparisonCsv } from "@/lib/export-csv";
@@ -24,21 +25,47 @@ const PRESETS: Array<{ label: string; tickers: string[] }> = [
 
 interface CompareStudioProps {
   entries: ComparisonEntry[];
+  partialCatalog?: boolean;
   initialTickers?: string[];
   initialHistory?: CompareCompanyHistory[];
   children?: ReactNode;
 }
 
 export function CompareStudio({
-  entries,
+  entries: initialEntries,
+  partialCatalog = false,
   initialTickers,
   initialHistory = [],
   children,
 }: CompareStudioProps) {
+  const [entries, setEntries] = useState<ComparisonEntry[]>(initialEntries);
+  const [catalogLoaded, setCatalogLoaded] = useState(!partialCatalog);
+  const catalogPromiseRef = useRef<Promise<Map<string, ComparisonEntry>> | null>(null);
+
   const byTicker = useMemo(
     () => new Map(entries.map((e) => [e.ticker, e])),
     [entries]
   );
+
+  function ensureFullCatalog(): Promise<Map<string, ComparisonEntry>> {
+    if (catalogLoaded) return Promise.resolve(byTicker);
+    if (!catalogPromiseRef.current) {
+      catalogPromiseRef.current = fetch("/api/search-index")
+        .then((res) => (res.ok ? (res.json() as Promise<SearchIndexEntry[]>) : null))
+        .then((rows) => {
+          if (!Array.isArray(rows) || rows.length === 0) return byTicker;
+          const mapped = rows.map(toComparisonEntry);
+          setEntries(mapped);
+          setCatalogLoaded(true);
+          return new Map(mapped.map((e) => [e.ticker, e]));
+        })
+        .catch(() => {
+          catalogPromiseRef.current = null;
+          return byTicker;
+        });
+    }
+    return catalogPromiseRef.current;
+  }
 
   const [selectedTickers, setSelectedTickers] = useState<string[]>(
     () => (initialTickers?.length ? initialTickers : DEFAULT_COMPARE_TICKERS).filter(t => byTicker.has(t))
@@ -84,19 +111,32 @@ export function CompareStudio({
       const params = new URLSearchParams(window.location.search);
       const raw = params.get("t");
       if (raw !== null) {
-        const matchingTickers = raw
-          .split(",")
-          .map((t) => t.trim().toUpperCase())
-          .filter((t) => byTicker.has(t));
-        const parsed = [...new Set(matchingTickers)].slice(0, MAX_COMPARE_TICKERS);
-        setSelectedTickers(parsed);
+        const requested = [
+          ...new Set(
+            raw
+              .split(",")
+              .map((t) => t.trim().toUpperCase())
+              .filter(Boolean)
+          ),
+        ].slice(0, MAX_COMPARE_TICKERS);
+        const missing = requested.some((t) => !byTicker.has(t));
+        if (missing && !catalogLoaded) {
+          void ensureFullCatalog().then((fullMap) => {
+            if (!active) return;
+            setSelectedTickers(requested.filter((t) => fullMap.has(t)));
+            setRestoredSelection(true);
+          });
+          return;
+        }
+        setSelectedTickers(requested.filter((t) => byTicker.has(t)));
       }
       setRestoredSelection(true);
     });
     return () => {
       active = false;
     };
-  }, [byTicker]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Keep ?t= synced cleanly for 1-click Share without cluttering clean /compare/[slug] URLs on initial load
   useEffect(() => {
@@ -288,6 +328,7 @@ export function CompareStudio({
               >
                 <Link
                   href={`/t/${item.ticker}`}
+                  prefetch={false}
                   className="font-mono-num font-semibold text-[var(--amber)] hover:underline"
                 >
                   {item.ticker}
@@ -315,7 +356,11 @@ export function CompareStudio({
                   <input
                     type="text"
                     value={addQuery}
+                    onFocus={() => {
+                      void ensureFullCatalog();
+                    }}
                     onChange={(e) => {
+                      void ensureFullCatalog();
                       setAddQuery(e.target.value);
                       setActiveSuggestionIdx(0);
                     }}
@@ -381,13 +426,13 @@ export function CompareStudio({
             {PRESETS.map((preset) => (
               <button
                 key={preset.label}
-                disabled={!preset.tickers.some(t => byTicker.has(t))}
+                disabled={catalogLoaded && !preset.tickers.some(t => byTicker.has(t))}
                 type="button"
-                onClick={() =>
-                  setSelectedTickers(
-                    preset.tickers.filter((t) => byTicker.has(t))
-                  )
-                }
+                onClick={async () => {
+                  const map = catalogLoaded ? byTicker : await ensureFullCatalog();
+                  const next = preset.tickers.filter((t) => map.has(t));
+                  if (next.length > 0) setSelectedTickers(next);
+                }}
                 className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 {preset.label}
@@ -549,6 +594,7 @@ export function CompareStudio({
                     <th key={item.ticker} scope="col" className="font-mono-num">
                       <Link
                         href={`/t/${item.ticker}`}
+                        prefetch={false}
                         className="text-[var(--amber)] hover:underline"
                       >
                         {item.ticker}

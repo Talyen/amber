@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { arenaPortfolios, arenaPositions, arenaRebalances, companies } from "@/db/schema";
-import { getFundamentalsIndex } from "@/data/repository";
+import { getFundamentalsIndex, isDbAvailable, recordDbError } from "@/data/repository";
 import { normalizeCompanyName } from "@/lib/company-name";
 import type { SearchIndexEntry } from "@/data/search-index";
 import { createArenaBenchmarkLookup, arenaBenchmarkWindow, arenaPerformanceWindow, buildArenaPerformance, isArenaIndexBot } from "@/lib/arena-equity";
@@ -254,23 +254,30 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioSummary[]> {
 
     return views.sort((a, b) => b.totalReturnPct - a.totalReturnPct);
   } catch (err) {
+    recordDbError(err);
     console.warn("[amber-repo] Arena query failed:", err);
     return [];
   }
 }
 
 export async function getArenaLeaderboard(): Promise<ArenaPortfolioSummary[]> {
-  if (!process.env.DATABASE_URL) return [];
+  if (!isDbAvailable()) return [];
   const cachedFetch = unstable_cache(
     async () => queryArenaLeaderboardFromDb(),
     ["amber-arena-leaderboard-v5"],
     { revalidate: 86400, tags: ["arena", "companies"] }
   );
-  return await cachedFetch();
+  try {
+    return await cachedFetch();
+  } catch (err) {
+    recordDbError(err);
+    return [];
+  }
 }
 
 async function queryArenaPortfolioByIdFromDb(
-  id: string
+  id: string,
+  forSocialImage = false
 ): Promise<ArenaPortfolioView | null> {
   const db = getDb();
   if (!db) return null;
@@ -293,9 +300,9 @@ async function queryArenaPortfolioByIdFromDb(
         .from(arenaRebalances)
         .where(eq(arenaRebalances.portfolioId, port.id))
         .orderBy(desc(arenaRebalances.createdAt)),
-      getFundamentalsIndex(),
+      getFundamentalsIndex({ forSocialImage }),
       port.finalReturnPct === null && isArenaIndexBot({ ...port, isBot: port.isBot === 1 })
-        ? getSpyBenchmarks() : undefined,
+        ? getSpyBenchmarks({ forSocialImage }) : undefined,
     ]);
 
     const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
@@ -326,20 +333,38 @@ async function queryArenaPortfolioByIdFromDb(
       rebalances: rebRows.map(toArenaRebalanceItem),
     };
   } catch (err) {
+    recordDbError(err);
     console.warn(`[amber-repo] Arena portfolio ${id} lookup failed:`, err);
     return null;
   }
 }
 
-export const getArenaPortfolioById = cache(async (id: string): Promise<ArenaPortfolioView | undefined> => {
-  if (!process.env.DATABASE_URL) return undefined;
+const getArenaPortfolioByIdCached = cache(async (
+  id: string,
+  forSocialImage: boolean
+): Promise<ArenaPortfolioView | undefined> => {
+  if (!isDbAvailable()) return undefined;
   const cachedFetch = unstable_cache(
-    async () => queryArenaPortfolioByIdFromDb(id),
-    ["amber-arena-portfolio-v4", id],
-    { revalidate: 86400, tags: ["arena", "companies"] }
+    async () => queryArenaPortfolioByIdFromDb(id, forSocialImage),
+    [forSocialImage ? "amber-arena-portfolio-og-v1" : "amber-arena-portfolio-v4", id],
+    forSocialImage
+      ? { revalidate: 604800 }
+      : { revalidate: 86400, tags: ["arena", "companies"] }
   );
-  return (await cachedFetch()) ?? undefined;
+  try {
+    return (await cachedFetch()) ?? undefined;
+  } catch (err) {
+    recordDbError(err);
+    return undefined;
+  }
 });
+
+export function getArenaPortfolioById(
+  id: string,
+  options?: { forSocialImage?: boolean }
+): Promise<ArenaPortfolioView | undefined> {
+  return getArenaPortfolioByIdCached(id, options?.forSocialImage ?? false);
+}
 
 async function fetchSpyBenchmarks(): Promise<Record<string, number>> {
   try {
@@ -419,11 +444,16 @@ async function fetchSpyBenchmarks(): Promise<Record<string, number>> {
   }
 }
 
-export async function getSpyBenchmarks(): Promise<Record<string, number>> {
+export async function getSpyBenchmarks(
+  options?: { forSocialImage?: boolean }
+): Promise<Record<string, number>> {
+  const forSocialImage = options?.forSocialImage ?? false;
   const cachedFetch = unstable_cache(
     async () => fetchSpyBenchmarks(),
-    ["amber-spy-benchmarks"],
-    { revalidate: 3600, tags: ["arena"] }
+    [forSocialImage ? "amber-spy-benchmarks-og-v1" : "amber-spy-benchmarks"],
+    forSocialImage
+      ? { revalidate: 604800 }
+      : { revalidate: 86400, tags: ["arena"] }
   );
   return await cachedFetch();
 }
@@ -483,7 +513,18 @@ const getSpyDailyCloses = unstable_cache(
     "both",
   ),
   ["amber-arena-spy-daily-v1"],
-  { revalidate: 3600, tags: ["arena", "companies"] },
+  { revalidate: 86400, tags: ["arena", "companies"] },
+);
+
+const getSpyDailyClosesForSocialImage = unstable_cache(
+  (year: number) => fetchDailyCloses(
+    "SPY",
+    arenaBenchmarkHistoryStart(Date.UTC(year, 0, 1) / 1000),
+    Date.UTC(year + 1, 0, 1) / 1000,
+    "both",
+  ),
+  ["amber-arena-spy-daily-og-v1"],
+  { revalidate: 604800 },
 );
 
 function performanceYear(window: { start: number }) {
@@ -522,6 +563,7 @@ async function fetchArenaPerformance(
   positions: Array<{ ticker: string; weightPct: number; entryPrice: number }>,
   window: NonNullable<ReturnType<typeof arenaPerformanceWindow>>,
   score: { nav: number; totalReturnPct: number; tracksBenchmark: boolean },
+  forSocialImage = false,
 ) {
   const tickers = new Set<string>(["SPY"]);
   for (const position of positions) {
@@ -529,7 +571,7 @@ async function fetchArenaPerformance(
   }
   const symbols = [...tickers];
   const quotes = await Promise.allSettled(symbols.map((ticker) => ticker === "SPY"
-    ? getSpyDailyCloses(performanceYear(window))
+    ? (forSocialImage ? getSpyDailyClosesForSocialImage : getSpyDailyCloses)(performanceYear(window))
     : fetchDailyCloses(ticker, window.start, window.end, window.isBot ? "adjusted" : "raw")));
   const series = new Map(quotes.flatMap((result, index) => result.status === "fulfilled"
     ? [[symbols[index], new Map(window.isBot ? result.value.adjusted : result.value.raw)] as const]
@@ -537,14 +579,20 @@ async function fetchArenaPerformance(
   return buildArenaPerformance(positions, series, window, score);
 }
 
-export async function getArenaPerformance(portfolio: ArenaPortfolioView): Promise<ReturnType<typeof buildArenaPerformance>> {
+export async function getArenaPerformance(
+  portfolio: ArenaPortfolioView,
+  options?: { forSocialImage?: boolean }
+): Promise<ReturnType<typeof buildArenaPerformance>> {
   const window = arenaPerformanceWindow(portfolio);
   if (!window) return { curvePoints: [] };
+  const forSocialImage = options?.forSocialImage ?? false;
 
   const cachedFetch = unstable_cache(
     fetchArenaPerformance,
-    ["amber-arena-scorecard-v3", portfolio.id],
-    { revalidate: 3600, tags: ["arena", "companies"] }
+    [forSocialImage ? "amber-arena-scorecard-og-v1" : "amber-arena-scorecard-v3", portfolio.id],
+    forSocialImage
+      ? { revalidate: 604800 }
+      : { revalidate: 86400, tags: ["arena", "companies"] }
   );
   const positions = window.includeHoldings
     ? portfolio.positions.map(({ ticker, weightPct, entryPrice }) => ({ ticker, weightPct, entryPrice }))
@@ -553,7 +601,7 @@ export async function getArenaPerformance(portfolio: ArenaPortfolioView): Promis
     nav: portfolio.nav,
     totalReturnPct: portfolio.totalReturnPct,
     tracksBenchmark: isArenaIndexBot(portfolio) && positions.length === 1 && positions[0].ticker === "SPY",
-  });
+  }, forSocialImage);
 }
 
 export async function getArenaPortfoliosByHandle(

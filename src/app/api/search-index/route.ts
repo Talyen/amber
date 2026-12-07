@@ -14,7 +14,7 @@ export async function GET() {
     headers: {
       "Cache-Control": isOperatingShadowEnabled()
         ? "private, no-store"
-        : "public, s-maxage=3600, stale-while-revalidate=86400",
+        : "public, s-maxage=86400, stale-while-revalidate=86400",
     },
   });
 }

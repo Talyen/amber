@@ -13,7 +13,7 @@ export async function GET(
 ) {
   return servePublicApi(request, async () => {
     const { ticker } = await params;
-    const company = await getCompanySnapshot(ticker);
+    const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
     if (!company) {
       return apiError(404, "ticker_not_found", `Ticker ${ticker.toUpperCase()} not found in Amber coverage.`,
         "Verify the ticker symbol or query /api/v1/screener for covered companies.");

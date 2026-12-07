@@ -718,6 +718,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             </div>
             <Link
               href={`/arena/${myArena.id}`}
+              prefetch={false}
               className="inline-flex items-center gap-1 font-semibold text-[var(--amber)] hover:underline"
             >
               View Leaderboard Entry
@@ -1226,6 +1227,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       <th scope="row">
                         <Link
                           href={`/t/${h.ticker}`}
+                          prefetch={false}
                           className="inline-flex items-center gap-2 hover:text-[var(--amber)]"
                         >
                           <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">
@@ -1320,6 +1322,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                           <div className="inline-flex flex-col items-end gap-0.5">
                             <Link
                               href={`/t/${h.ticker}?tab=dcf&model=scenario`}
+                              prefetch={false}
                               rel="nofollow"
                               title={[drift?.summary, thesis.thesisNote ?? `${thesis.lens.toUpperCase()} thesis — Fair value $${thesis.fairValueToday.toFixed(2)}`].filter(Boolean).join(" — ")}
                               className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold hover:border-[var(--amber-border)]"
@@ -1355,6 +1358,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         ) : (
                           <Link
                             href={`/t/${h.ticker}?tab=dcf&model=scenario`}
+                            prefetch={false}
                             rel="nofollow"
                             className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--amber)]"
                           >
@@ -1422,6 +1426,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       <Link
                         key={d.id}
                         href={`/filings/${encodeURIComponent(d.id)}`}
+                        prefetch={false}
                         className="block px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -1455,6 +1460,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       <Link
                         key={b.id}
                         href={`/t/${b.ticker}?tab=insiders`}
+                        prefetch={false}
                         rel="nofollow"
                         className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]"
                       >

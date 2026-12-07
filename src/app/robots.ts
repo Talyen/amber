@@ -5,7 +5,18 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
-        userAgent: ["SemrushBot", "AhrefsBot", "SERankingBacklinksBot", "MJ12bot", "DotBot"],
+        userAgent: [
+          "SemrushBot",
+          "AhrefsBot",
+          "SERankingBacklinksBot",
+          "MJ12bot",
+          "DotBot",
+          "Bytespider",
+          "PetalBot",
+          "BLEXBot",
+          "DataForSeoBot",
+          "Barkrowler",
+        ],
         disallow: "/",
       },
       {
@@ -23,7 +34,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/api/v1/", "/api/public/", "/api/mcp"],
-        disallow: ["/api/", "/settings", "/*/opengraph-image"],
+        disallow: ["/api/", "/settings", "/embed/", "/*/opengraph-image"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

@@ -14,7 +14,6 @@ export function CommunityThesesPanel() {
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/community-theses", {
-      cache: "no-store",
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : []))
@@ -67,6 +66,7 @@ export function CommunityThesesPanel() {
                   <div className="min-w-0">
                     <Link
                       href={`/t/${item.ticker}?tab=dcf&model=scenario&lens=${item.lens}&rev=${item.revGrowth}&m=${item.targetMargin}&exit=${item.exitMultiple}`}
+                      prefetch={false}
                       rel="nofollow"
                       className="inline-flex items-baseline gap-1.5 hover:text-[var(--amber)]"
                     >
@@ -106,6 +106,7 @@ export function CommunityThesesPanel() {
               <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 text-[11px]">
                 <Link
                   href={`/u/${encodeURIComponent(item.handle)}`}
+                  prefetch={false}
                   className="inline-flex min-w-0 items-center gap-1.5 font-mono-num font-medium text-[var(--text-secondary)] hover:text-[var(--amber)]"
                 >
                   <ProfileAvatar icon={item.avatarIcon} size="sm" />
@@ -113,6 +114,7 @@ export function CommunityThesesPanel() {
                 </Link>
                 <Link
                   href={`/t/${item.ticker}?tab=dcf&model=scenario&lens=${item.lens}&rev=${item.revGrowth}&m=${item.targetMargin}&exit=${item.exitMultiple}`}
+                  prefetch={false}
                   rel="nofollow"
                   className="shrink-0 font-medium text-[var(--amber)] hover:underline"
                 >

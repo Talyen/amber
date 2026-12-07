@@ -168,6 +168,7 @@ export default async function SectorHubPage({
                     <th scope="row">
                       <Link
                         href={`/t/${c.ticker}`}
+                        prefetch={false}
                         className="inline-flex items-center gap-2 hover:text-[var(--amber)]"
                       >
                         <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">

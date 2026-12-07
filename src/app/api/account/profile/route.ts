@@ -113,6 +113,7 @@ export async function PATCH(request: Request) {
     );
   }
 
+  revalidateTag("community-theses");
   if (previous) {
     revalidateTag("arena");
     revalidatePath("/arena");
@@ -192,6 +193,7 @@ export async function DELETE(request: Request) {
   }
 
   revalidateTag("arena");
+  revalidateTag("community-theses");
   revalidatePath("/arena");
   if (userRow[0]?.handle) revalidatePath(`/u/${userRow[0].handle}`);
   for (const p of existingPorts) {

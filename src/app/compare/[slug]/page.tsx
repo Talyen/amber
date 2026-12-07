@@ -51,13 +51,14 @@ export default async function HeadToHeadComparePage({
   const initialTickers = await getComparisonTickers(slug);
 
   const [entries, initialHistory] = await Promise.all([
-    getComparisonEntries(),
+    getComparisonEntries(slug),
     getCompareHistory(initialTickers),
   ]);
 
   return (
     <CompareStudio
       entries={entries}
+      partialCatalog
       initialTickers={initialTickers}
       initialHistory={initialHistory}
     />

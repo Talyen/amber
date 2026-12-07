@@ -324,6 +324,7 @@ export function ArenaLeaderboard({
               <Link
                 key={p.id}
                 href={`/arena/${p.id}`}
+                prefetch={false}
                 className="group flex flex-col justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--amber-border)] sm:flex-row sm:items-center"
               >
                 <div className="flex items-start gap-3.5 min-w-0">

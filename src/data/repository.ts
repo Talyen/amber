@@ -46,13 +46,13 @@ function isNeonQuotaError(err: unknown): boolean {
   return false;
 }
 
-function recordDbError(err: unknown) {
+export function recordDbError(err: unknown) {
   if (isNeonQuotaError(err)) {
     neonQuotaBackoffUntil = Date.now() + NEON_QUOTA_BACKOFF_MS;
   }
 }
 
-function isDbAvailable(): boolean {
+export function isDbAvailable(): boolean {
   return Boolean(process.env.DATABASE_URL) && Date.now() >= neonQuotaBackoffUntil;
 }
 
@@ -185,14 +185,19 @@ async function queryCompanyFromDb(
 
 export function getCompanySnapshot(
   rawTicker: string,
-  options?: { includeExcerpts?: boolean }
+  options?: { includeExcerpts?: boolean; forSocialImage?: boolean }
 ) {
-  return getCompanyByTicker(rawTicker.trim().toUpperCase(), options?.includeExcerpts ?? true);
+  return getCompanyByTicker(
+    rawTicker.trim().toUpperCase(),
+    options?.includeExcerpts ?? true,
+    options?.forSocialImage ?? false
+  );
 }
 
 const getCompanyByTicker = cache(async (
   ticker: string,
-  includeExcerpts: boolean
+  includeExcerpts: boolean,
+  forSocialImage: boolean
 ): Promise<CompanySnapshot | undefined> => {
   if (!isDbAvailable()) {
     return (await import("@/data/universe")).getCompany(ticker);
@@ -207,11 +212,20 @@ const getCompanyByTicker = cache(async (
       }
       return res;
     },
-    [includeExcerpts ? "amber-company-v8" : "amber-company-summary-v1", ticker],
-    {
-      revalidate: DAILY_DATA_REVALIDATE_SECONDS,
-      tags: ["companies", `ticker-${ticker}`],
-    }
+    [
+      forSocialImage
+        ? "amber-company-og-v1"
+        : includeExcerpts
+          ? "amber-company-v8"
+          : "amber-company-summary-v1",
+      ticker,
+    ],
+    forSocialImage
+      ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
+      : {
+          revalidate: DAILY_DATA_REVALIDATE_SECONDS,
+          tags: ["companies", `ticker-${ticker}`],
+        }
   );
 
   try {
@@ -321,17 +335,11 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
   const db = getDb();
   if (!db) return null;
 
-  const today = exchangeDate(now);
   try {
     const [snapshot] = await db
       .select({ entries: searchIndexSnapshots.entries })
       .from(searchIndexSnapshots)
-      .where(
-        and(
-          eq(searchIndexSnapshots.key, SEARCH_INDEX_SNAPSHOT_KEY),
-          eq(searchIndexSnapshots.exchangeDate, today)
-        )
-      )
+      .where(eq(searchIndexSnapshots.key, SEARCH_INDEX_SNAPSHOT_KEY))
       .limit(1);
     if (Array.isArray(snapshot?.entries) && snapshot.entries.length > 0) {
       return snapshot.entries as SearchIndexEntryWithBaseScenario[];
@@ -424,7 +432,7 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
           .insert(searchIndexSnapshots)
           .values({
             key: SEARCH_INDEX_SNAPSHOT_KEY,
-            exchangeDate: today,
+            exchangeDate: exchangeDate(now),
             entries: index,
             updatedAt: new Date(),
           })
@@ -450,7 +458,10 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
   }
 }
 
-async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndexEntryWithBaseScenario[]> {
+async function getSearchIndexWithBaseScenarios(
+  now: number,
+  forSocialImage = false
+): Promise<SearchIndexEntryWithBaseScenario[]> {
   if (!isDbAvailable()) {
     return (await import("@/data/universe")).getStaticSearchIndex(now);
   }
@@ -463,11 +474,17 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
       }
       return res;
     },
-    [`amber-search-index-${SEARCH_INDEX_SNAPSHOT_KEY}`, exchangeDate(now)],
-    {
-      revalidate: DAILY_DATA_REVALIDATE_SECONDS,
-      tags: ["companies"],
-    }
+    [
+      forSocialImage
+        ? `amber-search-index-og-${SEARCH_INDEX_SNAPSHOT_KEY}`
+        : `amber-search-index-${SEARCH_INDEX_SNAPSHOT_KEY}`,
+    ],
+    forSocialImage
+      ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
+      : {
+          revalidate: DAILY_DATA_REVALIDATE_SECONDS,
+          tags: ["companies"],
+        }
   );
 
   try {
@@ -478,15 +495,19 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
   }
 }
 
-const getCurrentIndex = cache(() => getSearchIndexWithBaseScenarios(Date.now()));
+const getCurrentIndex = cache((forSocialImage = false) =>
+  getSearchIndexWithBaseScenarios(Date.now(), forSocialImage)
+);
 
 // These readers only use filing and market metrics, independent of published valuations.
 type FundamentalsEntry = Omit<SearchIndexEntry,
   "officialValuation" | "operatingValuation" | "operatingValuationShadow" |
   "fairValue" | "fairValueUpsidePct" | "fairValueIssue" | "fairValueLow" | "fairValueHigh">;
 
-export function getFundamentalsIndex(): Promise<readonly FundamentalsEntry[]> {
-  return getCurrentIndex();
+export function getFundamentalsIndex(
+  options?: { forSocialImage?: boolean }
+): Promise<readonly FundamentalsEntry[]> {
+  return getCurrentIndex(options?.forSocialImage ?? false);
 }
 
 export const getSearchIndexSource = cache(async () => {
@@ -504,7 +525,10 @@ export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
 });
 
 export async function getComparisonEntries(slug?: string, options?: { forSocialImage?: boolean }) {
-  const [rows, lookups] = await Promise.all([getCurrentIndex(), getValuationLookups(options)]);
+  const [rows, lookups] = await Promise.all([
+    getCurrentIndex(options?.forSocialImage ?? false),
+    getValuationLookups(options),
+  ]);
   let selected = rows;
   if (slug !== undefined) {
     const byTicker = new Map(rows.map(row => [row.ticker, row]));
@@ -749,7 +773,10 @@ async function getSortedStaticFilingDiffs(): Promise<MarketFilingDiffItem[]> {
   return staticFilingDiffs;
 }
 
-function selectMarketFilingDiffs(db: NonNullable<ReturnType<typeof getDb>>) {
+function selectMarketFilingDiffs(
+  db: NonNullable<ReturnType<typeof getDb>>,
+  includeExcerpts = false
+) {
   return db
     .select({
       id: filingDiffs.id,
@@ -764,8 +791,8 @@ function selectMarketFilingDiffs(db: NonNullable<ReturnType<typeof getDb>>) {
       materiality: filingDiffs.materiality,
       headline: filingDiffs.headline,
       summary: filingDiffs.summary,
-      priorExcerpt: filingDiffs.priorExcerpt,
-      currentExcerpt: filingDiffs.currentExcerpt,
+      priorExcerpt: includeExcerpts ? filingDiffs.priorExcerpt : sql<string>`''`,
+      currentExcerpt: includeExcerpts ? filingDiffs.currentExcerpt : sql<string>`''`,
       signalNote: filingDiffs.signalNote,
       source: filingDiffs.source,
     })
@@ -789,7 +816,11 @@ const filingDiffOrder = [
 
 const RECENT_FILING_DIFFS_CANONICAL_LIMIT = 160;
 
-export async function getRecentFilingDiffs(limit = RECENT_FILING_DIFFS_CANONICAL_LIMIT): Promise<MarketFilingDiffItem[]> {
+export async function getRecentFilingDiffs(
+  limit = RECENT_FILING_DIFFS_CANONICAL_LIMIT,
+  options?: { includeExcerpts?: boolean }
+): Promise<MarketFilingDiffItem[]> {
+  const includeExcerpts = options?.includeExcerpts ?? false;
   if (isDbAvailable()) {
     const fetchLimit = limit <= RECENT_FILING_DIFFS_CANONICAL_LIMIT
       ? RECENT_FILING_DIFFS_CANONICAL_LIMIT
@@ -798,11 +829,16 @@ export async function getRecentFilingDiffs(limit = RECENT_FILING_DIFFS_CANONICAL
       async () => {
         const db = getDb();
         if (!db) throw new Error("DB unavailable");
-        const rows = await selectMarketFilingDiffs(db).orderBy(...filingDiffOrder).limit(fetchLimit);
+        const rows = await selectMarketFilingDiffs(db, includeExcerpts)
+          .orderBy(...filingDiffOrder)
+          .limit(fetchLimit);
         if (rows.length === 0) throw new Error("No filing diffs returned from DB");
         return rows.map(toMarketFilingDiff);
       },
-      ["amber-recent-filing-diffs-v3", String(fetchLimit)],
+      [
+        includeExcerpts ? "amber-recent-filing-diffs-v3" : "amber-recent-filing-diffs-summary-v1",
+        String(fetchLimit),
+      ],
       { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
     );
     try {
@@ -817,7 +853,10 @@ export async function getRecentFilingDiffs(limit = RECENT_FILING_DIFFS_CANONICAL
 }
 
 // Next can pass an escaped path segment to the page, metadata and social image.
-export const getFilingDiffById = cache(async (segment: string): Promise<MarketFilingDiffItem | null> => {
+const getFilingDiffByIdCached = cache(async (
+  segment: string,
+  forSocialImage: boolean
+): Promise<MarketFilingDiffItem | null> => {
   if (!segment) return null;
   let id = segment;
   try {
@@ -830,11 +869,15 @@ export const getFilingDiffById = cache(async (segment: string): Promise<MarketFi
       async () => {
         const db = getDb();
         if (!db) throw new Error("DB unavailable");
-        const [row] = await selectMarketFilingDiffs(db).where(eq(filingDiffs.id, id)).limit(1);
+        const [row] = await selectMarketFilingDiffs(db, !forSocialImage)
+          .where(eq(filingDiffs.id, id))
+          .limit(1);
         return row ? toMarketFilingDiff(row) : null;
       },
-      ["amber-filing-diff-by-id-v1", id],
-      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
+      [forSocialImage ? "amber-filing-diff-og-v1" : "amber-filing-diff-by-id-v1", id],
+      forSocialImage
+        ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
+        : { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
     );
     try {
       const row = await cachedFetch();
@@ -857,14 +900,23 @@ export const getFilingDiffById = cache(async (segment: string): Promise<MarketFi
   return staticFilingDiffsById.get(id) ?? null;
 });
 
+export function getFilingDiffById(
+  segment: string,
+  options?: { forSocialImage?: boolean }
+): Promise<MarketFilingDiffItem | null> {
+  return getFilingDiffByIdCached(segment, options?.forSocialImage ?? false);
+}
+
 const TICKER_FILING_DIFFS_CANONICAL_LIMIT = 30;
 
 export async function getFilingDiffsForTickers(
   tickers: string[],
-  limit = TICKER_FILING_DIFFS_CANONICAL_LIMIT
+  limit = TICKER_FILING_DIFFS_CANONICAL_LIMIT,
+  options?: { includeExcerpts?: boolean }
 ): Promise<MarketFilingDiffItem[]> {
   const normalized = [...new Set(tickers.map((ticker) => ticker.trim().toUpperCase()).filter(Boolean))].sort();
   if (normalized.length === 0) return [];
+  const includeExcerpts = options?.includeExcerpts ?? false;
 
   if (isDbAvailable()) {
     const fetchLimit = limit <= TICKER_FILING_DIFFS_CANONICAL_LIMIT
@@ -874,14 +926,18 @@ export async function getFilingDiffsForTickers(
       async () => {
         const db = getDb();
         if (!db) throw new Error("DB unavailable");
-        const rows = await selectMarketFilingDiffs(db)
+        const rows = await selectMarketFilingDiffs(db, includeExcerpts)
           .where(inArray(filingDiffs.ticker, normalized))
           .orderBy(...filingDiffOrder)
           .limit(fetchLimit);
         if (rows.length === 0) throw new Error("No ticker filing diffs returned from DB");
         return rows.map(toMarketFilingDiff);
       },
-      ["amber-ticker-filing-diffs-v3", normalized.join(","), String(fetchLimit)],
+      [
+        includeExcerpts ? "amber-ticker-filing-diffs-v3" : "amber-ticker-filing-diffs-summary-v1",
+        normalized.join(","),
+        String(fetchLimit),
+      ],
       { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
     );
     try {
@@ -898,6 +954,72 @@ export async function getFilingDiffsForTickers(
     const company = getCompany(ticker);
     return company ? staticFilingDiffsForCompany(company) : [];
   }).sort(compareFilingDiffs).slice(0, limit);
+}
+
+export async function getCompanyFilingDiffs(rawTicker: string): Promise<FilingDiffItem[] | null> {
+  const ticker = rawTicker.trim().toUpperCase();
+  if (!ticker) return null;
+
+  if (isDbAvailable()) {
+    const cachedFetch = unstable_cache(
+      async (): Promise<FilingDiffItem[] | null> => {
+        const db = getDb();
+        if (!db) throw new Error("DB unavailable");
+        const [[companyRow], diffRows] = await Promise.all([
+          db
+            .select({ ticker: companies.ticker })
+            .from(companies)
+            .where(eq(companies.ticker, ticker))
+            .limit(1),
+          db
+            .select({
+              id: filingDiffs.id,
+              filingType: filingDiffs.filingType,
+              filingDate: filingDiffs.filingDate,
+              accessionNumber: filingDiffs.accessionNumber,
+              section: filingDiffs.section,
+              category: filingDiffs.category,
+              materiality: filingDiffs.materiality,
+              headline: filingDiffs.headline,
+              summary: filingDiffs.summary,
+              priorExcerpt: filingDiffs.priorExcerpt,
+              currentExcerpt: filingDiffs.currentExcerpt,
+              signalNote: filingDiffs.signalNote,
+            })
+            .from(filingDiffs)
+            .where(eq(filingDiffs.ticker, ticker))
+            .orderBy(desc(filingDiffs.filingDate)),
+        ]);
+        if (!companyRow) return null;
+        return diffRows.map((d) => ({
+          id: d.id,
+          filingType: d.filingType as FilingDiffItem["filingType"],
+          filingDate: d.filingDate,
+          accessionNumber: d.accessionNumber,
+          section: d.section,
+          category: d.category as FilingDiffItem["category"],
+          materiality: d.materiality as FilingDiffItem["materiality"],
+          headline: d.headline,
+          summary: d.summary,
+          priorExcerpt: d.priorExcerpt,
+          currentExcerpt: d.currentExcerpt,
+          signalNote: d.signalNote,
+        }));
+      },
+      ["amber-company-filing-diffs-v1", ticker],
+      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings", "companies"] },
+    );
+    try {
+      const diffs = await cachedFetch();
+      if (diffs !== null) return diffs;
+    } catch (err) {
+      recordDbError(err);
+    }
+  }
+
+  const { getCompany } = await import("@/data/universe");
+  const company = getCompany(ticker);
+  return company ? company.filingDiffs : null;
 }
 
 const TICKER_INSIDERS_CANONICAL_LIMIT = 40;

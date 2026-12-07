@@ -139,6 +139,8 @@ export const filingDiffs = pgTable(
     index("diffs_ticker_idx").on(table.ticker),
     index("diffs_accession_idx").on(table.accessionNumber),
     index("diffs_ticker_date_idx").on(table.ticker, table.filingDate),
+    index("diffs_date_idx").on(table.filingDate.desc()),
+    index("diffs_type_date_idx").on(table.filingType, table.filingDate.desc()),
   ]
 );
 
@@ -362,6 +364,12 @@ export const userValuationPresets = pgTable(
   (table) => [
     uniqueIndex("user_valuation_presets_user_ticker_idx").on(table.userId, table.ticker),
     index("user_valuation_presets_user_idx").on(table.userId),
+    index("user_valuation_presets_public_updated_idx")
+      .on(table.updatedAt.desc())
+      .where(sql`${table.isPublic} = true`),
+    index("user_valuation_presets_public_ticker_updated_idx")
+      .on(table.ticker, table.updatedAt.desc())
+      .where(sql`${table.isPublic} = true`),
   ]
 );
 

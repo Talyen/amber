@@ -69,6 +69,7 @@ export function UpcomingFilingsPanel({
             <Link
               key={item.ticker}
               href={`/t/${item.ticker}`}
+              prefetch={false}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--amber-border)]"
             >
               <span className="font-mono-num font-semibold text-[var(--amber)]">
@@ -131,6 +132,7 @@ export function UpcomingFilingsPanel({
                 <td className="px-4 py-2.5">
                   <Link
                     href={`/t/${item.ticker}`}
+              prefetch={false}
                     className="inline-flex items-baseline gap-2 hover:text-[var(--amber)]"
                   >
                     <span className="font-mono-num font-semibold text-[var(--amber)]">

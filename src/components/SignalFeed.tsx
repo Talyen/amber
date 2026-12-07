@@ -412,6 +412,7 @@ export function SignalFeed({
               {selectedTicker && (
                 <Link
                   href={`/t/${selectedTicker}`}
+                  prefetch={false}
                   className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[var(--amber)] hover:underline"
                 >
                   Open {selectedTicker} analysis
@@ -638,6 +639,7 @@ export function SignalFeed({
                               <Link
                                 key={sym}
                                 href={`/t/${sym}`}
+                                prefetch={false}
                                 className="font-mono-num rounded border border-[var(--amber-border)] bg-[var(--amber-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--amber)] transition-opacity hover:opacity-85"
                               >
                                 {sym}
@@ -686,6 +688,7 @@ export function SignalFeed({
                             </div>
                             <Link
                               href={`/t/${heroCompany.ticker}`}
+                              prefetch={false}
                               className="inline-flex items-center gap-1 font-semibold text-[var(--amber)] hover:underline"
                             >
                               Open {heroCompany.ticker}
@@ -720,6 +723,7 @@ export function SignalFeed({
                                       <Link
                                         key={sym}
                                         href={`/t/${sym}`}
+                                        prefetch={false}
                                         className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--amber)] hover:border-[var(--amber-border)] hover:bg-[var(--amber-soft)]"
                                       >
                                         {sym}
@@ -766,6 +770,7 @@ export function SignalFeed({
                         <Link
                           key={diff.id}
                           href={`/filings/${encodeURIComponent(diff.id)}`}
+                          prefetch={false}
                           className="group block py-3 first:pt-0"
                         >
                           <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -794,6 +799,7 @@ export function SignalFeed({
                       {briefInsiderBuy && (
                         <Link
                           href={`/t/${briefInsiderBuy.ticker}?tab=insiders`}
+                          prefetch={false}
                           rel="nofollow"
                           className="group block pt-3"
                         >
@@ -892,6 +898,7 @@ export function SignalFeed({
                                 <Link
                                   key={sym}
                                   href={`/t/${sym}`}
+                                  prefetch={false}
                                   className="font-mono-num rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--amber)] transition-colors hover:border-[var(--amber-border)] hover:bg-[var(--amber-soft)]"
                                 >
                                   {sym}
@@ -983,6 +990,7 @@ export function SignalFeed({
                             <div className="flex flex-wrap items-center gap-1.5">
                               <Link
                                 href={`/t/${d.ticker}/filings`}
+                                prefetch={false}
                                 className="font-mono-num text-xs font-bold text-[var(--amber)] hover:underline"
                               >
                                 {d.ticker}
@@ -1022,6 +1030,7 @@ export function SignalFeed({
 
                           <Link
                             href={`/filings/${encodeURIComponent(d.id)}`}
+                            prefetch={false}
                             className="mt-2 block group"
                           >
                             <h3 className="text-[15px] font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
@@ -1089,6 +1098,7 @@ export function SignalFeed({
                             <Link
                               key={t.id}
                               href={`/t/${t.ticker}?tab=insiders`}
+                              prefetch={false}
                               rel="nofollow"
                               className={`block px-4 py-3 transition-colors hover:bg-[var(--surface-subtle)] ${
                                 isBuy ? "border-l-2 border-l-[var(--positive)]" : ""
@@ -1156,6 +1166,7 @@ export function SignalFeed({
                             <Link
                               key={item.ticker}
                               href={`/t/${item.ticker}`}
+                              prefetch={false}
                               className="group rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 transition-colors hover:border-[var(--amber-border)]"
                             >
                               <div className="flex items-center justify-between gap-1">
@@ -1194,6 +1205,7 @@ export function SignalFeed({
                           <Link
                             key={c.ticker}
                             href={`/t/${c.ticker}`}
+                            prefetch={false}
                             className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-subtle)]"
                           >
                             <div className="min-w-0">

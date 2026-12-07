@@ -193,6 +193,7 @@ export default async function InvestorProfilePage({
           {primary && (
             <Link
               href={`/arena/${primary.id}`}
+              prefetch={false}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] ring-1 ring-inset ring-white/15 transition-colors hover:bg-[var(--cta-bg-hover)]"
             >
               View {portfolioLabel}
@@ -250,6 +251,7 @@ export default async function InvestorProfilePage({
                   <Link
                     key={pos.ticker}
                     href={`/t/${pos.ticker}`}
+                    prefetch={false}
                     className="font-mono-num rounded bg-[var(--surface-subtle)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--amber)]"
                   >
                     <strong className="text-[var(--text-primary)]">
@@ -275,6 +277,7 @@ export default async function InvestorProfilePage({
                 <Link
                   key={item.ticker}
                   href={`/t/${item.ticker}?tab=dcf&model=scenario&lens=${item.lens}&rev=${item.revGrowth}&m=${item.targetMargin}&exit=${item.exitMultiple}`}
+                  prefetch={false}
                   rel="nofollow"
                   className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--amber-border)]"
                 >
@@ -331,6 +334,7 @@ export default async function InvestorProfilePage({
                   <Link
                     key={item.id}
                     href={`/arena/${item.id}`}
+                    prefetch={false}
                     className="flex items-center justify-between gap-3 px-4 py-3 text-xs transition-colors hover:bg-[var(--surface-subtle)]"
                   >
                     <div className="flex items-center gap-3">

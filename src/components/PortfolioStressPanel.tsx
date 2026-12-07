@@ -237,6 +237,7 @@ export function PortfolioStressPanel({
                   {stress.topHoldingTicker && (
                     <Link
                       href={`/t/${stress.topHoldingTicker}?tab=dcf&model=scenario`}
+                      prefetch={false}
                       rel="nofollow"
                       className="font-sans font-medium text-[var(--amber)] hover:underline"
                     >
@@ -247,6 +248,7 @@ export function PortfolioStressPanel({
               ) : stress.topHoldingTicker ? (
                 <Link
                   href={`/t/${stress.topHoldingTicker}?tab=dcf&model=scenario`}
+                      prefetch={false}
                   rel="nofollow"
                   className="font-sans font-medium text-[var(--amber)] hover:underline"
                 >
@@ -277,6 +279,7 @@ export function PortfolioStressPanel({
               <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                 <Link
                   href={`/t/${row.ticker}/sbc`}
+                  prefetch={false}
                   className="inline-flex min-w-0 items-center gap-1.5 hover:text-[var(--amber)]"
                 >
                   <span className="font-mono-num font-semibold text-[var(--amber)]">

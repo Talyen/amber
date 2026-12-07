@@ -3,7 +3,7 @@ import { formatCurrencyCompact } from "@/lib/finance";
 import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 21600;
+export const revalidate = 86400;
 
 function escapeXml(str: string): string {
   return str
@@ -19,7 +19,7 @@ export async function GET(
   { params }: { params: Promise<{ ticker: string }> }
 ) {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker);
+  const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
   if (!company) {
     return new Response("Ticker not found", { status: 404 });
   }
@@ -85,7 +85,7 @@ ${items
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=86400",
+      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
     },
   });
 }

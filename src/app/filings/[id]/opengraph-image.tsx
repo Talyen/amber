@@ -15,7 +15,7 @@ export default async function FilingDiffOpenGraphImage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const diff = await getFilingDiffById(id);
+  const diff = await getFilingDiffById(id, { forSocialImage: true });
 
   if (!diff) {
     return fallbackImage("Amber SEC Filing Diff Radar", { fontSize: 42, fontWeight: 700, fontFamily: "system-ui, -apple-system, sans-serif" });

@@ -7,7 +7,11 @@ import {
   parseAgentScreenerFilters,
 } from "@/lib/agentic-data";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
+import { consumeQuota } from "@/lib/public-api";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+
+const MAX_MCP_BATCH_SIZE = 10;
+const MCP_RATE_LIMIT = 60;
 
 function isOperatingShadowPreview() {
   return process.env.NODE_ENV === "development" && Boolean(process.env.AMBER_OPERATING_PREVIEW_DIR);
@@ -141,6 +145,19 @@ export function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!isAllowedOrigin(request)) return new Response(null, { status: 403, headers: HTTP_HEADERS });
+  const quota = await consumeQuota(request, "mcp", MCP_RATE_LIMIT);
+  if (!quota.allowed) {
+    return NextResponse.json(
+      rpcError(null, -32000, "Rate limit exceeded. Retry shortly."),
+      {
+        status: 429,
+        headers: {
+          ...HTTP_HEADERS,
+          "Retry-After": String(quota.reset),
+        },
+      }
+    );
+  }
   let body: unknown;
   try {
     body = await request.json();
@@ -148,8 +165,11 @@ export async function POST(request: Request) {
     return NextResponse.json(rpcError(null, -32700, "Parse error: invalid JSON."), { status: 400, headers: HTTP_HEADERS });
   }
 
-  if (Array.isArray(body) && !body.length) {
-    return NextResponse.json(rpcError(null, -32600, "Invalid request."), { status: 400, headers: HTTP_HEADERS });
+  if (Array.isArray(body) && (!body.length || body.length > MAX_MCP_BATCH_SIZE)) {
+    return NextResponse.json(
+      rpcError(null, -32600, `Invalid request: batch size must be between 1 and ${MAX_MCP_BATCH_SIZE}.`),
+      { status: 400, headers: HTTP_HEADERS }
+    );
   }
   const messages = Array.isArray(body) ? body : [body];
   const replies = (await Promise.all(messages.map(handleMessage))).filter((reply) => reply !== undefined);
@@ -213,7 +233,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
         import("@/data/repository"),
         import("@/lib/official-valuation-reader"),
       ]);
-      const company = await getCompanySnapshot(ticker);
+      const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
       if (!company) {
         return rpcOk(id, {
           isError: true,

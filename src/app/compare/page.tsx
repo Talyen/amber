@@ -32,7 +32,7 @@ export default async function ComparePage() {
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
             {popularComparisons.map((slug) => (
               <li key={slug}>
-                <Link href={`/compare/${slug}`} className="text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--amber)]">
+                <Link href={`/compare/${slug}`} prefetch={false} className="text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--amber)]">
                   {slug.replace("-vs-", " vs. ")}
                 </Link>
               </li>

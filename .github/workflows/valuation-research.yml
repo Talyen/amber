@@ -12,10 +12,10 @@ on:
     - cron: "37 8,13,18 1-15 1,4,7,10 *"
     # Late quote batches still have a retry before regular and early entry closes.
     - cron: "37 16,19 1-7 1,4,7,10 *"
-    # Collect one matured SEC cohort per run, separate from the closing clock.
-    - cron: "47 14 * * 1,4"
-    # Record published daily EDGAR indexes after the prior night's release.
-    - cron: "17 9 * * 1-6"
+    # Collect one matured SEC cohort per run, batched into the weekday 19:25-19:35 UTC Neon window.
+    - cron: "33 19 * * 1,4"
+    # Record published daily EDGAR indexes on weekdays in the same Neon wake window.
+    - cron: "35 19 * * 1-5"
   workflow_dispatch:
     inputs:
       verify_only:
@@ -61,7 +61,7 @@ jobs:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'AmberStocks research@amberstocks.com' }}
         run: |
           args=(--store "$RUNNER_TEMP/amber-research-objects" --ledger "$RUNNER_TEMP/amber-research-ledger")
-          if [ "$AMBER_RESEARCH_DELISTINGS" = true ] || [ "$AMBER_RESEARCH_SCHEDULE" = '17 9 * * 1-6' ]; then
+          if [ "$AMBER_RESEARCH_DELISTINGS" = true ] || [ "$AMBER_RESEARCH_SCHEDULE" = '35 19 * * 1-5' ]; then
             if [ "$AMBER_RESEARCH_VERIFY" = true ]; then
               pnpm valuation:delisting-notices --verify
             else
@@ -69,7 +69,7 @@ jobs:
             fi
           elif [ "$AMBER_RESEARCH_VERIFY" = true ]; then
             pnpm valuation:prospective verify "${AMBER_RESEARCH_QUARTER:-2026q4}"
-          elif [ "$AMBER_RESEARCH_SCHEDULE" = '47 14 * * 1,4' ]; then
+          elif [ "$AMBER_RESEARCH_SCHEDULE" = '33 19 * * 1,4' ]; then
             pnpm valuation:prospective scheduled-fundamentals "${args[@]}"
           elif [ -n "$AMBER_RESEARCH_QUARTER" ]; then
             pnpm valuation:prospective scheduled "$AMBER_RESEARCH_QUARTER" "${args[@]}"

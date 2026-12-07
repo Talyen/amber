@@ -65,17 +65,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
   );
 
-  const tickerRoutes: MetadataRoute.Sitemap = tickers.map((t) => ({
-    url: `${SITE_URL}/t/${t}`,
-    changeFrequency: "daily",
-    priority: 0.75,
-  }));
-
   // Index high-intent wedge sub-routes (/sbc, /valuation, /filings) for top 150 issuers by market cap
   const topWedgeTickers = [...entries]
     .sort((a, b) => b.marketCap - a.marketCap)
     .slice(0, 150)
     .map((e) => e.ticker);
+  const topTickerSet = new Set(topWedgeTickers);
+
+  const tickerRoutes: MetadataRoute.Sitemap = tickers.map((t) => ({
+    url: `${SITE_URL}/t/${t}`,
+    changeFrequency: topTickerSet.has(t) ? "daily" : "weekly",
+    priority: 0.75,
+  }));
   const wedgeRoutes: MetadataRoute.Sitemap = topWedgeTickers.flatMap((t) => [
     {
       url: `${SITE_URL}/t/${t}/sbc`,

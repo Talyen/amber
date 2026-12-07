@@ -664,6 +664,7 @@ export function SignalIndex({
             </button>
             <Link
               href={href}
+              prefetch={false}
               rel={isInsiderLens ? "nofollow" : undefined}
               className="group inline-flex items-center gap-2 hover:text-[var(--amber)]"
             >
@@ -696,6 +697,7 @@ export function SignalIndex({
               return (
                 <Link
                   href={`/t/${c.ticker}?tab=dcf&model=scenario`}
+                  prefetch={false}
                   rel="nofollow"
                   title={tooltipParts.join(" — ")}
                   className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold hover:opacity-90 ${badgeClass}`}
@@ -755,6 +757,7 @@ export function SignalIndex({
             <td data-label="Form 8-K Event" className="!text-left">
               <Link
                 href={href}
+                prefetch={false}
                 className="block max-w-[240px] truncate text-xs font-medium text-[var(--text-primary)] hover:text-[var(--amber)]"
               >
                 {eventInfo?.headline ?? "—"}
@@ -963,6 +966,7 @@ export function SignalIndex({
                 <Link
                   key={sym}
                   href={`/t/${sym}`}
+                  prefetch={false}
                   className="font-mono-num inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
                 >
                   {sym}
@@ -1467,6 +1471,7 @@ export function SignalIndex({
                   <li key={c.ticker}>
                     <Link
                       href={`/t/${c.ticker}`}
+                      prefetch={false}
                       className="flex items-center justify-between py-2.5 text-xs transition-colors hover:text-[var(--amber)]"
                     >
                       <span className="flex items-center gap-2 min-w-0">
@@ -1501,6 +1506,7 @@ export function SignalIndex({
                   <li key={c.ticker}>
                     <Link
                       href={`/t/${c.ticker}`}
+                      prefetch={false}
                       className="flex items-center justify-between py-2.5 text-xs transition-colors hover:text-[var(--amber)]"
                     >
                       <span className="flex items-center gap-2 min-w-0">
@@ -1535,6 +1541,7 @@ export function SignalIndex({
                   <li key={c.ticker}>
                     <Link
                       href={`/t/${c.ticker}`}
+                      prefetch={false}
                       className="flex items-center justify-between py-2.5 text-xs transition-colors hover:text-[var(--amber)]"
                     >
                       <span className="flex items-center gap-2 min-w-0">

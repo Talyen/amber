@@ -151,6 +151,7 @@ export function SectorPeersTable({
                   ) : (
                     <Link
                       href={`/t/${row.ticker}`}
+                      prefetch={false}
                       className="group inline-flex items-center gap-2 hover:text-[var(--amber)]"
                     >
                       <span className="font-mono-num w-12 font-semibold text-[var(--amber)]">

@@ -109,7 +109,7 @@ function ScenarioSession({
     if (!showCommunityTheses) return;
     const controller = new AbortController();
     fetch(`/api/community-theses?ticker=${encodeURIComponent(company.ticker)}`, {
-      cache: "no-store", signal: controller.signal,
+      signal: controller.signal,
     })
       .then((response): Promise<CommunityThesisItem[]> => {
         if (!response.ok) throw new Error("Community theses unavailable");
@@ -977,6 +977,7 @@ function ScenarioSession({
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={`/u/${encodeURIComponent(item.handle)}`}
+                          prefetch={false}
                           className="font-mono-num truncate text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--amber)]"
                         >
                           {item.handle}
