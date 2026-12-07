@@ -6,7 +6,7 @@ import { CompareStudio } from "@/components/CompareStudio";
 import { canonicalComparisonSlug, POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 export const dynamicParams = true;
 
 const getComparisonTickers = cache(async (slug: string) => {

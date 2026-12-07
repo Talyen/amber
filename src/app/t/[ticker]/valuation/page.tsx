@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { buildTickerMetadata, renderTickerView } from "../_shared";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 export const dynamicParams = true;
+
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,

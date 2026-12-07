@@ -119,7 +119,7 @@ export async function getRefreshedValuationPublication(options?: {
         // so crawlers do not regenerate thousands of PNGs on every publication.
         next: forSocialImage
           ? { revalidate: 604800 }
-          : { revalidate: 86400, tags: ["valuation-snapshot"] },
+          : { revalidate: 604800, tags: ["valuation-snapshot"] },
       });
       if (!response.ok) throw new Error(`Valuation snapshot request failed (${response.status}).`);
       const body = await response.text();

@@ -26,9 +26,35 @@ import { getValuationLookups } from "@/lib/official-valuation-reader";
 
 export type { InsiderBuySummary, MaterialEventSummary } from "@/data/filing-summaries";
 
-// Market/SEC data refreshes once daily via GitHub Actions, which calls POST /api/revalidate
+// Market/SEC data refreshes via GitHub Actions, which calls POST /api/revalidate
 // to bust these tags immediately after ingestion.
-const DAILY_DATA_REVALIDATE_SECONDS = 86400;
+const DAILY_DATA_REVALIDATE_SECONDS = 604800;
+const NEON_QUOTA_BACKOFF_MS = 5 * 60 * 1000;
+let neonQuotaBackoffUntil = 0;
+
+function isNeonQuotaError(err: unknown): boolean {
+  let current: unknown = err;
+  for (let depth = 0; depth < 4 && current; depth++) {
+    const message = current instanceof Error ? current.message : typeof current === "string" ? current : "";
+    if (message.includes("HTTP status 402") || message.toLowerCase().includes("exceeded the quota")) {
+      return true;
+    }
+    current = typeof current === "object" && current !== null && "cause" in current
+      ? (current as { cause?: unknown }).cause
+      : undefined;
+  }
+  return false;
+}
+
+function recordDbError(err: unknown) {
+  if (isNeonQuotaError(err)) {
+    neonQuotaBackoffUntil = Date.now() + NEON_QUOTA_BACKOFF_MS;
+  }
+}
+
+function isDbAvailable(): boolean {
+  return Boolean(process.env.DATABASE_URL) && Date.now() >= neonQuotaBackoffUntil;
+}
 
 async function queryCompanyFromDb(
   ticker: string,
@@ -151,6 +177,7 @@ async function queryCompanyFromDb(
     };
     return resolveLiveValuationInput(snapshot);
   } catch (err) {
+    recordDbError(err);
     console.warn(`[amber-repo] Neon query failed for ${ticker}, using static snapshot:`, err);
     return null;
   }
@@ -167,7 +194,7 @@ const getCompanyByTicker = cache(async (
   ticker: string,
   includeExcerpts: boolean
 ): Promise<CompanySnapshot | undefined> => {
-  if (!process.env.DATABASE_URL) {
+  if (!isDbAvailable()) {
     return (await import("@/data/universe")).getCompany(ticker);
   }
 
@@ -189,13 +216,14 @@ const getCompanyByTicker = cache(async (
 
   try {
     return await cachedFetch();
-  } catch {
+  } catch (err) {
+    recordDbError(err);
     return (await import("@/data/universe")).getCompany(ticker);
   }
 });
 
 export async function getCompareHistory(tickers: readonly string[]): Promise<CompareCompanyHistory[]> {
-  const db = getDb();
+  const db = isDbAvailable() ? getDb() : null;
   const histories = await Promise.all(tickers.map(async (ticker) => {
     if (db) {
       const cachedFetch = unstable_cache(
@@ -245,7 +273,8 @@ export async function getCompareHistory(tickers: readonly string[]): Promise<Com
       );
       try {
         return await cachedFetch();
-      } catch {
+      } catch (err) {
+        recordDbError(err);
         // Keep static coverage available when a database snapshot is missing.
       }
     }
@@ -257,7 +286,7 @@ export async function getCompareHistory(tickers: readonly string[]): Promise<Com
 }
 
 export async function getAllTickers(): Promise<string[]> {
-  const db = getDb();
+  const db = isDbAvailable() ? getDb() : null;
   if (!db) {
     return (await import("@/data/universe")).getStaticTickers();
   }
@@ -279,7 +308,8 @@ export async function getAllTickers(): Promise<string[]> {
 
   try {
     return await cachedFetch();
-  } catch {
+  } catch (err) {
+    recordDbError(err);
     // Fallback to static universe
   }
   return (await import("@/data/universe")).getStaticTickers();
@@ -414,13 +444,14 @@ async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWith
 
     return null;
   } catch (err) {
+    recordDbError(err);
     console.warn("[amber-repo] Neon search index failed, using static index:", err);
     return null;
   }
 }
 
 async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndexEntryWithBaseScenario[]> {
-  if (!process.env.DATABASE_URL) {
+  if (!isDbAvailable()) {
     return (await import("@/data/universe")).getStaticSearchIndex(now);
   }
 
@@ -441,7 +472,8 @@ async function getSearchIndexWithBaseScenarios(now: number): Promise<SearchIndex
 
   try {
     return await cachedFetch();
-  } catch {
+  } catch (err) {
+    recordDbError(err);
     return (await import("@/data/universe")).getStaticSearchIndex(now);
   }
 }
@@ -526,7 +558,7 @@ export async function getInsiderTrades(
   rawTicker: string
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
-  const db = getDb();
+  const db = isDbAvailable() ? getDb() : null;
   const getStaticTrades = async () =>
     ((await getStaticInsiderTrades())[ticker] ?? [])
       .toSorted(newestInsiderTradesFirst)
@@ -550,7 +582,8 @@ export async function getInsiderTrades(
 
   try {
     return await cachedFetch();
-  } catch {
+  } catch (err) {
+    recordDbError(err);
     return getStaticTrades();
   }
 }
@@ -624,7 +657,7 @@ async function getStaticMarketInsiders(): Promise<MarketInsiderFeedItem[]> {
 export async function getRecentMarketInsiders(): Promise<
   MarketInsiderFeedItem[]
 > {
-  const db = getDb();
+  const db = isDbAvailable() ? getDb() : null;
   if (!db) return getStaticMarketInsiders();
 
   const cachedFetch = unstable_cache(
@@ -656,7 +689,8 @@ export async function getRecentMarketInsiders(): Promise<
 
   try {
     return await cachedFetch();
-  } catch {
+  } catch (err) {
+    recordDbError(err);
     return getStaticMarketInsiders();
   }
 }
@@ -756,7 +790,7 @@ const filingDiffOrder = [
 const RECENT_FILING_DIFFS_CANONICAL_LIMIT = 160;
 
 export async function getRecentFilingDiffs(limit = RECENT_FILING_DIFFS_CANONICAL_LIMIT): Promise<MarketFilingDiffItem[]> {
-  if (process.env.DATABASE_URL) {
+  if (isDbAvailable()) {
     const fetchLimit = limit <= RECENT_FILING_DIFFS_CANONICAL_LIMIT
       ? RECENT_FILING_DIFFS_CANONICAL_LIMIT
       : limit;
@@ -774,7 +808,8 @@ export async function getRecentFilingDiffs(limit = RECENT_FILING_DIFFS_CANONICAL
     try {
       const items = await cachedFetch();
       return items.slice(0, limit);
-    } catch {
+    } catch (err) {
+      recordDbError(err);
       // Keep the bundled filing feed available during database outages.
     }
   }
@@ -790,7 +825,7 @@ export const getFilingDiffById = cache(async (segment: string): Promise<MarketFi
   } catch {
     // An already-decoded filing ID may contain a literal percent sign.
   }
-  if (process.env.DATABASE_URL) {
+  if (isDbAvailable()) {
     const cachedFetch = unstable_cache(
       async () => {
         const db = getDb();
@@ -804,7 +839,8 @@ export const getFilingDiffById = cache(async (segment: string): Promise<MarketFi
     try {
       const row = await cachedFetch();
       if (row) return row;
-    } catch {
+    } catch (err) {
+      recordDbError(err);
       // Keep bundled permalinks available during database outages.
     }
   }
@@ -830,7 +866,7 @@ export async function getFilingDiffsForTickers(
   const normalized = [...new Set(tickers.map((ticker) => ticker.trim().toUpperCase()).filter(Boolean))].sort();
   if (normalized.length === 0) return [];
 
-  if (process.env.DATABASE_URL) {
+  if (isDbAvailable()) {
     const fetchLimit = limit <= TICKER_FILING_DIFFS_CANONICAL_LIMIT
       ? TICKER_FILING_DIFFS_CANONICAL_LIMIT
       : limit;
@@ -851,7 +887,8 @@ export async function getFilingDiffsForTickers(
     try {
       const items = await cachedFetch();
       return items.slice(0, limit);
-    } catch {
+    } catch (err) {
+      recordDbError(err);
       // Use the bundled filings for these tickers when the live feed is unavailable.
     }
   }
@@ -883,7 +920,7 @@ export async function getInsiderTradesForTickers(
       .slice(0, limit);
   };
 
-  if (!process.env.DATABASE_URL) return fallback();
+  if (!isDbAvailable()) return fallback();
 
   const key = [...normalized].sort().join(",");
   const fetchLimit = limit <= TICKER_INSIDERS_CANONICAL_LIMIT
@@ -913,13 +950,14 @@ export async function getInsiderTradesForTickers(
   try {
     const items = await cachedFetch();
     return items.slice(0, limit);
-  } catch {
+  } catch (err) {
+    recordDbError(err);
     return fallback();
   }
 }
 
 export async function getInsiderBuySummaries() {
-  const db = getDb();
+  const db = isDbAvailable() ? getDb() : null;
   if (!db) return {};
   const cachedFetch = unstable_cache(
     () => queryInsiderBuySummaries(db, new Date()),
@@ -928,13 +966,14 @@ export async function getInsiderBuySummaries() {
   );
   try {
     return await cachedFetch();
-  } catch {
+  } catch (err) {
+    recordDbError(err);
     return {};
   }
 }
 
 export async function getMaterialEventSummaries() {
-  const db = getDb();
+  const db = isDbAvailable() ? getDb() : null;
   if (!db) return {};
   const cachedFetch = unstable_cache(
     () => queryMaterialEventSummaries(db, new Date()),
@@ -943,7 +982,8 @@ export async function getMaterialEventSummaries() {
   );
   try {
     return await cachedFetch();
-  } catch {
+  } catch (err) {
+    recordDbError(err);
     return {};
   }
 }

@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { getCompanySnapshot, getFundamentalsIndex, getInsiderTradesForTickers } from "@/data/repository";
-import { getPublicScreener, getPublicSignals, isPublicSignalType } from "@/data/public-market";
 import { canonicalComparisonSlug, MAX_COMPARE_TICKERS, toComparisonEntry } from "@/lib/compare";
 import { mediaTypeQuality } from "@/lib/http-accept";
 import {
@@ -10,8 +8,10 @@ import {
 } from "@/lib/agentic-data";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-import { isOperatingShadowEnabled } from "@/lib/operating-valuation/company-shadow";
-import { getValuationLookups } from "@/lib/official-valuation-reader";
+
+function isOperatingShadowPreview() {
+  return process.env.NODE_ENV === "development" && Boolean(process.env.AMBER_OPERATING_PREVIEW_DIR);
+}
 
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
   const replies = (await Promise.all(messages.map(handleMessage))).filter((reply) => reply !== undefined);
   return replies.length
     ? NextResponse.json(Array.isArray(body) ? replies : replies[0], { headers: {
-        ...HTTP_HEADERS, ...(isOperatingShadowEnabled() ? { "Cache-Control": "no-store" } : {}),
+        ...HTTP_HEADERS, ...(isOperatingShadowPreview() ? { "Cache-Control": "no-store" } : {}),
       } })
     : new Response(null, { status: 202, headers: HTTP_HEADERS });
 }
@@ -209,6 +209,10 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       if (!ticker) {
         return rpcError(id, -32602, "Missing required argument: ticker");
       }
+      const [{ getCompanySnapshot, getInsiderTradesForTickers }, { getValuationLookups }] = await Promise.all([
+        import("@/data/repository"),
+        import("@/lib/official-valuation-reader"),
+      ]);
       const company = await getCompanySnapshot(ticker);
       if (!company) {
         return rpcOk(id, {
@@ -231,6 +235,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       const parsed = parseAgentScreenerFilters((key) => args[key], "json");
       if ("error" in parsed) return rpcError(id, -32602, parsed.error);
       const { filters } = parsed;
+      const { getPublicScreener } = await import("@/data/public-market");
       const { result } = await getPublicScreener({ limit: 15, ...filters });
       return rpcOk(id, {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -245,6 +250,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       }
       const tickers = rawTickers.map((ticker: string) => ticker.trim().toUpperCase());
       if (new Set(tickers).size !== tickers.length) return rpcError(id, -32602, "Provide distinct tickers.");
+      const { getFundamentalsIndex } = await import("@/data/repository");
       const entries = await getFundamentalsIndex();
       const byTicker = new Map(entries.map((entry) => [entry.ticker, entry]));
       const missing = tickers.filter((ticker) => !byTicker.has(ticker));
@@ -283,6 +289,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       const ticker = typeof args.ticker === "string" ? args.ticker.trim().toUpperCase() : undefined;
       const type = args.type ?? "all";
       const limit = args.limit ?? 10;
+      const { getPublicSignals, isPublicSignalType } = await import("@/data/public-market");
       if (!isPublicSignalType(type) || typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 25) {
         return rpcError(id, -32602, "Select all, diffs, or insiders and a whole-number limit between 1 and 25.");
       }

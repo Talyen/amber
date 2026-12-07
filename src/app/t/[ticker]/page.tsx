@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getAllTickers } from "@/data/repository";
 import { buildTickerMetadata, renderTickerView } from "./_shared";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 export const dynamicParams = true;
 
 interface TickerPageProps {
