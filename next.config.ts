@@ -43,7 +43,8 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Link",
-            value: `${AGENT_DISCOVERY_LINKS}, </api/public/t/:ticker?format=markdown>; rel="alternate"; type="text/markdown"`,
+            // Next reads `?` after a param as "optional"; the second `?` is the literal query mark.
+            value: `${AGENT_DISCOVERY_LINKS}, </api/public/t/:ticker??format=markdown>; rel="alternate"; type="text/markdown"`,
           },
         ],
       },
@@ -52,7 +53,8 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Link",
-            value: `${AGENT_DISCOVERY_LINKS}, </api/public/t/:ticker?format=markdown>; rel="alternate"; type="text/markdown"`,
+            // Next reads `?` after a param as "optional"; the second `?` is the literal query mark.
+            value: `${AGENT_DISCOVERY_LINKS}, </api/public/t/:ticker??format=markdown>; rel="alternate"; type="text/markdown"`,
           },
         ],
       },

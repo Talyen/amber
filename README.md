@@ -37,8 +37,10 @@ Run the pull request verification suite locally:
 
 ```bash
 pnpm exec playwright install chromium
-pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:browser
+pnpm lint && pnpm typecheck && pnpm test && pnpm build:fixture && pnpm test:browser
 ```
+
+`build:fixture` builds without `.env.local` database credentials, as CI does, so prerendered pages match the bundled data the browser tests serve.
 
 Set `AMBER_TEST_POSTGRES_URL` to a disposable local Postgres server and put `psql` on your PATH to include the Postgres concurrency and browser API tests.
 

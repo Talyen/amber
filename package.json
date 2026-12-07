@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
+    "build:fixture": "DATABASE_URL= RESEND_API_KEY= next build",
     "start": "next start",
     "lint": "eslint src scripts tests",
     "typecheck": "tsc --noEmit",
