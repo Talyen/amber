@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 const HOVER_INTENT_MS = 35;
 const SHOW_BAR_AFTER_MS = 90;
 const GIVE_UP_MS = 10_000;
+const MAX_IDLE_WARM = 4;
 const NAVIGATION_START_EVENT = "amber:navigation-start";
 
 /** Shows the progress bar for a navigation started in code (router.push) rather than by a link click. */
@@ -99,6 +100,30 @@ export default function NavigationFeedback() {
       window.clearTimeout(hoverTimer.current);
     };
   }, [router]);
+
+  // Once a page settles, warm the few links marked as the likeliest next step (`data-warm`).
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+    const warm = () => {
+      const anchors = document.querySelectorAll<HTMLAnchorElement>("a[data-warm]");
+      let count = 0;
+      for (const anchor of anchors) {
+        if (count >= MAX_IDLE_WARM) break;
+        const href = internalHref(anchor);
+        if (!href || prefetched.current.has(href)) continue;
+        prefetched.current.add(href);
+        router.prefetch(href);
+        count += 1;
+      }
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 1500);
+    return () => window.clearTimeout(id);
+  }, [currentKey, router]);
 
   // Arriving at the new URL ends the pending state; drop timers left from the click.
   useEffect(() => {

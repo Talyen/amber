@@ -1296,6 +1296,7 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
             <Link
               href={`/t/${c.ticker}`}
               prefetch={false}
+              data-warm
               className="card group flex h-full flex-col gap-2 px-4 py-3.5 transition-all hover:shadow-[0_0_0_1px_var(--amber-border)]"
             >
               <span className="flex items-baseline justify-between gap-2">
