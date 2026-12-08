@@ -403,9 +403,9 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-bottom: 1px solid var(--border);
   scrollbar-width: none;
-  scroll-snap-type: inline proximity;
   --fade-size: 2.5rem;
   --fade-dir: right;
   --fade-start-pos: 0;
@@ -434,6 +434,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 
 @media (min-width: 40rem) {
   .amber-tablist {
+    overflow-x: visible;
     mask: none;
     animation: none;
   }
@@ -446,7 +447,6 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 .amber-tab {
   position: relative;
   flex: none;
-  scroll-snap-align: start;
   padding: 0.625rem 0.875rem;
   font-size: var(--text-sm);
   font-weight: 500;

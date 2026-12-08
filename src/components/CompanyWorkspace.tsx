@@ -59,16 +59,43 @@ import { OfficialValuationScenario } from "@/components/OfficialValuationScenari
 const usdPerShare = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const menuItemClass = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer";
 
-const TrueFcfChart = dynamic(() => import("@/components/TrueFcfChart").then((m) => m.TrueFcfChart));
-const BuybackRealityCard = dynamic(() => import("@/components/BuybackRealityCard").then((m) => m.BuybackRealityCard));
-const FinancialLedgerTable = dynamic(() => import("@/components/FinancialLedgerTable").then((m) => m.FinancialLedgerTable));
-const ReverseDcfStudio = dynamic(() => import("@/components/ReverseDcfStudio").then((m) => m.ReverseDcfStudio));
-const ScenarioBuilder = dynamic(() => import("@/components/ScenarioBuilder").then((m) => m.ScenarioBuilder));
-const PriceVsFundamentalsChart = dynamic(() => import("@/components/PriceVsFundamentalsChart").then((m) => m.PriceVsFundamentalsChart));
-const HistoricalValuationBands = dynamic(() => import("@/components/HistoricalValuationBands").then((m) => m.HistoricalValuationBands));
-const FilingDiffRadar = dynamic(() => import("@/components/FilingDiffRadar").then((m) => m.FilingDiffRadar));
+const loadTrueFcfChart = () => import("@/components/TrueFcfChart").then((m) => m.TrueFcfChart);
+const loadBuybackRealityCard = () => import("@/components/BuybackRealityCard").then((m) => m.BuybackRealityCard);
+const loadFinancialLedgerTable = () => import("@/components/FinancialLedgerTable").then((m) => m.FinancialLedgerTable);
+const loadReverseDcfStudio = () => import("@/components/ReverseDcfStudio").then((m) => m.ReverseDcfStudio);
+const loadScenarioBuilder = () => import("@/components/ScenarioBuilder").then((m) => m.ScenarioBuilder);
+const loadPriceVsFundamentalsChart = () => import("@/components/PriceVsFundamentalsChart").then((m) => m.PriceVsFundamentalsChart);
+const loadHistoricalValuationBands = () => import("@/components/HistoricalValuationBands").then((m) => m.HistoricalValuationBands);
+const loadFilingDiffRadar = () => import("@/components/FilingDiffRadar").then((m) => m.FilingDiffRadar);
+const loadInsiderRadar = () => import("@/components/InsiderRadar").then((m) => m.InsiderRadar);
+
+const TrueFcfChart = dynamic(loadTrueFcfChart);
+const BuybackRealityCard = dynamic(loadBuybackRealityCard);
+const FinancialLedgerTable = dynamic(loadFinancialLedgerTable);
+const ReverseDcfStudio = dynamic(loadReverseDcfStudio);
+const ScenarioBuilder = dynamic(loadScenarioBuilder);
+const PriceVsFundamentalsChart = dynamic(loadPriceVsFundamentalsChart);
+const HistoricalValuationBands = dynamic(loadHistoricalValuationBands);
+const FilingDiffRadar = dynamic(loadFilingDiffRadar);
 const FilingAlertModal = dynamic(() => import("@/components/FilingAlertModal").then((m) => m.FilingAlertModal));
-const InsiderRadar = dynamic(() => import("@/components/InsiderRadar").then((m) => m.InsiderRadar));
+const InsiderRadar = dynamic(loadInsiderRadar);
+
+function preloadTabChunks(tab: ActiveTab) {
+  if (tab === "fcf") {
+    void loadTrueFcfChart();
+    void loadBuybackRealityCard();
+    void loadFinancialLedgerTable();
+  } else if (tab === "dcf") {
+    void loadPriceVsFundamentalsChart();
+    void loadHistoricalValuationBands();
+    void loadScenarioBuilder();
+    void loadReverseDcfStudio();
+  } else if (tab === "diffs") {
+    void loadFilingDiffRadar();
+  } else if (tab === "insiders") {
+    void loadInsiderRadar();
+  }
+}
 
 type ActiveTab = "overview" | "fcf" | "dcf" | "diffs" | "insiders";
 
@@ -498,10 +525,11 @@ export function CompanyWorkspace({
                   setActiveTab("dcf");
                   setValuationMode("scenario");
                 }}
+                onPointerEnter={() => preloadTabChunks("dcf")}
                 title={officialValuation.status === "valued"
                   ? `Valued ${officialValuation.valuationDate}; compared with the ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close${company.price > 0 && company.priceAsOf ? ` on ${company.priceAsOf}` : ""}`
                   : officialValuation.reason}
-                className="group flex flex-col justify-between bg-[var(--surface)] px-4 py-4 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer sm:px-5"
+                className="group flex flex-col justify-center bg-[var(--surface)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer sm:px-5"
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="eyebrow">
@@ -509,16 +537,27 @@ export function CompanyWorkspace({
                   </span>
                   <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--amber)]" aria-hidden="true" />
                 </span>
-                <span className={`font-mono-num mt-2 text-3xl font-semibold tracking-[-0.03em] ${toneClass(amberUpsidePct)}`}>
+                <span className={`font-mono-num mt-1.5 text-3xl font-semibold tracking-[-0.03em] ${toneClass(amberUpsidePct)}`}>
                   {amberUpsidePct === null ? "—" : formatSignedPct(amberUpsidePct)}
                 </span>
-                <span className="font-mono-num mt-1.5 text-2xs text-[var(--text-muted)]">
+                <span className="font-mono-num mt-1 text-2xs text-[var(--text-muted)]">
                   {officialValuation.status === "valued"
                     ? `Fair value ${usdPerShare.format(officialValuation.fairValue)} vs ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)}`
                     : "Not estimated for this company"}
                 </span>
+                {officialValuation.status === "valued" && company.price > 0 && (
+                  <span className="mt-2.5 block h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]" aria-hidden="true">
+                    <span
+                      className="block h-full rounded-full"
+                      style={{
+                        width: `${Math.min(100, Math.max(8, (Math.min(officialValuation.fairValue, company.price) / Math.max(officialValuation.fairValue, company.price)) * 100))}%`,
+                        backgroundColor: amberUpsidePct !== null && amberUpsidePct >= 10 ? "var(--positive)" : amberUpsidePct !== null && amberUpsidePct <= -10 ? "var(--negative)" : "var(--amber)",
+                      }}
+                    />
+                  </span>
+                )}
               </button>
-              <div className="flex flex-col justify-between bg-[var(--surface)] px-4 py-4 sm:px-5">
+              <div className="flex flex-col justify-center bg-[var(--surface)] px-4 py-3.5 sm:px-5">
                 <span className="inline-flex items-center gap-1">
                   <span className="eyebrow">
                     {impliedGrowthPct === null ? "Revenue growth" : "Growth priced in"}
@@ -527,14 +566,29 @@ export function CompanyWorkspace({
                     <MetricHint label="Growth priced in" description="The yearly revenue growth for 10 years that today's price already assumes (reverse DCF)." align="left" />
                   )}
                 </span>
-                <span className="font-mono-num mt-2 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
+                <span className="font-mono-num mt-1.5 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
                   {impliedGrowthPct !== null && reverseDcf ? formatReverseDcfGrowth(impliedGrowthPct, reverseDcf.clamped) : formatPct(briefing.revenueCagr, true)}/yr
                 </span>
-                <span className="font-mono-num mt-1.5 text-2xs text-[var(--text-muted)]">
+                <span className="font-mono-num mt-1 text-2xs text-[var(--text-muted)]">
                   {impliedGrowthPct === null
                     ? firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : "Reported revenue"
-                    : `Has grown ${formatPct(briefing.revenueCagr)}/yr`}
+                    : `Delivered ${formatPct(briefing.revenueCagr)}/yr historically`}
                 </span>
+                {impliedGrowthPct !== null && (
+                  <span className="mt-2.5 flex items-center gap-1.5" aria-hidden="true">
+                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                      <span
+                        className="block h-full rounded-full bg-[var(--amber)]"
+                        style={{
+                          width: `${Math.min(100, Math.max(6, (Math.max(0, briefing.revenueCagr) / Math.max(1, Math.abs(impliedGrowthPct), Math.abs(briefing.revenueCagr))) * 100))}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="font-ticker text-[10px] text-[var(--text-muted)]">
+                      {briefing.revenueCagr >= impliedGrowthPct ? "Above bar" : "Below bar"}
+                    </span>
+                  </span>
+                )}
               </div>
             </div>
 
@@ -717,9 +771,13 @@ export function CompanyWorkspace({
                   {...(isSelected
                     ? ({ focusgroupstart: "" } as Record<string, string>)
                     : {})}
+                  onPointerEnter={() => preloadTabChunks(tab.id)}
+                  onFocus={() => preloadTabChunks(tab.id)}
                   onClick={(e) => {
                     setActiveTab(tab.id);
-                    e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                    if (window.innerWidth < 640) {
+                      e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                    }
                   }}
                   className="amber-tab inline-flex items-center gap-1.5"
                 >
@@ -825,8 +883,19 @@ export function CompanyWorkspace({
               {activeTab === "dcf" && (
                 <div className="space-y-4">
                   {operatingPreview?.status === "valued" && officialValuation.status === "valued" && (
-                    <section className="card p-6" aria-labelledby="operating-valuation-title">
-                      <h2 id="operating-valuation-title" className="text-sm font-semibold text-[var(--text-secondary)]">Five-year operating valuation</h2>
+                    <section className="card p-5 sm:p-6" aria-labelledby="operating-valuation-title">
+                      <div className="flex items-center gap-1.5">
+                        <h2 id="operating-valuation-title" className="text-sm font-semibold text-[var(--text-secondary)]">Five-year operating valuation</h2>
+                        <MetricHint
+                          label="How this is calculated"
+                          align="left"
+                          description={[
+                            `Valued ${operatingPreview.formationSession} at ${usdPerShare.format(operatingPreview.formationPriceUsdPerShare)} close (${operatingPreview.provisional ? "provisional earnings" : `period ended ${operatingPreview.filingPeriodEnd}`}).`,
+                            fiveYearResearchTarget ? `5-year target discounted at ${(operatingPreview.benchmarkRate * 100).toFixed(0)}%/yr; entry ceiling applies a ${(operatingPreview.minimumDiscount * 100).toFixed(0)}% margin of safety.` : "",
+                            ...describeOperatingCheck(operatingPreview.fiveYearOperatingCheck),
+                          ].filter(Boolean).join(" ")}
+                        />
+                      </div>
                       <dl className="mt-4 grid grid-cols-2 gap-6 sm:grid-cols-4">
                         <div className="col-span-2 sm:col-span-1">
                           <dt className="text-xs text-[var(--text-secondary)]">{amberUpsidePct !== null && amberUpsidePct < 0 ? "Downside today" : "Upside today"}</dt>
@@ -849,30 +918,6 @@ export function CompanyWorkspace({
                           </div>
                         ))}
                       </dl>
-                      <details className="group mt-6 border-t border-[var(--border)] pt-4 text-sm text-[var(--text-secondary)]">
-                        <summary className="cursor-pointer list-none text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                          How this is calculated
-                        </summary>
-                        <div className="mt-3 space-y-2">
-                          <p>
-                            Valuation as of {operatingPreview.formationSession} at a {usdPerShare.format(operatingPreview.formationPriceUsdPerShare)} close.
-                            {operatingPreview.provisional ? " Based on provisional earnings." : ` Filing period ended ${operatingPreview.filingPeriodEnd}.`}
-                            {fiveYearResearchTarget && ` The five-year target is discounted at ${(operatingPreview.benchmarkRate * 100).toFixed(0)}% per year.`}
-                          </p>
-                          <p>
-                            Entry ceilings apply a {(operatingPreview.minimumDiscount * 100).toFixed(0)}% discount after discounting at {(operatingPreview.benchmarkRate * 100).toFixed(0)}% per year.
-                            The model has been assessed on historical development data. Independent long-term results are pending.
-                          </p>
-                          {operatingPreview.targets.filter((target) => target.evidenceStatus === "exploratory").map((target) => (
-                            <p key={target.years}>
-                              {target.years}-year evidence is limited. Starting-price benchmarks at 8% and 10% annual growth are {usdPerShare.format(target.fixedGrowthBenchmarksUsdPerShare.fixed8)} and {usdPerShare.format(target.fixedGrowthBenchmarksUsdPerShare.fixed10)}.
-                            </p>
-                          ))}
-                          {describeOperatingCheck(operatingPreview.fiveYearOperatingCheck).map((paragraph) => (
-                            <p key={paragraph}>{paragraph}</p>
-                          ))}
-                        </div>
-                      </details>
                     </section>
                   )}
                   {operatingPreview?.status === "withheld" && (

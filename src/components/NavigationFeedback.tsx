@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-const HOVER_INTENT_MS = 70;
+const HOVER_INTENT_MS = 35;
 const SHOW_BAR_AFTER_MS = 90;
 const GIVE_UP_MS = 10_000;
 
@@ -75,11 +75,13 @@ export default function NavigationFeedback() {
       }, GIVE_UP_MS);
     };
     document.addEventListener("pointerover", onPointerOver, { passive: true });
+    document.addEventListener("pointerdown", onIntentNow, { passive: true });
     document.addEventListener("touchstart", onIntentNow, { passive: true });
     document.addEventListener("focusin", onIntentNow);
     document.addEventListener("click", onClick, true);
     return () => {
       document.removeEventListener("pointerover", onPointerOver);
+      document.removeEventListener("pointerdown", onIntentNow);
       document.removeEventListener("touchstart", onIntentNow);
       document.removeEventListener("focusin", onIntentNow);
       document.removeEventListener("click", onClick, true);

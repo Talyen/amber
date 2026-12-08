@@ -9,12 +9,16 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
-  ...(browserFixture && {
-    experimental: {
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 300,
+    },
+    ...(browserFixture && {
       fetchCacheKeyPrefix: new URL(browserFixture).pathname,
       isrFlushToDisk: false,
-    },
-  }),
+    }),
+  },
   async headers() {
     return [
       {

@@ -78,12 +78,55 @@ export function SectorPeersTable({
     ...peers.map((peer) => ({ ...peer, isCurrent: false })),
   ];
 
+  function bestValue(
+    getter: (row: (typeof rows)[number]) => number | null,
+    direction: "max" | "min",
+  ): number | null {
+    const vals = rows.map(getter).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    if (vals.length < 2) return null;
+    return direction === "max" ? Math.max(...vals) : Math.min(...vals);
+  }
+
+  const bestRevCagr = bestValue((r) => r.revenueCagr, "max");
+  const bestTrueFcf = bestValue((r) => r.trueFcfMargin, "max");
+  const bestSbc = bestValue((r) => r.sbcPctRevenue, "min");
+  const bestDilution = bestValue((r) => r.netDilutionCagr, "min");
+  const bestImplied = bestValue((r) => r.impliedCagr, "min");
+  const bestPriceToFfo = bestValue((r) => r.priceToFfo, "min");
+  const bestPriceToTbv = bestValue((r) => r.priceToTbv, "min");
+  const bestRotce = bestValue((r) => r.rotcePct, "max");
+  const bestShYield = bestValue((r) => r.shareholderYieldPct, "max");
+
+  function cellTone(
+    val: number | null,
+    best: number | null,
+    currentVal: number | null,
+    direction: "max" | "min",
+    isCurrent: boolean,
+  ): string {
+    if (val === null) return "text-[var(--text-muted)]";
+    if (best !== null && val === best) {
+      return "font-semibold text-[var(--positive)]";
+    }
+    if (!isCurrent && currentVal !== null) {
+      const beatsCurrent = direction === "max" ? val > currentVal : val < currentVal;
+      if (beatsCurrent) return "text-[var(--text-primary)]";
+      return "text-[var(--text-muted)]";
+    }
+    return "";
+  }
+
   return (
     <section className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-semibold text-[var(--text-primary)]">
-          {current.sector} peers
-        </h3>
+        <div>
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
+            {current.sector} peers
+          </h3>
+          <p className="mt-0.5 text-2xs text-[var(--text-muted)]">
+            <span className="font-semibold text-[var(--positive)]">Green</span> marks the peer-group leader in each column; dimmed figures trail {current.ticker}.
+          </p>
+        </div>
         <Link
           href={`/compare?t=${compareTickers.join(",")}`}
           rel="nofollow"
@@ -163,48 +206,84 @@ export function SectorPeersTable({
                 <td data-label="Mkt Cap" className="font-mono-num">
                   {formatCurrencyCompact(row.marketCap)}
                 </td>
-                <td data-label="Rev CAGR" className="font-mono-num">
+                <td
+                  data-label="Rev CAGR"
+                  className={`font-mono-num ${cellTone(row.revenueCagr, bestRevCagr, current.revenueCagr, "max", row.isCurrent)}`}
+                >
                   {formatPct(row.revenueCagr, true)}
                 </td>
                 {isReitCompany ? (
                   <>
-                    <td data-label="Price / FFO" className="font-mono-num font-semibold">
+                    <td
+                      data-label="Price / FFO"
+                      className={`font-mono-num ${cellTone(row.priceToFfo, bestPriceToFfo, current.priceToFfo ?? null, "min", row.isCurrent)}`}
+                    >
                       {row.priceToFfo !== null ? `${row.priceToFfo.toFixed(1)}×` : "—"}
                     </td>
-                    <td data-label="Shareholder Yield" className="font-mono-num">
+                    <td
+                      data-label="Shareholder Yield"
+                      className={`font-mono-num ${cellTone(row.shareholderYieldPct, bestShYield, current.shareholderYieldPct ?? null, "max", row.isCurrent)}`}
+                    >
                       {formatPct(row.shareholderYieldPct, true)}
                     </td>
-                    <td data-label="Dilution (4Y)" className="font-mono-num">
+                    <td
+                      data-label="Dilution (4Y)"
+                      className={`font-mono-num ${cellTone(row.netDilutionCagr, bestDilution, current.netDilutionCagr, "min", row.isCurrent)}`}
+                    >
                       {formatPct(row.netDilutionCagr, true)}
                     </td>
                   </>
                 ) : isBankOrFin ? (
                   <>
-                    <td data-label="P/TBV" className="font-mono-num font-semibold">
+                    <td
+                      data-label="P/TBV"
+                      className={`font-mono-num ${cellTone(row.priceToTbv, bestPriceToTbv, current.priceToTbv ?? null, "min", row.isCurrent)}`}
+                    >
                       {row.priceToTbv !== null ? `${row.priceToTbv.toFixed(2)}×` : "—"}
                     </td>
-                    <td data-label="ROTCE" className="font-mono-num">
+                    <td
+                      data-label="ROTCE"
+                      className={`font-mono-num ${cellTone(row.rotcePct, bestRotce, current.rotcePct ?? null, "max", row.isCurrent)}`}
+                    >
                       {formatPct(row.rotcePct)}
                     </td>
-                    <td data-label="Shareholder Yield" className="font-mono-num">
+                    <td
+                      data-label="Shareholder Yield"
+                      className={`font-mono-num ${cellTone(row.shareholderYieldPct, bestShYield, current.shareholderYieldPct ?? null, "max", row.isCurrent)}`}
+                    >
                       {formatPct(row.shareholderYieldPct, true)}
                     </td>
-                    <td data-label="Dilution (4Y)" className="font-mono-num">
+                    <td
+                      data-label="Dilution (4Y)"
+                      className={`font-mono-num ${cellTone(row.netDilutionCagr, bestDilution, current.netDilutionCagr, "min", row.isCurrent)}`}
+                    >
                       {formatPct(row.netDilutionCagr, true)}
                     </td>
                   </>
                 ) : (
                   <>
-                    <td data-label="True FCF Margin" className="font-mono-num">
+                    <td
+                      data-label="True FCF Margin"
+                      className={`font-mono-num ${cellTone(row.trueFcfMargin, bestTrueFcf, current.trueFcfMargin, "max", row.isCurrent)}`}
+                    >
                       {formatPct(row.trueFcfMargin)}
                     </td>
-                    <td data-label="SBC / Rev" className="font-mono-num">
+                    <td
+                      data-label="SBC / Rev"
+                      className={`font-mono-num ${cellTone(row.sbcPctRevenue, bestSbc, current.sbcPctRevenue, "min", row.isCurrent)}`}
+                    >
                       {formatPct(row.sbcPctRevenue)}
                     </td>
-                    <td data-label="Dilution (4Y)" className="font-mono-num">
+                    <td
+                      data-label="Dilution (4Y)"
+                      className={`font-mono-num ${cellTone(row.netDilutionCagr, bestDilution, current.netDilutionCagr, "min", row.isCurrent)}`}
+                    >
                       {formatPct(row.netDilutionCagr, true)}
                     </td>
-                    <td data-label="Implied 10Y" className="font-mono-num font-semibold">
+                    <td
+                      data-label="Implied 10Y"
+                      className={`font-mono-num ${cellTone(row.impliedCagr, bestImplied, current.impliedCagr, "min", row.isCurrent)}`}
+                    >
                       {formatPct(row.impliedCagr)}
                     </td>
                   </>
