@@ -134,13 +134,14 @@ export function ArenaLeaderboard({
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="arena" />
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
-        <section className="flex flex-col justify-between gap-4 pb-2 pt-2 sm:flex-row sm:items-end sm:pt-4">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
+        <section className="flex flex-col justify-between gap-3 pb-2 pt-1 sm:flex-row sm:items-end sm:pt-2">
           <div>
-            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
-              Arena
-            </h1>
-            <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)]">
+            <p className="eyebrow text-[var(--amber)]">Verified Paper Portfolios</p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-3">
+              <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
+                Arena
+              </h1>
               <button
                 type="button"
                 onClick={() => setShowRules((prev) => !prev)}
@@ -150,7 +151,7 @@ export function ArenaLeaderboard({
                 <Info className="h-3 w-3" aria-hidden="true" />
                 How it works
               </button>
-            </p>
+            </div>
             {showRules && (
               <p className="mt-2 max-w-xl rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 Enter a 3–10 stock paper portfolio from the Portfolio Builder. Entry prices lock at verified market close, returns are time-weighted across rebalances, and every entry is benchmarked against SPY over the exact same window.
@@ -160,7 +161,7 @@ export function ArenaLeaderboard({
 
           <Link
             href="/portfolio"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start rounded-full bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] sm:self-auto"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 self-start rounded-lg bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] sm:self-auto"
           >
             Enter Portfolio
             <ArrowRight className="h-3.5 w-3.5" />
@@ -214,10 +215,10 @@ export function ArenaLeaderboard({
                 key={f.id}
                 type="button"
                 onClick={() => setTypeFilter(f.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                   typeFilter === f.id
-                    ? "bg-[var(--text-primary)] text-[var(--bg)]"
-                    : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {f.label}
@@ -254,10 +255,10 @@ export function ArenaLeaderboard({
                     key={ym}
                     type="button"
                     onClick={() => setSelectedMonth(ym)}
-                    className={`font-mono-num rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`font-ticker rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--text-primary)] text-[var(--bg)]"
-                        : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {formatMonthKey(ym)}
@@ -297,7 +298,7 @@ export function ArenaLeaderboard({
         )}
 
         {/* Top 10 Ranked Leaderboard */}
-        <section className="mt-6 space-y-3">
+        <section className="mt-5">
           {topTen.length === 0 ? (
             <div className="card p-8 text-center">
               <div className="text-sm font-medium text-[var(--text-primary)]">
@@ -308,148 +309,141 @@ export function ArenaLeaderboard({
               </p>
               <Link
                 href="/portfolio"
-                className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)]"
+                className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)]"
               >
                 Go to Portfolio Builder
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           ) : (
-            topTen.map((p, idx) => (
-              <Link
-                key={p.id}
-                href={`/arena/${p.id}`}
-                prefetch={false}
-                className="group flex flex-col justify-between gap-4 card p-5 transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)] sm:flex-row sm:items-center"
-              >
-                <div className="flex items-start gap-3.5 min-w-0">
-                  <div className="flex shrink-0 items-center gap-2.5">
-                    <div
-                      title={
-                        idx === 0
-                          ? "1st Place (Gold)"
-                          : idx === 1
-                            ? "2nd Place (Silver)"
-                            : idx === 2
-                              ? "3rd Place (Bronze)"
-                              : `Rank #${idx + 1}`
-                      }
-                      className={`font-mono-num w-7 text-center text-sm font-bold ${
-                        idx === 0
-                          ? "text-yellow-600 dark:text-yellow-400"
-                          : idx === 1
-                            ? "text-slate-500 dark:text-slate-300"
-                            : idx === 2
-                              ? "text-orange-700 dark:text-orange-400"
-                              : "text-[var(--text-muted)]"
-                      }`}
-                    >
-                      #{idx + 1}
-                    </div>
-                    <ProfileAvatar icon={p.avatarIcon} size="md" />
-                  </div>
+            <div className="card overflow-hidden">
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5 sm:px-5">
+                <span className="eyebrow">
+                  Ranked Portfolios ({topTen.length})
+                  {isViewingArchive && allFinalized ? " · Finalized" : ""}
+                </span>
+                <span className="eyebrow hidden sm:inline">
+                  {allFinalized ? "Period Return" : "Return vs. SPY"}
+                </span>
+              </div>
+              <div className="divide-y divide-[var(--border)]">
+                {topTen.map((p, idx) => (
+                  <Link
+                    key={p.id}
+                    href={`/arena/${p.id}`}
+                    prefetch={false}
+                    className={`group flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--surface-subtle)]/60 sm:flex-row sm:items-center sm:px-5 ${
+                      idx === 0
+                        ? "border-l-2 border-l-yellow-500/80"
+                        : idx === 1
+                          ? "border-l-2 border-l-slate-400/70"
+                          : idx === 2
+                            ? "border-l-2 border-l-orange-500/70"
+                            : ""
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex shrink-0 items-center gap-2.5 pt-0.5">
+                        <div
+                          title={
+                            idx === 0
+                              ? "1st Place (Gold)"
+                              : idx === 1
+                                ? "2nd Place (Silver)"
+                                : idx === 2
+                                  ? "3rd Place (Bronze)"
+                                  : `Rank #${idx + 1}`
+                          }
+                          className={`font-ticker w-7 text-center text-xs font-bold ${
+                            idx === 0
+                              ? "text-yellow-600 dark:text-yellow-400"
+                              : idx === 1
+                                ? "text-slate-500 dark:text-slate-300"
+                                : idx === 2
+                                  ? "text-orange-700 dark:text-orange-400"
+                                  : "text-[var(--text-muted)]"
+                          }`}
+                        >
+                          #{idx + 1}
+                        </div>
+                        <ProfileAvatar icon={p.avatarIcon} size="md" />
+                      </div>
 
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                        {p.title}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                            {p.title}
+                          </span>
+                          {idx === 0 && isViewingArchive && allFinalized && (
+                            <span className="inline-flex items-center gap-1 rounded bg-[var(--amber-soft)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
+                              <Trophy className="h-3 w-3" />
+                              Winner
+                            </span>
+                          )}
+                          {p.isBot ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs font-medium text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]">
+                              <Bot className="h-3 w-3" aria-hidden="true" />
+                              {p.botTheme}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded bg-[var(--positive)]/10 px-1.5 py-0.5 text-2xs font-medium text-[var(--positive)]">
+                              Community
+                            </span>
+                          )}
+                          <span className="font-ticker text-2xs text-[var(--text-muted)]">
+                            {p.handle}
+                            {!allFinalized && !p.isFinalized ? ` · ${p.lockedAt.slice(0, 10)}` : ""}
+                          </span>
+                        </div>
+
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {(() => {
+                            const rounded = roundWeightsToHundred(
+                              p.positions.map((pos) => pos.weightPct)
+                            );
+                            return p.positions.map((pos, posIdx) => (
+                              <span
+                                key={pos.ticker}
+                                className="font-ticker rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-secondary)]"
+                              >
+                                <strong className="text-[var(--text-primary)]">
+                                  {pos.ticker}
+                                </strong>{" "}
+                                {rounded[posIdx]}%
+                              </span>
+                            ));
+                          })()}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--border)] pt-2.5 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+                      <span className="text-2xs text-[var(--text-muted)] sm:hidden">
+                        {p.isFinalized ? "Period Return" : "Total Return"}
                       </span>
-                      {idx === 0 && isViewingArchive && allFinalized && (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--amber-soft)] px-2 py-0.5 text-2xs font-semibold text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]">
-                          <Trophy className="h-3 w-3" />
-                          Period Winner
-                        </span>
-                      )}
-                      {p.isBot && (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]">
-                          <Bot className="h-3 w-3" aria-hidden="true" />
-                          {p.botTheme}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-muted)]">
-                      <span className="font-mono-num">{p.handle}</span>
-                      <span className="font-mono-num">
-                        {p.isFinalized ? "Finalized" : `Started ${p.lockedAt.slice(0, 10)}`}
-                      </span>
-                    </div>
-
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {(() => {
-                        const rounded = roundWeightsToHundred(
-                          p.positions.map((pos) => pos.weightPct)
-                        );
-                        return p.positions.map((pos, idx) => (
-                          <span
-                            key={pos.ticker}
-                            className="font-mono-num rounded-lg bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs text-[var(--text-secondary)]"
-                          >
-                            <strong className="text-[var(--text-primary)]">
-                              {pos.ticker}
-                            </strong>{" "}
-                            {rounded[idx]}%
-                          </span>
-                        ));
-                      })()}
-                    </div>
-
-                    {[p.weightedTrueFcfMargin, p.weightedSbcPct, p.weightedImpliedCagr].some(v => v !== undefined) && (
-                      <div className="font-mono-num mt-2 hidden flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-[var(--text-muted)] group-hover:flex group-focus-visible:flex">
-                        {typeof p.weightedTrueFcfMargin === "number" && (
-                          <span>
-                            True FCF Margin{" "}
-                            <strong className="text-[var(--text-secondary)]">
-                              {formatPct(p.weightedTrueFcfMargin)}
-                            </strong>
-                          </span>
-                        )}
-                        {typeof p.weightedSbcPct === "number" && (
-                          <span>
-                            SBC{" "}
-                            <strong className="text-[var(--text-secondary)]">
-                              {formatPct(p.weightedSbcPct)}
-                            </strong>
-                          </span>
-                        )}
-                        {typeof p.weightedImpliedCagr === "number" && (
-                          <span>
-                            Implied 10Y{" "}
-                            <strong className="text-[var(--text-secondary)]">
-                              {formatPct(p.weightedImpliedCagr)}
-                            </strong>
-                          </span>
+                      <div className="text-right">
+                        <div
+                          className={`font-mono-num text-xl font-semibold tracking-[-0.02em] ${
+                            p.totalReturnPct > 0
+                              ? "text-[var(--positive)]"
+                              : p.totalReturnPct < 0
+                                ? "text-[var(--negative)]"
+                                : "text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {formatPct(p.totalReturnPct, true)}
+                        </div>
+                        {typeof entryBenchmarks[p.id] === "number" && (
+                          <div className="font-mono-num text-2xs text-[var(--text-muted)]">
+                            {formatPct(p.totalReturnPct - entryBenchmarks[p.id], true)} vs SPY
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--border)] pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-                  <div className="text-2xs text-[var(--text-muted)]">
-                    {p.isFinalized ? "Period Return" : "Total Return"}
-                  </div>
-                  <div className="text-right">
-                    <div
-                      className={`font-mono-num text-2xl font-semibold tracking-[-0.02em] ${
-                        p.totalReturnPct > 0
-                          ? "text-[var(--positive)]"
-                          : p.totalReturnPct < 0
-                            ? "text-[var(--negative)]"
-                            : "text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {formatPct(p.totalReturnPct, true)}
                     </div>
-                    {typeof entryBenchmarks[p.id] === "number" && (
-                      <div className="font-mono-num mt-0.5 text-2xs text-[var(--text-muted)]">
-                        {formatPct(p.totalReturnPct - entryBenchmarks[p.id], true)} vs SPY
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </Link>
-            ))
+                  </Link>
+                ))}
+              </div>
+            </div>
           )}
         </section>
         <CommunityThesesPanel />

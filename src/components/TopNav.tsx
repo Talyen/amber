@@ -34,10 +34,10 @@ const NAV_LINKS: Array<{
 ];
 
 function navLinkClass(isActive: boolean) {
-  return `inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-xs transition-colors ${
+  return `relative inline-flex shrink-0 items-center rounded-md px-2.5 py-1.5 text-xs transition-colors ${
     isActive
-      ? "bg-[var(--surface-subtle)] font-medium text-[var(--text-primary)]"
-      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+      ? "bg-[var(--surface-subtle)] font-medium text-[var(--text-primary)] ring-1 ring-inset ring-[var(--border)]"
+      : "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]/60 hover:text-[var(--text-primary)]"
   }`;
 }
 
@@ -86,7 +86,7 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
             type="button"
             onClick={() => setTheme(isDark ? "light" : "dark")}
             aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)] cursor-pointer"
           >
             {theme !== null ? (
               isDark ? (

@@ -579,7 +579,7 @@ export function SignalIndex({
               rel={isInsiderLens ? "nofollow" : undefined}
               className="group inline-flex min-w-0 items-baseline gap-2.5"
             >
-              <span className="w-14 font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+              <span className="font-ticker w-14 font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                 {c.ticker}
               </span>
               <span className="max-w-[16rem] truncate font-normal text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
@@ -809,14 +809,19 @@ export function SignalIndex({
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav hideNavSearch={heroSearchVisible} />
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
         {lensHeader === null && (
-          <section className="pb-2 pt-6 sm:pt-10">
-            <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
-              Understand any public company in 60 seconds.
-            </h1>
-            <div ref={heroSearchRef} className="mt-6 max-w-xl">
-              <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={entries} />
+          <section className="pb-1 pt-2 sm:pt-4">
+            <div className="grid items-end gap-5 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <p className="eyebrow text-[var(--amber)]">SEC-Verified Fundamental Research</p>
+                <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
+                  Understand any public company in 60 seconds.
+                </h1>
+              </div>
+              <div ref={heroSearchRef} className="lg:col-span-5">
+                <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={entries} />
+              </div>
             </div>
             <FeaturedCompanies entries={entries} />
           </section>
@@ -826,7 +831,7 @@ export function SignalIndex({
         {lensHeader}
 
         {/* Companies Table + Integrated Lens Filters */}
-        <section className="mt-12 @container/explore">
+        <section className="mt-8 @container/explore">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <h2
@@ -938,10 +943,10 @@ export function SignalIndex({
                   onClick={() => selectLens(lens.id)}
                   aria-pressed={isSelected}
                   title={isSelected ? `Clear ${lens.title} filter` : lens.subtitle}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-[var(--text-primary)] text-[var(--bg)]"
-                      : "bg-[var(--surface)] text-[var(--text-primary)] shadow-[0_0_0_1px_var(--border)] hover:bg-[var(--surface-subtle)]"
+                      ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <span>{lens.title}</span>
@@ -1282,7 +1287,7 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
   }).slice(0, 3);
   if (featured.length < 3) return null;
   return (
-    <ul aria-label="Example companies" className="mt-8 grid gap-3 sm:grid-cols-3">
+    <ul aria-label="Example companies" className="mt-5 grid gap-2.5 sm:grid-cols-3">
       {featured.map((c) => {
         const valuation = c.officialValuation?.status === "valued" ? c.officialValuation : null;
         if (!valuation) return null;
@@ -1291,23 +1296,28 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
             <Link
               href={`/t/${c.ticker}`}
               prefetch={false}
-              className="card group flex h-full flex-col gap-3 p-5 transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)]"
+              className="card group flex h-full flex-col gap-2 px-4 py-3.5 transition-all hover:shadow-[0_0_0_1px_var(--amber-border)]"
             >
               <span className="flex items-baseline justify-between gap-2">
-                <span className="font-semibold text-[var(--text-primary)]">{c.ticker}</span>
-                <span className="truncate text-xs text-[var(--text-muted)]">{c.name}</span>
+                <span className="font-ticker text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">{c.ticker}</span>
+                <span className="truncate text-2xs text-[var(--text-muted)]">{c.name}</span>
               </span>
-              <span className="flex items-baseline gap-2">
-                <span className={`font-mono-num text-3xl font-semibold tracking-[-0.03em] ${upsideTone(valuation.comparison.upside * 100)}`}>
-                  {formatSignedUpside(valuation.comparison.upside * 100)}
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="flex items-baseline gap-1.5">
+                  <span className={`font-mono-num text-2xl font-semibold tracking-[-0.03em] ${upsideTone(valuation.comparison.upside * 100)}`}>
+                    {formatSignedUpside(valuation.comparison.upside * 100)}
+                  </span>
+                  <span className="text-2xs text-[var(--text-secondary)]">
+                    {valuation.comparison.upside >= 0 ? "upside" : "downside"}
+                  </span>
                 </span>
-                <span className="text-xs text-[var(--text-secondary)]">
-                  {valuation.comparison.upside >= 0 ? "upside" : "downside"}
+                <span className="font-ticker text-2xs text-[var(--text-muted)]">
+                  as of {valuation.valuationDate}
                 </span>
               </span>
               {typeof c.impliedCagr === "number" && typeof c.revenueCagr === "number" && (
-                <span className="font-mono-num text-xs text-[var(--text-muted)]">
-                  Priced for {formatPct(c.impliedCagr)}/yr · grew {formatPct(c.revenueCagr)}/yr
+                <span className="font-mono-num border-t border-[var(--border)] pt-2 text-2xs text-[var(--text-secondary)]">
+                  Priced for <strong className="font-medium text-[var(--text-primary)]">{formatPct(c.impliedCagr)}/yr</strong> · grew {formatPct(c.revenueCagr)}/yr
                 </span>
               )}
             </Link>

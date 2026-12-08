@@ -266,12 +266,12 @@ export function AuthButton() {
     };
   }, [menuOpen]);
 
-  // Reserve exact button footprint while session/profile resolves — zero "Sign In" -> "Settings" -> username flash
+  // Reserve exact button footprint while session/profile resolves without a harsh skeleton box flash
   if (isPending || (session?.user && !profileLoaded && !userHandle)) {
     return (
       <div
         aria-hidden="true"
-        className="h-8 w-[84px] animate-pulse rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]"
+        className="h-8 w-[84px] rounded-lg"
       />
     );
   }
@@ -357,7 +357,7 @@ export function AuthButton() {
       <button
         type="button"
         onClick={openModal}
-        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-colors hover:bg-[var(--cta-bg)] hover:text-[var(--cta-fg)] cursor-pointer"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-colors hover:border-transparent hover:bg-[var(--cta-bg)] hover:text-[var(--cta-fg)] cursor-pointer"
       >
         <LogIn className="h-3.5 w-3.5" />
         <span>Sign In</span>

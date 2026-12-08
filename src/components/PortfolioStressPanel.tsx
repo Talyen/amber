@@ -217,7 +217,10 @@ export function PortfolioStressPanel({
           </div>
 
           <div>
-            <div className="text-2xs text-[var(--text-muted)]">
+            <div
+              className="text-2xs text-[var(--text-muted)]"
+              title="Uses enterprise or equity IRR based on each holding's valuation lens"
+            >
               Stressed 5Y Weighted IRR
             </div>
             <div className="font-mono-num mt-0.5 text-lg font-semibold text-[var(--text-primary)]">
@@ -226,7 +229,6 @@ export function PortfolioStressPanel({
                 : "—"}
             </div>
             <div className="font-mono-num text-2xs text-[var(--text-secondary)]">
-              <span className="block">Enterprise or equity by lens</span>
               {stress.irrSource === "theses" && stress.thesisIrrDeltaPct !== null ? (
                 `${formatPct(stress.thesisIrrDeltaPct, true)} pts vs. base (${stress.thesisCoveredCount})`
               ) : stress.irrSource === "mixed" && stress.modelIrrDeltaPct !== null ? (

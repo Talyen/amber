@@ -140,11 +140,11 @@ export function CommandSearch({
           type="button"
           aria-label="Search tickers"
           onClick={openDialog}
-          className="inline-flex h-8 items-center gap-2 rounded-full bg-[var(--surface-subtle)] px-3 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+          className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
         >
           <Search className="h-3.5 w-3.5 text-[var(--text-muted)]" />
           <span className="hidden md:inline">Search tickers…</span>
-          <kbd className="font-mono-num hidden rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-muted)] sm:inline">
+          <kbd className="font-ticker hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-muted)] sm:inline">
             {shortcut}
           </kbd>
         </button>
@@ -152,10 +152,10 @@ export function CommandSearch({
         <button
           type="button"
           onClick={openDialog}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-4 text-left text-base text-[var(--text-muted)] shadow-[0_0_0_1px_var(--border),0_8px_30px_-12px_rgba(0,0,0,0.25)] transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong),0_8px_30px_-12px_rgba(0,0,0,0.35)] cursor-pointer"
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-left text-sm text-[var(--text-muted)] shadow-[0_6px_24px_-12px_rgba(0,0,0,0.28)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--text-secondary)] cursor-pointer"
         >
           <span className="inline-flex min-w-0 items-center gap-2.5">
-            <Search className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />
+            <Search className="h-4 w-4 shrink-0 text-[var(--amber)]" />
             <span className="truncate">
               <span className="sm:hidden">Search companies…</span>
               <span className="hidden sm:inline">
@@ -165,7 +165,7 @@ export function CommandSearch({
               </span>
             </span>
           </span>
-          <kbd className="font-mono-num hidden rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-muted)] sm:inline">
+          <kbd className="font-ticker hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-muted)] sm:inline">
             {shortcut}
           </kbd>
         </button>
@@ -176,7 +176,7 @@ export function CommandSearch({
         ref={dialogRef}
         aria-label="Search companies"
         {...lightDismiss}
-        className="amber-dialog m-auto mt-[12vh] w-[min(600px,calc(100vw-2rem))] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-0 text-[var(--text-primary)] shadow-2xl"
+        className="amber-dialog m-auto mt-[12vh] w-[min(600px,calc(100vw-2rem))] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-0 text-[var(--text-primary)] shadow-2xl"
       >
         <div className="flex items-center gap-2.5 border-b border-[var(--border)] px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />

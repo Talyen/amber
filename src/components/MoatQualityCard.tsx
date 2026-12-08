@@ -107,9 +107,17 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
       (v): v is number => typeof v === "number"
     )
   );
-  const minVal = Math.min(0, Math.floor(Math.min(...allVals) / 10) * 10);
-  const maxVal = Math.max(20, Math.ceil((Math.max(...allVals) + 5) / 10) * 10);
-  const span = Math.max(10, maxVal - minVal);
+  const rawMin = Math.min(0, Math.min(...allVals));
+  const rawMax = Math.max(20, Math.max(...allVals));
+  const rawSpan = rawMax - rawMin;
+  const tickStep = rawSpan > 90 ? 30 : rawSpan > 45 ? 20 : 10;
+  const minVal = Math.floor(rawMin / tickStep) * tickStep;
+  const maxVal = Math.ceil((rawMax + 2) / tickStep) * tickStep;
+  const span = Math.max(tickStep, maxVal - minVal);
+  const yTicks: number[] = [];
+  for (let v = minVal; v <= maxVal; v += tickStep) {
+    yTicks.push(v);
+  }
 
   const xFor = (i: number) =>
     pad.left +
@@ -238,11 +246,10 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
             role="img"
             aria-label={`${company.ticker} multi-year Gross Margin, Operating Margin, and ROIC trend`}
           >
-            {[0, 0.5, 1].map((t) => {
-              const val = minVal + span * t;
+            {yTicks.map((val) => {
               const y = yFor(val);
               return (
-                <g key={t}>
+                <g key={val}>
                   <line
                     x1={pad.left}
                     y1={y}

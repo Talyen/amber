@@ -43,42 +43,42 @@
 :root {
   color-scheme: light dark;
 
-  /* Raw palette tokens */
-  --bg-light: #f5f5f7;
-  --bg-dark: #0a0a0b;
+  /* Raw palette tokens — warm institutional charcoal (dark) & editorial paper (light) */
+  --bg-light: #f7f6f3;
+  --bg-dark: #0b0b0d;
 
   --surface-light: #ffffff;
-  --surface-dark: #161618;
+  --surface-dark: #131316;
 
-  --surface-subtle-light: #f2f2f4;
-  --surface-subtle-dark: #1f1f22;
+  --surface-subtle-light: #efede8;
+  --surface-subtle-dark: #1b1b20;
 
-  --border-light: #e6e6ea;
-  --border-dark: #27272b;
+  --border-light: #e5e2da;
+  --border-dark: #25252b;
 
-  --border-strong-light: #d2d2d7;
-  --border-strong-dark: #38383d;
+  --border-strong-light: #cfc9bc;
+  --border-strong-dark: #35353e;
 
-  --text-primary-light: #1d1d1f;
-  --text-primary-dark: #f2f2f3;
+  --text-primary-light: #181715;
+  --text-primary-dark: #f3f2ef;
 
-  --text-secondary-light: #6e6e73;
-  --text-secondary-dark: #b4b4ba;
+  --text-secondary-light: #625f58;
+  --text-secondary-dark: #a9a8b0;
 
-  --text-muted-light: #76767b;
-  --text-muted-dark: #98989f;
+  --text-muted-light: #76726a;
+  --text-muted-dark: #86858f;
 
   /* Warm, tasteful Amber accent (>= 4.5:1 contrast on surfaces, exact 36° gold hue) */
-  --amber-light: #a86810;
-  --amber-dark: #e5a03c;
+  --amber-light: #a8640b;
+  --amber-dark: #e8a43e;
 
-  /* CTA button tokens: signature brand gold/amber (#e5a03c) with dark obsidian text (9.6:1 AAA contrast) in both modes */
+  /* CTA button tokens: signature brand gold/amber with dark obsidian text (AAA contrast) in both modes */
   --cta-bg-light: #e5a03c;
-  --cta-bg-dark: #e5a03c;
-  --cta-bg-hover-light: #d8922c;
-  --cta-bg-hover-dark: #edb258;
-  --cta-fg-light: #111317;
-  --cta-fg-dark: #111317;
+  --cta-bg-dark: #e8a43e;
+  --cta-bg-hover-light: #d68f29;
+  --cta-bg-hover-dark: #f0b559;
+  --cta-fg-light: #111114;
+  --cta-fg-dark: #111114;
 
   --amber-soft-light: rgba(168, 104, 16, 0.1);
   --amber-soft-dark: rgba(229, 160, 60, 0.12);
@@ -267,11 +267,28 @@ svg.lucide {
   stroke-width: 1.9;
 }
 
-/* Financial figures: the UI face with tabular numerals, so columns align without a terminal look */
+/* Financial figures: tabular numerals for crisp vertical alignment */
 .font-mono-num {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "cv11" 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+}
+
+/* Tickers, dates, filing codes: subtle monospace institutional texture */
+.font-ticker {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Compact tracked eyebrow label for KPI headers and section kickers */
+.eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 code,
@@ -281,11 +298,21 @@ pre,
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Quiet grouped surface used for panels */
+/* Crisp grouped surface used for analytical panels */
 .card {
-  border-radius: 1rem;
+  border-radius: 0.625rem;
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="dark"] .card {
+  box-shadow: 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .card {
+    box-shadow: 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
 }
 
 .tabular-nums {
@@ -371,13 +398,45 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 4px var(--amber-soft), 0 0 0 2px var(--amber);
 }
 
-/* Accessible Tabs: underline via pseudo-element border (works in Forced Colors Mode) */
+/* Accessible Tabs: underline via pseudo-element border (works in Forced Colors Mode) + scroll-fade hint on overflow */
 .amber-tablist {
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
   border-bottom: 1px solid var(--border);
   scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  --fade-size: 2.5rem;
+  --fade-dir: right;
+  --fade-start-pos: 0;
+  --fade-end-pos: 100%;
+  scroll-padding-inline: var(--fade-size);
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+  animation: lens-reveal-fade-start linear both, lens-hide-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+}
+
+.amber-tablist:dir(rtl) {
+  --fade-dir: left;
+  --fade-start-pos: 100%;
+  --fade-end-pos: 0;
+}
+
+@supports not (animation-timeline: scroll()) {
+  .amber-tablist {
+    --fade-end: var(--fade-size);
+  }
+}
+
+@media (min-width: 40rem) {
+  .amber-tablist {
+    mask: none;
+    animation: none;
+  }
 }
 
 .amber-tablist::-webkit-scrollbar {
@@ -387,7 +446,8 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 .amber-tab {
   position: relative;
   flex: none;
-  padding: 0.75rem 0.875rem;
+  scroll-snap-align: start;
+  padding: 0.625rem 0.875rem;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-secondary);
@@ -415,8 +475,8 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 .amber-tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 0.875rem -1px;
-  border-block-end: 2px solid var(--text-primary);
+  inset: auto 0.5rem -1px;
+  border-block-end: 2px solid var(--amber);
 }
 
 @layer components {
@@ -425,7 +485,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   overflow: auto;
   max-inline-size: 100%;
   container-type: inline-size;
-  border-radius: 1rem;
+  border-radius: 0.625rem;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--border);
 }
@@ -694,53 +754,57 @@ dialog.amber-dialog::backdrop {
   contain-intrinsic-size: auto 56px;
 }
 
-/* Quiet pill buttons for secondary actions */
+/* Crisp secondary action buttons (distinct from rounded-full status badges) */
 @layer components {
   .btn-pill {
     display: inline-flex;
-    height: 2.125rem;
+    height: 2rem;
     align-items: center;
     gap: 0.375rem;
-    border-radius: 999px;
-    padding-inline: 0.875rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    padding-inline: 0.75rem;
     font-size: var(--text-xs);
     font-weight: 500;
-    background: var(--surface-subtle);
+    background: var(--surface);
     color: var(--text-primary);
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
     cursor: pointer;
   }
   .btn-pill:hover {
-    background: var(--border);
+    background: var(--surface-subtle);
+    border-color: var(--border-strong);
   }
   .btn-pill:disabled {
-    cursor: wait;
-    opacity: 0.6;
+    cursor: not-allowed;
+    opacity: 0.55;
   }
   .btn-pill[data-active="true"] {
     background: var(--amber-soft);
+    border-color: var(--amber-border);
     color: var(--amber);
   }
   .btn-pill-icon {
-    width: 2.125rem;
+    width: 2rem;
     padding-inline: 0;
     justify-content: center;
   }
 }
 
-/* Segmented control: grey track, raised selected segment */
+/* Segmented control: crisp track, raised selected segment */
 @layer components {
   .segmented {
     display: inline-flex;
     gap: 2px;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     padding: 3px;
+    border: 1px solid var(--border);
     background: var(--surface-subtle);
   }
   .segmented > button,
   .segmented > a {
-    border-radius: 999px;
-    padding: 0.375rem 0.875rem;
+    border-radius: 0.375rem;
+    padding: 0.3125rem 0.75rem;
     font-size: var(--text-xs);
     font-weight: 500;
     color: var(--text-secondary);
@@ -756,7 +820,7 @@ dialog.amber-dialog::backdrop {
   .segmented > [data-active="true"] {
     background: var(--surface);
     color: var(--text-primary);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px var(--border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 0 0.5px var(--border-strong);
   }
 }
 

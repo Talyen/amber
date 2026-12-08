@@ -23,18 +23,20 @@ export function CompanyBriefing({ briefing }: { briefing: CompanyBriefingData })
   if (signals.length === 0) return null;
 
   return (
-    <section aria-labelledby="key-signals">
-      <h2 id="key-signals" className="text-base font-semibold text-[var(--text-primary)]">
-        What stands out
-      </h2>
-      <ul className="mt-3 divide-y divide-[var(--border)] border-y border-[var(--border)]">
-        {signals.map((item) => (
-          <li key={item.id} className="flex items-start gap-3 py-3" title={item.detail}>
-            <span aria-hidden="true" className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${dotClass(item.tone)}`} />
-            <span className="text-sm text-[var(--text-primary)]">{item.title}</span>
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby="key-signals" className="card px-4 py-3.5 sm:px-5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-5">
+        <h2 id="key-signals" className="eyebrow shrink-0 pt-0.5 text-[var(--amber)]">
+          What stands out
+        </h2>
+        <ul className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-2">
+          {signals.map((item) => (
+            <li key={item.id} className="flex items-center gap-2 text-xs text-[var(--text-primary)]" title={item.detail}>
+              <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass(item.tone)}`} />
+              <span>{item.title}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

@@ -207,11 +207,12 @@ export function CompareStudio({
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="compare" />
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
         {/* Header */}
-        <section className="flex flex-col justify-between gap-4 pb-4 pt-2 sm:flex-row sm:items-end sm:pt-4">
+        <section className="flex flex-col justify-between gap-3 pb-3 pt-1 sm:flex-row sm:items-end sm:pt-2">
           <div>
-            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
+            <p className="eyebrow text-[var(--amber)]">Side-by-Side Fundamentals</p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
               Compare
             </h1>
           </div>
@@ -319,16 +320,16 @@ export function CompareStudio({
             {selectedItems.map((item) => (
               <span
                 key={item.ticker}
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--surface)] px-3 py-1.5 text-xs shadow-[0_0_0_1px_var(--border)]"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
               >
                 <Link
                   href={`/t/${item.ticker}`}
                   prefetch={false}
-                  className="font-semibold text-[var(--text-primary)] hover:underline"
+                  className="font-ticker font-semibold text-[var(--text-primary)] hover:text-[var(--amber)]"
                 >
                   {item.ticker}
                 </Link>
-                <span className="hidden max-w-[130px] truncate text-[var(--text-secondary)] sm:inline">
+                <span className="hidden max-w-[104px] truncate text-[var(--text-secondary)] sm:inline" title={item.name}>
                   {item.name}
                 </span>
                 {selectedItems.length > 1 && (
@@ -417,6 +418,7 @@ export function CompareStudio({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <span className="eyebrow mr-1">Presets</span>
             {PRESETS.map((preset) => (
               <button
                 key={preset.label}
@@ -427,7 +429,7 @@ export function CompareStudio({
                   const next = preset.tickers.filter((t) => map.has(t));
                   if (next.length > 0) setSelectedTickers(next);
                 }}
-                className="rounded-full px-3 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -444,11 +446,12 @@ export function CompareStudio({
         {/* Visual Metric Comparison Cards */}
         {selectedItems.length > 0 && <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* True FCF Margin */}
-          <div className="card p-5">
-            <div className="text-sm font-semibold text-[var(--text-primary)]">
-              True FCF Margin (FCF − SBC)
+          <div className="card p-4 sm:p-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="eyebrow">True FCF Margin (FCF − SBC)</div>
+              {hasNegativeMargin && <span className="font-ticker text-2xs text-[var(--text-muted)]">0% center</span>}
             </div>
-            <div className="mt-4 space-y-3.5">
+            <div className="mt-3.5 space-y-3">
               {selectedItems.map((item) => {
                 const margin = item.trueFcfMargin ?? 0;
                 const halfWidth = Math.min(
@@ -458,7 +461,7 @@ export function CompareStudio({
                 return (
                   <div key={item.ticker}>
                     <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                      <span className="font-ticker font-semibold text-[var(--text-primary)]">
                         {item.ticker}
                       </span>
                       <span
@@ -470,16 +473,16 @@ export function CompareStudio({
                       </span>
                     </div>
                     {hasNegativeMargin ? (
-                      <div className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                      <div className="relative h-2.5 w-full overflow-hidden rounded bg-[var(--surface-subtle)]">
                         <div className="absolute inset-y-0 left-1/2 w-px bg-[var(--border-strong)]" />
                         <div
-                          className="absolute inset-y-0 rounded-full transition-all duration-200"
+                          className="absolute inset-y-0 rounded-sm transition-all duration-200"
                           style={{
                             left:
                               margin >= 0
                                 ? "50%"
                                 : `${50 - halfWidth}%`,
-                            width: `${item.trueFcfMargin === null ? 0 : Math.max(2, halfWidth)}%`,
+                            width: `${item.trueFcfMargin === null ? 0 : Math.max(3, halfWidth)}%`,
                             backgroundColor:
                               margin >= 0
                                 ? "var(--amber)"
@@ -488,9 +491,9 @@ export function CompareStudio({
                         />
                       </div>
                     ) : (
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                      <div className="h-2.5 w-full overflow-hidden rounded bg-[var(--surface-subtle)]">
                         <div
-                          className="h-full rounded-full bg-[var(--amber)] transition-all duration-200"
+                          className="h-full rounded-sm bg-[var(--amber)] transition-all duration-200"
                           style={{
                             width: `${Math.min(100, (margin / maxTrueMargin) * 100)}%`,
                           }}
@@ -504,24 +507,24 @@ export function CompareStudio({
           </div>
 
           {/* Stock Comp % */}
-          <div className="card p-5">
-            <div className="text-sm font-semibold text-[var(--text-primary)]">
+          <div className="card p-4 sm:p-5">
+            <div className="eyebrow">
               Stock Comp % (% of Revenue)
             </div>
-            <div className="mt-4 space-y-3.5">
+            <div className="mt-3.5 space-y-3">
               {selectedItems.map((item) => (
                 <div key={item.ticker}>
                   <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                    <span className="font-ticker font-semibold text-[var(--text-primary)]">
                       {item.ticker}
                     </span>
                     <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                       {formatPct(item.sbcPctRevenue)}
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                  <div className="h-2.5 w-full overflow-hidden rounded bg-[var(--surface-subtle)]">
                     <div
-                      className="h-full rounded-full bg-[var(--sbc)] transition-all duration-200"
+                      className="h-full rounded-sm bg-[var(--sbc)] transition-all duration-200"
                       style={{
                         width: `${Math.min(100, ((item.sbcPctRevenue ?? 0) / maxSbcPct) * 100)}%`,
                       }}
@@ -533,11 +536,11 @@ export function CompareStudio({
           </div>
 
           {/* Priced-In Growth */}
-          <div className="card p-5">
-            <div className="text-sm font-semibold text-[var(--text-primary)]">
+          <div className="card p-4 sm:p-5">
+            <div className="eyebrow">
               Priced-In Growth (10Y Rev CAGR)
             </div>
-            <div className="mt-4 space-y-3.5">
+            <div className="mt-3.5 space-y-3">
               {selectedItems.map((item) => {
                 const growth = item.impliedCagr ?? 0;
                 const width = (Math.abs(growth) / maxImplied) * (hasNegativeGrowth ? 50 : 100);
@@ -576,18 +579,18 @@ export function CompareStudio({
             tabIndex={0}
             role="region"
             aria-label="Side-by-side financial comparison table"
-            className="amber-table-wrapper"
+            className={`amber-table-wrapper ${selectedItems.length <= 2 ? "max-w-3xl" : selectedItems.length === 3 ? "max-w-4xl" : ""}`}
           >
             <table className="amber-table">
               <thead>
                 <tr>
-                  <th scope="col">Metric</th>
+                  <th scope="col" className={selectedItems.length <= 3 ? "w-[44%]" : undefined}>Metric</th>
                   {selectedItems.map((item) => (
-                    <th key={item.ticker} scope="col" className="font-mono-num">
+                    <th key={item.ticker} scope="col" className="font-ticker">
                       <Link
                         href={`/t/${item.ticker}`}
                         prefetch={false}
-                        className="font-semibold text-[var(--text-primary)] hover:underline"
+                        className="font-semibold text-[var(--text-primary)] hover:text-[var(--amber)]"
                       >
                         {item.ticker}
                       </Link>

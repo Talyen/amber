@@ -330,22 +330,45 @@ export function SignalFeed({
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="feed" />
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
-        <header className="pb-4 pt-2 sm:pt-4">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
+        <header className="pb-3 pt-1 sm:pt-2">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
+              <p className="eyebrow text-[var(--amber)]">{formatEditionDate(nowMs)}</p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
                 Feed
               </h1>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">{formatEditionDate(nowMs)}</p>
             </div>
 
+            {!isEmptyWatchlist && (
+              <div className="segmented shrink-0 self-start sm:self-auto">
+                <button
+                  type="button"
+                  aria-pressed={!watchlistOnly}
+                  onClick={() => selectScope("market")}
+                >
+                  All Market
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={watchlistOnly}
+                  onClick={() => selectScope("watchlist")}
+                >
+                  My Watchlist
+                  {watchlist.tickers.length > 0 && (
+                    <span className="font-mono-num ml-1 opacity-60">
+                      {watchlist.tickers.length}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Slim Inline Trending Ticker Strip */}
           {!watchlistOnly && trending.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-1.5">
-              <span className="mr-1 text-xs text-[var(--text-muted)]">
+              <span className="eyebrow mr-1.5">
                 Trending
               </span>
               {trending.map((item) => {
@@ -356,9 +379,9 @@ export function SignalFeed({
                     type="button"
                     onClick={() => selectTicker(active ? null : item.ticker)}
                     title={item.name}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`font-ticker inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--text-primary)] text-[var(--bg)]"
+                        ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-1 ring-inset ring-[var(--amber-border)]"
                         : "text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
                     }`}
                   >
@@ -437,30 +460,8 @@ export function SignalFeed({
             {/* Section Filter Bar — immediately accessible under masthead */}
             <nav
               aria-label="Feed sections"
-              className="mt-4 flex flex-wrap items-center gap-1.5"
+              className="mt-3 flex flex-wrap items-center gap-1.5"
             >
-            <div className="segmented order-last shrink-0 sm:ml-auto">
-              <button
-                type="button"
-                aria-pressed={!watchlistOnly}
-                onClick={() => selectScope("market")}
-              >
-                All Market
-              </button>
-              <button
-                type="button"
-                aria-pressed={watchlistOnly}
-                onClick={() => selectScope("watchlist")}
-              >
-                My Watchlist
-                {watchlist.tickers.length > 0 && (
-                  <span className="font-mono-num ml-1 opacity-60">
-                    {watchlist.tickers.length}
-                  </span>
-                )}
-              </button>
-            </div>
-
               {(
                 [
                   { id: "all", label: "All" },
@@ -511,10 +512,10 @@ export function SignalFeed({
                       setSelectedTheme(null);
                       setFilter(tab.id);
                     }}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--text-primary)] text-[var(--bg)]"
-                        : "bg-[var(--surface)] text-[var(--text-primary)] shadow-[0_0_0_1px_var(--border)] hover:bg-[var(--surface-subtle)]"
+                        ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {tab.label}
@@ -1163,41 +1164,45 @@ export function SignalFeed({
                         No recent SEC filings for this selection yet.
                       </div>
                     ) : (
-                      <div className="divide-y divide-[var(--border)] card">
-                        {recentFilings.map((c) => (
-                          <Link
-                            key={c.ticker}
-                            href={`/t/${c.ticker}`}
-                            prefetch={false}
-                            className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-subtle)]"
-                          >
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                                  {c.ticker}
-                                </span>
-                                <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                                  {cleanEntity(c.name)}
-                                </span>
-                                <span className="font-mono-num text-2xs text-[var(--text-muted)]">
-                                  {c.lastFilingType} {c.lastFilingDate}
-                                </span>
-                              </div>
-                              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
-                                <span>
-                                  True FCF:{" "}
-                                  <strong
-                                    className={`font-mono-num ${
-                                      c.trueFcf === null || c.trueFcf >= 0
-                                        ? "text-[var(--text-primary)]"
-                                        : "text-[var(--negative)]"
-                                    }`}
-                                  >
-                                    {c.trueFcf === null ? "—" : `${formatCurrencyCompact(c.trueFcf)} (${formatPct(c.trueFcfMargin)})`}
-                                  </strong>
-                                </span>
-                                <span>
-                                  Stock Comp:{" "}
+                      <>
+                        <div className="divide-y divide-[var(--border)] card">
+                          {(filter === "all" && showInsiders
+                            ? recentFilings.slice(0, Math.max(8, visibleInsiders.length - 4))
+                            : recentFilings
+                          ).map((c) => (
+                            <Link
+                              key={c.ticker}
+                              href={`/t/${c.ticker}`}
+                              prefetch={false}
+                              className="group flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-ticker text-xs font-semibold text-[var(--text-primary)]">
+                                    {c.ticker}
+                                  </span>
+                                  <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                                    {cleanEntity(c.name)}
+                                  </span>
+                                  <span className="font-ticker text-2xs text-[var(--text-muted)]">
+                                    {c.lastFilingType} {c.lastFilingDate}
+                                  </span>
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
+                                  <span>
+                                    True FCF:{" "}
+                                    <strong
+                                      className={`font-mono-num ${
+                                        c.trueFcf === null || c.trueFcf >= 0
+                                          ? "text-[var(--text-primary)]"
+                                          : "text-[var(--negative)]"
+                                      }`}
+                                    >
+                                      {c.trueFcf === null ? "—" : `${formatCurrencyCompact(c.trueFcf)} (${formatPct(c.trueFcfMargin)})`}
+                                    </strong>
+                                  </span>
+                                  <span>
+                                    Stock Comp:{" "}
                                   <strong className="font-mono-num text-[var(--sbc)]">
                                     {formatPct(c.sbcPctRevenue)}
                                   </strong>
@@ -1214,7 +1219,20 @@ export function SignalFeed({
                             <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--amber)]" />
                           </Link>
                         ))}
-                      </div>
+                        </div>
+                        {filter === "all" && showInsiders && recentFilings.length > Math.max(8, visibleInsiders.length - 4) && (
+                          <div className="mt-2.5 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setFilter("filings")}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:underline cursor-pointer"
+                            >
+                              View all {recentFilings.length} recent filings
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </>
                     )}
                   </section>
                 )}

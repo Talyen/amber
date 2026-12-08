@@ -106,10 +106,10 @@ export function RevenueSankey({
 
   // SVG layout coordinates (generous right margin so col 3 labels never clip)
   const W = 880;
-  const H = 295;
-  const barW = 14;
+  const H = 285;
+  const barW = 10;
   const topPad = 38;
-  const usableH = 218;
+  const usableH = 208;
   const scale = usableH / rev;
 
   // Column X positions
@@ -325,11 +325,41 @@ export function RevenueSankey({
         </div>
       </div>
 
-      <div className="mt-4 w-full overflow-x-auto">
+      {/* Mobile proportional breakdown (avoids horizontal clipping on narrow screens) */}
+      <div className="mt-4 space-y-2.5 sm:hidden">
+        {signedRows.map(({ label, amount }) => {
+          const pct = period.revenue > 0 ? (amount / period.revenue) * 100 : 0;
+          const width = Math.min(100, (Math.abs(amount) / barMax) * 100);
+          return (
+            <div key={label}>
+              <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+                <span className="text-[var(--text-secondary)]">{label}</span>
+                <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                  {formatCurrencyCompact(amount)}{" "}
+                  <span className="font-normal text-[var(--text-muted)]">
+                    ({formatPct(pct, false, 0)})
+                  </span>
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded bg-[var(--surface-subtle)]">
+                <div
+                  className="h-full rounded"
+                  style={{
+                    width: `${Math.max(2, width)}%`,
+                    backgroundColor: amount < 0 ? "var(--negative)" : label === "Net income" || label === "True FCF" ? "var(--positive)" : "var(--amber)",
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 hidden w-full overflow-x-auto sm:block">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="h-auto min-w-[620px] w-full select-none"
+          className="h-auto w-full select-none"
           role="img"
           aria-label={useBars ? `${ticker} signed revenue breakdown` : `${ticker} proportional revenue flow diagram`}
         >

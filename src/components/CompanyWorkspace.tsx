@@ -344,13 +344,13 @@ export function CompanyWorkspace({
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeTicker={company.ticker} />
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
-        <section className="pt-2 sm:pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6 sm:pt-5">
+        <section className="pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)]">
-              <span className="font-semibold text-[var(--text-primary)]">{company.ticker}</span>
+              <span className="font-ticker font-semibold text-[var(--amber)]">{company.ticker}</span>
               <span aria-hidden="true">·</span>
-              <span>{company.exchange}</span>
+              <span className="font-ticker">{company.exchange}</span>
               <span aria-hidden="true">·</span>
               {sectorPath ? (
                 <Link href={sectorPath} className="hover:text-[var(--text-primary)]">
@@ -361,7 +361,7 @@ export function CompanyWorkspace({
               )}
               {(company.lastFiling.type === "20-F" || company.lastFiling.type === "40-F" || company.lastFiling.type === "6-K") && (
                 <span
-                  className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs"
+                  className="font-ticker rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs"
                   title={`International ${company.lastFiling.type} filer normalized to USD`}
                 >
                   {company.lastFiling.type} · USD
@@ -369,14 +369,15 @@ export function CompanyWorkspace({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 disabled={!watchlist.canEdit}
                 onClick={() => watchlist.toggle(company.ticker)}
                 data-active={isStarred}
+                title={watchlist.canEdit ? (isStarred ? `Remove ${company.ticker} from watchlist` : `Follow ${company.ticker}`) : "Loading watchlist…"}
                 aria-label={isStarred ? "Following" : "Follow"}
-                className="btn-pill max-sm:w-[2.125rem] max-sm:px-0 max-sm:justify-center"
+                className="btn-pill max-sm:w-8 max-sm:px-0 max-sm:justify-center"
               >
                 <Star className="h-3.5 w-3.5" fill={isStarred ? "currentColor" : "none"} />
                 <span className="max-sm:hidden">{isStarred ? "Following" : "Follow"}</span>
@@ -405,7 +406,7 @@ export function CompanyWorkspace({
                 {copyMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-xl"
+                    className="absolute right-0 z-40 mt-1.5 w-56 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-xl"
                   >
                     <Link
                       role="menuitem"
@@ -472,15 +473,15 @@ export function CompanyWorkspace({
             </div>
           )}
 
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-[var(--text-primary)] sm:text-5xl">
+          <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+            <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
               {company.name}
             </h1>
-            <div className="sm:text-right">
-              <div className="font-mono-num text-4xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 sm:justify-end">
+              <div className="font-mono-num text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
                 {usdPerShare.format(company.price)}
               </div>
-              <div className="font-mono-num mt-1 text-xs text-[var(--text-muted)]">
+              <div className="font-ticker text-2xs text-[var(--text-muted)]">
                 {company.priceAsOf ? `Close ${company.priceAsOf}` : "Close date unavailable"}
                 {company.priceAsOf && !hasFreshQuote && " · Stale quote"}
                 {` · Mkt cap ${formatCurrencyCompact(company.marketCap)}`}
@@ -488,48 +489,103 @@ export function CompanyWorkspace({
             </div>
           </div>
 
-          {/* Two numbers anyone can read at a glance: the gap to fair value, and growth priced in versus delivered. */}
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("dcf");
-                setValuationMode("scenario");
-              }}
-              title={officialValuation.status === "valued"
-                ? `Valued ${officialValuation.valuationDate}; compared with the ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close${company.price > 0 && company.priceAsOf ? ` on ${company.priceAsOf}` : ""}`
-                : officialValuation.reason}
-              className="group flex flex-col rounded-2xl bg-[var(--surface)] px-5 py-4 text-left shadow-[0_0_0_1px_var(--border)] transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong)] cursor-pointer sm:px-6 sm:py-5"
-            >
-              <span className="flex items-center justify-between text-sm text-[var(--text-secondary)]">
-                {amberUpsidePct === null ? "Fair value" : amberUpsidePct >= 0 ? "Upside to fair value" : "Downside to fair value"}
-                <ChevronRight className="h-4 w-4 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </span>
-              <span className={`font-mono-num mt-1 text-4xl font-semibold tracking-[-0.03em] ${toneClass(amberUpsidePct)}`}>
-                {amberUpsidePct === null ? "—" : formatSignedPct(amberUpsidePct)}
-              </span>
-              <span className="font-mono-num mt-1 text-xs text-[var(--text-muted)]">
-                {officialValuation.status === "valued"
-                  ? `Fair value ${usdPerShare.format(officialValuation.fairValue)} vs ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} price`
-                  : "Not estimated for this company"}
-              </span>
-            </button>
-            <div className="flex flex-col rounded-2xl bg-[var(--surface)] px-5 py-4 shadow-[0_0_0_1px_var(--border)] sm:px-6 sm:py-5">
-              <span className="inline-flex items-center gap-1 text-sm text-[var(--text-secondary)]">
-                {impliedGrowthPct === null ? "Revenue growth" : "Growth priced in"}
-                {impliedGrowthPct !== null && (
-                  <MetricHint label="Growth priced in" description="The yearly revenue growth for 10 years that today's price already assumes (reverse DCF)." align="left" />
-                )}
-              </span>
-              <span className="font-mono-num mt-1 text-4xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
-                {impliedGrowthPct !== null && reverseDcf ? formatReverseDcfGrowth(impliedGrowthPct, reverseDcf.clamped) : formatPct(briefing.revenueCagr, true)}/yr
-              </span>
-              <span className="font-mono-num mt-1 text-xs text-[var(--text-muted)]">
-                {impliedGrowthPct === null
-                  ? firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : "Reported revenue"
-                  : `Has grown ${formatPct(briefing.revenueCagr)}/yr`}
-              </span>
+          {/* Unified Executive Summary Grid: 2 primary valuation signals (left) + 4 supporting fundamentals (right) */}
+          <div className="mt-4 grid gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-px bg-[var(--border)] sm:grid-cols-2 lg:col-span-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("dcf");
+                  setValuationMode("scenario");
+                }}
+                title={officialValuation.status === "valued"
+                  ? `Valued ${officialValuation.valuationDate}; compared with the ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close${company.price > 0 && company.priceAsOf ? ` on ${company.priceAsOf}` : ""}`
+                  : officialValuation.reason}
+                className="group flex flex-col justify-between bg-[var(--surface)] px-4 py-4 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer sm:px-5"
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="eyebrow">
+                    {amberUpsidePct === null ? "Fair value" : amberUpsidePct >= 0 ? "Upside to fair value" : "Downside to fair value"}
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--amber)]" aria-hidden="true" />
+                </span>
+                <span className={`font-mono-num mt-2 text-3xl font-semibold tracking-[-0.03em] ${toneClass(amberUpsidePct)}`}>
+                  {amberUpsidePct === null ? "—" : formatSignedPct(amberUpsidePct)}
+                </span>
+                <span className="font-mono-num mt-1.5 text-2xs text-[var(--text-muted)]">
+                  {officialValuation.status === "valued"
+                    ? `Fair value ${usdPerShare.format(officialValuation.fairValue)} vs ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)}`
+                    : "Not estimated for this company"}
+                </span>
+              </button>
+              <div className="flex flex-col justify-between bg-[var(--surface)] px-4 py-4 sm:px-5">
+                <span className="inline-flex items-center gap-1">
+                  <span className="eyebrow">
+                    {impliedGrowthPct === null ? "Revenue growth" : "Growth priced in"}
+                  </span>
+                  {impliedGrowthPct !== null && (
+                    <MetricHint label="Growth priced in" description="The yearly revenue growth for 10 years that today's price already assumes (reverse DCF)." align="left" />
+                  )}
+                </span>
+                <span className="font-mono-num mt-2 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
+                  {impliedGrowthPct !== null && reverseDcf ? formatReverseDcfGrowth(impliedGrowthPct, reverseDcf.clamped) : formatPct(briefing.revenueCagr, true)}/yr
+                </span>
+                <span className="font-mono-num mt-1.5 text-2xs text-[var(--text-muted)]">
+                  {impliedGrowthPct === null
+                    ? firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : "Reported revenue"
+                    : `Has grown ${formatPct(briefing.revenueCagr)}/yr`}
+                </span>
+              </div>
             </div>
+
+            <section
+              aria-label="Key fundamentals"
+              className="grid grid-cols-2 gap-px bg-[var(--border)] lg:col-span-6"
+            >
+              {impliedGrowthPct === null ? (
+                <KpiCell
+                  label="Revenue growth"
+                  value={`${formatPct(briefing.revenueCagr, true)}/yr`}
+                  tone={briefing.revenueCagr < 0 ? "negative" : undefined}
+                  detail={firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : undefined}
+                />
+              ) : (
+                <KpiCell
+                  label="Share count"
+                  value={`${formatPct(netDilutionCagr, true)}/yr`}
+                  tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
+                  detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
+                  onClick={() => setActiveTab("fcf")}
+                />
+              )}
+              {isFinancialInstitution ? (
+                <KpiCell label="Stock comp" value={formatPct(latest.sbcPctRevenue)} detail={`Shares ${formatPct(netDilutionCagr, true)}/yr`} onClick={() => setActiveTab("fcf")} />
+              ) : (
+                <KpiCell
+                  label="True FCF margin"
+                  hint="Operating cash flow minus capital spending minus stock-based compensation, as a share of revenue."
+                  value={formatPct(latest.trueFcfMargin)}
+                  tone={latest.trueFcf >= 0 ? undefined : "negative"}
+                  detail={`${formatCurrencyCompact(latest.trueFcf)} in ${latest.fiscalYear}`}
+                  onClick={() => setActiveTab("fcf")}
+                />
+              )}
+              {isFinancialInstitution ? (
+                <KpiCell label="Market cap" value={formatCurrencyCompact(company.marketCap)} />
+              ) : (
+                <KpiCell
+                  label={briefing.netCash >= 0 ? "Net cash" : "Net debt"}
+                  value={formatCurrencyCompact(Math.abs(briefing.netCash))}
+                  tone={briefing.netCash >= 0 ? "positive" : undefined}
+                  detail={`Cash ${formatCurrencyCompact(company.cashAndEquiv)} · Debt ${formatCurrencyCompact(company.totalDebt)}`}
+                />
+              )}
+              <KpiCell
+                label={valuationMetricLabel}
+                value={sectorValuationMultiple == null || sectorValuationMultiple <= 0 ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
+                onClick={() => setActiveTab("dcf")}
+              />
+            </section>
           </div>
         </section>
 
@@ -541,35 +597,35 @@ export function CompanyWorkspace({
                 financialMetrics.roePct !== null ||
                 financialMetrics.peRatio !== null ||
                 financialMetrics.priceToFfo !== null) && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] sm:grid-cols-4">
                   {isReitCompany ? (
                     <>
-                      <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-2xs text-[var(--text-muted)]">Price / FFO {financialMetrics.ffoFiscalYear ?? ""}</div>
+                      <div className="bg-[var(--surface)] px-4 py-3">
+                        <div className="eyebrow">Price / FFO {financialMetrics.ffoFiscalYear ?? ""}</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.priceToFfo !== null
                             ? `${financialMetrics.priceToFfo.toFixed(1)}×`
                             : "—"}
                         </div>
                       </div>
-                      <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-2xs text-[var(--text-muted)]">FFO / Share {financialMetrics.ffoFiscalYear ?? ""}</div>
+                      <div className="bg-[var(--surface)] px-4 py-3">
+                        <div className="eyebrow">FFO / Share {financialMetrics.ffoFiscalYear ?? ""}</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.ffoPerShare !== null
                             ? `$${financialMetrics.ffoPerShare.toFixed(2)}`
                             : "—"}
                         </div>
                       </div>
-                      <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-2xs text-[var(--text-muted)]">Price / Book</div>
+                      <div className="bg-[var(--surface)] px-4 py-3">
+                        <div className="eyebrow">Price / Book</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.priceToBook !== null
                             ? `${financialMetrics.priceToBook.toFixed(2)}×`
                             : "—"}
                         </div>
                       </div>
-                      <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-2xs text-[var(--text-muted)]">Book Value / Share</div>
+                      <div className="bg-[var(--surface)] px-4 py-3">
+                        <div className="eyebrow">Book Value / Share</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.bookValuePerShare !== null
                             ? `$${financialMetrics.bookValuePerShare.toFixed(2)}`
@@ -579,8 +635,8 @@ export function CompanyWorkspace({
                     </>
                   ) : (
                     <>
-                      <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-2xs text-[var(--text-muted)]">
+                      <div className="bg-[var(--surface)] px-4 py-3">
+                        <div className="eyebrow">
                           {financialMetrics.priceToTbv !== null ? "Price / Tangible Book" : "Price / Book"}
                         </div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
@@ -596,8 +652,8 @@ export function CompanyWorkspace({
                           </div>
                         )}
                       </div>
-                      <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-2xs text-[var(--text-muted)]">
+                      <div className="bg-[var(--surface)] px-4 py-3">
+                        <div className="eyebrow">
                           {financialMetrics.rotcePct !== null ? "ROTCE" : "Return on Equity (ROE)"}
                         </div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
@@ -613,16 +669,16 @@ export function CompanyWorkspace({
                           </div>
                         )}
                       </div>
-                      <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-2xs text-[var(--text-muted)]">P/E Multiple</div>
+                      <div className="bg-[var(--surface)] px-4 py-3">
+                        <div className="eyebrow">P/E Multiple</div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
                           {financialMetrics.peRatio !== null
                             ? `${financialMetrics.peRatio.toFixed(1)}×`
                             : "—"}
                         </div>
                       </div>
-                      <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_1px_var(--border)]">
-                        <div className="text-2xs text-[var(--text-muted)]">
+                      <div className="bg-[var(--surface)] px-4 py-3">
+                        <div className="eyebrow">
                           {financialMetrics.tangibleBookPerShare !== null ? "TBV / Share" : "Book Value / Share"}
                         </div>
                         <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
@@ -640,57 +696,8 @@ export function CompanyWorkspace({
           </div>
         )}
 
-        <section
-          aria-label="Key fundamentals"
-          className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-4"
-        >
-          {impliedGrowthPct === null ? (
-            <KpiCell
-              label="Revenue growth"
-              value={`${formatPct(briefing.revenueCagr, true)}/yr`}
-              tone={briefing.revenueCagr < 0 ? "negative" : undefined}
-              detail={firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : undefined}
-            />
-          ) : (
-            <KpiCell
-              label="Share count"
-              value={`${formatPct(netDilutionCagr, true)}/yr`}
-              tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
-              detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
-              onClick={() => setActiveTab("fcf")}
-            />
-          )}
-          {isFinancialInstitution ? (
-            <KpiCell label="Stock comp" value={formatPct(latest.sbcPctRevenue)} detail={`Shares ${formatPct(netDilutionCagr, true)}/yr`} onClick={() => setActiveTab("fcf")} />
-          ) : (
-            <KpiCell
-              label="True FCF margin"
-              hint="Operating cash flow minus capital spending minus stock-based compensation, as a share of revenue."
-              value={formatPct(latest.trueFcfMargin)}
-              tone={latest.trueFcf >= 0 ? undefined : "negative"}
-              detail={`${formatCurrencyCompact(latest.trueFcf)} in ${latest.fiscalYear}`}
-              onClick={() => setActiveTab("fcf")}
-            />
-          )}
-          {isFinancialInstitution ? (
-            <KpiCell label="Market cap" value={formatCurrencyCompact(company.marketCap)} />
-          ) : (
-            <KpiCell
-              label={briefing.netCash >= 0 ? "Net cash" : "Net debt"}
-              value={formatCurrencyCompact(Math.abs(briefing.netCash))}
-              tone={briefing.netCash >= 0 ? "positive" : undefined}
-              detail={`Cash ${formatCurrencyCompact(company.cashAndEquiv)} · Debt ${formatCurrencyCompact(company.totalDebt)}`}
-            />
-          )}
-          <KpiCell
-            label={valuationMetricLabel}
-            value={sectorValuationMultiple == null || sectorValuationMultiple <= 0 ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
-            onClick={() => setActiveTab("dcf")}
-          />
-        </section>
-
         {/* Accessible Tabbed Analysis Studio */}
-        <section className="mt-10">
+        <section className="mt-6">
           <div
             {...({ focusgroup: "tablist nomemory" } as Record<string, string>)}
             role="tablist"
@@ -710,12 +717,15 @@ export function CompanyWorkspace({
                   {...(isSelected
                     ? ({ focusgroupstart: "" } as Record<string, string>)
                     : {})}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={(e) => {
+                    setActiveTab(tab.id);
+                    e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                  }}
                   className="amber-tab inline-flex items-center gap-1.5"
                 >
                   <span>{tab.label}</span>
                   {tab.badge && (
-                    <span className="font-mono-num text-2xs text-[var(--text-muted)]">
+                    <span className="font-ticker rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-muted)]">
                       {tab.badge}
                     </span>
                   )}
@@ -724,7 +734,7 @@ export function CompanyWorkspace({
             })}
           </div>
 
-          <div className="mt-8">
+          <div className="mt-5">
             <div
               role="tabpanel"
               aria-labelledby="tab-overview"
@@ -1012,21 +1022,21 @@ function KpiCell({
 }) {
   const body = (
     <>
-      <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-        {label}
+      <span className="inline-flex items-center gap-1">
+        <span className="eyebrow">{label}</span>
         {hint && <MetricHint label={label} description={hint} align="left" />}
       </span>
       <span
-        className={`font-mono-num mt-1 block text-xl font-semibold tracking-[-0.02em] ${
+        className={`font-mono-num mt-1 block text-lg font-semibold tracking-[-0.02em] ${
           tone === "negative" ? "text-[var(--negative)]" : tone === "positive" ? "text-[var(--positive)]" : "text-[var(--text-primary)]"
         }`}
       >
         {value}
       </span>
-      {detail && <span className="font-mono-num mt-0.5 block text-xs text-[var(--text-muted)]">{detail}</span>}
+      {detail && <span className="font-mono-num mt-0.5 block truncate text-2xs text-[var(--text-muted)]">{detail}</span>}
     </>
   );
-  if (!onClick) return <div className="bg-[var(--surface)] px-5 py-4">{body}</div>;
+  if (!onClick) return <div className="bg-[var(--surface)] px-4 py-3">{body}</div>;
   return (
     <div
       role="button"
@@ -1038,7 +1048,7 @@ function KpiCell({
           onClick();
         }
       }}
-      className="bg-[var(--surface)] px-5 py-4 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
+      className="bg-[var(--surface)] px-4 py-3 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
     >
       {body}
     </div>
