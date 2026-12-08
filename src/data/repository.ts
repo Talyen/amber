@@ -1007,7 +1007,7 @@ export async function getCompanyFilingDiffs(rawTicker: string): Promise<FilingDi
         }));
       },
       ["amber-company-filing-diffs-v1", ticker],
-      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings", "companies"] },
+      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings", "companies", `ticker-${ticker}`] },
     );
     try {
       const diffs = await cachedFetch();

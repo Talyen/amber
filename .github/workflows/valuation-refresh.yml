@@ -2,7 +2,9 @@ name: Refresh Amber valuations
 
 on:
   schedule:
-    - cron: "20 4 * * 2-6"
+    # Run Tue-Sat at 04:45 UTC (aligned with the 04:15 UTC filing ingestion window
+    # to avoid two separate daily full-site ISR cache purges).
+    - cron: "45 4 * * 2-6"
   workflow_dispatch:
 
 permissions:

@@ -1,7 +1,9 @@
 import type { SearchIndexEntry } from "../data/search-index.ts";
 
 export type CommandSearchSource = Pick<SearchIndexEntry,
-  "ticker" | "name" | "sector" | "marketCap" | "trueFcf" | "sbcPctRevenue" | "scenarioBasis">;
+  "ticker" | "name" | "sector" | "marketCap" | "trueFcf" | "sbcPctRevenue"> & {
+  scenarioBasis: Pick<SearchIndexEntry["scenarioBasis"], "equityLensOnly">;
+};
 
 export function toCommandSearchEntry({
   ticker, name, sector, marketCap, trueFcf, sbcPctRevenue, scenarioBasis,

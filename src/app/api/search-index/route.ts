@@ -10,7 +10,14 @@ export const revalidate = 86400;
  */
 export async function GET() {
   const index = await getSearchIndex();
-  return NextResponse.json(index, {
+  // Omit redundant operatingValuation / deprecated operatingValuationShadow (~2 MB)
+  // from the internal search index; officialValuation carries the canonical estimate.
+  const payload = index.map(({
+    operatingValuation: _operatingValuation,
+    operatingValuationShadow: _operatingValuationShadow,
+    ...entry
+  }) => entry);
+  return NextResponse.json(payload, {
     headers: {
       "Cache-Control": isOperatingShadowEnabled()
         ? "private, no-store"

@@ -134,7 +134,7 @@ export function AuthButton() {
 
   useEffect(() => {
     if (!sessionUserId) return;
-    let controller: AbortController;
+    let controller: AbortController | undefined;
     const fetchProfile = () => {
       controller?.abort();
       controller = new AbortController();
@@ -160,13 +160,15 @@ export function AuthButton() {
             ? prev : { userId: sessionUserId, handle: "" });
         });
     };
-    fetchProfile();
+    if (!profileLoaded) {
+      fetchProfile();
+    }
     window.addEventListener("amber:profile-updated", fetchProfile);
     return () => {
-      controller.abort();
+      controller?.abort();
       window.removeEventListener("amber:profile-updated", fetchProfile);
     };
-  }, [sessionUserId]);
+  }, [sessionUserId, profileLoaded]);
 
   async function loadProviders() {
     if (providers !== null || loadingProviders.current) return;

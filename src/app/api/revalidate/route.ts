@@ -16,10 +16,20 @@ export async function POST(request: Request) {
   }
 
   let scope: string;
+  let tickers: string[] | null = null;
   try {
     const body = await request.json();
     // Compatible with ingestion and valuation runs started before this release.
     scope = body?.scope ?? (Array.isArray(body?.tickers) ? "legacy" : "filings");
+    if (Array.isArray(body?.tickers)) {
+      const normalized: string[] = [...new Set<string>(
+        body.tickers
+          .filter((t: unknown): t is string => typeof t === "string")
+          .map((t: string) => t.trim().toUpperCase())
+          .filter((t: string) => /^[A-Z0-9.-]{1,10}$/.test(t))
+      )];
+      if (normalized.length > 0) tickers = normalized;
+    }
   } catch {
     return NextResponse.json({ error: "Expected a JSON request body." }, { status: 400 });
   }
@@ -36,10 +46,20 @@ export async function POST(request: Request) {
   }
 
   if (scope !== "valuations") {
-    revalidateTag("companies");
-    revalidateTag("filings");
-    revalidateTag("insiders");
-    revalidateTag("arena");
+    if (tickers && scope === "filings") {
+      // Targeted revalidation: only invalidate the changed tickers plus shared index/feed routes.
+      for (const ticker of tickers) {
+        revalidateTag(`ticker-${ticker}`);
+      }
+      revalidateTag("filings");
+      revalidateTag("insiders");
+      revalidateTag("arena");
+    } else {
+      revalidateTag("companies");
+      revalidateTag("filings");
+      revalidateTag("insiders");
+      revalidateTag("arena");
+    }
     revalidatePath("/");
     revalidatePath("/feed");
     revalidatePath("/feed.xml");
@@ -51,5 +71,5 @@ export async function POST(request: Request) {
     revalidatePath("/api/compare-history");
   }
 
-  return NextResponse.json({ revalidated: true, scope });
+  return NextResponse.json({ revalidated: true, scope, ...(tickers ? { tickers } : {}) });
 }
