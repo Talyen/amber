@@ -10,9 +10,11 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   experimental: {
+    // Revisited pages come from the client router cache with no refetch: smoothness
+    // outranks freshness here, and server data only changes daily or weekly anyway.
     staleTimes: {
-      dynamic: 30,
-      static: 300,
+      dynamic: 300,
+      static: 3600,
     },
     ...(browserFixture && {
       fetchCacheKeyPrefix: new URL(browserFixture).pathname,

@@ -6,6 +6,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 const HOVER_INTENT_MS = 35;
 const SHOW_BAR_AFTER_MS = 90;
 const GIVE_UP_MS = 10_000;
+const NAVIGATION_START_EVENT = "amber:navigation-start";
+
+/** Shows the progress bar for a navigation started in code (router.push) rather than by a link click. */
+export function announceNavigation() {
+  window.dispatchEvent(new Event(NAVIGATION_START_EVENT));
+}
 
 /** The in-app destination of an anchor, or null for external, download, new-tab and API links. */
 function internalHref(anchor: HTMLAnchorElement): string | null {
@@ -65,6 +71,9 @@ export default function NavigationFeedback() {
       if (!href) return;
       const url = new URL(href, window.location.href);
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      startPending();
+    };
+    const startPending = () => {
       window.clearTimeout(barTimer.current);
       window.clearTimeout(giveUpTimer.current);
       const from = `${window.location.pathname}?${new URLSearchParams(window.location.search).toString()}`;
@@ -79,12 +88,14 @@ export default function NavigationFeedback() {
     document.addEventListener("touchstart", onIntentNow, { passive: true });
     document.addEventListener("focusin", onIntentNow);
     document.addEventListener("click", onClick, true);
+    window.addEventListener(NAVIGATION_START_EVENT, startPending);
     return () => {
       document.removeEventListener("pointerover", onPointerOver);
       document.removeEventListener("pointerdown", onIntentNow);
       document.removeEventListener("touchstart", onIntentNow);
       document.removeEventListener("focusin", onIntentNow);
       document.removeEventListener("click", onClick, true);
+      window.removeEventListener(NAVIGATION_START_EVENT, startPending);
       window.clearTimeout(hoverTimer.current);
     };
   }, [router]);

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDialogLightDismiss } from "@/lib/dialog-light-dismiss";
 import { useRouter } from "next/navigation";
+import { announceNavigation } from "@/components/NavigationFeedback";
 import { Search, ArrowRight, X } from "lucide-react";
 import { createCompanySearch, toCommandSearchEntry, type CommandSearchEntry, type CommandSearchSource } from "@/lib/company-search";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
@@ -11,6 +12,10 @@ const subscribePlatform = () => () => {};
 function platformShortcut() {
   return /Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? "⌘K" : "Ctrl K";
 }
+
+// Highlighting a result prefetches its page once it settles, so Enter swaps pages without a wait.
+const PREFETCH_SETTLE_MS = 150;
+const prefetchedTickers = new Set<string>();
 
 let cachedSearchIndex: CommandSearchEntry[] | null = null;
 let inFlightSearchIndex: Promise<CommandSearchEntry[] | null> | null = null;
@@ -91,8 +96,18 @@ export function CommandSearch({
     }
   }, []);
 
+  useEffect(() => {
+    if (!activeTicker || prefetchedTickers.has(activeTicker)) return;
+    const timer = window.setTimeout(() => {
+      prefetchedTickers.add(activeTicker);
+      router.prefetch(`/t/${activeTicker}`);
+    }, PREFETCH_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeTicker, router]);
+
   function selectTicker(ticker: string) {
     closeDialog();
+    announceNavigation();
     router.push(`/t/${ticker}`);
   }
 
