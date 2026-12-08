@@ -131,6 +131,7 @@ export function SignalFeed({
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
+  const [highSignalOnly, setHighSignalOnly] = useState(true);
   const [showAllDiffs, setShowAllDiffs] = useState(false);
   const [news, setNews] = useState<{ url: string; items: HeadlineItem[]; failed?: boolean } | null>(() =>
     initialHeadlines.length > 0
@@ -316,13 +317,20 @@ export function SignalFeed({
   const nextFilingWindows = projectedFilings.slice(0, 6);
   const upcomingFilings = projectedFilings.filter((item) => item.daysUntil <= 30);
 
-  const showFrontPage = filter === "all" || filter === "headlines";
-  const showWire = (filter === "all" || filter === "headlines") && wirePool.length > 0;
-  const showDiffs = filter === "all" || filter === "diffs";
-  const showFilings = filter === "all" || filter === "filings";
+  const highSignalDiffs = useMemo(() => {
+    const high = scopedDiffs.filter((d) => d.materiality === "High" && !isBoilerplateEightK(d));
+    const pool = highSignalOnly && high.length > 0 ? high : scopedDiffs;
+    const seenIds = new Set(briefDiffs.map((d) => d.id));
+    return [...briefDiffs, ...pool.filter((d) => !seenIds.has(d.id))].slice(0, 8);
+  }, [briefDiffs, scopedDiffs, highSignalOnly]);
+
+  const isCompactAllView = filter === "all";
+  const showFrontPage = filter === "headlines";
+  const showWire = filter === "headlines" && wirePool.length > 0;
+  const showDiffs = filter === "diffs";
+  const showFilings = filter === "filings";
   const showUpcoming = filter === "upcoming";
-  const showInsiders =
-    filter === "all" || filter === "insider-buys" || filter === "insider-sells";
+  const showInsiders = filter === "insider-buys" || filter === "insider-sells";
 
   const isEmptyWatchlist = watchlistOnly && watchlist.tickers.length === 0;
 
@@ -554,7 +562,350 @@ export function SignalFeed({
               )
             )}
 
-            {/* FRONT PAGE: Asymmetric Broadsheet Above the Fold */}
+            {/* COMPACT HIGH-SIGNAL ALL VIEW: 2-Column Executive Intelligence Dashboard */}
+            {isCompactAllView && (
+              <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {/* Primary Signal Stream: Amber's SEC Filing Diffs & Form 4 Insiders */}
+                <div className="space-y-6 lg:col-span-8">
+                  <section aria-labelledby="feed-top-signals-heading" className="card overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <h2 id="feed-top-signals-heading" className="eyebrow text-[var(--text-primary)]">
+                          Top SEC Signals
+                        </h2>
+                        <span className="font-ticker text-2xs text-[var(--text-muted)]">
+                          {scopedDiffs.length}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="segmented">
+                          <button
+                            type="button"
+                            aria-pressed={highSignalOnly}
+                            onClick={() => setHighSignalOnly(true)}
+                          >
+                            High Signal
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={!highSignalOnly}
+                            onClick={() => setHighSignalOnly(false)}
+                          >
+                            All
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setFilter("diffs")}
+                          className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--amber)] hover:underline cursor-pointer"
+                        >
+                          All diffs
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {highSignalDiffs.length === 0 && !briefInsiderBuy ? (
+                      <p className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
+                        No recent SEC filing changes or insider buys in this view.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--border)]">
+                        {briefInsiderBuy && (
+                          <Link
+                            href={`/t/${briefInsiderBuy.ticker}?tab=insiders`}
+                            prefetch={false}
+                            rel="nofollow"
+                            className="group flex items-center justify-between gap-3 border-l-2 border-l-[var(--positive)] px-4 py-3 transition-colors hover:bg-[var(--surface-subtle)]/60"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="font-ticker w-12 shrink-0 text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                                {briefInsiderBuy.ticker}
+                              </span>
+                              <span className="shrink-0 rounded bg-[var(--positive)]/12 px-1.5 py-0.5 text-2xs font-semibold text-[var(--positive)]">
+                                Insider Buy
+                              </span>
+                              <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                                {formatCurrencyCompact(briefInsiderBuy.totalValue)} · {formatInsiderName(briefInsiderBuy.insiderName)}
+                                {briefInsiderBuy.insiderTitle ? ` (${formatInsiderTitle(briefInsiderBuy.insiderTitle)})` : ""}
+                              </span>
+                            </div>
+                            <span className="font-ticker shrink-0 text-2xs text-[var(--text-muted)]">
+                              {briefInsiderBuy.filingDate}
+                            </span>
+                          </Link>
+                        )}
+                        {highSignalDiffs.map((diff) => (
+                          <Link
+                            key={diff.id}
+                            href={`/filings/${encodeURIComponent(diff.id)}`}
+                            prefetch={false}
+                            className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-subtle)]/60"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="font-ticker w-12 shrink-0 text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                                {diff.ticker}
+                              </span>
+                              <span
+                                className={`font-ticker shrink-0 rounded px-1.5 py-0.5 text-2xs font-semibold ${
+                                  diff.materiality === "High"
+                                    ? "bg-[var(--amber-soft)] text-[var(--amber)]"
+                                    : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]"
+                                }`}
+                              >
+                                {diff.filingType}
+                              </span>
+                              <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                                {diff.headline}
+                              </span>
+                            </div>
+                            <span className="font-ticker shrink-0 text-2xs text-[var(--text-muted)]">
+                              {diff.filingDate}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Insider Activity (Form 4) — compact scannable ledger */}
+                  <section className="card overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <h2 className="eyebrow text-[var(--text-primary)]">
+                          Insider Activity (Form 4)
+                        </h2>
+                        <span className="font-ticker text-2xs text-[var(--text-muted)]">
+                          {buyCount} Buys / {sellCount} Sales
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 text-2xs">
+                        <button
+                          type="button"
+                          onClick={() => setFilter("insider-buys")}
+                          className="font-medium text-[var(--positive)] hover:underline cursor-pointer"
+                        >
+                          Buys →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFilter("insider-sells")}
+                          className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline cursor-pointer"
+                        >
+                          Sales →
+                        </button>
+                      </div>
+                    </div>
+
+                    {visibleInsiders.length === 0 ? (
+                      <p className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
+                        No matching Form 4 trades in this view yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--border)]">
+                        {visibleInsiders.slice(0, 10).map((t) => {
+                          const isBuy = t.transactionType === "Buy";
+                          return (
+                            <Link
+                              key={t.id}
+                              href={`/t/${t.ticker}?tab=insiders`}
+                              prefetch={false}
+                              rel="nofollow"
+                              className={`group flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]/60 ${
+                                isBuy ? "border-l-2 border-l-[var(--positive)]" : ""
+                              }`}
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span className="font-ticker w-12 shrink-0 text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                                  {t.ticker}
+                                </span>
+                                <span
+                                  className={`shrink-0 rounded px-1.5 py-0.5 text-2xs font-semibold ${
+                                    isBuy
+                                      ? "bg-[var(--positive)]/12 text-[var(--positive)]"
+                                      : "bg-[var(--amber-soft)] text-[var(--sbc)]"
+                                  }`}
+                                >
+                                  {t.transactionType}
+                                </span>
+                                <span className="truncate text-xs text-[var(--text-secondary)]">
+                                  <strong className="font-medium text-[var(--text-primary)]">{formatInsiderName(t.insiderName)}</strong>{" "}
+                                  <span className="text-[var(--text-muted)]">({formatInsiderTitle(t.insiderTitle)})</span>
+                                </span>
+                              </div>
+                              <div className="flex shrink-0 items-center gap-3">
+                                <span
+                                  className={`font-mono-num text-xs font-semibold ${
+                                    isBuy ? "text-[var(--positive)]" : "text-[var(--text-primary)]"
+                                  }`}
+                                >
+                                  {formatCurrencyCompact(t.totalValue)}
+                                </span>
+                                <span className="font-ticker hidden text-2xs text-[var(--text-muted)] sm:inline">
+                                  {t.filingDate}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                </div>
+
+                {/* Right Rail: Compact Market Wire + Upcoming & Recent Filings */}
+                <aside className="space-y-5 lg:col-span-4">
+                  <section className="card overflow-hidden">
+                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
+                      <h2 className="eyebrow text-[var(--text-primary)]">
+                        {selectedTicker ? `${selectedTicker} Wire` : watchlistOnly ? "Watchlist Wire" : "Market Wire"}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setFilter("headlines")}
+                        className="inline-flex items-center gap-1 text-2xs font-medium text-[var(--amber)] hover:underline cursor-pointer"
+                      >
+                        All
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    </div>
+
+                    {loadingNews && headlines.length === 0 ? (
+                      <div className="space-y-3 p-4">
+                        <div className="h-10 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                        <div className="h-10 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                        <div className="h-10 animate-pulse rounded bg-[var(--surface-subtle)]" />
+                      </div>
+                    ) : news?.failed && news.url === newsQueryUrl ? (
+                      <div className="px-4 py-6 text-center text-xs text-[var(--text-secondary)]" role="status">
+                        <p>Market headlines temporarily unavailable.</p>
+                        <button type="button" className="mt-2 font-semibold text-[var(--amber)] cursor-pointer" onClick={() => setNews(null)}>
+                          Retry
+                        </button>
+                      </div>
+                    ) : headlines.length === 0 ? (
+                      <p className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
+                        No recent headlines for this view.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--border)]">
+                        {headlines.slice(0, 6).map((item, idx) => (
+                          <div key={item.link} className="group px-4 py-3">
+                            <div className="mb-1 flex items-center justify-between gap-2 text-2xs text-[var(--text-muted)]">
+                              <span className="truncate font-medium text-[var(--text-secondary)]">
+                                {item.source || "Wire"} · {formatRelativeTime(item.pubDate)}
+                              </span>
+                              {(item.tickers ?? []).length > 0 && (
+                                <Link
+                                  href={`/t/${item.tickers![0]}`}
+                                  prefetch={false}
+                                  className="font-ticker shrink-0 rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--text-primary)] hover:text-[var(--amber)]"
+                                >
+                                  {item.tickers![0]}
+                                </Link>
+                              )}
+                            </div>
+                            <a
+                              href={item.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`block leading-snug text-[var(--text-primary)] transition-colors group-hover:text-[var(--amber)] ${
+                                idx === 0 ? "text-sm font-semibold" : "text-xs font-medium"
+                              }`}
+                            >
+                              {item.title}
+                              <ArrowUpRight className="ml-1 inline-block h-3 w-3 -translate-y-0.5 text-[var(--text-muted)] group-hover:text-[var(--amber)]" />
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {nextFilingWindows.length > 0 && (
+                    <section className="card overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
+                        <h2 className="eyebrow text-[var(--text-primary)]">Next Filing Window</h2>
+                        <button
+                          type="button"
+                          onClick={() => setFilter("upcoming")}
+                          className="text-2xs font-medium text-[var(--amber)] hover:underline cursor-pointer"
+                        >
+                          Calendar →
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-px bg-[var(--border)]">
+                        {nextFilingWindows.map((item) => (
+                          <Link
+                            key={item.ticker}
+                            href={`/t/${item.ticker}`}
+                            prefetch={false}
+                            className="group bg-[var(--surface)] px-3 py-2.5 transition-colors hover:bg-[var(--surface-subtle)]/60"
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="font-ticker text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                                {item.ticker}
+                              </span>
+                              <span className="font-ticker text-2xs text-[var(--text-muted)]">
+                                {item.daysUntil <= 0 ? "Soon" : `~${item.daysUntil}d`}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 truncate text-2xs text-[var(--text-secondary)]">
+                              {cleanEntity(item.name)}
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {recentFilings.length > 0 && (
+                    <section className="card overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
+                        <h2 className="eyebrow text-[var(--text-primary)]">Recent Filings</h2>
+                        <button
+                          type="button"
+                          onClick={() => setFilter("filings")}
+                          className="text-2xs font-medium text-[var(--amber)] hover:underline cursor-pointer"
+                        >
+                          All →
+                        </button>
+                      </div>
+                      <div className="divide-y divide-[var(--border)]">
+                        {recentFilings.slice(0, 6).map((c) => (
+                          <Link
+                            key={c.ticker}
+                            href={`/t/${c.ticker}`}
+                            prefetch={false}
+                            className="group flex items-center justify-between gap-2 px-4 py-2 transition-colors hover:bg-[var(--surface-subtle)]/60"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="font-ticker w-11 shrink-0 text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                                {c.ticker}
+                              </span>
+                              <span className="font-ticker text-2xs text-[var(--text-muted)]">
+                                {c.lastFilingType} {c.lastFilingDate.slice(5)}
+                              </span>
+                            </div>
+                            <span
+                              className={`font-mono-num shrink-0 text-xs font-medium ${
+                                c.trueFcf === null || c.trueFcf >= 0
+                                  ? "text-[var(--text-primary)]"
+                                  : "text-[var(--negative)]"
+                              }`}
+                            >
+                              {c.trueFcf === null ? "—" : formatPct(c.trueFcfMargin)}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </aside>
+              </div>
+            )}
+
+            {/* FRONT PAGE: Asymmetric Broadsheet Above the Fold (Headlines tab) */}
             {showFrontPage && (
               <section
                 aria-label="Front page lead stories"
@@ -1114,42 +1465,6 @@ export function SignalFeed({
                   <section
                     className={showInsiders ? "lg:col-span-7" : "lg:col-span-12"}
                   >
-                    {/* Compact Upcoming Filing Window */}
-                    {filter === "all" && nextFilingWindows.length > 0 && (
-                      <div className="mb-6">
-                        <div className="mb-2.5 flex items-center justify-between gap-2">
-                          <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-                            Next Filing Window
-                          </h2>
-                          <span className="text-2xs text-[var(--text-muted)]">
-                            Quarterly SEC cadence
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                          {nextFilingWindows.map((item) => (
-                            <Link
-                              key={item.ticker}
-                              href={`/t/${item.ticker}`}
-                              prefetch={false}
-                              className="group rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 transition-colors hover:border-[var(--amber-border)]"
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                                  {item.ticker}
-                                </span>
-                                <span className="font-mono-num text-2xs text-[var(--text-muted)]">
-                                  {item.daysUntil <= 0 ? "Soon" : `~${item.daysUntil}d`}
-                                </span>
-                              </div>
-                              <div className="mt-0.5 truncate text-2xs text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
-                                {cleanEntity(item.name)}
-                              </div>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                         Recent SEC Filings
@@ -1166,10 +1481,7 @@ export function SignalFeed({
                     ) : (
                       <>
                         <div className="divide-y divide-[var(--border)] card">
-                          {(filter === "all" && showInsiders
-                            ? recentFilings.slice(0, Math.max(8, visibleInsiders.length - 4))
-                            : recentFilings
-                          ).map((c) => (
+                          {recentFilings.map((c) => (
                             <Link
                               key={c.ticker}
                               href={`/t/${c.ticker}`}
@@ -1220,18 +1532,6 @@ export function SignalFeed({
                           </Link>
                         ))}
                         </div>
-                        {filter === "all" && showInsiders && recentFilings.length > Math.max(8, visibleInsiders.length - 4) && (
-                          <div className="mt-2.5 flex justify-end">
-                            <button
-                              type="button"
-                              onClick={() => setFilter("filings")}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:underline cursor-pointer"
-                            >
-                              View all {recentFilings.length} recent filings
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        )}
                       </>
                     )}
                   </section>

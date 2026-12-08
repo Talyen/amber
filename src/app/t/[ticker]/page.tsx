@@ -11,7 +11,7 @@ interface TickerPageProps {
 
 export async function generateStaticParams() {
   const tickers = await getAllTickers();
-  return tickers.slice(0, 40).map((ticker) => ({ ticker }));
+  return tickers.slice(0, 120).map((ticker) => ({ ticker }));
 }
 
 export async function generateMetadata({

@@ -271,7 +271,7 @@ export function CompanyWorkspace({
     }
   }, []);
 
-  const { series, latest, netDilutionCagr, reverseDcf, defaultDcf } =
+  const { series, latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
     useMemo(() => computeCompanyValuation(company), [company]);
   const impliedGrowth = solvedReverseDcfGrowth(reverseDcf);
   const latestFy = useMemo(() => {
@@ -293,10 +293,29 @@ export function CompanyWorkspace({
     () => !isFinancialInstitution ? computeFinancialSectorMetrics(company).peRatio : null,
     [company, isFinancialInstitution]
   );
-  const sectorValuationMultiple = isReitCompany ? financialMetrics?.priceToFfo
-    : isFinancialInstitution ? financialMetrics?.priceToTbv : operatingEarningsMultiple;
-  // The hero sentence already states the growth the price assumes, so the strip shows a multiple.
-  const valuationMetricLabel = isReitCompany ? "Price / FFO" : isFinancialInstitution ? "Price / tangible book" : "Price / earnings";
+  const evToTrueFcf =
+    !isFinancialInstitution && enterpriseValue > 0 && latest.trueFcf > 0
+      ? enterpriseValue / latest.trueFcf
+      : null;
+  const sectorValuationMultiple = isReitCompany
+    ? financialMetrics?.priceToFfo
+    : isFinancialInstitution
+      ? financialMetrics?.priceToTbv
+      : (evToTrueFcf ?? operatingEarningsMultiple);
+  // Show EV / True FCF as the primary operating multiple (with trailing P/E as context), falling back to P/E when True FCF <= 0.
+  const valuationMetricLabel = isReitCompany
+    ? "Price / FFO"
+    : isFinancialInstitution
+      ? "Price / tangible book"
+      : evToTrueFcf !== null
+        ? "EV / True FCF"
+        : "Price / earnings";
+  const valuationMetricHint = !isFinancialInstitution && evToTrueFcf !== null
+    ? "Enterprise value divided by True Free Cash Flow (FCF minus stock-based compensation)."
+    : undefined;
+  const valuationMetricDetail = !isFinancialInstitution && evToTrueFcf !== null && operatingEarningsMultiple !== null && operatingEarningsMultiple > 0
+    ? `Trailing P/E ${operatingEarningsMultiple.toFixed(1)}×`
+    : undefined;
 
   const briefing = useMemo(
     () =>
@@ -575,18 +594,13 @@ export function CompanyWorkspace({
                     : `Delivered ${formatPct(briefing.revenueCagr)}/yr historically`}
                 </span>
                 {impliedGrowthPct !== null && (
-                  <span className="mt-2.5 flex items-center gap-1.5" aria-hidden="true">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                      <span
-                        className="block h-full rounded-full bg-[var(--amber)]"
-                        style={{
-                          width: `${Math.min(100, Math.max(6, (Math.max(0, briefing.revenueCagr) / Math.max(1, Math.abs(impliedGrowthPct), Math.abs(briefing.revenueCagr))) * 100))}%`,
-                        }}
-                      />
-                    </span>
-                    <span className="font-ticker text-[10px] text-[var(--text-muted)]">
-                      {briefing.revenueCagr >= impliedGrowthPct ? "Above bar" : "Below bar"}
-                    </span>
+                  <span className="mt-2.5 block h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]" aria-hidden="true">
+                    <span
+                      className="block h-full rounded-full bg-[var(--amber)]"
+                      style={{
+                        width: `${Math.min(100, Math.max(6, (Math.max(0, briefing.revenueCagr) / Math.max(1, Math.abs(impliedGrowthPct), Math.abs(briefing.revenueCagr))) * 100))}%`,
+                      }}
+                    />
                   </span>
                 )}
               </div>
@@ -636,7 +650,9 @@ export function CompanyWorkspace({
               )}
               <KpiCell
                 label={valuationMetricLabel}
+                hint={valuationMetricHint}
                 value={sectorValuationMultiple == null || sectorValuationMultiple <= 0 ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
+                detail={valuationMetricDetail}
                 onClick={() => setActiveTab("dcf")}
               />
             </section>
