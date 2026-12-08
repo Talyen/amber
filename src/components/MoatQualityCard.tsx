@@ -239,10 +239,10 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
       </div>
 
       {hasTrendChart && (
-        <div className="mt-5 overflow-x-auto">
+        <div className="mt-5">
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            className="h-auto w-full min-w-[420px]"
+            className="h-auto w-full"
             role="img"
             aria-label={`${company.ticker} multi-year Gross Margin, Operating Margin, and ROIC trend`}
           >

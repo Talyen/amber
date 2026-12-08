@@ -124,7 +124,7 @@ export function SectorPeersTable({
             {current.sector} peers
           </h3>
           <p className="mt-0.5 text-2xs text-[var(--text-muted)]">
-            <span className="font-semibold text-[var(--positive)]">Green</span> marks the peer-group leader in each column; dimmed figures trail {current.ticker}.
+            <span className="font-semibold text-[var(--positive)]">Green</span> marks the strongest fundamental in each column; dimmed figures trail {current.ticker}.
           </p>
         </div>
         <Link

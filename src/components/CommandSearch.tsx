@@ -182,7 +182,7 @@ export function CommandSearch({
           <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
           <input
             ref={inputRef}
-            type="search"
+            type="text"
             role="combobox"
             aria-label="Search companies"
             aria-expanded={results.length > 0}

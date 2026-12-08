@@ -579,12 +579,12 @@ export function CompareStudio({
             tabIndex={0}
             role="region"
             aria-label="Side-by-side financial comparison table"
-            className={`amber-table-wrapper ${selectedItems.length <= 2 ? "max-w-3xl" : selectedItems.length === 3 ? "max-w-4xl" : ""}`}
+            className="amber-table-wrapper"
           >
             <table className="amber-table">
               <thead>
                 <tr>
-                  <th scope="col" className={selectedItems.length <= 3 ? "w-[44%]" : undefined}>Metric</th>
+                  <th scope="col" className={selectedItems.length <= 3 ? "w-[48%]" : undefined}>Metric</th>
                   {selectedItems.map((item) => (
                     <th key={item.ticker} scope="col" className="font-ticker">
                       <Link

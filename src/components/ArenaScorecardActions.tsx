@@ -323,10 +323,10 @@ export function ArenaBenchmarkCard({
       </div>
 
       {hasCurve ? (
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4">
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            className="h-auto w-full min-w-[440px]"
+            className="h-auto w-full"
             role="img"
             aria-label="Portfolio cumulative return curve vs S&P 500"
           >

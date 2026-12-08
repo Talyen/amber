@@ -47,7 +47,9 @@ export default function DocsPage() {
               </li>
               <li>
                 Streamable HTTP MCP Server:{" "}
-                <span className="text-[var(--text-primary)]">{SITE_URL}/api/mcp</span>
+                <a href="/mcp" className="text-[var(--amber)] hover:underline">
+                  {SITE_URL}/api/mcp
+                </a>
               </li>
               <li>
                 RSS / Atom Feed:{" "}
@@ -86,7 +88,7 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
                 <p className="mt-1.5">
                   Screen 700+ companies by <code className="font-mono-num text-xs">lens</code>, <code className="font-mono-num text-xs">sector</code>, <code className="font-mono-num text-xs">minTrueFcfMargin</code>, <code className="font-mono-num text-xs">maxSbcPct</code>, <code className="font-mono-num text-xs">maxImpliedCagr</code>, <code className="font-mono-num text-xs">maxDilution</code>, <code className="font-mono-num text-xs">minMarketCapB</code>, and <code className="font-mono-num text-xs">limit</code> (1–50).
                 </p>
-                <pre className="mt-2.5 overflow-x-auto rounded-lg bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
+                <pre className="mt-2.5 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
 {`curl -s "${SITE_URL}/api/v1/screener?lens=cash-machines&minTrueFcfMargin=20&maxSbcPct=5&limit=10"`}
                 </pre>
               </div>

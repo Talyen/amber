@@ -536,7 +536,7 @@ export function CompanyWorkspace({
           </div>
 
           {/* Unified Executive Summary Grid: 2 primary valuation signals (left) + 4 supporting fundamentals (right) */}
-          <div className="mt-4 grid gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-12">
+          <div className="mt-4 grid gap-px rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-12">
             <div className="grid grid-cols-1 gap-px bg-[var(--border)] sm:grid-cols-2 lg:col-span-6">
               <button
                 type="button"
@@ -548,7 +548,7 @@ export function CompanyWorkspace({
                 title={officialValuation.status === "valued"
                   ? `Valued ${officialValuation.valuationDate}; compared with the ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close${company.price > 0 && company.priceAsOf ? ` on ${company.priceAsOf}` : ""}`
                   : officialValuation.reason}
-                className="group flex flex-col justify-center bg-[var(--surface)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer sm:px-5"
+                className="group flex flex-col justify-center rounded-t-[0.625rem] bg-[var(--surface)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer sm:rounded-tl-[0.625rem] sm:rounded-tr-none lg:rounded-l-[0.625rem] sm:px-5"
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="eyebrow">
@@ -610,161 +610,116 @@ export function CompanyWorkspace({
               aria-label="Key fundamentals"
               className="grid grid-cols-2 gap-px bg-[var(--border)] lg:col-span-6"
             >
-              {impliedGrowthPct === null ? (
-                <KpiCell
-                  label="Revenue growth"
-                  value={`${formatPct(briefing.revenueCagr, true)}/yr`}
-                  tone={briefing.revenueCagr < 0 ? "negative" : undefined}
-                  detail={firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : undefined}
-                />
+              {isFinancialInstitution && isReitCompany && financialMetrics ? (
+                <>
+                  <KpiCell
+                    label={`Price / FFO ${financialMetrics.ffoFiscalYear ?? ""}`.trim()}
+                    value={financialMetrics.priceToFfo !== null ? `${financialMetrics.priceToFfo.toFixed(1)}×` : "—"}
+                    detail={financialMetrics.ffoPerShare !== null ? `FFO $${financialMetrics.ffoPerShare.toFixed(2)}/sh` : undefined}
+                    onClick={() => setActiveTab("dcf")}
+                  />
+                  <KpiCell
+                    label="Price / Book"
+                    value={financialMetrics.priceToBook !== null ? `${financialMetrics.priceToBook.toFixed(2)}×` : "—"}
+                    detail={financialMetrics.bookValuePerShare !== null ? `Book $${financialMetrics.bookValuePerShare.toFixed(2)}/sh` : undefined}
+                  />
+                  <KpiCell
+                    label="Share count"
+                    value={`${formatPct(netDilutionCagr, true)}/yr`}
+                    tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
+                    detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
+                    onClick={() => setActiveTab("fcf")}
+                  />
+                  <KpiCell
+                    label="Stock comp"
+                    value={formatPct(latest.sbcPctRevenue)}
+                    detail={`In ${latest.fiscalYear}`}
+                    onClick={() => setActiveTab("fcf")}
+                  />
+                </>
+              ) : isFinancialInstitution && financialMetrics ? (
+                <>
+                  <KpiCell
+                    label={financialMetrics.priceToTbv !== null ? "Price / Tangible Book" : "Price / Book"}
+                    value={
+                      financialMetrics.priceToTbv !== null
+                        ? `${financialMetrics.priceToTbv.toFixed(2)}×`
+                        : financialMetrics.priceToBook !== null
+                          ? `${financialMetrics.priceToBook.toFixed(2)}×`
+                          : "—"
+                    }
+                    detail={
+                      financialMetrics.tangibleBookPerShare !== null
+                        ? `TBV $${financialMetrics.tangibleBookPerShare.toFixed(2)}/sh`
+                        : financialMetrics.bookValuePerShare !== null
+                          ? `Book $${financialMetrics.bookValuePerShare.toFixed(2)}/sh`
+                          : undefined
+                    }
+                    onClick={() => setActiveTab("dcf")}
+                  />
+                  <KpiCell
+                    label={financialMetrics.rotcePct !== null ? "ROTCE" : "Return on Equity"}
+                    value={
+                      financialMetrics.rotcePct !== null
+                        ? formatPct(financialMetrics.rotcePct)
+                        : financialMetrics.roePct !== null
+                          ? formatPct(financialMetrics.roePct)
+                          : "—"
+                    }
+                    detail={
+                      financialMetrics.rotcePct !== null && financialMetrics.roePct !== null
+                        ? `ROE ${formatPct(financialMetrics.roePct)}`
+                        : undefined
+                    }
+                  />
+                  <KpiCell
+                    label="P/E Multiple"
+                    value={financialMetrics.peRatio !== null ? `${financialMetrics.peRatio.toFixed(1)}×` : "—"}
+                    onClick={() => setActiveTab("dcf")}
+                  />
+                  <KpiCell
+                    label="Share count"
+                    value={`${formatPct(netDilutionCagr, true)}/yr`}
+                    tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
+                    detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
+                    onClick={() => setActiveTab("fcf")}
+                  />
+                </>
               ) : (
-                <KpiCell
-                  label="Share count"
-                  value={`${formatPct(netDilutionCagr, true)}/yr`}
-                  tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
-                  detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
-                  onClick={() => setActiveTab("fcf")}
-                />
+                <>
+                  <KpiCell
+                    label="Share count"
+                    value={`${formatPct(netDilutionCagr, true)}/yr`}
+                    tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
+                    detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
+                    onClick={() => setActiveTab("fcf")}
+                  />
+                  <KpiCell
+                    label="True FCF margin"
+                    hint="Operating cash flow minus capital spending minus stock-based compensation, as a share of revenue."
+                    value={formatPct(latest.trueFcfMargin)}
+                    tone={latest.trueFcf >= 0 ? undefined : "negative"}
+                    detail={`${formatCurrencyCompact(latest.trueFcf)} in ${latest.fiscalYear}`}
+                    onClick={() => setActiveTab("fcf")}
+                  />
+                  <KpiCell
+                    label={briefing.netCash >= 0 ? "Net cash" : "Net debt"}
+                    value={formatCurrencyCompact(Math.abs(briefing.netCash))}
+                    tone={briefing.netCash >= 0 ? "positive" : undefined}
+                    detail={`Cash ${formatCurrencyCompact(company.cashAndEquiv)} · Debt ${formatCurrencyCompact(company.totalDebt)}`}
+                  />
+                  <KpiCell
+                    label={valuationMetricLabel}
+                    hint={valuationMetricHint}
+                    value={sectorValuationMultiple == null || sectorValuationMultiple <= 0 ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
+                    detail={valuationMetricDetail}
+                    onClick={() => setActiveTab("dcf")}
+                  />
+                </>
               )}
-              {isFinancialInstitution ? (
-                <KpiCell label="Stock comp" value={formatPct(latest.sbcPctRevenue)} detail={`Shares ${formatPct(netDilutionCagr, true)}/yr`} onClick={() => setActiveTab("fcf")} />
-              ) : (
-                <KpiCell
-                  label="True FCF margin"
-                  hint="Operating cash flow minus capital spending minus stock-based compensation, as a share of revenue."
-                  value={formatPct(latest.trueFcfMargin)}
-                  tone={latest.trueFcf >= 0 ? undefined : "negative"}
-                  detail={`${formatCurrencyCompact(latest.trueFcf)} in ${latest.fiscalYear}`}
-                  onClick={() => setActiveTab("fcf")}
-                />
-              )}
-              {isFinancialInstitution ? (
-                <KpiCell label="Market cap" value={formatCurrencyCompact(company.marketCap)} />
-              ) : (
-                <KpiCell
-                  label={briefing.netCash >= 0 ? "Net cash" : "Net debt"}
-                  value={formatCurrencyCompact(Math.abs(briefing.netCash))}
-                  tone={briefing.netCash >= 0 ? "positive" : undefined}
-                  detail={`Cash ${formatCurrencyCompact(company.cashAndEquiv)} · Debt ${formatCurrencyCompact(company.totalDebt)}`}
-                />
-              )}
-              <KpiCell
-                label={valuationMetricLabel}
-                hint={valuationMetricHint}
-                value={sectorValuationMultiple == null || sectorValuationMultiple <= 0 ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
-                detail={valuationMetricDetail}
-                onClick={() => setActiveTab("dcf")}
-              />
             </section>
           </div>
         </section>
-
-        {/* Financial Institution / REIT Guardrail & Sector-Specific Metrics */}
-        {isFinancialInstitution && (
-          <div className="mt-3">
-            {financialMetrics &&
-              (financialMetrics.priceToBook !== null ||
-                financialMetrics.roePct !== null ||
-                financialMetrics.peRatio !== null ||
-                financialMetrics.priceToFfo !== null) && (
-                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] sm:grid-cols-4">
-                  {isReitCompany ? (
-                    <>
-                      <div className="bg-[var(--surface)] px-4 py-3">
-                        <div className="eyebrow">Price / FFO {financialMetrics.ffoFiscalYear ?? ""}</div>
-                        <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-                          {financialMetrics.priceToFfo !== null
-                            ? `${financialMetrics.priceToFfo.toFixed(1)}×`
-                            : "—"}
-                        </div>
-                      </div>
-                      <div className="bg-[var(--surface)] px-4 py-3">
-                        <div className="eyebrow">FFO / Share {financialMetrics.ffoFiscalYear ?? ""}</div>
-                        <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-                          {financialMetrics.ffoPerShare !== null
-                            ? `$${financialMetrics.ffoPerShare.toFixed(2)}`
-                            : "—"}
-                        </div>
-                      </div>
-                      <div className="bg-[var(--surface)] px-4 py-3">
-                        <div className="eyebrow">Price / Book</div>
-                        <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-                          {financialMetrics.priceToBook !== null
-                            ? `${financialMetrics.priceToBook.toFixed(2)}×`
-                            : "—"}
-                        </div>
-                      </div>
-                      <div className="bg-[var(--surface)] px-4 py-3">
-                        <div className="eyebrow">Book Value / Share</div>
-                        <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-                          {financialMetrics.bookValuePerShare !== null
-                            ? `$${financialMetrics.bookValuePerShare.toFixed(2)}`
-                            : "—"}
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="bg-[var(--surface)] px-4 py-3">
-                        <div className="eyebrow">
-                          {financialMetrics.priceToTbv !== null ? "Price / Tangible Book" : "Price / Book"}
-                        </div>
-                        <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-                          {financialMetrics.priceToTbv !== null
-                            ? `${financialMetrics.priceToTbv.toFixed(2)}×`
-                            : financialMetrics.priceToBook !== null
-                              ? `${financialMetrics.priceToBook.toFixed(2)}×`
-                              : "—"}
-                        </div>
-                        {financialMetrics.priceToTbv !== null && financialMetrics.priceToBook !== null && (
-                          <div className="font-mono-num text-2xs text-[var(--text-muted)]">
-                            P/B {financialMetrics.priceToBook.toFixed(2)}×
-                          </div>
-                        )}
-                      </div>
-                      <div className="bg-[var(--surface)] px-4 py-3">
-                        <div className="eyebrow">
-                          {financialMetrics.rotcePct !== null ? "ROTCE" : "Return on Equity (ROE)"}
-                        </div>
-                        <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-                          {financialMetrics.rotcePct !== null
-                            ? formatPct(financialMetrics.rotcePct)
-                            : financialMetrics.roePct !== null
-                              ? formatPct(financialMetrics.roePct)
-                              : "—"}
-                        </div>
-                        {financialMetrics.rotcePct !== null && financialMetrics.roePct !== null && (
-                          <div className="font-mono-num text-2xs text-[var(--text-muted)]">
-                            ROE {formatPct(financialMetrics.roePct)}
-                          </div>
-                        )}
-                      </div>
-                      <div className="bg-[var(--surface)] px-4 py-3">
-                        <div className="eyebrow">P/E Multiple</div>
-                        <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-                          {financialMetrics.peRatio !== null
-                            ? `${financialMetrics.peRatio.toFixed(1)}×`
-                            : "—"}
-                        </div>
-                      </div>
-                      <div className="bg-[var(--surface)] px-4 py-3">
-                        <div className="eyebrow">
-                          {financialMetrics.tangibleBookPerShare !== null ? "TBV / Share" : "Book Value / Share"}
-                        </div>
-                        <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-                          {financialMetrics.tangibleBookPerShare !== null
-                            ? `$${financialMetrics.tangibleBookPerShare.toFixed(2)}`
-                            : financialMetrics.bookValuePerShare !== null
-                              ? `$${financialMetrics.bookValuePerShare.toFixed(2)}`
-                              : "—"}
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-          </div>
-        )}
 
         {/* Accessible Tabbed Analysis Studio */}
         <section className="mt-6">
@@ -1094,7 +1049,7 @@ function KpiCell({
       >
         {value}
       </span>
-      {detail && <span className="font-mono-num mt-0.5 block truncate text-2xs text-[var(--text-muted)]">{detail}</span>}
+      {detail && <span className="font-mono-num mt-0.5 block leading-snug text-2xs text-[var(--text-muted)]">{detail}</span>}
     </>
   );
   if (!onClick) return <div className="bg-[var(--surface)] px-4 py-3">{body}</div>;

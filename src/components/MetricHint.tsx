@@ -44,11 +44,13 @@ export function MetricHint({
         ? "right-0"
         : "left-1/2 -translate-x-1/2";
 
+  const ariaLabel = /^(how|what|why|when)\b/i.test(label) ? label : `What is ${label}?`;
+
   return (
     <span ref={containerRef} className="relative inline-flex items-center">
       <button
         type="button"
-        aria-label={`What is ${label}?`}
+        aria-label={ariaLabel}
         aria-expanded={open}
         aria-describedby={open ? tipId : undefined}
         onClick={(e) => {

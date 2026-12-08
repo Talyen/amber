@@ -251,7 +251,7 @@ export default async function ArenaDetailPage({
                     <td data-label="Weight" className="font-mono-num">
                       {pos.weightPct.toFixed(1)}%
                     </td>
-                    <td data-label="Locked Entry" className="font-mono-num">
+                    <td data-label="Entry Price" className="font-mono-num">
                       ${pos.entryPrice.toFixed(2)}
                     </td>
                     <td data-label="Current Price" className="font-mono-num">

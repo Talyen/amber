@@ -544,7 +544,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     const knownTotal = holdings.reduce((sum, h) => sum + (dollars[h.ticker] ?? 0), 0);
     const scale = next === "dollars" && knownTotal > 0 ? knownTotal : 100;
     const values = Object.fromEntries([...normalizedWeights].map(([ticker, fraction]) =>
-      [ticker, Number((fraction * scale).toPrecision(12))]
+      [ticker, Number((fraction * scale).toFixed(2))]
     ));
     if (next === "dollars") {
       setDollars(values);
@@ -1181,20 +1181,20 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             aria-label="Portfolio holdings breakdown"
             className="amber-table-wrapper"
           >
-            <table className="amber-table">
+            <table className="amber-table [&_th]:!px-2.5 [&_td]:!px-2.5">
               <thead>
                 <tr>
                   <th scope="col">Holding</th>
                   <th scope="col">
                     {inputMode === "dollars" ? "Allocation ($)" : "Weight"}
                   </th>
-                  <th scope="col">True FCF Margin</th>
+                  <th scope="col">True FCF %</th>
                   <th scope="col">SBC / Rev</th>
                   <th scope="col">Dilution (4Y)</th>
                   <th scope="col">Implied 10Y</th>
                   <th scope="col">Upside</th>
-                  <th scope="col">Saved Thesis</th>
-                  <th scope="col" className="w-10">
+                  <th scope="col">Thesis</th>
+                  <th scope="col" className="w-8">
                     <span className="sr-only">Remove</span>
                   </th>
                 </tr>
@@ -1217,10 +1217,10 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                           prefetch={false}
                           className="inline-flex items-center gap-2 hover:text-[var(--amber)]"
                         >
-                          <span className="font-mono-num w-12 font-semibold text-[var(--text-primary)]">
+                          <span className="font-ticker w-12 font-semibold text-[var(--text-primary)]">
                             {h.ticker}
                           </span>
-                          <span className="font-medium text-[var(--text-primary)]">
+                          <span className="max-w-[130px] truncate font-medium text-[var(--text-primary)]">
                             {h.name}
                           </span>
                         </Link>

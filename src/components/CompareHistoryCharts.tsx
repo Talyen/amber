@@ -234,12 +234,12 @@ export function CompareHistoryCharts({
             ))}
           </div>
 
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3">
             <svg
               viewBox={`0 0 ${width} ${height}`}
               role="img"
               aria-label={`5-year ${activeTab.label} comparison chart`}
-              className="h-auto w-full min-w-[460px]"
+              className="h-auto w-full"
             >
               {/* Horizontal gridlines */}
               {yTicks.map((tick) => {
