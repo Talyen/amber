@@ -10,9 +10,11 @@ High-signal fundamental analysis for long-term investors. Built for visual clari
   - **Sector-Native Guardrails:** Surfaces Tangible Book Value (P/TBV) & ROTCE/ROE for banks and insurers, and Price/FFO & FFO/share for REITs.
   - **Valuation Studio (Reverse DCF & 5-Year Scenario Builder):** Real-time client-side Reverse DCF solver, 5×5 sensitivity matrix, multi-lens Scenario Builder (True FCF, EBIT, P/E), and account-synced Saved Theses with optional conviction notes.
   - **Filing Diff Radar & Insider Radar:** Structured 10-K/10-Q prose diffs, Form 8-K material events, and Form 4 open-market insider purchases with SEC accession attribution and email filing alerts.
-- **Signal Feed (`/feed`):** Unified market intelligence stream combining prioritized 10-K/10-Q filing diffs, 8-K events, executive Form 4 buys, and curated watchlist news.
+- **Signal Feed (`/feed`):** Unified market intelligence stream combining prioritized 10-K/10-Q filing diffs, 8-K events, Form 4 insider buys and sells, and market or watchlist news, filterable to one ticker or your watchlist.
 - **Compare Studio (`/compare`):** Side-by-side multi-company fundamental comparisons with indexed 5-year history charts and shareable URLs.
 - **Portfolio Analyzer (`/portfolio`):** Weight- or dollar-based portfolio analysis showing aggregate priced-in growth, True FCF quality, SBC drag, sector concentration, and weighted expected returns from your Saved Theses.
+- **Lenses, Sectors & Research (`/lenses/[slug]`, `/sectors/[slug]`, `/research/*`):** Shareable lens reports, sector maps, and data-backed research stories with exportable charts.
+- **Public API & MCP (`/docs`, `/mcp`):** Read-only JSON and Markdown endpoints under `/api/public/*`, an OpenAPI spec, `/llms.txt`, and a no-sign-in MCP server at `/api/mcp`. See [MCP distribution](docs/MCP_DISTRIBUTION.md) and the [Amber Finance skill](skills/amber-finance/SKILL.md).
 - **Arena (`/arena`):** Time-weighted monthly and yearly paper-portfolio leaderboards with server-locked entry prices, rebalance history, and strategy benchmark bots.
 
 ## Stack
@@ -20,7 +22,7 @@ High-signal fundamental analysis for long-term investors. Built for visual clari
 - **App & Hosting:** Next.js 15 (App Router, TypeScript) on Vercel
 - **Database & Auth:** Neon Postgres (Drizzle ORM) + Better Auth
 - **Styling & Visuals:** Tailwind CSS v4, custom precision SVG charts, `Inter` + `JetBrains Mono` (`tabular-nums`), adaptive light/dark tokens, 2× PNG card exports
-- **Batch Pipeline:** Free SEC EDGAR XBRL, Form 4, Form 8-K, and 2-stage 10-K/10-Q prose diff pipelines scheduled nightly via GitHub Actions ([`.github/workflows/ingest-filings.yml`](.github/workflows/ingest-filings.yml)) — zero live LLM calls on user page loads
+- **Batch Pipeline:** Free SEC EDGAR XBRL, Form 4, Form 8-K, and 2-stage 10-K/10-Q prose diff pipelines run after each US trading day via GitHub Actions ([`.github/workflows/ingest-filings.yml`](.github/workflows/ingest-filings.yml)) — zero live LLM calls on user page loads
 
 ## Local Development
 
@@ -63,7 +65,7 @@ The company page, Underpriced screener, portfolio, comparison tools, and public 
 
 ## Production Releases
 
-`pnpm release` applies and verifies the reviewed SQL migrations in `drizzle/` using the linked Vercel project's production environment, then deploys Amber. Git pushes do not auto-deploy. When first applying `0012_company_quote_date.sql`, run a successful quote sync against production before using Arena publish or rebalance. A date is recorded only after a verified close is fetched. After deploying, run `pnpm smoke:prod -- --vercel` to verify core production routes. See [AGENTS.md](AGENTS.md) for release ownership and verification rules.
+`pnpm release` applies and verifies the reviewed SQL migrations in `drizzle/` using the linked Vercel project's production environment, then deploys Amber. Git pushes do not auto-deploy. On a fresh database, run a successful quote sync after `0012_company_quote_date.sql` before using Arena publish or rebalance, because a quote date is recorded only after a verified close is fetched. After deploying, run `pnpm smoke:prod -- --vercel` to verify core production routes. See [AGENTS.md](AGENTS.md) for release ownership and verification rules.
 
 ### Email configuration
 

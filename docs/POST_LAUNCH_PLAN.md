@@ -27,8 +27,8 @@ A sequenced, high-leverage checklist for taking Amber from domain purchase throu
   - **Bing Webmaster Tools:** Verify domain and submit `sitemap.xml` (~1,500 URLs discovered).
 - [x] **Run an Agent-Readiness Audit**
   - November 27, 2026: 100/100 on [Is Agentic](https://is-agentic.com/scan/amberstocks.com), with all eight essential checks passing. The NVDA page advertises its Markdown alternate in the HTTP Link header. Search visibility for Amber’s brand, docs, and MCP remains a follow-up.
-  - Run `npx is-agentic <your-domain>` after deploy to get a 0–100 agent-readiness score and fix any remaining `essential` or `recommended` issues.
-  - Verify `curl 'https://<your-domain>/api/public/t/NVDA?format=markdown'` returns Markdown with canonical Amber links and that the ticker page advertises this URL as an alternate.
+  - Run `npx is-agentic amberstocks.com` after deploy to get a 0–100 agent-readiness score and fix any remaining `essential` or `recommended` issues.
+  - Verify `curl 'https://amberstocks.com/api/public/t/NVDA?format=markdown'` returns Markdown with canonical Amber links and that the ticker page advertises this URL as an alternate.
 - [ ] **Register Amber's public MCP server (`/api/mcp`)**
   - [x] Version 1.0.0 is listed as `com.amberstocks/amber-finance` in the [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=com.amberstocks%2Famber-finance).
   - [x] [Glama lists Amber Finance](https://glama.ai/mcp/connectors/com.amberstocks/amber-finance) with the correct production endpoint.
@@ -40,8 +40,7 @@ A sequenced, high-leverage checklist for taking Amber from domain purchase throu
   - **Cursor** is skipped.
   - See the [client setup notes](MCP_DISTRIBUTION.md) and [registry manifest](../server.json).
 - [x] **Publish a lightweight `amber-finance` Agent Skill (`SKILL.md`)**
-  - [Published skill](../skills/amber-finance/SKILL.md).
-  - Publish a minimal public GitHub repo (or directory) with a `SKILL.md` instructing coding/research agents how to query Amber's MCP server and `/api/public/*` endpoints for True FCF, SBC dilution, Reverse DCF, and SEC filing diffs, always citing canonical Amber links.
+  - [Published skill](../skills/amber-finance/SKILL.md) in the public repository. It points agents to the MCP server and `/api/public/*` endpoints and asks them to cite canonical Amber links.
 
 ---
 
@@ -60,7 +59,7 @@ Lead with *data insights*, never *"check out my app."* Let the watermarked chart
     3. *"Semiconductors 2×2 Map: True FCF Margin vs. Priced-In Growth"* (using `/sectors/semiconductors` quadrant PNG).
     4. *"The buyback cannibals shrinking their share counts fastest"* (using the [research chart](https://amberstocks.com/research/buyback-cannibals.png)).
 - [ ] **Seed RSS feeds into investing communities**
-  - Share `https://<your-domain>/feed.xml` (high-signal SEC 10-K/10-Q diffs + $500K+ open-market Form 4 buys) with investing Discord admins and Slack groups looking for a free, noise-free filings bot feed.
+  - Share `https://amberstocks.com/feed.xml` (high-signal SEC 10-K/10-Q diffs + $500K+ open-market Form 4 buys) with investing Discord admins and Slack groups looking for a free, noise-free filings bot feed.
 - [ ] **Creator & Substack outreach (20–30 mid-sized fundamental writers)**
   - Reach out to independent Substack and YouTube analysts who regularly discuss SBC, buybacks, and Reverse DCFs.
   - Highlight the 1-click **Copy PNG** and live **`<iframe>` Embed** on Revenue Sankeys, True FCF bridges, and Sector 2×2 maps—zero paywall, automatic SEC attribution.
@@ -73,7 +72,7 @@ Lead with *data insights*, never *"check out my app."* Let the watermarked chart
   - Migration 0017 is live. Resend accepted the GitHub Actions test issue, and the production signup, confirmation, and one-click unsubscribe passed with Resend’s simulator.
 - [ ] **Track which distribution loops actually drive repeat visits**
   - Anonymous aggregate counts for landing routes, referral groups, and chart actions are live. A browser test verified that a landing view was recorded in production. Use `pnpm analytics:report 14` to review the initial counts. Unique visitors and repeat visits still need separate measurement.
-  - Add lightweight, privacy-friendly analytics (e.g., Vercel Web Analytics or Plausible) to measure:
+  - Remaining: add privacy-friendly unique-visitor measurement (e.g., Vercel Web Analytics or Plausible) to measure:
     - Top landing routes (`/t/[ticker]/sbc` vs. `/valuation` vs. `/sectors/*` vs. `/lenses/*` vs. `/compare/*`).
     - Chart copy/download and embed click rates.
     - Referral traffic from AI search engines (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`) and MCP/public API request volume.

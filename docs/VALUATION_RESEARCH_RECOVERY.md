@@ -37,7 +37,7 @@ pnpm valuation:company-outcome-review --verify-forecasts --summary
 
 Local archive mode saves new objects to the chosen filesystem cache and can run without Neon. Read-only offline replay uses `AMBER_RESEARCH_ARCHIVE_MODE=offline`. Keep the cache, current handoff, ledger and capture directories together for the next runner. The restored source snapshot contains the detailed research runbook and original records.
 
-To refresh the published model, use a qualified public-source packet as described in [Five-year company valuation](OPERATING_VALUATION.md).
+The published model refreshes through the hosted workflow described in [Amber's standard valuation](OPERATING_VALUATION.md#publication-and-recovery); this research package is not needed for it.
 
 ## Check the local scheduler
 

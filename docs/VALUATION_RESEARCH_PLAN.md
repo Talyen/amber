@@ -12,7 +12,7 @@ The production decision uses five years. Three years remains an alternative for 
 
 The primary five-year estimate combines an operating earnings forecast with a growth-at-a-reasonable-price forecast. The growth estimate can move the operating estimate by at most 40% of the initial share price. Amber discounts the future estimate at its stated annual reference rate to express an estimate at the snapshot date. It applies the 20% discount separately to produce an entry ceiling.
 
-The company page, screener, JSON, and MCP use the same dated forecast. A verified source packet must provide matching issuer identity, filing, price and peer inputs. See the model and refresh instructions in [Five-year company valuation](OPERATING_VALUATION.md).
+The company page, screener, JSON, and MCP use the same dated forecast. Each published record requires matching issuer identity, filing, price and peer inputs. The hosted refresh, publication and rollback are described in [Amber's standard valuation](OPERATING_VALUATION.md).
 
 ## Evidence
 
