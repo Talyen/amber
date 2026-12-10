@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeCompanyData } from "../scripts/write-company-data.ts";
-import { hasNewCoverageInputs, ingestCandidate, ingestCoverage, normalizeShareCountToMillions, selectCoverageCandidates } from "../scripts/ingest-edgar.ts";
+import { extractSingleQuarterMap, hasNewCoverageInputs, ingestCandidate, ingestCoverage, normalizeShareCountToMillions, selectCoverageCandidates } from "../scripts/ingest-edgar.ts";
 import { selectFinancialSnapshots } from "../scripts/seed-neon.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
 
@@ -334,4 +334,66 @@ test("does not borrow a curated quote date for an undated saved price", async (t
   assert.ok(snapshot);
   assert.equal(snapshot.priceAsOf, undefined);
   assert.equal(snapshot.annuals.at(-1)?.dilutedShares, 145);
+});
+
+function quarterFact(start: string, end: string, val: number, filed: string, form = "10-Q") {
+  return { start, end, val, filed, form, accn: filed };
+}
+
+test("fills quarters from adjacent YTD facts even with years of standalone facts", () => {
+  const historical = [2020, 2021, 2022, 2023, 2024].map((year) =>
+    quarterFact(`${year}-01-01`, `${year}-03-31`, 30, `${year}-05-01`)
+  );
+  const primary = [
+    ...historical,
+    quarterFact("2025-01-01", "2025-03-31", 40, "2025-05-01"),
+    quarterFact("2025-01-01", "2025-06-30", 110, "2025-09-01", "10-Q/A"),
+    quarterFact("2025-01-01", "2025-06-30", 90, "2025-08-01"),
+    quarterFact("2025-01-01", "2025-09-30", 160, "2025-11-01"),
+    quarterFact("2025-01-01", "2025-12-31", 245, "2026-02-01", "10-K"),
+    quarterFact("2026-01-01", "2026-03-31", 80, "2026-05-01"),
+    quarterFact("2026-01-01", "2026-09-30", 300, "2026-11-01"),
+  ];
+  const facts = {
+    entityName: "Example",
+    facts: { "us-gaap": {
+      Preferred: { units: { USD: primary } },
+      Fallback: { units: { USD: [
+        quarterFact("2025-04-01", "2025-06-30", 999, "2025-10-01"),
+        quarterFact("2026-04-01", "2026-06-30", 100, "2026-08-01"),
+      ] } },
+    } },
+  };
+  const quarters = extractSingleQuarterMap(facts, ["Preferred", "Fallback"], "USD");
+
+  assert.equal(quarters.get("2025-06-30"), 70);
+  assert.equal(quarters.get("2025-09-30"), 50);
+  assert.equal(quarters.get("2025-12-31"), 85);
+  assert.equal(quarters.get("2026-06-30"), 100);
+  assert.equal(quarters.has("2026-09-30"), false);
+});
+
+test("uses reported quarterly share averages and ignores cumulative averages", () => {
+  const facts = {
+    entityName: "Example",
+    facts: { "us-gaap": {
+      Shares: { units: { shares: [
+        quarterFact("2025-01-01", "2025-03-31", 100, "2025-05-01"),
+        quarterFact("2025-01-01", "2025-06-30", 105, "2025-08-01"),
+        quarterFact("2025-01-01", "2025-09-30", 110, "2025-11-01"),
+        quarterFact("2025-07-01", "2025-09-30", 115, "2025-11-01"),
+      ] } },
+    } },
+  };
+  assert.deepEqual(
+    extractSingleQuarterMap(facts, ["Shares"], "shares"),
+    new Map([["2025-03-31", 100], ["2025-09-30", 115]])
+  );
+});
+
+test("Embraer SEC shares are converted to the unit quoted on the requested date", () => {
+  const shares = 732_412_025;
+  const cik = "0001355444";
+  assert.equal(normalizeShareCountToMillions(shares, "EMBJ", 0, cik, "2026-11-15"), 183);
+  assert.equal(normalizeShareCountToMillions(shares, "EMBJ", 0, cik, "2026-11-16"), 732);
 });

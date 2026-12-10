@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -11,10 +10,10 @@ import { captureProductCheckpointScorer, withFrozenProductCheckpointScorer } fro
 import { encode, sha256 } from "../scripts/valuation-research-hash.ts";
 import { prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { ResearchCalendar } from "../scripts/valuation-research-time.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("frozen product checkpoint scorer replays after the current source changes", async (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-frozen-scorer-test-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-frozen-scorer-test-");
   const initial = captureProductCheckpointScorer();
   const originalEnvelope = JSON.parse(initial.bytes.toString("utf8"));
   for (const name of Object.keys(originalEnvelope.files)) {

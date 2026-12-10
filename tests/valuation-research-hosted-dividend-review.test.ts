@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gunzipSync } from "node:zlib";
@@ -12,11 +11,11 @@ import { restoreHostedMarketMonths } from "../scripts/valuation-research-hosted-
 import { prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import type { HostedMarketBackupKind, HostedMarketBackupMetadata } from "../scripts/valuation-research-monthly-backup-store.ts";
 import type { HoldingSourceRoster } from "../scripts/valuation-research-public-holding-sources.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("hosted dividend review follows pinned monthly sources while withholding unverified wealth", async (t) => {
   t.mock.method(Date, "now", () => Date.parse("2027-02-03T17:00:00Z"));
-  const temp = mkdtempSync(join(tmpdir(), "amber-hosted-dividend-review-"));
-  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const temp = tempDir(t, "amber-hosted-dividend-review-");
   const calendar = readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8")));
   const scope = prospectiveQuarter(calendar, "2026q4");
   const ids = ["ISIN:US0000000001", "ISIN:US0000000002"];

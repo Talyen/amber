@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Client } from "pg";
 import { makePublicSecFixture } from "./helpers/public-sec-fixture.ts";
 import { publicHoldingCohortPath } from "../scripts/valuation-research-holding-collection.ts";
 import { dispatchHostedPublicSec } from "../scripts/valuation-research-hosted-public-sec-dispatch.ts";
@@ -15,32 +12,15 @@ import { scorePublicCheckpointReplay } from "../scripts/valuation-research-publi
 import { listHostedSecAttempts, loadHostedSecAttemptSources } from "../scripts/valuation-research-sec-attempt-store.ts";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { InvalidStoredResearchEvidence } from "../scripts/valuation-research-evidence-error.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
-const testUrl = process.env.AMBER_TEST_POSTGRES_URL;
-test("dispatcher retains initial and no-new SEC sources while avoiding pre-maturity downloads", { skip: !testUrl }, async (t) => {
-  const url = new URL(testUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
-  const admin = new Client({ connectionString: url.href });
-  await admin.connect();
-  const database = `amber_sec_e2e_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${database}`);
-  url.pathname = `/${database}`;
-  const priorUrl = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = url.href;
-  t.after(async () => {
-    if (priorUrl === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = priorUrl;
-    try { await admin.query(`drop database ${database}`); } finally { await admin.end(); }
-  });
-  const setup = new Client({ connectionString: url.href });
-  await setup.connect();
-  try {
-  for (const name of ["0023_valuation_research_source_objects.sql", "0032_valuation_research_split_snapshots.sql", "0033_valuation_research_public_checkpoints.sql",
-      "0035_valuation_research_sec_attempts.sql"]) await setup.query(readFileSync(`drizzle/${name}`, "utf8"));
-  } finally { await setup.end(); }
+test("dispatcher retains initial and no-new SEC sources while avoiding pre-maturity downloads", { skip: skipWithoutPostgres }, async (t) => {
+  await createTestDatabase(t, { migrations: ["0023_valuation_research_source_objects.sql", "0032_valuation_research_split_snapshots.sql",
+    "0033_valuation_research_public_checkpoints.sql", "0035_valuation_research_sec_attempts.sql"] });
   let now = Date.parse("2027-01-05T15:00:00Z");
   t.mock.method(Date, "now", () => now);
-  const root = mkdtempSync(join(tmpdir(), "amber-sec-dispatch-e2e-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-sec-dispatch-e2e-");
   const fixture = makePublicSecFixture(root);
   const captureSha = "d".repeat(64);
   let downloads = 0, captureQueries = 0;

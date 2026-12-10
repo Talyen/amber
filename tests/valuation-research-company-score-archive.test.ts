@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { companyConfirmationOpening, firstCompanyConfirmationScore, openCompanyConfirmation, recordFirstCompanyConfirmationScore }
@@ -9,13 +8,13 @@ import { companyConfirmationOpening, firstCompanyConfirmationScore, openCompanyC
 import { outcomeScope } from "../scripts/valuation-research-company-outcome-cohorts.ts";
 import { loadCompanyScore, retainCompanyScoreReceipt } from "../scripts/valuation-research-company-score-archive.ts";
 import { cacheHostedSource } from "../scripts/valuation-research-hosted-source.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 const privateFixtureAvailable = existsSync(new URL("../research/valuation/fair-value-broad-december-2021-registration.json", import.meta.url));
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value) + "\n");
 
 test("a score receipt retains the original bytes and enforces the custody and close of its own cohort", { skip: privateFixtureAvailable ? false : "Requires the private research packet" }, async t => {
-  const directory = mkdtempSync(join(tmpdir(), "amber-company-score-test-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-company-score-test-");
   const clock = t.mock.method(Date, "now", () => Date.parse("2027-01-02T00:00:00Z"));
   const cache = process.env.AMBER_RESEARCH_ARCHIVE_CACHE, mode = process.env.AMBER_RESEARCH_ARCHIVE_MODE;
   process.env.AMBER_RESEARCH_ARCHIVE_CACHE = directory;

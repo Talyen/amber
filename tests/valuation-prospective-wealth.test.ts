@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { checkpointSessions, reviewMaturedCohorts, scoreProspectiveCheckpoint,
@@ -9,6 +8,7 @@ import type { BenchmarkInputs } from "../scripts/valuation-research-benchmark-tr
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import type { Evaluation, ForecastRow } from "../scripts/valuation-research-prospective.ts";
 import { ResearchCalendar } from "../scripts/valuation-research-time.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} wealth scores both clocks and retains original market files`, (t) => {
   const close = (date: string) => ({ date, closeAt: date + "T21:00:00Z" });
@@ -47,8 +47,7 @@ for (const horizon of [3, 5, 7] as const) test(`prospective year-${horizon} weal
   });
   const distribution = { type: "distribution", session: distributed, securityId: "parent", childId: "child",
     sharesPerParent: 0.5, source: "Synthetic declared spin-off" } as const;
-  const directory = mkdtempSync(join(tmpdir(), "amber-market-checkpoint-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-market-checkpoint-");
   const source = Buffer.from("Synthetic source delivery with quotes, cash distributions, and benchmark levels.");
   const pin = { name: "market-source.csv", sha256: sha256(source) };
   const file = join(directory, pin.name);

@@ -40,6 +40,13 @@ jobs:
         env:
           AMBER_TEST_POSTGRES_URL: postgres://amber:amber_test_password@127.0.0.1:5432/amber_test
         run: pnpm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run Python valuation parser tests
+        run: |
+          python -m pip install 'lxml==6.2.1' 'numpy==2.4.6' 'openpyxl==3.1.5' 'xlrd==2.0.2'
+          pnpm test:python
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:browser

@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readTargetedHeldMarket } from "../scripts/valuation-research-held-market.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("filed-roster quotes require both registered dates and preserve queried symbols without a close", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-filed-roster-market-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-filed-roster-market-");
   const holding = "2023-06-30";
   const decision = "2023-09-29";
   const revision = "pinned";

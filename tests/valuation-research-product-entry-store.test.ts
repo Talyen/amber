@@ -1,54 +1,29 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
-import { Client } from "pg";
 import { packResearchArchive } from "../scripts/valuation-research-archive-store.ts";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { retryHostedProductEntry } from "../scripts/valuation-research-hosted-product-entry-retry.ts";
 import type { collectTargetedResearchQuotes } from "../scripts/valuation-research-close-fallback.ts";
 import type { ProductQuoteSnapshot } from "../scripts/valuation-research-live-source.ts";
+import { recordProspectiveEntries } from "../scripts/valuation-research-prospective.ts";
 import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { loadHostedProductEntryHead, loadHostedProductEntryRevision, saveHostedProductEntryRevision,
   verifyHostedProductEntryAccess } from "../scripts/valuation-research-product-entry-store.ts";
-import { recordProspectiveEntries } from "../scripts/valuation-research-prospective.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
-const testUrl = process.env.AMBER_TEST_POSTGRES_URL;
 const quarter = { id: "2026q4", decision: { date: "2026-12-31", closeAt: "2026-12-31T21:00:00.000Z" },
   entry: { date: "2027-01-04", closeAt: "2027-01-04T21:00:00.000Z" } };
 const observedBy = Date.parse("2027-01-06T10:00:00Z");
 
-test("product entry revisions retain and replay the original archive and immutable source closure", { skip: !testUrl }, async (t) => {
+test("product entry revisions retain and replay the original archive and immutable source closure", { skip: skipWithoutPostgres }, async (t) => {
   t.mock.method(Date, "now", () => observedBy);
-  const url = new URL(testUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
-  const admin = new Client({ connectionString: url.href });
-  await admin.connect();
-  const database = `amber_entries_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${database}`);
-  url.pathname = `/${database}`;
-  const oldUrl = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = url.href;
-  const db = new Client({ connectionString: url.href });
-  await db.connect();
-  t.after(async () => {
-    if (oldUrl === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = oldUrl;
-    await db.end();
-    try { await admin.query(`drop database ${database}`); } finally { await admin.end(); }
-  });
-  for (let pass = 0; pass < 2; pass++) {
-    for (const file of ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
-      "0023_valuation_research_source_objects.sql", "0036_valuation_research_partial_quotes.sql",
-      "0037_valuation_research_product_entries.sql"]) {
-      await db.query(readFileSync(`drizzle/${file}`, "utf8"));
-    }
-  }
-  const directory = mkdtempSync(join(tmpdir(), "amber-product-entry-store-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { client: db } = await createTestDatabase(t, { applyTwice: true, migrations: ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
+    "0023_valuation_research_source_objects.sql", "0036_valuation_research_partial_quotes.sql", "0037_valuation_research_product_entries.sql"] });
+  const directory = tempDir(t, "amber-product-entry-store-");
   const folders = { store: join(directory, "store"), ledger: join(directory, "ledger") };
   mkdirSync(join(folders.store, "objects"), { recursive: true });
   mkdirSync(join(folders.ledger, quarter.id), { recursive: true });

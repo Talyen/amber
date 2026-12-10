@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Client } from "pg";
 import { makePublicSecFixture } from "./helpers/public-sec-fixture.ts";
 import { reconstructBenchmarkWindows, type BenchmarkInputs } from "../scripts/valuation-research-benchmark-track.ts";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
@@ -14,37 +11,18 @@ import { dispatchHostedPublicBenchmark, hasPublishedHostedBenchmark, verifyHoste
 import { hasHostedBenchmarkWindow } from "../scripts/valuation-research-hosted-benchmark-marker.ts";
 import { scorePublicCheckpointReplay } from "../scripts/valuation-research-public-checkpoint-replay.ts";
 import { listHostedPublicCheckpointSeries, restoreHostedPublicCheckpoints, saveHostedPublicCheckpoint } from "../scripts/valuation-research-public-checkpoint-store.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
-const testUrl = process.env.AMBER_TEST_POSTGRES_URL;
-test("hosted benchmark checkpoint preserves an existing filing revision and replays its original sources", { skip: !testUrl }, async (t) => {
-  const url = new URL(testUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
-  const admin = new Client({ connectionString: url.href });
-  await admin.connect();
-  const database = `amber_public_benchmark_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${database}`);
-  url.pathname = `/${database}`;
-  const previousUrl = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = url.href;
-  t.after(async () => {
-    if (previousUrl === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = previousUrl;
-    try { await admin.query(`drop database ${database}`); } finally { await admin.end(); }
-  });
-  const db = new Client({ connectionString: url.href });
-  await db.connect();
-  try {
-    for (const name of ["0023_valuation_research_source_objects.sql", "0026_valuation_research_hosted_preparations.sql",
-      "0027_valuation_research_public_capture.sql", "0028_valuation_research_monthly_backups.sql",
-      "0033_valuation_research_public_checkpoints.sql", "0038_valuation_research_regular_preparations.sql"]) {
-      await db.query(readFileSync(`drizzle/${name}`, "utf8"));
-    }
-  } finally { await db.end(); }
+test("hosted benchmark checkpoint preserves an existing filing revision and replays its original sources", { skip: skipWithoutPostgres }, async (t) => {
+  await createTestDatabase(t, { migrations: ["0023_valuation_research_source_objects.sql", "0026_valuation_research_hosted_preparations.sql",
+    "0027_valuation_research_public_capture.sql", "0028_valuation_research_monthly_backups.sql",
+    "0033_valuation_research_public_checkpoints.sql", "0038_valuation_research_regular_preparations.sql"] });
   assert.equal((await verifyHostedPublicBenchmark()).status, "verified");
   assert.deepEqual(await listHostedPublicCheckpointSeries("2026q4"), []);
   let now = Date.parse("2030-01-15T15:00:00Z");
   t.mock.method(Date, "now", () => now);
-  const root = mkdtempSync(join(tmpdir(), "amber-public-benchmark-test-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-public-benchmark-test-");
   const fixture = makePublicSecFixture(root, { benchmarks: true, calendarThrough: "2030-02-28" });
   const { formation, entryHash, schedule } = fixture;
   const objectDir = join(fixture.archive, "checkpoints", "objects");

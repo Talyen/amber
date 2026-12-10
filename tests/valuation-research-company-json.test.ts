@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 const privateFixtureAvailable = existsSync(new URL("../research/valuation/company-decisions-2026-12-01-expanded.json", import.meta.url));
 
 const snapshot = new URL("../research/valuation/company-decisions-2026-12-01-expanded.json", import.meta.url);
@@ -94,8 +94,7 @@ test("the later entry review withholds missing closes and rejects a mismatched s
   const stagedReport = JSON.parse(raw.toString("utf8"));
   const txn = stagedReport.rows.find((row: { ticker: string }) => row.ticker === "TXN");
   Object.assign(txn, { newClose: null, quoteStatus: "source-unavailable", status: "unresolved" });
-  const directory = mkdtempSync(join(tmpdir(), "amber-entry-review-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-entry-review-");
   const path = join(directory, "entry.json");
   writeFileSync(path, JSON.stringify(stagedReport));
   const options = ["--entry-check", path, "--json"];

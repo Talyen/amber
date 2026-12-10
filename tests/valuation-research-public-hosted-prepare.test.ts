@@ -1,17 +1,16 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { collectHostedPublicPreparation } from "../scripts/valuation-research-public-hosted-prepare.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("hosted preparation enforces the registered date and refuses changed fund sources", async (t) => {
-  const scratch = mkdtempSync(join(tmpdir(), "amber-hosted-preparation-test-"));
-  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const scratch = tempDir(t, "amber-hosted-preparation-test-");
   const archive = join(scratch, "archive");
   let now = Date.parse("2026-12-01T18:00:00Z");
   t.mock.method(Date, "now", () => now);
@@ -38,8 +37,7 @@ test("hosted preparation enforces the registered date and refuses changed fund s
 });
 
 test("hosted preparation runs the real collectors and publishes only a same-session verified archive", (t) => {
-  const scratch = mkdtempSync(join(tmpdir(), "amber-hosted-collect-fixture-"));
-  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const scratch = tempDir(t, "amber-hosted-collect-fixture-");
   const metadata = join(scratch, "research", "valuation");
   mkdirSync(metadata, { recursive: true });
   const repository = process.cwd();

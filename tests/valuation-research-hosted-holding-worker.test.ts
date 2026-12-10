@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gunzipSync } from "node:zlib";
@@ -9,6 +8,7 @@ import { prepareHostedHoldingMonth } from "../scripts/valuation-research-hosted-
 import { syncMarketBackups } from "../scripts/valuation-research-market-backup.ts";
 import type { HostedMarketBackupKind, HostedMarketBackupMetadata } from "../scripts/valuation-research-monthly-backup-store.ts";
 import type { HoldingSourceRoster } from "../scripts/valuation-research-public-holding-sources.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 const calendar = readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8")));
 const quarter = prospectiveQuarter(calendar, "2026q4");
@@ -20,8 +20,7 @@ const roster: HoldingSourceRoster = { scope: { quarter: quarter.id, decision: qu
 
 test("hosted month replays every prior receipt, shares raw sources, and withholds conflicting revisions", async (t) => {
   t.mock.method(Date, "now", () => Date.parse("2027-02-03T17:00:00Z"));
-  const temp = mkdtempSync(join(tmpdir(), "amber-hosted-holding-worker-"));
-  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const temp = tempDir(t, "amber-hosted-holding-worker-");
   const revisions: (HostedMarketBackupMetadata & { month: string; bytes: Buffer })[] = [];
   const list = async (_kind: HostedMarketBackupKind, month?: string) => revisions.filter((row) => !month || row.month === month);
   const load = async (_kind: HostedMarketBackupKind, month: string, selection: string) => {
@@ -68,8 +67,7 @@ test("hosted month replays every prior receipt, shares raw sources, and withhold
 test("hosted month replays pinned partial attempts before retrying on a later day", async (t) => {
   let now = Date.parse("2027-02-03T17:00:00Z");
   t.mock.method(Date, "now", () => now);
-  const temp = mkdtempSync(join(tmpdir(), "amber-hosted-holding-retry-"));
-  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const temp = tempDir(t, "amber-hosted-holding-retry-");
   const revisions: (HostedMarketBackupMetadata & { month: string; bytes: Buffer })[] = [];
   const list = async (_kind: HostedMarketBackupKind, month?: string) => revisions.filter((row) => !month || row.month === month);
   const load = async (_kind: HostedMarketBackupKind, month: string, selection: string) => {
@@ -101,8 +99,7 @@ test("hosted month replays pinned partial attempts before retrying on a later da
 test("a previously captured null dividend table can be retried without changing its original archive", async (t) => {
   let now = Date.parse("2027-02-03T17:00:00Z");
   t.mock.method(Date, "now", () => now);
-  const temp = mkdtempSync(join(tmpdir(), "amber-hosted-null-dividend-"));
-  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const temp = tempDir(t, "amber-hosted-null-dividend-");
   const revisions: (HostedMarketBackupMetadata & { month: string; bytes: Buffer })[] = [];
   const list = async (_kind: HostedMarketBackupKind, month?: string) => revisions.filter((row) => !month || row.month === month);
   const load = async (_kind: HostedMarketBackupKind, month: string, selection: string) => {

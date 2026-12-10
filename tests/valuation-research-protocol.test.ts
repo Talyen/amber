@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -10,6 +9,7 @@ import { compareForecasts, panelWindow, readObservations } from "../scripts/valu
 import { validationInventoryCoverage, type DecisionRule } from "../scripts/valuation-research-gate.ts";
 import { ResearchCalendar, type ExchangeSession } from "../scripts/valuation-research-time.ts";
 import * as engine from "../src/lib/finance.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 const from = "2018-01-01";
 const through = "2035-01-01";
@@ -173,8 +173,7 @@ test("fundamental outcome windows remain open through the original filing date",
 });
 
 test("the preregistered bundle records all decisions before it opens and retires the outcome file", (t) => {
-  const store = mkdtempSync(join(tmpdir(), "amber-preregistered-"));
-  t.after(() => rmSync(store, { force: true, recursive: true }));
+  const store = tempDir(t, "amber-preregistered-");
   const cli = fileURLToPath(new URL("../scripts/valuation-backtest.ts", import.meta.url));
   const invokeAt = (root: string, ...args: string[]) => spawnSync(process.execPath, [
     "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types", cli, "--store", root, ...args,

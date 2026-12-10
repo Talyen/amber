@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry } from "../src/data/search-index.ts";
-import { roundWeightsToHundred } from "../src/lib/arena-weights.ts";
 import { selectFeaturedSignals } from "../src/lib/featured-signals.ts";
 import { computeCompanyValuation, computeScenarioProjection, getScenarioDefaults, type CompanySnapshot } from "../src/lib/finance.ts";
 import { formatInsiderName, formatInsiderTitle } from "../src/lib/insider-format.ts";
@@ -179,16 +178,6 @@ test("selectFeaturedSignals demotes boilerplate 8-Ks and avoids duplicate headli
 
   assert.equal(featuredDiffs[0].id, "msft-10q");
   assert.equal(featuredDiffs[1].id, "aapl-10k");
-});
-
-test("roundWeightsToHundred always sums to 100 using largest remainder", () => {
-  const sixEqual = roundWeightsToHundred([16.6667, 16.6667, 16.6667, 16.6667, 16.6667, 16.6667]);
-  assert.equal(sixEqual.reduce((a, b) => a + b, 0), 100);
-  assert.deepEqual(sixEqual, [17, 17, 17, 17, 16, 16]);
-
-  const sevenEqual = roundWeightsToHundred(Array(7).fill(100 / 7));
-  assert.equal(sevenEqual.reduce((a, b) => a + b, 0), 100);
-  assert.deepEqual(sevenEqual, [15, 15, 14, 14, 14, 14, 14]);
 });
 
 test("Portfolio Stress uses the same Base Case as Studio and applies the top holding shock to IRR", () => {

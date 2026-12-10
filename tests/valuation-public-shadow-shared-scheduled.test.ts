@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("opt-in scheduler mirrors shared entry and late review without changing the default route", (t) => {
-  const scratch = mkdtempSync(join(tmpdir(), "amber-shared-scheduler-"));
-  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const scratch = tempDir(t, "amber-shared-scheduler-");
   const repo = resolve(".");
   const scripts = join(scratch, "scripts");
   mkdirSync(scripts);

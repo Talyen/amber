@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { Client } from "pg";
 import { loadScheduledResearchQuotes, mergeResearchQuoteAttempts, requireResearchQuoteCoverage } from "../scripts/valuation-research-close-fallback.ts";
 import { loadPartialResearchQuotes, researchQuoteRosterDigest, savePartialResearchQuotes } from "../scripts/valuation-research-partial-quotes.ts";
 import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { researchCloseFromChart, researchCloseUrl, type QuoteSecurity } from "../scripts/valuation-research-close-chart.ts";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
 
-const testUrl = process.env.AMBER_TEST_POSTGRES_URL;
 const session = { date: "2026-12-31", closeAt: "2026-12-31T21:00:00.000Z" };
 const roster = Array.from({ length: 10 }, (_, index) => ({
   ticker: `T${index}`, exchange: "NASDAQ" as const, cik: String(index + 1), price: 20,
@@ -31,26 +29,8 @@ function evidenceFor(issuer: QuoteSecurity, time: number, price = 20) {
     responseSha256: sha256(bytes), responseBase64: bytes.toString("base64") };
 }
 
-test("partial attempts accumulate only the same frozen roster and withhold conflicting closes", { skip: !testUrl }, async (t) => {
-  const url = new URL(testUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
-  const admin = new Client({ connectionString: url.href });
-  await admin.connect();
-  const database = `amber_partial_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${database}`);
-  url.pathname = `/${database}`;
-  const client = new Client({ connectionString: url.href });
-  await client.connect();
-  const oldUrl = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = url.href;
-  t.after(async () => {
-    if (oldUrl === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = oldUrl;
-    await client.end();
-    try { await admin.query(`drop database ${database}`); } finally { await admin.end(); }
-  });
-  const migration = readFileSync("drizzle/0036_valuation_research_partial_quotes.sql", "utf8");
-  await client.query(migration);
-  await client.query(migration);
+test("partial attempts accumulate only the same frozen roster and withhold conflicting closes", { skip: skipWithoutPostgres }, async (t) => {
+  const { client } = await createTestDatabase(t, { migrations: ["0036_valuation_research_partial_quotes.sql"], applyTwice: true });
   const now = Date.parse("2026-12-31T22:00:00.000Z");
   t.mock.method(Date, "now", () => now);
   const digest = researchQuoteRosterDigest(roster);

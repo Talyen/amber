@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -21,6 +20,7 @@ import { hostedPublicPreparationDigest, loadHostedPublicPreparation, loadSelecte
 import { capturePublicSnapshotManifest, packPublicCaptureBundle } from "../scripts/valuation-research-public-capture-bundle.ts";
 import { publicCaptureHead, savePublicCaptureRecord } from "../scripts/valuation-research-public-capture-store.ts";
 import { runPublicHostedCapture } from "../scripts/valuation-research-public-hosted-capture.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const quarter = "2026q4";
@@ -322,43 +322,11 @@ test("hosted preparation validates the trusted cohort and preserves local prepar
 });
 
 test("private Postgres preserves immutable preparations and restores a recurring capture after review", {
-  skip: !process.env.AMBER_TEST_POSTGRES_URL && "Set AMBER_TEST_POSTGRES_URL to a local Postgres server",
+  skip: skipWithoutPostgres,
 }, async (t) => {
-  const database = new URL(process.env.AMBER_TEST_POSTGRES_URL!);
-  assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(database.hostname), "Use a local test database.");
-  const server = new Client({ connectionString: database.href });
-  await server.connect();
-  t.after(() => server.end());
-  const name = `amber_hosted_prep_${randomUUID().replaceAll("-", "")}`;
-  await server.query(`create database ${name}`);
-  database.pathname = "/" + name;
-  const originalDatabaseUrl = process.env.DATABASE_URL;
-  t.after(async () => {
-    if (originalDatabaseUrl === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = originalDatabaseUrl;
-    const cleanup = new Client({ connectionString: process.env.AMBER_TEST_POSTGRES_URL });
-    await cleanup.connect();
-    try {
-      await cleanup.query(`drop database ${name}`);
-    } finally {
-      await cleanup.end();
-    }
-  });
-  process.env.DATABASE_URL = database.href;
-
-  const client = new Client({ connectionString: database.href });
-  await client.connect();
-  try {
-    const migration = readFileSync(join(repo, "drizzle/0026_valuation_research_hosted_preparations.sql"), "utf8");
-    await client.query(migration);
-    await client.query(migration);
-    await client.query(readFileSync(join(repo, "drizzle/0027_valuation_research_public_capture.sql"), "utf8"));
-    const regularMigration = readFileSync(join(repo, "drizzle/0038_valuation_research_regular_preparations.sql"), "utf8");
-    await client.query(regularMigration);
-    await client.query(regularMigration);
-  } finally {
-    await client.end();
-  }
+  const { url: database } = await createTestDatabase(t, { migrations: ["0026_valuation_research_hosted_preparations.sql",
+    "0026_valuation_research_hosted_preparations.sql", "0027_valuation_research_public_capture.sql",
+    "0038_valuation_research_regular_preparations.sql", "0038_valuation_research_regular_preparations.sql"] });
 
   const directory = mkdtempSync(join(tmpdir(), "amber-hosted-store-test-"));
   const previous = process.cwd();

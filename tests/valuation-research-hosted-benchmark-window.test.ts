@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
@@ -10,6 +9,7 @@ import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts"
 import { packageHostedBenchmarkWindow, requiredHostedBenchmarkMonths } from "../scripts/valuation-research-hosted-benchmark-window.ts";
 import { syncMarketBackups } from "../scripts/valuation-research-market-backup.ts";
 import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 const calendar = readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8")));
 const now = Date.parse("2027-02-02T16:00:00Z");
@@ -78,8 +78,7 @@ test("hosted benchmark selection includes required months and reuses a later mon
 
 test("hosted benchmark package restores original evidence and compounds the boundary dividend once", async (t) => {
   t.mock.method(Date, "now", () => now);
-  const root = mkdtempSync(join(tmpdir(), "amber-hosted-benchmark-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-hosted-benchmark-");
   const { rows, options } = makeHostedFixture(root);
   const destination = join(root, "verified");
   const result = await packageHostedBenchmarkWindow(calendar, from, through, destination, now, options);
@@ -101,8 +100,7 @@ test("hosted benchmark package restores original evidence and compounds the boun
 
 test("hosted benchmark packaging gives no result for a missing, future, or conflicting backup", async (t) => {
   t.mock.method(Date, "now", () => now);
-  const root = mkdtempSync(join(tmpdir(), "amber-hosted-benchmark-gaps-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-hosted-benchmark-gaps-");
   const { rows, options } = makeHostedFixture(root, true);
   const output = join(root, "unverified");
   await assert.rejects(packageHostedBenchmarkWindow(calendar, from, through, output, now,

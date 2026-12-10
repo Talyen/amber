@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Client } from "pg";
@@ -17,32 +15,15 @@ import { profitabilityRegistration, publicProfitabilityFormation, publicProfitab
 import { loadHostedQuarterlyReviewChain } from "../scripts/valuation-research-public-review-store.ts";
 import { mergePublicEntryAttempts } from "../scripts/valuation-research-public-shadow-entry-merge.ts";
 import { loadFormation } from "../scripts/valuation-research-public-shadow-review.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
-const testUrl = process.env.AMBER_TEST_POSTGRES_URL;
-test("two replayed hosted checkpoint revisions append a fresh quarterly report", { skip: !testUrl }, async (t) => {
-  const parsed = new URL(testUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname));
-  const admin = new Client({ connectionString: testUrl });
-  await admin.connect();
-  const name = `amber_review_replay_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${name}`);
-  parsed.pathname = `/${name}`;
-  const old = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = parsed.href;
-  t.after(async () => {
-    if (old === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = old;
-    try { await admin.query(`drop database ${name}`); } finally { await admin.end(); }
-  });
-  const db = new Client({ connectionString: parsed.href });
-  await db.connect();
-  try {
-    for (const file of ["0023_valuation_research_source_objects.sql", "0033_valuation_research_public_checkpoints.sql",
-      "0034_valuation_research_public_reviews.sql"]) await db.query(readFileSync(`drizzle/${file}`, "utf8"));
-  } finally { await db.end(); }
+test("two replayed hosted checkpoint revisions append a fresh quarterly report", { skip: skipWithoutPostgres }, async (t) => {
+  const { url: parsed } = await createTestDatabase(t, { migrations: ["0023_valuation_research_source_objects.sql",
+    "0033_valuation_research_public_checkpoints.sql", "0034_valuation_research_public_reviews.sql"] });
   const now = Date.parse("2030-01-15T15:00:00Z");
   t.mock.method(Date, "now", () => now);
-  const root = mkdtempSync(join(tmpdir(), "amber-hosted-review-replay-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-hosted-review-replay-");
   const archive = join(root, "captured");
   const calendarSource = JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8"));
   calendarSource.through = "2030-01-31";

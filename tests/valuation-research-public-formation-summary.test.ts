@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { selectTopFifth } from "../scripts/valuation-research-portfolio.ts";
 import { readPublicFormationSummary, summarizePublicFormation } from "../scripts/valuation-research-public-formation-summary.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 const decision = { date: "2026-12-31", closeAt: "2026-12-31T21:00:00.000Z" };
 function fixture() {
@@ -46,8 +46,7 @@ test("formation summary keeps screened attrition and counts the paired floor by 
 });
 
 test("formation summary reads the same hash-pinned inputs as the frozen forecast", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-formation-summary-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-formation-summary-");
   const { catalog, financial, rows, pairs } = fixture();
   const path = join(root, "decision-backup");
   mkdirSync(path);

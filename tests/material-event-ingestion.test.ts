@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fetch8KSubmissions } from "../scripts/ingest-8k.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("8-K ingestion retries a transient SEC response with a per-request deadline", async (t) => {
   let requests = 0;
@@ -22,8 +22,7 @@ test("8-K ingestion retries a transient SEC response with a per-request deadline
 });
 
 test("8-K job exits unsuccessfully when it cannot scan any company", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "amber-8k-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-8k-");
   const files = join(directory, "src/data/generated");
   await mkdir(files, { recursive: true });
   await writeFile(join(files, "companies.json"), JSON.stringify([{ ticker: "ABC", cik: "1", name: "Example" }]));

@@ -1,17 +1,14 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
-import { Client } from "pg";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import {
   latestHostedMarketSplitSnapshot,
   saveHostedMarketSplitSnapshot,
   type SplitSnapshot,
 } from "../scripts/valuation-research-market-split-archive.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
 
-const postgresUrl = process.env.AMBER_TEST_POSTGRES_URL;
 const csv = Buffer.from("act_symbol,ex_date,to_factor,for_factor\nAAA,2026-11-20,2,1\n");
 const revision = "a".repeat(32);
 const firstObserved = "2026-12-01T14:00:00.000Z";
@@ -24,34 +21,9 @@ function snapshot(id: string, observedAt: string, bytes = csv): SplitSnapshot {
     csvSha256: sha256(bytes), rows: 1, basisSignals: 1, latestEffectiveDate: "2026-11-20" };
 }
 
-test("hosted split snapshots preserve the original observation and verify point-in-time replay", { skip: !postgresUrl }, async (t) => {
-  const url = new URL(postgresUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
-  const name = `amber_split_test_${randomUUID().replaceAll("-", "")}`;
-  const admin = new Client({ connectionString: url.toString() });
-  await admin.connect();
-  t.after(() => admin.end());
-  await admin.query(`create database "${name}"`);
-  url.pathname = `/${name}`;
-  const db = new Client({ connectionString: url.toString() });
-  await db.connect();
-  t.after(async () => {
-    await db.end();
-    const cleanup = new Client({ connectionString: postgresUrl });
-    await cleanup.connect();
-    try { await cleanup.query(`drop database "${name}"`); } finally { await cleanup.end(); }
-  });
-  const previous = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = url.toString();
-  t.after(() => {
-    if (previous === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = previous;
-  });
-  for (let attempt = 0; attempt < 2; attempt++) {
-    for (const file of ["0023_valuation_research_source_objects.sql", "0032_valuation_research_split_snapshots.sql"]) {
-      await db.query(readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
-    }
-  }
+test("hosted split snapshots preserve the original observation and verify point-in-time replay", { skip: skipWithoutPostgres }, async (t) => {
+  const { client: db } = await createTestDatabase(t, { applyTwice: true,
+    migrations: ["0023_valuation_research_source_objects.sql", "0032_valuation_research_split_snapshots.sql"] });
 
   const original = snapshot(revision, firstObserved);
   assert.equal(await latestHostedMarketSplitSnapshot(cutoff), null);

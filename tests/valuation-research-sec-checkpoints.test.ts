@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
@@ -9,10 +8,10 @@ import {
 } from "../scripts/valuation-research-sec-checkpoints.ts";
 import { firstReportedTarget, readActualFacts, readOriginalFilings } from "../scripts/valuation-research-actuals.ts";
 import type { CheckpointEvidence } from "../scripts/valuation-research-checkpoint.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("SEC checkpoint collection pins the first original filing, fetches the relevant catalog shard and withholds unverified share units", async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), "amber-matured-sec-"));
-  t.after(() => rmSync(directory, { force: true, recursive: true }));
+  const directory = tempDir(t, "amber-matured-sec-");
   const issuerId = "0000001234";
   const prefix = `CIK${issuerId}`;
   const original = "0000001234-26-000003";
