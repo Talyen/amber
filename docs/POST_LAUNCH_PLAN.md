@@ -71,8 +71,8 @@ Lead with *data insights*, never *"check out my app."* Let the watermarked chart
 - [x] **Wire the Sunday Signal Weekly Digest sender**
   - Migration 0017 is live. Resend accepted the GitHub Actions test issue, and the production signup, confirmation, and one-click unsubscribe passed with Resend’s simulator.
 - [ ] **Track which distribution loops actually drive repeat visits**
-  - Anonymous aggregate counts for landing routes, referral groups, and chart actions are live. A browser test verified that a landing view was recorded in production. Use `pnpm analytics:report 14` to review the initial counts. Unique visitors and repeat visits still need separate measurement.
-  - Remaining: add privacy-friendly unique-visitor measurement (e.g., Vercel Web Analytics or Plausible) to measure:
+  - Anonymous aggregate counts of chart copies, downloads, iframe copies, and embed clicks by route and referral group are live. Use `pnpm analytics:report 14` to review them. Landing and page-view recording was removed on December 7, 2026 to stop per-page-view database writes, so page views, unique visitors and repeat visits all need separate measurement.
+  - Remaining: add privacy-friendly visitor measurement that does not write to Neon (e.g., Vercel Web Analytics or Plausible) to measure:
     - Top landing routes (`/t/[ticker]/sbc` vs. `/valuation` vs. `/sectors/*` vs. `/lenses/*` vs. `/compare/*`).
     - Chart copy/download and embed click rates.
     - Referral traffic from AI search engines (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`) and MCP/public API request volume.
