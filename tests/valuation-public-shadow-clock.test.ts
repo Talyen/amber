@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
@@ -19,6 +18,7 @@ import { publicPreparationDirectory, retainPublicPreparation,
 import { publicShadowQuarterlyReviewPlan, runPublicShadowQuarterlyReview } from "../scripts/valuation-research-public-shadow-review.ts";
 import { publicProfitabilityFormation, publicProfitabilityPolicy, profitabilityRegistration } from "../scripts/valuation-research-public-profitability.ts";
 import { readNportValuations } from "../scripts/valuation-research-roster.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("an N-PORT Other right stays outside the common-stock roster", () => {
   const equity = "<invstOrSec><name>Example</name><cusip>037833100</cusip><assetCat>EC</assetCat>" +
@@ -64,8 +64,7 @@ test("the public shadow registration can freeze on its exchange schedule", () =>
 });
 
 test("public closing marks require their pinned listing directory when registered", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-public-close-listings-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-public-close-listings-");
   const payload = JSON.stringify({ fields: ["cik", "name", "ticker", "exchange"], data: [[1234, "Fixture", "SHARE", "Nasdaq"]] });
   const source = "https://www.sec.gov/files/company_tickers_exchange.json";
   const close = "2026-11-27T18:00:00Z";
@@ -89,8 +88,7 @@ test("public closing marks require their pinned listing directory when registere
 });
 
 test("an interrupted public identity batch can retry with fresh files without replacing archived evidence", async (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-public-identity-sources-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-public-identity-sources-");
   const cutoff = "2026-12-31T21:00:00Z";
   let now = Date.parse(cutoff) - 60_000;
   t.mock.method(Date, "now", () => now);
@@ -123,8 +121,7 @@ test("an interrupted public identity batch can retry with fresh files without re
 });
 
 test("a complete same-session preparation can replace a missing near-close batch and stays pinned on retry", (t) => {
-  const archive = mkdtempSync(join(tmpdir(), "amber-public-preparation-"));
-  t.after(() => rmSync(archive, { recursive: true, force: true }));
+  const archive = tempDir(t, "amber-public-preparation-");
   const decision = { date: "2026-12-31", closeAt: "2026-12-31T21:00:00.000Z" };
   const close = Date.parse(decision.closeAt);
   const make = (basis: "regular" | "early-backup", observedAt: string) => {
@@ -161,8 +158,7 @@ test("a complete same-session preparation can replace a missing near-close batch
 });
 
 test("the quarterly review waits for entry evidence time and leaves an archived review alone", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-public-quarterly-review-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-public-quarterly-review-");
   mkdirSync(join(root, "prospective-public-live-2026q4"));
   const calendarBytes = readFileSync(new URL("../research/valuation/prospective-calendar.json", import.meta.url));
   const schedule = { calendar: readProspectiveCalendar(JSON.parse(calendarBytes.toString("utf8"))),
@@ -181,8 +177,7 @@ test("the quarterly review waits for entry evidence time and leaves an archived 
 });
 
 test("late-available forecast evidence revises the quarterly review and retains the first report", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-public-review-revision-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-public-review-revision-");
   const archive = join(root, "prospective-public-live-2026q4");
   mkdirSync(archive);
   const calendarBytes = readFileSync(new URL("../research/valuation/prospective-calendar.json", import.meta.url));

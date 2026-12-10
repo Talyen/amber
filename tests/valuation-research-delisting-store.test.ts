@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
-import { Client } from "pg";
 import { collectDelistingNotices, readDelistingNotices } from "../scripts/valuation-research-delisting-notices.ts";
 import { loadHostedDelistingEvidence, saveHostedDelistingIndex, verifiedHostedDelistingDates,
   verifyHostedDelistingAccess } from "../scripts/valuation-research-delisting-store.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
 
 const raw = Buffer.from([
   "Description:           Daily Index of EDGAR Dissemination Feed", "Last Data Received:    Oct 1, 2020", "",
@@ -17,30 +14,10 @@ const raw = Buffer.from([
 ].join("\r\n"));
 
 test("Postgres retains and replays original indexes without backdating source custody", {
-  skip: !process.env.AMBER_TEST_POSTGRES_URL && "Set AMBER_TEST_POSTGRES_URL to local Postgres",
+  skip: skipWithoutPostgres,
 }, async (t) => {
-  const serverUrl = process.env.AMBER_TEST_POSTGRES_URL!;
-  const url = new URL(serverUrl);
-  assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(url.hostname));
-  const admin = new Client({ connectionString: serverUrl });
-  await admin.connect();
-  const databaseName = `amber_delist_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${databaseName}`);
-  url.pathname = `/${databaseName}`;
-  const old = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = url.href;
-  const sql = new Client({ connectionString: url.href });
-  t.after(async () => {
-    await sql.end();
-    if (old === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = old;
-    await admin.query(`drop database ${databaseName}`);
-    await admin.end();
-  });
-  await sql.connect();
-  for (const name of ["0023_valuation_research_source_objects.sql", "0024_valuation_research_delisting_indexes.sql",
-    "0040_valuation_delisting_index_sources.sql", "0040_valuation_delisting_index_sources.sql"]) {
-    await sql.query(readFileSync(join("drizzle", name), "utf8"));
-  }
+  const { url, client: sql } = await createTestDatabase(t, { migrations: ["0023_valuation_research_source_objects.sql", "0024_valuation_research_delisting_indexes.sql",
+    "0040_valuation_delisting_index_sources.sql", "0040_valuation_delisting_index_sources.sql"] });
   await verifyHostedDelistingAccess();
   const cli = execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
     "scripts/valuation-research-delisting-notices.ts", "--verify"],

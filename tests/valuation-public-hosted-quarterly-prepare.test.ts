@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { test } from "node:test";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("quarterly hosted preparation retries six funds, freezes them, and permits a formation-day fallback", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-quarterly-hosted-fixture-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-quarterly-hosted-fixture-");
   const workbook = join(root, "spy.xlsx");
   const python = `
 from zipfile import ZipFile

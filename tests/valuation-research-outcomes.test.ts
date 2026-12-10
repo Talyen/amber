@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { scoreFrozenPilot } from "../scripts/valuation-research-outcomes.ts";
 import { summarizePilotCalibration } from "../scripts/valuation-research-pilot-calibration.ts";
 import { pairwiseRankAgreement } from "../scripts/valuation-research-pilot-rank-agreement.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("rank agreement preserves score ties and compares methods on the same unresolved payoff order", () => {
   const rows = [
@@ -42,8 +42,7 @@ test("paired calibration bounds retain unresolved holdings at their original sam
 });
 
 test("the outcome reader rejects another freeze and preserves every order when a selected payoff is missing", (t) => {
-  const directory = mkdtempSync(join(tmpdir(), "amber-frozen-outcomes-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-frozen-outcomes-");
   const sha = (bytes: string) => createHash("sha256").update(bytes).digest("hex");
   const put = (name: string, bytes: string) => {
     const path = join(directory, name);

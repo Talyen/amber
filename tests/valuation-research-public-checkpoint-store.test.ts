@@ -1,40 +1,19 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Client } from "pg";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { listHostedPublicCheckpointSeries, loadHostedPublicCheckpointEntry, restoreHostedPublicCheckpoints,
   saveHostedPublicCheckpoint, type PublicCheckpointReplay } from "../scripts/valuation-research-public-checkpoint-store.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
-const url = process.env.AMBER_TEST_POSTGRES_URL;
-test("hosted public checkpoints retain source closures and immutable SEC and wealth revisions", { skip: !url }, async (t) => {
-  const parsed = new URL(url!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname));
-  const admin = new Client({ connectionString: url });
-  await admin.connect();
-  const name = `amber_checkpoint_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${name}`);
-  parsed.pathname = "/" + name;
-  const isolatedUrl = parsed.href;
-  t.after(async () => { try { await admin.query(`drop database ${name}`); } finally { await admin.end(); } });
-  const previousUrl = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = isolatedUrl;
-  t.after(() => { if (previousUrl === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = previousUrl; });
+test("hosted public checkpoints retain source closures and immutable SEC and wealth revisions", { skip: skipWithoutPostgres }, async (t) => {
   t.mock.method(Date, "now", () => Date.parse("2030-01-06T21:00:00Z"));
-  const directory = mkdtempSync(join(tmpdir(), "amber-public-checkpoint-store-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const connection = new Client({ connectionString: isolatedUrl });
-  await connection.connect();
-  try {
-    const migration = readFileSync("drizzle/0033_valuation_research_public_checkpoints.sql", "utf8");
-    await connection.query(readFileSync("drizzle/0023_valuation_research_source_objects.sql", "utf8"));
-    await connection.query(migration);
-    await connection.query(migration);
-  } finally { await connection.end(); }
+  await createTestDatabase(t, { migrations: ["0023_valuation_research_source_objects.sql",
+    "0033_valuation_research_public_checkpoints.sql", "0033_valuation_research_public_checkpoints.sql"] });
+  const directory = tempDir(t, "amber-public-checkpoint-store-");
   const archive = join(directory, "archive");
   const entryBytes = Buffer.from("synthetic reconciled entry");
   const entryHash = sha256(entryBytes);

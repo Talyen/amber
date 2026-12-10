@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { restoreMarketBackup, syncMarketBackups } from "../scripts/valuation-research-market-backup.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("an empty local archive does not require the cloud backup folder", (t) => {
-  const temp = mkdtempSync(join(tmpdir(), "amber-market-backup-"));
-  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const temp = tempDir(t, "amber-market-backup-");
   assert.deepEqual(syncMarketBackups(temp, join(temp, "offline")), {
     status: "waiting-for-market-evidence", staged: [], alreadyStaged: 0,
   });
@@ -17,8 +16,7 @@ test("an empty local archive does not require the cloud backup folder", (t) => {
 
 test("market backups retain each original monthly receipt and reject modified pinned sources", (t) => {
   t.mock.method(Date, "now", () => Date.parse("2026-12-03T12:00:00Z"));
-  const temp = mkdtempSync(join(tmpdir(), "amber-market-backup-"));
-  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const temp = tempDir(t, "amber-market-backup-");
   const input = join(temp, "input");
   const destination = join(temp, "backup");
   const sourceFolder = "prospective-market-holding-monthly/sources/2026-11-02_2026-11-30";

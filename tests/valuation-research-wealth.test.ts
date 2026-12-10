@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { scoreFrozenPilot } from "../scripts/valuation-research-outcomes.ts";
 import { holdingWealth, summarizeSelectedWealth, type CorporateAction, type VerifiedQuote } from "../scripts/valuation-research-wealth.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 const quote = (session: string, close: number): VerifiedQuote => ({ session, close, source: "fixture" });
 
@@ -61,8 +61,7 @@ test("unresolved securities retain their full intended weights", () => {
 });
 
 test("historical cash outcomes match the registered benchmark and next exchange close", (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "amber-cash-wealth-test-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = tempDir(t, "amber-cash-wealth-test-");
   const freeze = (name: string, value: unknown) => {
     const bytes = JSON.stringify(value);
     writeFileSync(join(dir, name), bytes);

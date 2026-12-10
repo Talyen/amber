@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { evaluateValuationSnapshot } from "../src/lib/finance.ts";
 import { companyFactsAtDecision, reconstructSecFinancials, scopeCompanyFactsToFormation, type SecSubmission } from "../scripts/valuation-research-sec.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("SEC acceptance and exact filing periods govern TTM reconstruction", (t) => {
   const cik = "0000320193";
@@ -34,8 +34,7 @@ test("SEC acceptance and exact filing periods govern TTM reconstruction", (t) =>
     ShareBasedCompensation: { units: { USD: values([6068, 3174, 3358, 1000000]) } },
     WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: values([4649, 4790, 4405, 10000]) } },
   } } };
-  const root = mkdtempSync(join(tmpdir(), "amber-filing-clock-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-filing-clock-");
   const path = join(root, "facts.json.gz");
   writeFileSync(path, gzipSync(JSON.stringify(doc)));
   const decision = { date: "2020-06-30", closeAt: "2020-06-30T20:00:00.000Z" };
@@ -67,8 +66,7 @@ test("exact fiscal dates in the next calendar month retain their own accession",
   const filing: SecSubmission = { cik, name: "Example", sic: 3571, archive: "fixture.zip", accession: "current",
     periodEnd: "2023-07-01", fiscalYear: 2023, fiscalPeriod: "Q3", form: "10-Q", filed: "2023-08-04",
     acceptedAt: "2023-08-03T18:00:00-04:00" };
-  const root = mkdtempSync(join(tmpdir(), "amber-weekly-fiscal-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-weekly-fiscal-");
   const path = join(root, "facts.json.gz");
   const doc = { cik: 320193, facts: { "us-gaap": { Assets: { units: { USD: [
     { accn: "current", end: "2023-07-01", val: 100 },

@@ -39,8 +39,10 @@ Run the pull request verification suite locally:
 
 ```bash
 pnpm exec playwright install chromium
-pnpm lint && pnpm typecheck && pnpm test && pnpm build:fixture && pnpm test:browser
+pnpm lint && pnpm typecheck && pnpm test && pnpm test:python && pnpm build:fixture && pnpm test:browser
 ```
+
+`test:python` needs Python 3.11 with the filing parser packages the workflows install (`lxml`, `numpy`, `openpyxl`, `xlrd`).
 
 `build:fixture` builds without `.env.local` database credentials, as CI does, so prerendered pages match the bundled data the browser tests serve.
 

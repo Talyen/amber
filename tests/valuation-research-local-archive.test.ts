@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { openCompanyConfirmation, companyConfirmationOpening } from "../scripts/valuation-research-company-confirmation.ts";
@@ -11,13 +10,13 @@ import { makeCompanyReviewHandoff, restoreCompanyReviewHandoff } from "../script
 import { loadCompanyScore, saveCompanyScore } from "../scripts/valuation-research-company-score-archive.ts";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { loadHostedSource, saveHostedSource } from "../scripts/valuation-research-hosted-source.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 const privateFixtureAvailable = existsSync(new URL("../research/valuation/fair-value-broad-december-2021-registration.json", import.meta.url));
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value) + "\n");
 
 test("local archive retains a company checkpoint, score and handoff without database access", { skip: privateFixtureAvailable ? false : "Requires the private research packet" }, async t => {
-  const root = mkdtempSync(join(tmpdir(), "amber-local-archive-test-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-local-archive-test-");
   const variables = {
     AMBER_RESEARCH_ARCHIVE_CACHE: join(root, "archive"),
     AMBER_RESEARCH_ARCHIVE_MODE: "local",

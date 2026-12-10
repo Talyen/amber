@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Client } from "pg";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { beginHostedSecAttempt, finishHostedSecAttempt, listHostedSecAttempts, loadHostedSecAttemptSources,
   orderDueSecAttempts, orderDueSecIssuers, verifyHostedSecAttemptAccess, withHostedSecAttemptLock,
   type SecAttemptScope, type SecAttemptStart } from "../scripts/valuation-research-sec-attempt-store.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
 
 const scope: SecAttemptScope = { series: "public", quarter: "2026q4", entrySha256: "a".repeat(64),
   decisionSha256: "b".repeat(64), horizon: 1 };
@@ -32,29 +32,11 @@ test("fair ordering rotates issuers and cohorts including abandoned attempts", (
   assert.throws(() => orderDueSecIssuers(scope, [...ids, ids[0]], [], now, policy), /distinct ten-digit CIKs/);
 });
 
-const url = process.env.AMBER_TEST_POSTGRES_URL;
-test("SEC attempts retain sanitized partial and no-new sources, failures and abandoned starts", { skip: !url }, async (t) => {
-  const parsed = new URL(url!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname));
-  const admin = new Client({ connectionString: url });
-  await admin.connect();
-  const name = `amber_secattempt_${randomUUID().replaceAll("-", "")}`;
-  try { await admin.query(`create database ${name}`); }
-  catch (error) { await admin.end(); throw error; }
-  parsed.pathname = "/" + name;
-  const original = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = parsed.href;
-  t.after(async () => { if (original === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = original;
-    try { await admin.query(`drop database ${name}`); } finally { await admin.end(); } });
+test("SEC attempts retain sanitized partial and no-new sources, failures and abandoned starts", { skip: skipWithoutPostgres }, async (t) => {
   let clock = now;
   t.mock.method(Date, "now", () => clock);
-  const client = new Client({ connectionString: parsed.href });
-  await client.connect();
-  try {
-    await client.query(readFileSync("drizzle/0023_valuation_research_source_objects.sql", "utf8"));
-    const migration = readFileSync("drizzle/0035_valuation_research_sec_attempts.sql", "utf8");
-    await client.query(migration); await client.query(migration);
-  } finally { await client.end(); }
+  const { url: parsed } = await createTestDatabase(t, { migrations: ["0023_valuation_research_source_objects.sql",
+    "0035_valuation_research_sec_attempts.sql", "0035_valuation_research_sec_attempts.sql"] });
   await verifyHostedSecAttemptAccess();
   const locked = await withHostedSecAttemptLock(async () => {
     assert.deepEqual(await withHostedSecAttemptLock(async () => true), { acquired: false });

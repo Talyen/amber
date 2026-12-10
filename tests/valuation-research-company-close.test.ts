@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { collectOutcomeCheckpoint } from "../scripts/valuation-research-company-close.ts";
@@ -11,13 +10,13 @@ import { partialMarketCheckpointFile, resumeMarketCheckpoint, type MarketCheckpo
   from "../scripts/valuation-research-company-market-checkpoint.ts";
 import { makeCompanyReviewHandoff, restoreCompanyReviewHandoff } from "../scripts/valuation-research-company-review-handoff.ts";
 import { cacheHostedSource } from "../scripts/valuation-research-hosted-source.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 const privateFixtureAvailable = existsSync(new URL("../research/valuation/fair-value-broad-december-2021-registration.json", import.meta.url));
 
 test("registered company close retries earnings without replacing archived market evidence", { skip: privateFixtureAvailable ? false : "Requires the private research packet" }, async (t) => {
   const cohort = "december-2021";
   const { identity, closeAt } = outcomeScope(cohort, false);
-  const directory = mkdtempSync(join(tmpdir(), "amber-company-close-test-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-company-close-test-");
   const clock = t.mock.timers;
   clock.enable({ apis: ["Date"], now: new Date(closeAt) });
   const hits: string[] = [];
@@ -89,8 +88,7 @@ test("registered company close retries earnings without replacing archived marke
 test("an archived partial market capture can resume in a fresh collection directory", { skip: privateFixtureAvailable ? false : "Requires the private research packet" }, async (t) => {
   const cohort = "december-2021";
   const scope = outcomeScope(cohort, false);
-  const root = mkdtempSync(join(tmpdir(), "amber-company-resume-test-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-company-resume-test-");
   for (const [name, value] of Object.entries({
     AMBER_RESEARCH_ARCHIVE_CACHE: join(root, "cache"),
     AMBER_RESEARCH_ARCHIVE_MODE: "offline",

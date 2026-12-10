@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -12,37 +10,15 @@ import { syncMarketBackups } from "../scripts/valuation-research-market-backup.t
 import { readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { listHostedHoldingAttempts, listHostedMarketBackups, loadHostedMarketBackup, saveHostedMarketBackup, withHostedMarketMonthLock,
   verifyHostedMarketBackupAccess } from "../scripts/valuation-research-monthly-backup-store.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
-const url = process.env.AMBER_TEST_POSTGRES_URL;
-test("verified monthly backups retain revisions and drive hosted benchmark catch-up", { skip: !url }, async (t) => {
-  const parsed = new URL(url!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname));
-  const admin = new Client({ connectionString: parsed.href });
-  await admin.connect();
-  const database = `amber_monthly_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${database}`);
-  parsed.pathname = `/${database}`;
-  t.after(async () => {
-    try { await admin.query(`drop database ${database}`); }
-    finally { await admin.end(); }
-  });
-  const client = new Client({ connectionString: parsed.href });
-  await client.connect();
-  const migration = readFileSync(new URL("../drizzle/0028_valuation_research_monthly_backups.sql", import.meta.url), "utf8");
-  const projection = readFileSync(new URL("../drizzle/0030_valuation_research_holding_attempts.sql", import.meta.url), "utf8");
-  try {
-    await client.query(migration);
-    await client.query(migration);
-    await client.query(projection);
-    await client.query(projection);
-  }
-  finally { await client.end(); }
-  const oldUrl = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = parsed.href;
+test("verified monthly backups retain revisions and drive hosted benchmark catch-up", { skip: skipWithoutPostgres }, async (t) => {
+  const { url: parsed } = await createTestDatabase(t, { applyTwice: true,
+    migrations: ["0028_valuation_research_monthly_backups.sql", "0030_valuation_research_holding_attempts.sql"] });
   let now = Date.parse("2026-12-03T12:00:00Z");
   t.mock.method(Date, "now", () => now);
-  const root = mkdtempSync(join(tmpdir(), "amber-hosted-market-test-"));
-  t.after(() => { rmSync(root, { recursive: true, force: true }); if (oldUrl === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = oldUrl; });
+  const root = tempDir(t, "amber-hosted-market-test-");
   const src = join(root, "input"), out = join(root, "out");
   const sources = "prospective-market-holding-monthly/sources/2026-11-02_2026-11-30";
   const reports = "prospective-market-holding-monthly/reports/2026q4/2026-11";

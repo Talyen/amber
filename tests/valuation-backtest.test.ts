@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { compareForecasts, readObservations } from "../scripts/valuation-backtest-metrics.ts";
 import * as valuation from "../src/lib/finance.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 function panel(year: number) {
   const observation = {
@@ -367,8 +367,7 @@ test("earnings valuations include repurchases in shareholder cash flow after req
 });
 
 test("legacy valuation trials pin inputs and never authorize a sealed panel", (t) => {
-  const store = mkdtempSync(join(tmpdir(), "amber-valuation-test-"));
-  t.after(() => rmSync(store, { force: true, recursive: true }));
+  const store = tempDir(t, "amber-valuation-test-");
   const cli = fileURLToPath(new URL("../scripts/valuation-backtest.ts", import.meta.url));
   function invoke(...args: string[]) {
     return spawnSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
@@ -423,8 +422,7 @@ test("legacy valuation trials pin inputs and never authorize a sealed panel", (t
 });
 
 test("valuation batches freeze the complete plan, resume missing reports and reject holdout paths", (t) => {
-  const store = mkdtempSync(join(tmpdir(), "amber-valuation-batch-"));
-  t.after(() => rmSync(store, { force: true, recursive: true }));
+  const store = tempDir(t, "amber-valuation-batch-");
   const cli = fileURLToPath(new URL("../scripts/valuation-backtest.ts", import.meta.url));
   const source = fileURLToPath(new URL("../src/", import.meta.url));
   const planPath = join(store, "plan.json");

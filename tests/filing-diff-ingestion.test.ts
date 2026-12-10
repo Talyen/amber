@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { extractFilingDiffs } from "../scripts/extract-filing-diffs.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("no-change filings free the processing budget on later runs and failed filings retry", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "amber-filing-diffs-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-filing-diffs-");
   await writeFile(join(directory, "companies.json"), JSON.stringify([
     { ticker: "AAA", cik: "1", name: "First issuer", marketCap: 200, filingDiffs: [] },
     { ticker: "BBB", cik: "2", name: "Second issuer", marketCap: 100, filingDiffs: [] },
@@ -50,8 +49,7 @@ test("no-change filings free the processing budget on later runs and failed fili
 });
 
 test("a missed prior section does not publish unchanged prose or cache the comparison", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "amber-filing-diffs-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-filing-diffs-");
   await writeFile(join(directory, "companies.json"), JSON.stringify([
     { ticker: "ABC", cik: "1", name: "Example", marketCap: 100, filingDiffs: [] },
   ]));
@@ -81,8 +79,7 @@ test("a missed prior section does not publish unchanged prose or cache the compa
 });
 
 test("extracts 10-Q prose diffs when a 10-Q is newer than the latest 10-K", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "amber-filing-diffs-10q-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-filing-diffs-10q-");
   await writeFile(join(directory, "companies.json"), JSON.stringify([
     { ticker: "QCO", cik: "3", name: "Quarterly Corp", marketCap: 500, filingDiffs: [] },
   ]));

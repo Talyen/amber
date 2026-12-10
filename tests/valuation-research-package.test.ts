@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { gzipSync } from "node:zlib";
 import { prepareFrozenStudy, resolveStudyPaths } from "../scripts/valuation-research-study.mts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 test("frozen model exports use the caller's destination and preserve existing files after a collision", t => {
-  const root = mkdtempSync(join(tmpdir(), "amber-package-test-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-package-test-");
   const packageDir = join(root, "package"), source = join(root, "original");
   mkdirSync(join(packageDir, "cache"), { recursive: true });
   mkdirSync(join(source, "scripts"), { recursive: true });

@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gunzipSync } from "node:zlib";
-import { Client } from "pg";
 import { packResearchArchive, persistResearchStage } from "../scripts/valuation-research-archive-store.ts";
 import { reconstructBenchmarkWindows, type BenchmarkInputs } from "../scripts/valuation-research-benchmark-track.ts";
 import { scoreProspectiveCheckpoint, type CheckpointReceipt } from "../scripts/valuation-research-checkpoint.ts";
@@ -13,43 +10,29 @@ import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts"
 import { prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { productBenchmarkCheckpoint } from "../scripts/valuation-research-prospective.ts";
 import { ResearchCalendar } from "../scripts/valuation-research-time.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
-const testUrl = process.env.AMBER_TEST_POSTGRES_URL;
 const fixture = JSON.parse(gunzipSync(readFileSync("tests/fixtures/public-checkpoint-replay-3.json.gz")).toString("utf8"));
 const calendar = new ResearchCalendar(fixture.calendar.sessions, fixture.calendar.from, fixture.calendar.through);
 const quarter = prospectiveQuarter(readProspectiveCalendar(JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8"))), "2026q4");
 
-test("product benchmark verification preserves a prior wealth checkpoint and publication is idempotent", { skip: !testUrl }, async (t) => {
+test("product benchmark verification preserves a prior wealth checkpoint and publication is idempotent", { skip: skipWithoutPostgres }, async (t) => {
   let now = fixture.input.now;
   t.mock.method(Date, "now", () => now);
-  const url = new URL(testUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
-  const admin = new Client({ connectionString: url.href });
-  await admin.connect();
-  const database = `amber_browser_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${database}`);
-  url.pathname = `/${database}`;
-  const db = new Client({ connectionString: url.href });
-  await db.connect();
-  const priorDatabaseUrl = process.env.DATABASE_URL;
   const priorBrowserUrl = process.env.AMBER_BROWSER_TEST_DATABASE_URL;
   const priorFetch = globalThis.fetch;
-  process.env.DATABASE_URL = url.href;
-  process.env.AMBER_BROWSER_TEST_DATABASE_URL = url.href;
-  t.after(async () => {
+  t.after(() => {
     globalThis.fetch = priorFetch;
-    if (priorDatabaseUrl === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = priorDatabaseUrl;
     if (priorBrowserUrl === undefined) delete process.env.AMBER_BROWSER_TEST_DATABASE_URL; else process.env.AMBER_BROWSER_TEST_DATABASE_URL = priorBrowserUrl;
-    await db.end();
-    try { await admin.query(`drop database ${database}`); } finally { await admin.end(); }
   });
-  await import(new URL("./browser/postgres-preload.mjs", import.meta.url).href);
-  for (const file of ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
+  const { url, client: db } = await createTestDatabase(t, { prefix: "amber_browser", migrations: ["0020_valuation_research_archives.sql", "0021_valuation_research_checkpoint_stages.sql",
     "0023_valuation_research_source_objects.sql", "0025_valuation_research_close_preparation.sql",
-    "0037_valuation_research_product_entries.sql"]) await db.query(readFileSync(`drizzle/${file}`, "utf8"));
+    "0037_valuation_research_product_entries.sql"] });
+  process.env.AMBER_BROWSER_TEST_DATABASE_URL = url.href;
+  await import(new URL("./browser/postgres-preload.mjs", import.meta.url).href);
 
-  const root = mkdtempSync(join(tmpdir(), "amber-product-benchmark-test-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-product-benchmark-test-");
   const folders = { store: join(root, "objects"), ledger: join(root, "ledger") };
   mkdirSync(join(folders.store, "objects"), { recursive: true });
   mkdirSync(join(folders.ledger, quarter.id, "checkpoints"), { recursive: true });

@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Client } from "pg";
 import { publicCashConversionPin, cashConversionRegistration } from "../scripts/valuation-research-cash-conversion.ts";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import { prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
@@ -15,31 +12,14 @@ import { publicShadowPortfolios } from "../scripts/valuation-research-public-por
 import { profitabilityRegistration, publicProfitabilityFormation, publicProfitabilityPolicy } from "../scripts/valuation-research-public-profitability.ts";
 import { mergePublicEntryAttempts } from "../scripts/valuation-research-public-shadow-entry-merge.ts";
 import { loadFormation } from "../scripts/valuation-research-public-shadow-review.ts";
+import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
-const testUrl = process.env.AMBER_TEST_POSTGRES_URL;
-test("hosted SEC worker replays and publishes verified broad-cohort evidence", { skip: !testUrl }, async (t) => {
-  const parsed = new URL(testUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname));
-  const admin = new Client({ connectionString: testUrl });
-  await admin.connect();
-  const name = `amber_review_replay_${randomUUID().replaceAll("-", "")}`;
-  await admin.query(`create database ${name}`);
-  parsed.pathname = `/${name}`;
-  const old = process.env.DATABASE_URL;
-  process.env.DATABASE_URL = parsed.href;
-  t.after(async () => {
-    if (old === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = old;
-    try { await admin.query(`drop database ${name}`); } finally { await admin.end(); }
-  });
-  const db = new Client({ connectionString: parsed.href });
-  await db.connect();
-  try {
-    for (const file of ["0023_valuation_research_source_objects.sql", "0033_valuation_research_public_checkpoints.sql"]) await db.query(readFileSync(`drizzle/${file}`, "utf8"));
-  } finally { await db.end(); }
+test("hosted SEC worker replays and publishes verified broad-cohort evidence", { skip: skipWithoutPostgres }, async (t) => {
+  await createTestDatabase(t, { migrations: ["0023_valuation_research_source_objects.sql", "0033_valuation_research_public_checkpoints.sql"] });
   const now = Date.parse("2030-01-15T15:00:00Z");
   t.mock.method(Date, "now", () => now);
-  const root = mkdtempSync(join(tmpdir(), "amber-hosted-review-replay-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-hosted-review-replay-");
   const archive = join(root, "captured");
   const calendarSource = JSON.parse(readFileSync("research/valuation/prospective-calendar.json", "utf8"));
   calendarSource.through = "2030-01-31";

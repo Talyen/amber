@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -11,6 +10,7 @@ import { Client } from "pg";
 import { isProspectiveQuoteSession, prospectiveQuarter, readProspectiveCalendar } from "../scripts/valuation-research-prospective-clock.ts";
 import { packResearchArchive, unpackResearchArchive } from "../scripts/valuation-research-archive-store.ts";
 import { checkpointSessions, reviewMaturedCohorts } from "../scripts/valuation-research-checkpoint.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 const originalCalendar = readFileSync(new URL("../research/valuation/prospective-calendar.json", import.meta.url));
 const originalCalendarSha256 = createHash("sha256").update(originalCalendar).digest("hex");
@@ -32,8 +32,7 @@ test("prospective schedule handles New York DST, the holiday entry and the excha
 });
 
 test("prospective capture freezes the roster and rankings before entry and preserves unfilled and unresolved weights", async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), "amber-prospective-capture-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = tempDir(t, "amber-prospective-capture-");
   const cli = fileURLToPath(new URL("../scripts/valuation-research-prospective.ts", import.meta.url));
   const store = join(directory, "store");
   const ledger = join(directory, "ledger");

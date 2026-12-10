@@ -3,7 +3,6 @@ import { spawnSync } from "node:child_process";
 import {
   existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { encode, sha256 } from "../scripts/valuation-research-engine-archive.ts";
@@ -13,6 +12,7 @@ import { publicActualCoveragePolicy, publicEqualWeightPolicy, publicIncumbentRan
   publicRankWeightPolicy } from "../scripts/valuation-research-public-portfolio-controls.ts";
 import { readProspectiveCalendar, prospectiveQuarter } from "../scripts/valuation-research-prospective-clock.ts";
 import { retainPublicPreparation, selectPublicPreparation } from "../scripts/valuation-research-public-shadow-preparation.ts";
+import { tempDir } from "./helpers/temp-dir.ts";
 
 const repo = resolve(".");
 const cli = resolve("scripts/valuation-research-public-shadow.ts");
@@ -50,8 +50,7 @@ function run(archive: string, mode: "status" | "capture" | "prepare-registered",
 }
 
 test("an explicitly preparation-only tick cannot capture a decision or entry if it starts late", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-public-preparation-window-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-public-preparation-window-");
   const decision = run(root, "prepare-registered", "2026-12-31T21:00:00.001Z");
   assert.equal(decision.status, 0, decision.stderr);
   assert.equal(JSON.parse(decision.stdout).status, "decision");
@@ -96,8 +95,7 @@ test("a restored freeze accepts byte-identical files and rejects mismatched or i
 });
 
 test("entry preparation resumes with restored attempt directories and retains their evidence", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "amber-public-entry-portability-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = tempDir(t, "amber-public-entry-portability-");
   const archive = join(root, "archive");
   const preparation = join(archive, "decision-backup");
   mkdirSync(preparation, { recursive: true });
