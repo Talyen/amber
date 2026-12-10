@@ -110,6 +110,9 @@ test("saved screen normalization validates names and numeric filter keys", () =>
     minRotce: "14",
     maxPtbv: "2.5",
   });
+  const view = { lens: "all", sort: "marketCap", dir: "desc", watchlist: false } as const;
+  assert.deepEqual(normalizeSavedScreenFilters({ view: { ...view, query: "nvda" } }).view, { ...view, query: "nvda" });
+  assert.equal(normalizeSavedScreenFilters({ view: { ...view, query: "x".repeat(121) } }).view, undefined);
 });
 
 test("explore-link preserves sector-native and thesis IRR filters in URL params", () => {

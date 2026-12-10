@@ -1,6 +1,7 @@
 import type { SavedScreenFiltersJson } from "../db/schema.ts";
 
 export const MAX_SAVED_SCREENS = 15;
+const MAX_SAVED_SCREEN_QUERY = 120;
 
 export interface SavedScreen {
   id: string;
@@ -31,7 +32,7 @@ export function normalizeSavedScreenFilters(raw: unknown): SavedScreenFiltersJso
     const view = obj.view as Record<string, unknown>;
     if (typeof view.lens === "string" && view.lens.length <= 64 &&
         typeof view.sort === "string" && view.sort.length <= 64 &&
-        (view.dir === "asc" || view.dir === "desc") && typeof view.query === "string" &&
+        (view.dir === "asc" || view.dir === "desc") && typeof view.query === "string" && view.query.length <= MAX_SAVED_SCREEN_QUERY &&
         typeof view.watchlist === "boolean") {
       out.view = { lens: view.lens, sort: view.sort, dir: view.dir, query: view.query, watchlist: view.watchlist };
     }

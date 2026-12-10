@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Download } from "lucide-react";
 import type { ExploreEntry } from "@/data/search-index";
 import { deliverCanvasCard, type CardDeliveryMode } from "@/lib/export-card";
+import { downloadCsv } from "@/lib/export-csv";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_HOST } from "@/lib/site";
 import { trackDistribution } from "@/lib/distribution";
@@ -62,8 +63,8 @@ export function LensReportHeader({
     ];
     const rows = matches.map((c) => [
       c.ticker,
-      `"${c.name.replace(/"/g, '""')}"`,
-      `"${c.sector.replace(/"/g, '""')}"`,
+      c.name,
+      c.sector,
       Math.round(c.marketCap),
       c.scenarioBasis.equityLensOnly ? "" : Math.round(c.trueFcf),
       c.scenarioBasis.equityLensOnly ? "" : c.trueFcfMargin.toFixed(2),
@@ -71,14 +72,7 @@ export function LensReportHeader({
       c.netDilutionCagr.toFixed(2),
       c.impliedCagr !== null ? c.impliedCagr.toFixed(2) : "",
     ]);
-    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `amber-${lensId}-${year}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`amber-${lensId}-${year}.csv`, headers, rows);
     setStatus("csv");
   }
 

@@ -3,7 +3,33 @@ import { test } from "node:test";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
 import { buildSearchIndexEntry } from "../src/data/search-index.ts";
 import { toComparisonEntry } from "../src/lib/compare.ts";
-import { exportComparisonCsv } from "../src/lib/export-csv.ts";
+import { downloadCsv, exportComparisonCsv } from "../src/lib/export-csv.ts";
+
+test("CSV downloads attach the link and keep the blob URL alive past the click", (t) => {
+  const events: string[] = [];
+  const link = {
+    href: "", download: "",
+    click() { events.push("click"); },
+    remove() { events.push("remove"); },
+  };
+  const document = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: { createElement: () => link, body: { appendChild: () => events.push("append") } },
+  });
+  t.after(() => {
+    if (document) Object.defineProperty(globalThis, "document", document);
+    else Reflect.deleteProperty(globalThis, "document");
+  });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(URL, "createObjectURL", () => "blob:fixture");
+  t.mock.method(URL, "revokeObjectURL", () => events.push("revoke"));
+
+  downloadCsv("fixture.csv", ["A"], [[1]]);
+  assert.deepEqual(events, ["append", "click", "remove"]);
+  t.mock.timers.tick(30_000);
+  assert.deepEqual(events, ["append", "click", "remove", "revoke"]);
+});
 
 test("the comparison CSV quotes embedded carriage returns, newlines, commas, and quotes", async (t) => {
   const link = { href: "", download: "", click() {} };
@@ -13,6 +39,7 @@ test("the comparison CSV quotes embedded carriage returns, newlines, commas, and
     if (document) Object.defineProperty(globalThis, "document", document);
     else Reflect.deleteProperty(globalThis, "document");
   });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const files: Blob[] = [];
   t.mock.method(URL, "createObjectURL", (blob: Blob) => {
     files.push(blob);

@@ -10,7 +10,11 @@ function escapeCsv(val: string | number | null | undefined): string {
   return str;
 }
 
-function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number | null>>) {
+// Firefox ignores clicks on detached links, and revoking the URL in the same task
+// can cancel the download before the browser has read the blob.
+const REVOKE_AFTER_MS = 30_000;
+
+export function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number | null>>) {
   const lines = [headers, ...rows].map((row) => row.map(escapeCsv).join(","));
   const blob = new Blob([lines.join("\n") + "\n"], {
     type: "text/csv;charset=utf-8;",
@@ -19,8 +23,10 @@ function downloadCsv(filename: string, headers: string[], rows: Array<Array<stri
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  document.body?.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove?.();
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS);
 }
 
 export function exportFinancialLedgerCsv(
