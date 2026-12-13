@@ -313,6 +313,9 @@ export function buildCompanyBriefing(
 }
 
 export type IndexSortKey =
+  | "earningsGrowth"
+  | "salesGrowth"
+  | "roic"
   | "marketCap"
   | "trueFcf"
   | "trueFcfMargin"

@@ -1,5 +1,8 @@
 "use client";
 
+import { FinancialTrajectory } from "./FinancialTrajectory";
+import { ValuationExplanation } from "./ValuationExplanation";
+import { annualGrowth, fiscalTrends } from "@/lib/financial-trends";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -329,11 +332,8 @@ export function CompanyWorkspace({
     [company, series, impliedGrowth, insiderTrades]
   );
 
-  const fiscalSeries = series.filter((row) => row.fiscalYear !== "TTM");
-  const firstFiscal = fiscalSeries[0];
-  const lastFiscal = fiscalSeries.at(-1);
-  const hasRevenueHistory = firstFiscal && lastFiscal && fiscalSeries.length > 1 &&
-    firstFiscal.revenue > 0 && lastFiscal.revenue >= 0;
+  const history = useMemo(() => fiscalTrends(company.annuals), [company.annuals]);
+  const salesGrowth = annualGrowth(history.map(p => p.revenue));
   const amberUpsidePct = officialValuation.status === "valued"
     ? company.price > 0
       ? (officialValuation.fairValue / company.price - 1) * 100
@@ -538,9 +538,9 @@ export function CompanyWorkspace({
             </div>
           </div>
 
-          {/* Unified Executive Summary Grid: 2 primary valuation signals (left) + 4 supporting fundamentals (right) */}
+          {/* Price, fair value and reported business performance */}
           <div className="mt-4 grid gap-px rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-12">
-            <div className="grid grid-cols-1 gap-px bg-[var(--border)] sm:grid-cols-2 lg:col-span-6">
+            <div className="grid grid-cols-2 gap-px bg-[var(--border)] lg:col-span-6">
               <button
                 type="button"
                 onClick={() => {
@@ -555,51 +555,39 @@ export function CompanyWorkspace({
                   : officialValuation.reason}
                 className="group flex flex-col justify-center rounded-t-[0.625rem] bg-[var(--surface)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer sm:rounded-tl-[0.625rem] sm:rounded-tr-none lg:rounded-l-[0.625rem] sm:px-5"
               >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="eyebrow">
-                    {amberUpsidePct === null ? "Fair value" : amberUpsidePct >= 0 ? "Upside to fair value" : "Downside to fair value"}
-                  </span>
-                  <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--amber)]" aria-hidden="true" />
+                <span className="flex items-center justify-between gap-1 text-xs font-medium text-[var(--text-secondary)]">
+                  Fair value
+                  <ChevronRight className="h-3.5 w-3.5 group-hover:text-[var(--amber)]" aria-hidden="true" />
                 </span>
-                <span className={`font-mono-num mt-1.5 text-3xl font-semibold tracking-[-0.03em] ${toneClass(amberUpsidePct)}`}>
-                  {amberUpsidePct === null ? "—" : formatSignedPct(amberUpsidePct)}
+                <span className="font-mono-num mt-1 text-xl font-semibold tracking-tight sm:text-3xl">
+                  {officialValuation.status === "valued" ? usdPerShare.format(officialValuation.fairValue) : "Unavailable"}
                 </span>
-                <span className="font-mono-num mt-1 text-xs text-[var(--text-secondary)]">
-                  {officialValuation.status === "valued"
-                    ? `Fair value ${usdPerShare.format(officialValuation.fairValue)} · ${officialValuation.valuationDate}`
-                    : "Not estimated for this company"}
-                </span>
-                {officialValuation.status === "valued" && company.price > 0 &&
-                  company.price !== officialValuation.comparison.price && (
-                    <span className="mt-1 text-xs text-[var(--text-secondary)]">
-                      At the {officialValuation.comparison.date} close of {usdPerShare.format(officialValuation.comparison.price)},
-                      the gap was {formatSignedPct(officialValuation.comparison.upside * 100)}.
+                {officialValuation.status === "valued" && amberUpsidePct != null && (
+                  <>
+                    <span className={`mt-1 text-sm font-semibold ${toneClass(amberUpsidePct)}`}>
+                      {formatSignedPct(amberUpsidePct)} {amberUpsidePct < 0 ? "downside" : "upside"}
                     </span>
-                  )}
+                    <span className="mt-1 text-xs text-[var(--text-secondary)]">Valued {officialValuation.valuationDate}</span>
+                    {company.price > 0 && company.price !== officialValuation.comparison.price && (
+                      <span className="mt-1 text-xs text-[var(--text-secondary)]">
+                        {formatSignedPct(officialValuation.comparison.upside * 100)} at the {usdPerShare.format(officialValuation.comparison.price)} valuation close
+                      </span>
+                    )}
+                  </>
+                )}
                 <span className="mt-2 text-xs font-semibold text-[var(--amber)] group-hover:underline">
                   {officialValuation.status === "valued" ? "See valuation assumptions" : "See why"}
                 </span>
               </button>
-              <div className="flex flex-col justify-center bg-[var(--surface)] px-4 py-3.5 sm:px-5">
-                <span className="inline-flex items-center gap-1">
-                  <span className="eyebrow">
-                    {impliedGrowthPct === null ? "Revenue growth" : "Growth priced in · 10 years"}
-                  </span>
-                  {impliedGrowthPct !== null && (
-                    <MetricHint label="Growth priced in" description="The yearly revenue growth for 10 years that today's price already assumes (reverse DCF)." align="left" />
-                  )}
+              <div className="flex flex-col justify-center bg-[var(--surface)] px-3 py-3.5 sm:px-5">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">Revenue growth</span>
+                <span className="font-mono-num mt-1 text-xl font-semibold tracking-tight sm:text-3xl">
+                  {formatPct(salesGrowth, true)}
                 </span>
-                <span className="font-mono-num mt-1.5 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
-                  {impliedGrowthPct !== null && reverseDcf ? formatReverseDcfGrowth(impliedGrowthPct, reverseDcf.clamped) : formatPct(briefing.revenueCagr, true)}/yr
-                </span>
-                <span className="font-mono-num mt-1 text-xs text-[var(--text-secondary)]">
-                  {impliedGrowthPct === null
-                    ? firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : "Reported revenue"
-                    : "Implied annual revenue growth"}
-                </span>
-                {impliedGrowthPct !== null && hasRevenueHistory && (
-                  <span className="font-mono-num mt-2 text-xs text-[var(--text-secondary)]">
-                    {firstFiscal.fiscalYear}–{lastFiscal.fiscalYear} actual · {formatPct(briefing.revenueCagr)}/yr
+                {salesGrowth != null && <span className="mt-1 text-xs text-[var(--text-secondary)]">Per year · FY{String(history[0].year).slice(-2)}–FY{String(history.at(-1)!.year).slice(-2)}</span>}
+                {officialValuation.status === "valued" && (
+                  <span className="mt-2 border-t border-[var(--border)] pt-2 text-xs text-[var(--text-secondary)]">
+                    5-year target <strong className="block text-sm text-[var(--text-primary)]">{usdPerShare.format(officialValuation.fiveYearTarget)}</strong>
                   </span>
                 )}
               </div>
@@ -626,7 +614,7 @@ export function CompanyWorkspace({
                     label="Share count"
                     value={`${formatPct(netDilutionCagr, true)}/yr`}
                     tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
-                    detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
+                    detail={netDilutionCagr < 0 ? "Fewer diluted shares" : netDilutionCagr > 0 ? "More diluted shares" : "Stable share count"}
                     onClick={() => setActiveTab("fcf")}
                   />
                   <KpiCell
@@ -680,7 +668,7 @@ export function CompanyWorkspace({
                     label="Share count"
                     value={`${formatPct(netDilutionCagr, true)}/yr`}
                     tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
-                    detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
+                    detail={netDilutionCagr < 0 ? "Fewer diluted shares" : netDilutionCagr > 0 ? "More diluted shares" : "Stable share count"}
                     onClick={() => setActiveTab("fcf")}
                   />
                 </>
@@ -690,13 +678,13 @@ export function CompanyWorkspace({
                     label="Share count"
                     value={`${formatPct(netDilutionCagr, true)}/yr`}
                     tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
-                    detail={netDilutionCagr < 0 ? "Shrinking: buybacks" : "Growing: dilution"}
+                    detail={netDilutionCagr < 0 ? "Fewer diluted shares" : netDilutionCagr > 0 ? "More diluted shares" : "Stable share count"}
                     onClick={() => setActiveTab("fcf")}
                   />
                   <KpiCell
                     label="True FCF margin"
                     hint="Operating cash flow minus capital spending minus stock-based compensation, as a share of revenue."
-                    value={formatPct(latest.trueFcfMargin)}
+                    value={formatPct(latest.revenue > 0 ? latest.trueFcfMargin : null)}
                     tone={latest.trueFcf >= 0 ? undefined : "negative"}
                     detail={`${formatCurrencyCompact(latest.trueFcf)} in ${latest.fiscalYear}`}
                     onClick={() => setActiveTab("fcf")}
@@ -771,15 +759,18 @@ export function CompanyWorkspace({
             >
               {activeTab === "overview" && (
                 <div className="space-y-6">
+                  <FinancialTrajectory points={history} equityOnly={isFinancialInstitution} />
+                  <ValuationExplanation value={officialValuation} effects={evidence.valuationSensitivity?.effects} points={history}
+                    sector={company.sector} sectorMargin={sectorBenchmark?.medianTrueFcfMargin}
+                    cashMargin={isFinancialInstitution || latest.revenue <= 0 ? null : latest.trueFcfMargin} />
                   <CompanyBriefing briefing={briefing} />
+                  <MoatQualityCard company={company} series={series} wacc={defaultDcf.wacc} />
                   {!isFinancialInstitution && <RevenueSankey
                     ticker={company.ticker}
                     companyName={company.name}
                     period={latest}
                     fyPeriod={latestFy}
                   />}
-                  <MoatQualityCard company={company} series={series} wacc={defaultDcf.wacc} />
-
                   <SectorPeersTable
                     current={{
                       ticker: company.ticker,
@@ -791,7 +782,7 @@ export function CompanyWorkspace({
                       trueFcfMargin: isFinancialInstitution ? null : latest.trueFcfMargin,
                       sbcPctRevenue: latest.sbcPctRevenue,
                       netDilutionCagr,
-                      impliedCagr: impliedGrowth,
+                      roic: history.at(-1)?.roic ?? null,
                       priceToTbv: financialMetrics?.priceToTbv ?? null,
                       rotcePct: financialMetrics?.rotcePct ?? null,
                       priceToFfo: financialMetrics?.priceToFfo ?? null,
@@ -936,6 +927,15 @@ export function CompanyWorkspace({
                   <CompanyValuationEvidence {...evidence} />
                   {officialValuation.status === "valued" && (
                     <OfficialValuationScenario key={`${officialValuation.ticker}-${officialValuation.valuationDate}`} valuation={officialValuation} />
+                  )}
+                  {impliedGrowthPct !== null && reverseDcf && (
+                    <button type="button" aria-label="Explore implied growth assumptions" className="card flex w-full flex-wrap items-center justify-between gap-3 p-5 text-left hover:border-[var(--amber-border)]"
+                      onClick={() => { setValuationMode("reverse"); setBuilderOpen(true); }}>
+                      <span><strong className="block">Reverse DCF</strong>
+                        <span className="text-sm text-[var(--text-secondary)]">Annual revenue growth implied by the price over ten years</span>
+                      </span>
+                      <span className="text-lg font-semibold text-[var(--amber)]">{formatReverseDcfGrowth(impliedGrowthPct, reverseDcf.clamped)}/yr →</span>
+                    </button>
                   )}
                   <section className="card overflow-hidden" aria-labelledby="build-your-own">
                     <button

@@ -591,9 +591,9 @@ export function exportComparisonCard(
 
 export interface PortfolioExportPayload {
   holdings: Array<{ ticker: string; weightPct: number; impliedCagr: number | null; trueFcfMargin: number | null }>;
-  wImplied: number | null;
+  weightedGap: number | null;
   wTrueMargin: number | null;
-  growthWeight: number;
+  coveredWeight: number;
   cashWeight: number;
   wSbcPct: number;
   wDilution: number;
@@ -639,11 +639,11 @@ export function exportPortfolioCard(
 
   ctx.fillStyle = theme.textPrimary;
   ctx.font = '600 28px "Inter", system-ui, -apple-system, sans-serif';
-  ctx.fillText("What This Portfolio Is Really Betting On", 56, 108);
+  ctx.fillText("Portfolio valuation and business quality", 56, 108);
 
   // 4 KPI boxes
   const kpis = [
-    { label: `IMPLIED 10Y GROWTH · ${formatAllocationPct(payload.growthWeight * 100)} COVERED`, val: formatPct(payload.wImplied), color: theme.amber },
+    { label: `FAIR VALUE GAP · ${formatAllocationPct(payload.coveredWeight * 100)} COVERED`, val: formatPct(payload.weightedGap, true), color: theme.amber },
     { label: `TRUE FCF MARGIN · ${formatAllocationPct(payload.cashWeight * 100)} COVERED`, val: formatPct(payload.wTrueMargin), color: theme.textPrimary },
     { label: "WEIGHTED SBC BURDEN", val: formatPct(payload.wSbcPct), color: theme.sbcBar },
     {

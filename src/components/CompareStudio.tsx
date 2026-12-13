@@ -71,6 +71,7 @@ export function CompareStudio({
   const [selectedTickers, setSelectedTickers] = useState<string[]>(
     () => (initialTickers?.length ? initialTickers : DEFAULT_COMPARE_TICKERS).filter(t => byTicker.has(t))
   );
+  const [implied, setImplied] = useState(false);
   const [mobileMetric, setMobileMetric] = useState("margin");
   const [addQuery, setAddQuery] = useState("");
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
@@ -198,10 +199,11 @@ export function CompareStudio({
     5,
     ...selectedItems.map((i) => i.sbcPctRevenue ?? 0)
   );
-  const hasNegativeGrowth = selectedItems.some(item => (item.impliedCagr ?? 0) < 0);
-  const maxImplied = Math.max(
+  const growthKey = implied ? "impliedCagr" : "salesGrowth";
+  const hasNegativeGrowth = selectedItems.some(item => (item[growthKey] ?? 0) < 0);
+  const maxGrowth = Math.max(
     10,
-    ...selectedItems.map((i) => Math.abs(i.impliedCagr ?? 0))
+    ...selectedItems.map((i) => Math.abs(i[growthKey] ?? 0))
   );
 
   return (
@@ -449,7 +451,7 @@ export function CompareStudio({
             {[
               ["margin", "True FCF"],
               ["comp", "Stock comp"],
-              ["growth", "Priced-in growth"],
+              ["growth", "Growth"],
             ].map(([id, label]) => (
               <button key={id} type="button" aria-pressed={mobileMetric === id} onClick={() => setMobileMetric(id)}>
                 {label}
@@ -546,15 +548,18 @@ export function CompareStudio({
             </div>
           </div>
 
-          {/* Priced-In Growth */}
+          {/* Compare reported growth by default. */}
           <div className={`card p-4 sm:p-5 ${mobileMetric === "growth" ? "" : "hidden lg:block"}`}>
-            <div className="text-xs font-semibold">
-              Priced-in revenue growth · 10 years
-            </div>
+            <select aria-label="Revenue growth measure" value={growthKey}
+              onChange={e => setImplied(e.target.value === "impliedCagr")}
+              className="w-full cursor-pointer bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)]">
+              <option value="salesGrowth">Revenue growth · fiscal CAGR</option>
+              <option value="impliedCagr">Priced-in revenue growth · 10 years</option>
+            </select>
             <div className="mt-3.5 space-y-3">
               {selectedItems.map((item) => {
-                const growth = item.impliedCagr ?? 0;
-                const width = (Math.abs(growth) / maxImplied) * (hasNegativeGrowth ? 50 : 100);
+                const growth = item[growthKey] ?? 0;
+                const width = (Math.abs(growth) / maxGrowth) * (hasNegativeGrowth ? 50 : 100);
                 const zero = hasNegativeGrowth ? 50 : 0;
                 return (
                   <div key={item.ticker}>
@@ -563,7 +568,7 @@ export function CompareStudio({
                         {item.ticker}
                       </span>
                       <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                        {formatPct(item.impliedCagr)}
+                        {formatPct(item[growthKey])}
                       </span>
                     </div>
                     <div className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
@@ -703,14 +708,14 @@ export function CompareStudio({
                   ))}
                 </tr>
                 <tr>
-                  <th scope="row">Priced-In Growth (10Y)</th>
+                  <th scope="row">{implied ? "Priced-In Growth (10Y)" : "Annualized revenue growth"}</th>
                   {selectedItems.map((i) => (
                     <td
                       key={i.ticker}
                       data-label={i.ticker}
                       className="font-mono-num font-semibold"
                     >
-                      {formatPct(i.impliedCagr)}
+                      {formatPct(i[growthKey])}
                     </td>
                   ))}
                 </tr>

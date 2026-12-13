@@ -12,12 +12,12 @@ interface FilingAlertModalProps {
 }
 
 export function FilingAlertModal(props: FilingAlertModalProps) {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   return (
     <FilingAlertForm
       key={JSON.stringify([session?.user.id, props.ticker])}
       {...props}
-      accountEmail={session?.user.email}
+      accountEmail={session?.user.email} pending={isPending}
     />
   );
 }
@@ -26,8 +26,8 @@ function FilingAlertForm({
   ticker,
   companyName,
   compactLabel = false,
-  accountEmail,
-}: FilingAlertModalProps & { accountEmail?: string }) {
+  accountEmail, pending,
+}: FilingAlertModalProps & { accountEmail?: string; pending: boolean }) {
   // Stable ids: useId differs between server and client when this form is loaded with next/dynamic.
   const idBase = `filing-alert-${ticker.toLowerCase()}-${compactLabel ? "header" : "panel"}`;
   const titleId = `${idBase}-title`;
@@ -117,6 +117,7 @@ function FilingAlertForm({
     <>
       <button
         type="button"
+        disabled={pending}
         onClick={openModal}
         data-active={isTracking}
         aria-label={compactLabel ? (isTracking ? "Alerts On" : "Alerts") : undefined}

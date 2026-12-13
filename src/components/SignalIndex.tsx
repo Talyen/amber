@@ -50,6 +50,7 @@ import {
   type IndexSortKey,
 } from "@/lib/insights";
 
+import { featuredTickers } from "@/lib/financial-trends";
 import { readExploreLink, writeExploreLink } from "@/lib/explore-link";
 
 type SortKey = IndexSortKey;
@@ -78,11 +79,31 @@ const impliedCagr: ScreenerColumn = {
 };
 
 const defaultColumns: readonly ScreenerColumn[] = [
-  marketCap, trueFcfMargin, stockComp,
-  { key: "netDilutionCagr", label: "Share Chg (4Y)", tip: "Annualized 4-year change in diluted share count (negative = buyback shrinkage)" },
-  impliedCagr,
-  { key: "fairValueUpsidePct", label: "Upside", tip: "Fair value estimate versus the closing price on the valuation date" },
+  marketCap,
+  { key: "salesGrowth", label: "Rev growth", tip: "Annualized revenue growth over the last five fiscal years available" },
+  { key: "earningsGrowth", label: "EPS growth", tip: "Annualized change in net income per diluted share over up to five fiscal years" },
+  trueFcfMargin,
+  { key: "roic", label: "ROIC", tip: "Latest fiscal return on invested capital, using a normalized 21% tax rate" },
+  stockComp,
+  { key: "netDilutionCagr", label: "Share Chg (4Y)", tip: "Annualized change in diluted share count" },
+  trueFcf, impliedCagr,
+  { key: "fairValueUpsidePct", label: "Upside", tip: "Estimated fair value versus the published closing price" },
 ];
+const initialMetrics = ["salesGrowth", "earningsGrowth", "trueFcfMargin", "roic"];
+const columnStorage = "amber-explore-columns-v1";
+
+function metricLabel(c: ExploreEntry, key: SortKey) {
+  switch (key) {
+    case "salesGrowth": return formatPct(c.salesGrowth, true);
+    case "earningsGrowth": return formatPct(c.earningsGrowth, true);
+    case "roic": return formatPct(c.roic);
+    case "trueFcfMargin": return formatPct(c.scenarioBasis.equityLensOnly || c.revenue <= 0 ? null : c.trueFcfMargin);
+    case "trueFcf": return c.scenarioBasis.equityLensOnly ? "—" : formatCurrencyCompact(c.trueFcf);
+    case "sbcPctRevenue": return formatPct(c.revenue > 0 ? c.sbcPctRevenue : null);
+    case "netDilutionCagr": return formatPct(c.netDilutionCagr, true);
+    case "impliedCagr": return formatPct(c.impliedCagr);
+  }
+}
 
 const lensColumns = new Map<string, readonly ScreenerColumn[]>([
   ["insider-buys", [
@@ -145,6 +166,16 @@ export function SignalIndex({
   const [sortDir, setSortDir] = useState<"desc" | "asc">(
     initialLens?.defaultSortDir ?? "desc"
   );
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const [metrics, setMetrics] = useState(initialMetrics);
+  function chooseMetrics(next: string[]) {
+    setMetrics(next);
+    if (sortKey !== "marketCap" && sortKey !== "fairValueUpsidePct" && !next.includes(sortKey)) {
+      setSortKey("marketCap");
+      setSortDir("desc");
+    }
+    try { localStorage.setItem(columnStorage, JSON.stringify(next)); } catch { /* Session only. */ }
+  }
   const [filter, setFilter] = useState("");
   const [selectedSector, setSelectedSector] = useState<string>("All");
   const [activeLensId, setActiveLensId] = useState<string | null>(
@@ -230,6 +261,10 @@ export function SignalIndex({
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(columnStorage) ?? "null");
+        if (Array.isArray(saved)) setMetrics(saved.filter(key => typeof key === "string"));
+      } catch { /* Local preferences are optional. */ }
       const state = readExploreLink(
         new URLSearchParams(window.location.search),
         initialLens,
@@ -475,9 +510,10 @@ export function SignalIndex({
         diff = -compareInsiderBuyDates(a, b, lensCtx);
       } else if (sortKey === "eventDate") {
         diff = -compareMaterialEventDates(a, b, lensCtx);
-      } else if (sortKey === "fairValueUpsidePct" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
+      } else if (sortKey === "salesGrowth" || sortKey === "earningsGrowth" || sortKey === "roic" || sortKey === "sbcPctRevenue" || sortKey === "fairValueUpsidePct" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
         const metric = (row: ExploreEntry) => {
           if ((sortKey === "trueFcfMargin" || sortKey === "trueFcf") && row.scenarioBasis.equityLensOnly) return null;
+          if ((sortKey === "trueFcfMargin" || sortKey === "sbcPctRevenue") && row.revenue <= 0) return null;
           if (sortKey === "fairValueUpsidePct") return underpricedUpside(row) ?? null;
           return row[sortKey];
         };
@@ -528,7 +564,12 @@ export function SignalIndex({
   const isUnderpricedLens = activeLensId === "underpriced";
   const isRuleOf40Lens = activeLensId === "rule-of-40";
 
-  const sortColumns = getSortColumns(activeLensId);
+  const availableColumns = getSortColumns(activeLensId);
+  const custom = availableColumns === defaultColumns;
+  const optional = defaultColumns.slice(1, -1);
+  const sortColumns = custom ? availableColumns.filter(({ key }) =>
+    key && (key === "marketCap" || key === "fairValueUpsidePct" || key === sortKey || metrics.includes(key))
+  ) : availableColumns;
 
   const colCount = sortColumns.length + 1;
 
@@ -762,33 +803,11 @@ export function SignalIndex({
           </>
         ) : (
           <>
-            <td data-label="True FCF %" data-sorted={sortKey === "trueFcfMargin"} className={`font-mono-num ${!c.scenarioBasis.equityLensOnly && c.trueFcfMargin < 0 ? "text-[var(--negative)]" : ""}`}>
-              {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
-            </td>
-            <td
-              data-label="Stock Comp %" data-sorted={sortKey === "sbcPctRevenue"}
-              className={`font-mono-num ${c.sbcPctRevenue >= 10 ? "text-[var(--sbc)]" : "text-[var(--text-secondary)]"}`}
-            >
-              {formatPct(c.sbcPctRevenue)}
-            </td>
-            <td
-              data-label="Share Chg (4Y)" data-sorted={sortKey === "netDilutionCagr"}
-              className={`font-mono-num ${
-                c.netDilutionCagr > 1.5
-                  ? "text-[var(--negative)]"
-                  : c.netDilutionCagr < -0.5
-                    ? "text-[var(--positive)]"
-                    : "text-[var(--text-secondary)]"
-              }`}
-            >
-              {formatPct(c.netDilutionCagr, true)}
-            </td>
-            <td
-              data-label="Priced-In Growth" data-sorted={sortKey === "impliedCagr"}
-              className="font-mono-num"
-            >
-              {formatPct(c.impliedCagr)}
-            </td>
+            {sortColumns.slice(1, -1).map(({ key, label }) => key && (
+              <td key={key} data-label={label} data-sorted={sortKey === key} className="font-mono-num">
+                {metricLabel(c, key)}
+              </td>
+            ))}
             <td
               data-gap
               data-label="Upside" data-sorted={sortKey === "fairValueUpsidePct"}
@@ -817,10 +836,10 @@ export function SignalIndex({
             <div className="grid items-center gap-3 lg:grid-cols-12">
               <div className="lg:col-span-7">
                 <h1 className="text-2xl font-semibold tracking-[-0.035em] sm:text-4xl">
-                  What’s priced in?
+                  Understand any public company in 60 seconds.
                 </h1>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  Compare closing prices with Amber’s fair value estimates.
+                  Explore financial performance, business quality, and fair value estimates based on SEC filings.
                 </p>
               </div>
               <div ref={heroSearchRef} className="lg:col-span-5">
@@ -897,7 +916,7 @@ export function SignalIndex({
                 }}
                 className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-0 text-xs leading-normal sm:flex-none text-[var(--text-secondary)] focus:border-[var(--amber-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-border)] @min-[642px]/explore:hidden"
               >
-                {sortColumns.flatMap(({ key, label }) => key ? (
+                {availableColumns.flatMap(({ key, label }) => key ? (
                   (["desc", "asc"] as const).map((direction) => (
                     <option key={`${key}:${direction}`} value={`${key}:${direction}`}>
                       {label} ({key.endsWith("Date")
@@ -908,6 +927,12 @@ export function SignalIndex({
                 ) : [])}
               </select>
 
+              {custom && (
+                <button type="button" className="btn-pill @max-[642px]/explore:hidden!" aria-expanded={columnsOpen}
+                  aria-controls="screen-columns" onClick={() => setColumnsOpen(!columnsOpen)}>
+                  Columns
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setScreenerOpen((prev) => !prev)}
@@ -930,7 +955,21 @@ export function SignalIndex({
             </div>
           </div>
 
-          {/* Integrated Discovery Lens Strip */}
+          {custom && columnsOpen && (
+            <fieldset id="screen-columns" className="card mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 p-4 text-xs">
+              <legend className="sr-only">Visible metrics</legend>
+              {optional.map(({ key, label, tip }) => key && (
+                <label key={key} title={tip} className="inline-flex cursor-pointer items-center gap-2 py-1">
+                  <input type="checkbox" className="accent-[var(--amber)]"
+                    checked={metrics.includes(key) || key === sortKey}
+                    onChange={e => chooseMetrics(e.target.checked ? [...metrics, key] : metrics.filter(k => k !== key))} />
+                  {label}
+                </label>
+              ))}
+              <button type="button" className="font-medium text-[var(--amber)] hover:underline" onClick={() => chooseMetrics(initialMetrics)}>Reset columns</button>
+              <p className="w-full text-[var(--text-secondary)]">On phones, choose a sort metric to see it beside upside. Growth is annualized over up to five fiscal years.</p>
+            </fieldset>
+          )}
           {/* One swipeable row on narrow screens; wraps once there is room */}
           <div
             role="group"
@@ -1281,43 +1320,68 @@ export function SignalIndex({
   );
 }
 
-const FEATURED_TICKERS = ["AAPL", "NVDA", "COST", "JPM", "MSFT", "AMZN"];
+function Sparkline({ values }: { values: (number | null)[] }) {
+  const valid = values.filter(v => v != null);
+  if (valid.length < 2) return null;
+  const min = Math.min(...valid), max = Math.max(...valid);
+  const x = (i: number) => 2 + i * 80 / (values.length - 1);
+  const y = (n: number) => max === min ? 12 : 21 - 18 * (n - min) / (max - min);
+  return (
+    <svg viewBox="0 0 84 24" className="mt-1 h-6 w-full text-[var(--amber)]" aria-hidden="true">
+      {values.map((v, i) => {
+        if (v == null) return null;
+        const prev = values[i - 1];
+        return <g key={i}>
+          {prev != null && <line x1={x(i-1)} y1={y(prev)} x2={x(i)} y2={y(v)} stroke="currentColor" strokeWidth="1.7" />}
+          <circle cx={x(i)} cy={y(v)} r={i === values.length-1 ? 2 : 1} fill="currentColor" />
+        </g>;
+      })}
+    </svg>
+  );
+}
 
-/** A few well-known companies: the gap to fair value at a glance, with growth context. */
 function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
-  const featured = FEATURED_TICKERS.flatMap((ticker) => {
-    const entry = entries.find((e) => e.ticker === ticker);
+  const featured = featuredTickers.flatMap(ticker => {
+    const entry = entries.find(e => e.ticker === ticker);
     return entry?.officialValuation?.status === "valued" ? [entry] : [];
   }).slice(0, 3);
-  if (featured.length < 3) return null;
+  if (!featured.length) return null;
   return (
-    <ul aria-label="Example companies" className="card mt-4 grid grid-cols-3 divide-x divide-[var(--border)]">
-      {featured.map((c) => {
+    <ul aria-label="Example companies" className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 lg:grid lg:grid-cols-3">
+      {featured.map(c => {
         const valuation = c.officialValuation;
         if (valuation?.status !== "valued") return null;
         const gap = valuation.comparison.upside * 100;
+        const history = c.highlights ?? [];
         return (
-          <li key={c.ticker} className="min-w-0">
-            <Link
-              href={`/t/${c.ticker}`}
-              prefetch={false}
-              data-warm
-              className="group flex h-full flex-col gap-1 px-2 py-3 text-center transition-colors hover:bg-[var(--amber-soft)] sm:px-4 sm:text-left"
-            >
-              <span className="flex items-baseline justify-center gap-2 sm:justify-between">
-                <span className="font-ticker text-xs font-semibold group-hover:text-[var(--amber)]">{c.ticker}</span>
-                <span className="hidden truncate text-xs text-[var(--text-secondary)] sm:block">{c.name}</span>
+          <li key={c.ticker} className="min-w-0 w-[92%] max-w-96 shrink-0 snap-start sm:w-[22rem] lg:w-full">
+            <Link href={`/t/${c.ticker}`} prefetch={false} data-warm
+              className="card group block h-full p-3 transition-colors hover:border-[var(--amber-border)] sm:p-4">
+              <span className="flex items-center gap-2 text-xs">
+                <strong className="font-ticker group-hover:text-[var(--amber)]">{c.ticker}</strong>
+                <span className="truncate text-[var(--text-secondary)]">{c.name}</span>
+                <span className="ml-auto shrink-0 text-[var(--text-muted)]">{valuation.valuationDate}</span>
               </span>
-              <span className="flex flex-wrap items-baseline justify-center gap-x-2 sm:justify-start">
-                <span className={`font-mono-num text-lg font-semibold tracking-tight sm:text-2xl ${upsideTone(gap)}`}>
-                  {formatSignedUpside(gap)}
-                </span>
-                <span className="text-xs text-[var(--text-secondary)]">{gap >= 0 ? "upside" : "downside"}</span>
+              <span className="mt-3 flex items-center justify-between gap-1 tabular-nums max-[370px]:[&_strong]:text-sm">
+                <span className="text-xs text-[var(--text-secondary)]">Close<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.comparison.price.toFixed(2)}</strong></span>
+                <span className="text-xs text-[var(--text-secondary)]">Fair value<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.fairValue.toFixed(2)}</strong></span>
+                <span className="text-right text-xs text-[var(--text-secondary)]">{gap < 0 ? "Downside" : "Upside"}<strong className={`block text-base min-[370px]:text-lg ${upsideTone(gap)}`}>{formatSignedUpside(gap)}</strong></span>
               </span>
-              <span className="font-mono-num hidden text-xs text-[var(--text-secondary)] lg:block">
-                ${valuation.comparison.price.toFixed(2)} close · ${valuation.fairValue.toFixed(2)} fair value
+              <span className="mt-3 grid grid-cols-3 gap-1 sm:gap-3 border-t border-[var(--border)] pt-2">
+                {([
+                  ["Rev growth", c.salesGrowth, "revenue"],
+                  ["FCF margin", history.at(-1)?.trueMargin, "trueMargin"],
+                  ["ROIC", c.roic, "roic"],
+                ] as const).map(([label, value, key]) => (
+                  <span key={key} className="text-xs text-[var(--text-secondary)]" title={key === "revenue" ? "Annual revenue and annualized growth" : label}>
+                    {label}<strong className="block text-sm tabular-nums text-[var(--text-primary)]">{formatPct(value, key === "revenue")}</strong>
+                    <Sparkline values={history.map(p => p[key])} />
+                  </span>
+                ))}
               </span>
-              <span className="text-2xs text-[var(--text-muted)] sm:text-xs"><span className="hidden sm:inline">As of </span>{valuation.valuationDate}</span>
+              {history.length > 1 && <span className="mt-1 block text-2xs text-[var(--text-muted)]">
+                FY{String(history[0].year).slice(-2)}–FY{String(history.at(-1)!.year).slice(-2)} · FCF net of stock compensation
+              </span>}
             </Link>
           </li>
         );
