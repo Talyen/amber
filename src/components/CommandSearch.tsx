@@ -52,6 +52,7 @@ export function CommandSearch({
   initialEntries,
 }: CommandSearchProps) {
   const router = useRouter();
+  const interactive = useSyncExternalStore(subscribePlatform, () => true, () => false);
   const shortcut = useSyncExternalStore(subscribePlatform, platformShortcut, () => "⌘/Ctrl K");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lightDismiss = useDialogLightDismiss(dialogRef);
@@ -154,6 +155,7 @@ export function CommandSearch({
         <button
           type="button"
           aria-label="Search tickers"
+          disabled={!interactive}
           onClick={openDialog}
           className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
         >
@@ -166,6 +168,7 @@ export function CommandSearch({
       ) : (
         <button
           type="button"
+          disabled={!interactive}
           onClick={openDialog}
           className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-left text-sm text-[var(--text-muted)] shadow-[0_6px_24px_-12px_rgba(0,0,0,0.28)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--text-secondary)] cursor-pointer"
         >

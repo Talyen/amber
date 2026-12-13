@@ -1,3 +1,4 @@
+import { financialSummary } from "../lib/financial-trends.ts";
 import {
   evaluateLiveValuationSummary,
   computeCompanyValuation,
@@ -15,7 +16,7 @@ import type { ValuationBusiness } from "../lib/valuation-business.ts";
 import type { OperatingCompanyShadow } from "../lib/operating-valuation/company-shadow.ts";
 import { officialValuation, type OfficialValuation } from "../lib/official-valuation.ts";
 
-export interface SearchIndexEntry {
+export interface SearchIndexEntry extends Partial<ReturnType<typeof financialSummary>> {
   ticker: string;
   name: string;
   exchange: CompanySnapshot["exchange"];
@@ -101,12 +102,12 @@ function toExploreValuation(value: OfficialValuation) {
 }
 
 export function toExploreEntry({
-  ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
+  ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, salesGrowth, earningsGrowth, roic, highlights, trueFcf, trueFcfMargin,
   sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
   shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, officialValuation,
 }: SearchIndexEntry) {
   return {
-    ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, trueFcf, trueFcfMargin,
+    ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, salesGrowth, earningsGrowth, roic, highlights, trueFcf, trueFcfMargin,
     sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
     shareholderYieldPct, priceToTbv, rotcePct, priceToFfo,
     ...(officialValuation ? { officialValuation: toExploreValuation(officialValuation) } : {}),
@@ -116,12 +117,12 @@ export function toExploreEntry({
 export type ExploreEntry = ReturnType<typeof toExploreEntry>;
 
 export function toSectorPeer(entry: SearchIndexEntry) {
-  const { ticker, name, marketCap, revenueCagr, sbcPctRevenue, netDilutionCagr, impliedCagr,
+  const { ticker, name, marketCap, revenueCagr, sbcPctRevenue, netDilutionCagr, roic,
     priceToTbv, rotcePct, priceToFfo, shareholderYieldPct } = entry;
   return {
     ticker, name, marketCap, revenueCagr: revenueCagr ?? null,
     trueFcfMargin: entry.scenarioBasis.equityLensOnly ? null : entry.trueFcfMargin,
-    sbcPctRevenue, netDilutionCagr, impliedCagr, priceToTbv: priceToTbv ?? null, rotcePct: rotcePct ?? null,
+    sbcPctRevenue, netDilutionCagr, roic: roic ?? null, priceToTbv: priceToTbv ?? null, rotcePct: rotcePct ?? null,
     priceToFfo: priceToFfo ?? null, shareholderYieldPct: shareholderYieldPct ?? null,
   };
 }
@@ -177,6 +178,7 @@ export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): Sea
 
   return {
     ticker: company.ticker,
+    ...financialSummary(company.annuals, company.ticker, scenarioBasis.equityLensOnly),
     sourceCik: company.cik,
     name: normalizeCompanyName(company.name),
     exchange: company.exchange,

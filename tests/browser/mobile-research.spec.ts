@@ -26,8 +26,11 @@ test("Compare switches between charts without scrolling past all three", async (
   await picker.getByRole("button", { name: "Stock comp" }).tap();
   await expect(page.getByText("Stock compensation / revenue", { exact: true })).toBeVisible();
   await expect(page.getByText("True FCF margin (FCF − SBC)", { exact: true })).toBeHidden();
-  await picker.getByRole("button", { name: "Priced-in growth" }).tap();
-  await expect(page.getByText("Priced-in revenue growth · 10 years")).toBeVisible();
+  await picker.getByRole("button", { name: "Growth" }).tap();
+  const growth = page.getByLabel("Revenue growth measure");
+  await expect(growth).toHaveValue("salesGrowth");
+  await growth.selectOption("impliedCagr");
+  await expect(page.getByRole("rowheader", {name: "Priced-In Growth (10Y)"})).toBeVisible();
 });
 
 test("the sample portfolio takes the user to the paste field", async ({ page }) => {
@@ -36,4 +39,32 @@ test("the sample portfolio takes the user to the paste field", async ({ page }) 
   const field = page.getByLabel("Quick paste portfolio tickers");
   await expect(field).toBeFocused();
   await expect(field).toBeInViewport();
+});
+
+test("one fiscal year selection updates the entire financial picture", async ({ page }) => {
+  await page.goto("/t/NVDA");
+  await expect(page.getByRole("tab", { name: "Valuation" })).toBeEnabled();
+  const section = page.getByRole("region", { name: "Financial trajectory" });
+  await expect(section.getByRole("img")).toHaveCount(4);
+  const years = section.getByRole("button");
+  await expect(years.last()).toHaveAttribute("aria-pressed", "true");
+  await years.first().tap();
+  await expect(section.getByText("No prior year")).toHaveCount(4);
+  await expect(years.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "Valuation rationale" })).toContainText("Fair value sensitivity");
+});
+
+test("Explore remembers optional columns and restores the defaults", async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 920 });
+  await page.goto("/");
+  const columns = page.getByRole("button", { name: "Columns", exact: true });
+  const implied = page.getByRole("checkbox", { name: "Priced-In Growth" });
+  await columns.click();
+  await expect(implied).not.toBeChecked();
+  await implied.check();
+  await page.reload();
+  await columns.click();
+  await expect(implied).toBeChecked();
+  await page.getByRole("button", { name: "Reset columns" }).click();
+  await expect(implied).not.toBeChecked();
 });

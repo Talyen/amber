@@ -1,3 +1,4 @@
+import { fiscalRoic } from "@/lib/financial-trends";
 import { Minus, Shield, TrendingDown, TrendingUp } from "lucide-react";
 import {
   type CompanySnapshot,
@@ -33,19 +34,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
       typeof s.operatingIncome === "number" && s.revenue > 0
         ? (s.operatingIncome / s.revenue) * 100
         : null;
-    let roic: number | null = null;
-    if (
-      typeof s.operatingIncome === "number" &&
-      typeof s.stockholdersEquity === "number" &&
-      typeof s.totalDebt === "number" && typeof s.cashAndEquiv === "number"
-    ) {
-      const rowNetDebt = s.totalDebt - s.cashAndEquiv;
-      const investedCapital = s.stockholdersEquity + rowNetDebt;
-      if (investedCapital > 50) {
-        const calc = ((s.operatingIncome * 0.79) / investedCapital) * 100;
-        if (calc <= 150 && calc >= -60) roic = calc;
-      }
-    }
+    const roic = fiscalRoic(s);
     return { fiscalYear: s.fiscalYear, grossMargin, opMargin, roic };
   });
 

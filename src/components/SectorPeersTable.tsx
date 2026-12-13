@@ -21,7 +21,7 @@ export interface CurrentCompanyPeerRow {
   trueFcfMargin: number | null;
   sbcPctRevenue: number;
   netDilutionCagr: number;
-  impliedCagr: number | null;
+  roic: number | null;
   priceToTbv?: number | null;
   rotcePct?: number | null;
   priceToFfo?: number | null;
@@ -54,7 +54,7 @@ export function SectorPeersTable({
     trueFcfMargin: number | null;
     sbcPctRevenue: number;
     netDilutionCagr: number;
-    impliedCagr: number | null;
+    roic: number | null;
     priceToTbv: number | null;
     rotcePct: number | null;
     priceToFfo: number | null;
@@ -69,7 +69,7 @@ export function SectorPeersTable({
       trueFcfMargin: current.trueFcfMargin,
       sbcPctRevenue: current.sbcPctRevenue,
       netDilutionCagr: current.netDilutionCagr,
-      impliedCagr: current.impliedCagr,
+      roic: current.roic,
       priceToTbv: current.priceToTbv ?? null,
       rotcePct: current.rotcePct ?? null,
       priceToFfo: current.priceToFfo ?? null,
@@ -91,7 +91,7 @@ export function SectorPeersTable({
   const bestTrueFcf = bestValue((r) => r.trueFcfMargin, "max");
   const bestSbc = bestValue((r) => r.sbcPctRevenue, "min");
   const bestDilution = bestValue((r) => r.netDilutionCagr, "min");
-  const bestImplied = bestValue((r) => r.impliedCagr, "min");
+  const bestRoic = bestValue((r) => r.roic, "max");
   const bestPriceToFfo = bestValue((r) => r.priceToFfo, "min");
   const bestPriceToTbv = bestValue((r) => r.priceToTbv, "min");
   const bestRotce = bestValue((r) => r.rotcePct, "max");
@@ -167,7 +167,7 @@ export function SectorPeersTable({
                   <th scope="col">True FCF %</th>
                   <th scope="col">Stock Comp %</th>
                   <th scope="col">Share Chg</th>
-                  <th scope="col">Priced-In</th>
+                  <th scope="col">ROIC</th>
                 </>
               )}
             </tr>
@@ -281,10 +281,10 @@ export function SectorPeersTable({
                       {formatPct(row.netDilutionCagr, true)}
                     </td>
                     <td
-                      data-label="Implied 10Y"
-                      className={`font-mono-num ${cellTone(row.impliedCagr, bestImplied, current.impliedCagr, "min", row.isCurrent)}`}
+                      data-label="ROIC"
+                      className={`font-mono-num ${cellTone(row.roic, bestRoic, current.roic, "max", row.isCurrent)}`}
                     >
-                      {formatPct(row.impliedCagr)}
+                      {formatPct(row.roic)}
                     </td>
                   </>
                 )}
@@ -305,7 +305,7 @@ export function SectorPeersTable({
                   {formatPct(sectorBenchmark.medianSbcPctRevenue)}
                 </td>
                 <td className="font-mono-num">—</td>
-                <td data-label="Implied 10Y" className="font-mono-num">
+                <td data-label="ROIC" className="font-mono-num">
                   —
                 </td>
               </tr>

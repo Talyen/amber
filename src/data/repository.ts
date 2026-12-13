@@ -329,7 +329,7 @@ export async function getAllTickers(): Promise<string[]> {
   return (await import("@/data/universe")).getStaticTickers();
 }
 
-const SEARCH_INDEX_SNAPSHOT_KEY = "v14";
+const SEARCH_INDEX_SNAPSHOT_KEY = "v15";
 
 async function querySearchIndexFromDb(now: number): Promise<SearchIndexEntryWithBaseScenario[] | null> {
   const db = getDb();

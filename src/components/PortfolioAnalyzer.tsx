@@ -434,22 +434,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
     const impliedGrowth = growthWeight > 0 ? wImplied / growthWeight : null;
     const cashMargin = cashWeight > 0 ? wTrueMargin / cashWeight : null;
-    const valuationStance = impliedGrowth === null ? null :
-      impliedGrowth <= 10.5
-        ? {
-            label: "Attractive Bar",
-            tone: "text-[var(--positive)] bg-[var(--surface-subtle)] ring-[var(--border-strong)]",
-          }
-        : impliedGrowth <= 16
-          ? {
-              label: "Balanced Expectations",
-              tone: "text-[var(--amber)] bg-[var(--amber-soft)] ring-[var(--amber-border)]",
-            }
-          : {
-              label: "Stretched / High Bar",
-              tone: "text-[var(--negative)] bg-[var(--surface-subtle)] ring-[var(--border-strong)]",
-            };
-
     const flags: Array<{ tone: "warn" | "ok"; text: string }> = [];
     if (staleQuoteCount > 0) {
       flags.push({ tone: "warn", text: `${staleQuoteCount} allocated holdings have stale or undated closing prices.` });
@@ -491,7 +475,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
       wSbcPct,
       wDilution,
       sectors,
-      valuationStance,
       flags,
     };
   }, [holdings, normalizedWeights, valuationAsOf]);
@@ -674,12 +657,12 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         impliedCagr: h.impliedCagr,
         trueFcfMargin: h.scenarioBasis.equityLensOnly ? null : h.trueFcfMargin,
       })),
-      wImplied: metrics.wImplied,
+      weightedGap: officialSummary.coveredWeight > 0 ? officialSummary.weightedUpside / officialSummary.coveredWeight * 100 : null,
       wTrueMargin: metrics.wTrueMargin,
       wSbcPct: metrics.wSbcPct,
       wDilution: metrics.wDilution,
       topSector: metrics.sectors[0] ?? null,
-      growthWeight: metrics.growthWeight,
+      coveredWeight: officialSummary.coveredWeight,
       cashWeight: metrics.cashWeight,
     });
   }
@@ -742,11 +725,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
                 Portfolio
               </h1>
-              {metrics.valuationStance && <span
-                className={`inline-flex rounded-md px-2 py-0.5 text-2xs font-semibold ring-1 ring-inset ${metrics.valuationStance.tone}`}
-              >
-                {metrics.valuationStance.label}
-              </span>}
             </div>
           </div>
 
@@ -853,21 +831,19 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         <section className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-4">
           <div className="bg-[var(--surface)] px-4 py-3.5 sm:px-5">
             <div className="inline-flex items-center gap-1">
-              <span className="eyebrow">Priced-In Growth</span>
+              <span className="eyebrow">Fair value gap</span>
               <MetricHint
-                label="Weighted Priced-In Growth"
-                description="Portfolio-weighted 10-year annual revenue growth rate already priced into your holdings (Reverse DCF)."
+                label="Weighted fair value gap"
+                description="Average upside or downside relative to published closes, weighted by allocation among holdings with estimates."
                 align="left"
               />
             </div>
             <div className="font-mono-num mt-1 text-2xl font-semibold text-[var(--text-primary)]">
-              {hasAllocation ? formatPct(metrics.wImplied) : "—"}
+              {officialSummary.coveredWeight > 0 ? formatPct(officialSummary.weightedUpside / officialSummary.coveredWeight * 100, true) : "—"}
             </div>
-            {metrics.growthWeight < 0.995 && (
-              <div className="mt-0.5 text-2xs text-[var(--text-muted)]">
-                {formatAllocationPct(metrics.growthWeight * 100)} covered
-              </div>
-            )}
+            <div className="mt-0.5 text-2xs text-[var(--text-muted)]">
+              {formatAllocationPct(officialSummary.coveredWeight * 100)} covered
+            </div>
           </div>
 
           <div className="bg-[var(--surface)] px-4 py-3.5 sm:px-5">
@@ -961,6 +937,11 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         <div className="flex flex-col">
         {/* Reality Check Flags + Sector Exposure */}
         {hasAllocation && <div className="order-3 mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {hasAllocation && metrics.wImplied != null && (
+            <p className="text-xs text-[var(--text-secondary)] lg:col-span-12">
+              Priced-in revenue growth · {formatPct(metrics.wImplied)}/yr for ten years across {formatAllocationPct(metrics.growthWeight * 100)} of portfolio weight.
+            </p>
+          )}
           {warnFlags.length > 0 && <section className="card p-5 lg:col-span-6">
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               Watch-outs

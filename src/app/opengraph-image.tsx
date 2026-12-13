@@ -14,9 +14,9 @@ export default function OpenGraphImage() {
       desc: "Isolates stock-based compensation and real diluted share creep across fiscal years.",
     },
     {
-      label: "REVERSE DCF STUDIO",
-      title: "Priced-in 10Y growth",
-      desc: "Interactive solver revealing the exact revenue CAGR baked into Enterprise Value.",
+      label: "FAIR VALUE",
+      title: "Price vs. value",
+      desc: "Compare the closing price with Amber’s estimate and test the assumptions.",
     },
     {
       label: "10-K PROSE DIFFS",
@@ -79,10 +79,10 @@ export default function OpenGraphImage() {
               color: "#F2F2F3",
             }}
           >
-            What’s priced in?
+            Understand any public company in 60 seconds.
           </div>
           <div style={{ fontSize: 24, color: "#9CA0AB" }}>
-            Real cash flow, dilution, and priced-in growth directly from SEC EDGAR filings.
+            Financial trends, business quality and fair value estimates based on SEC filings.
           </div>
         </div>
 

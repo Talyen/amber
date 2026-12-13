@@ -14,12 +14,12 @@ function toComparisonValuation(value: NonNullable<SearchIndexEntry["officialValu
 export function toComparisonEntry(entry: SearchIndexEntry) {
   const {
     ticker, name, sector, marketCap, revenue, sbc, sbcPctRevenue,
-    netDilutionCagr, impliedCagr, scenarioBasis,
+    netDilutionCagr, impliedCagr, salesGrowth, scenarioBasis,
   } = entry;
   return {
     ticker, name, sector, marketCap, revenue, sbc,
     sbcPctRevenue: revenue > 0 ? sbcPctRevenue : null,
-    netDilutionCagr, impliedCagr,
+    netDilutionCagr, impliedCagr, salesGrowth,
     ...(entry.officialValuation ? { officialValuation: toComparisonValuation(entry.officialValuation) } : {}),
     reportedFcf: scenarioBasis.equityLensOnly ? null : entry.reportedFcf,
     trueFcf: scenarioBasis.equityLensOnly ? null : entry.trueFcf,
