@@ -79,7 +79,7 @@ export default function OpenGraphImage() {
               color: "#F2F2F3",
             }}
           >
-            Understand any business in 60 seconds.
+            What’s priced in?
           </div>
           <div style={{ fontSize: 24, color: "#9CA0AB" }}>
             Real cash flow, dilution, and priced-in growth directly from SEC EDGAR filings.

@@ -47,7 +47,7 @@ function AssumptionField({
   const progress = `${((sliderValue - min) / (max - min)) * 100}%`;
   return (
     <div>
-      <label className="flex items-baseline justify-between gap-3 text-xs text-[var(--text-secondary)]">
+      <label className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-[var(--text-secondary)]">
         <span>{shortLabel ?? label}</span>
         <span className="inline-flex items-baseline gap-0.5">
           <input
@@ -92,7 +92,7 @@ function ScenarioResult({
 }) {
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-[var(--text-secondary)]">
+      <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-[var(--text-secondary)]">
         <span>Value at {valuation.valuationDate}</span>
         <strong className="font-mono-num text-xl font-semibold text-[var(--text-primary)]">
           {value === null ? "Unavailable" : `$${value.toFixed(2)} per share`}
@@ -131,7 +131,8 @@ export function OfficialValuationScenario({ valuation }: { valuation: Valued }) 
 function ScenarioCard({ title, about, children }: { title: string; about: string; children: React.ReactNode }) {
   return (
     <section className="card p-5 sm:p-6">
-      <h3 className="text-base font-semibold" title={about}>{title}</h3>
+      <h3 className="text-base font-semibold">{title}</h3>
+      <p className="mt-1 text-sm text-[var(--text-secondary)]">{about}</p>
       {children}
     </section>
   );
@@ -156,12 +157,12 @@ function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued;
   return (
     <ScenarioCard
       title={changed ? "Your scenario" : "Adjust the assumptions"}
-      about={`Filed operating earnings were $${earnings.toFixed(2)} per diluted share, annualized. The starting inputs pair unchanged earnings with the multiple implied by Amber's five-year target.`}
+      about={`Filed operating earnings were $${earnings.toFixed(2)} per diluted share, annualized. The sliders start at 0% growth and the multiple that reproduces Amber’s five-year target.`}
     >
       <div className="mt-5 grid gap-6 sm:grid-cols-3">
         <AssumptionField label="Annual operating earnings per share growth (%)" shortLabel="Earnings growth / yr" text={growth} onChange={setGrowth}
           min={-20} max={40} step={0.5} suffix="%" />
-        <AssumptionField label="Year-five price / operating earnings" shortLabel="Year-5 P/E" text={multiple} onChange={setMultiple}
+        <AssumptionField label="Year-five price / operating earnings" shortLabel="Year-5 price / operating earnings" text={multiple} onChange={setMultiple}
           min={5} max={Math.max(60, Math.ceil(defaultMultiple * 1.5))} step={0.5} suffix="×" />
         <AssumptionField label="Annual hurdle (%)" shortLabel="Hurdle rate" text={hurdle} onChange={setHurdle}
           min={4} max={20} step={0.5} suffix="%" />

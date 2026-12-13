@@ -160,6 +160,7 @@ export function CompanyWorkspace({
       copyField.current?.select();
     }
   }, [manualCopy]);
+  const valuationTab = useRef<HTMLButtonElement>(null);
   const copyMenuRef = useRef<HTMLDivElement>(null);
   const watchlist = useWatchlist();
   const evidence = companyValuationEvidence(company.ticker, company.cik, officialValuation);
@@ -331,6 +332,8 @@ export function CompanyWorkspace({
   const fiscalSeries = series.filter((row) => row.fiscalYear !== "TTM");
   const firstFiscal = fiscalSeries[0];
   const lastFiscal = fiscalSeries.at(-1);
+  const hasRevenueHistory = firstFiscal && lastFiscal && fiscalSeries.length > 1 &&
+    firstFiscal.revenue > 0 && lastFiscal.revenue >= 0;
   const amberUpsidePct = officialValuation.status === "valued"
     ? company.price > 0
       ? (officialValuation.fairValue / company.price - 1) * 100
@@ -543,6 +546,8 @@ export function CompanyWorkspace({
                 onClick={() => {
                   setActiveTab("dcf");
                   setValuationMode("scenario");
+                  valuationTab.current?.focus({ preventScroll: true });
+                  valuationTab.current?.scrollIntoView({ block: "start", inline: "center" });
                 }}
                 onPointerEnter={() => preloadTabChunks("dcf")}
                 title={officialValuation.status === "valued"
@@ -559,27 +564,26 @@ export function CompanyWorkspace({
                 <span className={`font-mono-num mt-1.5 text-3xl font-semibold tracking-[-0.03em] ${toneClass(amberUpsidePct)}`}>
                   {amberUpsidePct === null ? "—" : formatSignedPct(amberUpsidePct)}
                 </span>
-                <span className="font-mono-num mt-1 text-2xs text-[var(--text-muted)]">
+                <span className="font-mono-num mt-1 text-xs text-[var(--text-secondary)]">
                   {officialValuation.status === "valued"
-                    ? `Fair value ${usdPerShare.format(officialValuation.fairValue)} vs ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)}`
+                    ? `Fair value ${usdPerShare.format(officialValuation.fairValue)} · ${officialValuation.valuationDate}`
                     : "Not estimated for this company"}
                 </span>
-                {officialValuation.status === "valued" && company.price > 0 && (
-                  <span className="mt-2.5 block h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]" aria-hidden="true">
-                    <span
-                      className="block h-full rounded-full"
-                      style={{
-                        width: `${Math.min(100, Math.max(8, (Math.min(officialValuation.fairValue, company.price) / Math.max(officialValuation.fairValue, company.price)) * 100))}%`,
-                        backgroundColor: amberUpsidePct !== null && amberUpsidePct >= 10 ? "var(--positive)" : amberUpsidePct !== null && amberUpsidePct <= -10 ? "var(--negative)" : "var(--amber)",
-                      }}
-                    />
-                  </span>
-                )}
+                {officialValuation.status === "valued" && company.price > 0 &&
+                  company.price !== officialValuation.comparison.price && (
+                    <span className="mt-1 text-xs text-[var(--text-secondary)]">
+                      At the {officialValuation.comparison.date} close of {usdPerShare.format(officialValuation.comparison.price)},
+                      the gap was {formatSignedPct(officialValuation.comparison.upside * 100)}.
+                    </span>
+                  )}
+                <span className="mt-2 text-xs font-semibold text-[var(--amber)] group-hover:underline">
+                  {officialValuation.status === "valued" ? "See valuation assumptions" : "See why"}
+                </span>
               </button>
               <div className="flex flex-col justify-center bg-[var(--surface)] px-4 py-3.5 sm:px-5">
                 <span className="inline-flex items-center gap-1">
                   <span className="eyebrow">
-                    {impliedGrowthPct === null ? "Revenue growth" : "Growth priced in"}
+                    {impliedGrowthPct === null ? "Revenue growth" : "Growth priced in · 10 years"}
                   </span>
                   {impliedGrowthPct !== null && (
                     <MetricHint label="Growth priced in" description="The yearly revenue growth for 10 years that today's price already assumes (reverse DCF)." align="left" />
@@ -588,19 +592,14 @@ export function CompanyWorkspace({
                 <span className="font-mono-num mt-1.5 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
                   {impliedGrowthPct !== null && reverseDcf ? formatReverseDcfGrowth(impliedGrowthPct, reverseDcf.clamped) : formatPct(briefing.revenueCagr, true)}/yr
                 </span>
-                <span className="font-mono-num mt-1 text-2xs text-[var(--text-muted)]">
+                <span className="font-mono-num mt-1 text-xs text-[var(--text-secondary)]">
                   {impliedGrowthPct === null
                     ? firstFiscal && lastFiscal ? `${formatCurrencyCompact(firstFiscal.revenue)} → ${formatCurrencyCompact(lastFiscal.revenue)}` : "Reported revenue"
-                    : `Delivered ${formatPct(briefing.revenueCagr)}/yr historically`}
+                    : "Implied annual revenue growth"}
                 </span>
-                {impliedGrowthPct !== null && (
-                  <span className="mt-2.5 block h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]" aria-hidden="true">
-                    <span
-                      className="block h-full rounded-full bg-[var(--amber)]"
-                      style={{
-                        width: `${Math.min(100, Math.max(6, (Math.max(0, briefing.revenueCagr) / Math.max(1, Math.abs(impliedGrowthPct), Math.abs(briefing.revenueCagr))) * 100))}%`,
-                      }}
-                    />
+                {impliedGrowthPct !== null && hasRevenueHistory && (
+                  <span className="font-mono-num mt-2 text-xs text-[var(--text-secondary)]">
+                    {firstFiscal.fiscalYear}–{lastFiscal.fiscalYear} actual · {formatPct(briefing.revenueCagr)}/yr
                   </span>
                 )}
               </div>
@@ -735,6 +734,7 @@ export function CompanyWorkspace({
                 <button
                   key={tab.id}
                   id={`tab-${tab.id}`}
+                  ref={tab.id === "dcf" ? valuationTab : undefined}
                   type="button"
                   role="tab"
                   disabled={!restoredLocation}
@@ -747,10 +747,10 @@ export function CompanyWorkspace({
                   onClick={(e) => {
                     setActiveTab(tab.id);
                     if (window.innerWidth < 640) {
-                      e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                      e.currentTarget.scrollIntoView({ block: "start", inline: "center" });
                     }
                   }}
-                  className="amber-tab inline-flex items-center gap-1.5"
+                  className="amber-tab scroll-mt-28 sm:scroll-mt-16 inline-flex items-center gap-1.5"
                 >
                   <span>{tab.label}</span>
                   {tab.badge && (
@@ -867,13 +867,24 @@ export function CompanyWorkspace({
                           ].filter(Boolean).join(" ")}
                         />
                       </div>
-                      <dl className="mt-4 grid grid-cols-2 gap-6 sm:grid-cols-4">
-                        <div className="col-span-2 sm:col-span-1">
-                          <dt className="text-xs text-[var(--text-secondary)]">{amberUpsidePct !== null && amberUpsidePct < 0 ? "Downside today" : "Upside today"}</dt>
-                          <dd className={`font-mono-num mt-1 text-3xl font-semibold tracking-[-0.02em] ${toneClass(amberUpsidePct)}`}>
+                      {fiveYearResearchTarget && (
+                        <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                          Amber discounts the {usdPerShare.format(fiveYearResearchTarget.futureUsdPerShare)} five-year target
+                          by {(operatingPreview.benchmarkRate * 100).toFixed(1)}% per year to estimate fair value on {officialValuation.valuationDate}.
+                          The buy-below price includes a {(operatingPreview.minimumDiscount * 100).toFixed(0)}% margin of safety.
+                        </p>
+                      )}
+                      <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                        <div>
+                          <dt className="text-xs text-[var(--text-secondary)]">{amberUpsidePct !== null && amberUpsidePct < 0 ? "Downside" : "Upside"}</dt>
+                          <dd className={`font-mono-num mt-1 text-xl sm:text-3xl font-semibold tracking-[-0.02em] ${toneClass(amberUpsidePct)}`}>
                             {amberUpsidePct === null ? "—" : formatSignedPct(amberUpsidePct)}
                           </dd>
                           <dd className="font-mono-num mt-1 text-xs text-[var(--text-muted)]">Fair value {usdPerShare.format(officialValuation.fairValue)}</dd>
+                          <dd className="font-mono-num mt-1 text-xs text-[var(--text-muted)]">
+                            vs {usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close
+                            {" "}{company.price > 0 ? company.priceAsOf : officialValuation.comparison.date}
+                          </dd>
                         </div>
                         {operatingPreview.targets.map((target) => (
                           <div key={target.years}>
