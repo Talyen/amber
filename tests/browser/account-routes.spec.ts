@@ -274,7 +274,7 @@ test("Arena archive profiles and leaderboards agree on periods, holdings and fin
     await page.goto("/arena");
     await page.getByRole("button", { name: /^Feb 2022/ }).click();
     await expect(page.getByRole("button", { name: "Feb 2022", exact: true })).toBeVisible();
-    await expect(page.getByText("Period Winner")).toBeVisible();
+    await expect(page.locator('a[href="/arena/archive-recent"]').getByText("Winner", { exact: true })).toBeVisible();
     await expect(page.getByText("Prior unscored result")).toHaveCount(0);
     await page.getByRole("button", { name: "Yearly", exact: true }).click();
     await page.getByRole("button", { name: /^2022/ }).click();

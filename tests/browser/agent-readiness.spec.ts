@@ -1,6 +1,4 @@
-import { createHmac } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { Client } from "pg";
 
 const markdown = { Accept: "text/markdown" };
 const html = { Accept: "text/html" };
@@ -206,28 +204,30 @@ test("REST request errors stay JSON even when an agent asks for Markdown", async
   expect(preflight.headers()["access-control-allow-headers"]).toBe("X-API-Version");
 });
 
-test("the shared Postgres quota permits the last request, then returns a retryable 429", async ({ request }) => {
-  test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires disposable local Postgres.");
-  const db = new Client({ connectionString: process.env.AMBER_BROWSER_TEST_DATABASE_URL });
-  const ip = "192.0.2.42";
-  const credentials = "postgresql://fixture:fixture@db.amber-test.invalid/fixture";
-  const headers = { "x-vercel-forwarded-for": ip };
-  await db.connect();
-  try {
-    const now = Math.floor(Date.now() / 1000);
-    if (now % 60 > 55) await new Promise((resolve) => setTimeout(resolve, (60 - now % 60) * 1000));
-    const window = Math.floor(Date.now() / 60_000) * 60;
-    const key = createHmac("sha256", credentials).update(`${window}:${ip}`).digest("hex");
-    await db.query("INSERT INTO api_rate_windows (window_start, client_key, used) VALUES ($1, $2, 119)", [window, key]);
+test("REST routes share the same per-client quota and return a retryable 429", async ({ request }) => {
+  test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires the fixture server with Vercel request headers.");
+  const headers = { "x-vercel-forwarded-for": "192.0.2.42" };
+  // Public quotas are in memory. Exercise a dedicated fixture client through
+  // the real routes and restart the count if the minute rolls over.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const first = await request.get("/api/public/screener?limit=1", { headers });
+    expect(first.status()).toBe(200);
+    const remaining = Number(first.headers()["ratelimit-remaining"]);
+    expect(remaining).toBeGreaterThan(0);
+    expect(remaining).toBeLessThan(120);
+    for (let i = 1; i < remaining; i++) {
+      await request.get("/api/public/screener?limit=invalid", { headers });
+    }
     const last = await request.get("/api/public/screener?limit=1", { headers });
     expect(last.status()).toBe(200);
-    expect(last.headers()["ratelimit-remaining"]).toBe("0");
+    if (last.headers()["ratelimit-remaining"] !== "0") continue;
     const result = await request.get("/api/v1/signals?limit=1", { headers });
+    if (result.status() === 200) continue;
     expect(result.status()).toBe(429);
     expect(result.headers()["retry-after"]).toBe(result.headers()["ratelimit-reset"]);
     expect(Number(result.headers()["retry-after"])).toBeGreaterThan(0);
     expect(await result.json()).toMatchObject({ code: "rate_limit_exceeded", resolution: expect.stringContaining("Retry-After") });
-  } finally {
-    await db.end();
+    return;
   }
+  throw new Error("REST routes did not share the expected request window");
 });

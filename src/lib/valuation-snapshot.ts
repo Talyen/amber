@@ -107,7 +107,8 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
 export async function getRefreshedValuationPublication(options?: {
   forSocialImage?: boolean;
 }): Promise<ValuationPublication | null> {
-  if (process.env.NODE_ENV !== "production") return null;
+  // Keep static pages and dynamic API responses on the same bundled test publication.
+  if (process.env.NODE_ENV !== "production" || process.env.AMBER_OFFLINE_BROWSER_BUILD === "1") return null;
   if (Date.now() < nextAttempt) return lastVerified ?? null;
   if (pending) return pending;
   const forSocialImage = options?.forSocialImage === true;
