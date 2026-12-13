@@ -76,7 +76,7 @@ test("reopening the revenue chart embed preserves the selected fiscal period", a
   const code = await page.getByRole("dialog").locator("pre").first().innerText();
   const src = new URL(code.match(/src="([^"]+)"/)![1].replaceAll("&amp;", "&"));
   await page.goto(src.pathname + src.search);
-  await expect(page.getByRole("heading", { name: /Where Every \$1 of Revenue Goes/ })).toContainText(label);
+  await expect(page.getByRole("heading", { name: /Revenue Breakdown/ })).toContainText(label);
 });
 
 test("Quick Paste retains a fractional holding written with a leading decimal point", async ({ page }) => {

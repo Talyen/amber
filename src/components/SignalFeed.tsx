@@ -779,9 +779,9 @@ export function SignalFeed({
                       </div>
                     ) : news?.failed && news.url === newsQueryUrl ? (
                       <div className="px-4 py-6 text-center text-xs text-[var(--text-secondary)]" role="status">
-                        <p>Market headlines temporarily unavailable.</p>
+                        <p>Market headlines are temporarily unavailable.</p>
                         <button type="button" className="mt-2 font-semibold text-[var(--amber)] cursor-pointer" onClick={() => setNews(null)}>
-                          Retry
+                          Retry headlines
                         </button>
                       </div>
                     ) : headlines.length === 0 ? (
