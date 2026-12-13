@@ -4,6 +4,17 @@ import { AGENT_DISCOVERY_LINKS } from "./src/lib/agent-readiness";
 const browserFixture = process.env.AMBER_BROWSER_TEST_DATABASE_URL;
 
 const nextConfig: NextConfig = {
+  // Only the offline Playwright build uses synthetic quote dates.
+  ...(process.env.AMBER_BROWSER_FIXTURE_BUILD === "1" && !process.env.VERCEL && {
+    env: { AMBER_OFFLINE_BROWSER_BUILD: "1" },
+    webpack(config, { webpack }) {
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+        /^@\/data\/generated\/companies\.json$/,
+        require.resolve("./tests/browser/scenario-companies.ts"),
+      ));
+      return config;
+    },
+  }),
   reactStrictMode: true,
   devIndicators: false,
   images: {

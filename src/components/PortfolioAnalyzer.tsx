@@ -81,6 +81,14 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   const [addQuery, setAddQuery] = useState("");
   const [pasteInput, setPasteInput] = useState("");
   const [pasteOpen, setPasteOpen] = useState(false);
+  const pasteField = useRef<HTMLTextAreaElement>(null);
+  function openPaste() {
+    setPasteOpen(true);
+    requestAnimationFrame(() => {
+      pasteField.current?.focus({ preventScroll: true });
+      pasteField.current?.scrollIntoView({ block: "center" });
+    });
+  }
   const [holdingsMessage, setHoldingsMessage] = useState<string | null>(null);
   const importAttempt = useRef(0);
   const csvInputRef = useRef<HTMLInputElement>(null);
@@ -728,9 +736,8 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           </div>
         )}
 
-        <section className="flex flex-col justify-between gap-3 pb-3 pt-1 sm:flex-row sm:items-end sm:pt-2">
+        <section className="flex flex-wrap items-center justify-between gap-3 pb-3 pt-1 sm:pt-2">
           <div>
-            <p className="eyebrow text-[var(--amber)]">Portfolio X-Ray &amp; Stress Test</p>
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
                 Portfolio
@@ -743,8 +750,36 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             </div>
           </div>
 
-          {/* Primary Portfolio Actions (Holdings editing lives in the table toolbar below) */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {usingStarter && (
+            <section className="order-2 w-full flex flex-col lg:order-3 gap-3 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-xs">
+                <strong className="font-semibold text-[var(--text-primary)]">Sample portfolio loaded.</strong>{" "}
+                <span className="text-[var(--text-secondary)]">Paste holdings or import a CSV to analyze your portfolio.</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={openPaste}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-3 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+                  Paste my holdings
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    markPortfolioEdited();
+                    setSharedTickers([]);
+                  }}
+                  className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  Start empty
+                </button>
+              </div>
+            </section>
+          )}
+
+          <div className="order-3 flex flex-wrap items-center gap-2 lg:order-2">
             <button
               type="button"
               onClick={copyWeightsLink}
@@ -813,35 +848,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             />}
           </div>
         </section>
-
-        {usingStarter && (
-          <section className="mt-3 flex flex-col gap-3 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-xs">
-              <strong className="font-semibold text-[var(--text-primary)]">Sample portfolio loaded.</strong>{" "}
-              <span className="text-[var(--text-secondary)]">Paste your own holdings or import a brokerage CSV to see your real growth, cash, and dilution exposure.</span>
-            </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setPasteOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-3 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
-              >
-                <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-                Paste my holdings
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  markPortfolioEdited();
-                  setSharedTickers([]);
-                }}
-                className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                Start empty
-              </button>
-            </div>
-          </section>
-        )}
 
         {/* 4 Weighted Portfolio KPIs */}
         <section className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-4">
@@ -1058,7 +1064,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
               <button
                 type="button"
-                onClick={() => setPasteOpen((prev) => !prev)}
+                onClick={() => pasteOpen ? setPasteOpen(false) : openPaste()}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   pasteOpen
                     ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
@@ -1146,7 +1152,8 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               className="mb-3 flex flex-col gap-2 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] p-3.5 sm:flex-row sm:items-center"
             >
               <textarea
-                rows={1}
+                rows={2}
+                ref={pasteField}
                 value={pasteInput}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -1155,9 +1162,9 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                   }
                 }}
                 onChange={(e) => setPasteInput(e.target.value)}
-                placeholder="Paste tickers & optional weights (e.g. NVDA 30%, MSFT 25%, PLTR 20%, COST 25%)"
+                placeholder="Tickers and optional weights, e.g. NVDA 40%, MSFT 60%"
                 aria-label="Quick paste portfolio tickers"
-                className="h-9 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
+                className="min-h-16 flex-1 rounded-lg py-2 border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
               <button
                 type="submit"

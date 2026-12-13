@@ -66,6 +66,8 @@ test("returning to All clears a previous filing topic", async ({ page }) => {
   await section.getByRole("button", { name: /Leadership & Comp/ }).click();
   await expect(page.getByRole("heading", { name: "SEC Filings · Leadership & Comp" })).toBeVisible();
   await filters.getByRole("button", { name: "All", exact: true }).click();
+  await expect(filters.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await filters.getByRole("button", { name: /Filings & 8-Ks/ }).click();
   await expect(section.locator("article h3")).toHaveText(headlines);
 });
 

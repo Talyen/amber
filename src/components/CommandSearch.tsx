@@ -210,7 +210,7 @@ export function CommandSearch({
               setActiveIdx(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Type a ticker, company name, or sector (e.g. NVDA, CRWD, SaaS)…"
+            placeholder="Ticker, company or sector…"
             autoFocus
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
@@ -320,7 +320,7 @@ export function CommandSearch({
         </div>
 
         <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2 text-2xs text-[var(--text-muted)]">
-          <span>↑↓ Navigate  ↵ Open  Esc Close</span>
+          <span className="hidden sm:inline">↑↓ Navigate  ↵ Open  Esc Close</span>
           <span className="font-mono-num">
             {entries.length} companies
           </span>

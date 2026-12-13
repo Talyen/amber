@@ -71,6 +71,7 @@ export function CompareStudio({
   const [selectedTickers, setSelectedTickers] = useState<string[]>(
     () => (initialTickers?.length ? initialTickers : DEFAULT_COMPARE_TICKERS).filter(t => byTicker.has(t))
   );
+  const [mobileMetric, setMobileMetric] = useState("margin");
   const [addQuery, setAddQuery] = useState("");
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -209,9 +210,8 @@ export function CompareStudio({
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
         {/* Header */}
-        <section className="flex flex-col justify-between gap-3 pb-3 pt-1 sm:flex-row sm:items-end sm:pt-2">
+        <section className="flex flex-wrap items-center justify-between gap-3 pb-3 pt-1 sm:pt-2">
           <div>
-            <p className="eyebrow text-[var(--amber)]">Side-by-Side Fundamentals</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
               Compare
             </h1>
@@ -445,10 +445,21 @@ export function CompareStudio({
 
         {/* Visual Metric Comparison Cards */}
         {selectedItems.length > 0 && <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="segmented justify-self-start lg:hidden" role="group" aria-label="Comparison chart">
+            {[
+              ["margin", "True FCF"],
+              ["comp", "Stock comp"],
+              ["growth", "Priced-in growth"],
+            ].map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={mobileMetric === id} onClick={() => setMobileMetric(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
           {/* True FCF Margin */}
-          <div className="card p-4 sm:p-5">
+          <div className={`card p-4 sm:p-5 ${mobileMetric === "margin" ? "" : "hidden lg:block"}`}>
             <div className="flex items-baseline justify-between gap-2">
-              <div className="eyebrow">True FCF Margin (FCF − SBC)</div>
+              <div className="text-xs font-semibold">True FCF margin (FCF − SBC)</div>
               {hasNegativeMargin && <span className="font-ticker text-2xs text-[var(--text-muted)]">0% center</span>}
             </div>
             <div className="mt-3.5 space-y-3">
@@ -507,9 +518,9 @@ export function CompareStudio({
           </div>
 
           {/* Stock Comp % */}
-          <div className="card p-4 sm:p-5">
-            <div className="eyebrow">
-              Stock Comp % (% of Revenue)
+          <div className={`card p-4 sm:p-5 ${mobileMetric === "comp" ? "" : "hidden lg:block"}`}>
+            <div className="text-xs font-semibold">
+              Stock compensation / revenue
             </div>
             <div className="mt-3.5 space-y-3">
               {selectedItems.map((item) => (
@@ -536,9 +547,9 @@ export function CompareStudio({
           </div>
 
           {/* Priced-In Growth */}
-          <div className="card p-4 sm:p-5">
-            <div className="eyebrow">
-              Priced-In Growth (10Y Rev CAGR)
+          <div className={`card p-4 sm:p-5 ${mobileMetric === "growth" ? "" : "hidden lg:block"}`}>
+            <div className="text-xs font-semibold">
+              Priced-in revenue growth · 10 years
             </div>
             <div className="mt-3.5 space-y-3">
               {selectedItems.map((item) => {
@@ -609,6 +620,7 @@ export function CompareStudio({
                           <small className="text-2xs text-[var(--text-muted)]">
                             {`$${value.fairValue.toFixed(2)}${typeof value.price === "number" ? ` vs $${value.price.toFixed(2)}` : ""}`}
                           </small>
+                          <small className="text-2xs text-[var(--text-muted)]">Valued {value.valuationDate}</small>
                         </span>
                       ) : <span className="text-[var(--text-muted)]">Unavailable</span>}
                     </td>

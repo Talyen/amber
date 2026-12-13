@@ -109,6 +109,8 @@ test("a failed profile refresh keeps this account's saved public link", async ({
   await page.route("**/api/account/profile", route => route.fulfill({ status: 503 }));
   const refreshed = page.waitForResponse(response => response.url().endsWith("/api/account/profile"));
   await page.goto("/contact");
+  await page.getByRole("button", { name: "Account menu" }).waitFor();
+  await page.evaluate(() => window.dispatchEvent(new Event("amber:profile-updated")));
   expect((await refreshed).status()).toBe(503);
   await page.getByRole("button", { name: "Account menu" }).click();
   await expect(page.getByRole("menuitem", { name: "Public Profile" })).toHaveAttribute("href", "/u/CachedOwner");

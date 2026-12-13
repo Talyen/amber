@@ -103,9 +103,9 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
         </div>
       </div>
 
-            <nav
+      <nav
         aria-label="Mobile navigation"
-        className="flex items-center justify-between gap-1 overflow-x-auto px-3 pb-2 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-center justify-between gap-1 overflow-x-auto px-3 pb-2 max-[370px]:px-1 max-[370px]:gap-0 max-[370px]:[&>a]:px-1 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {NAV_LINKS.map((item) => {
           const isActive = currentRoute === item.route;

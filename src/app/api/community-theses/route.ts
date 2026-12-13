@@ -10,10 +10,9 @@ import {
   type CommunityThesisItem,
 } from "@/lib/valuation-presets";
 
-const CACHE_HEADERS = {
-  "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
-};
-const ERROR_HEADERS = { "Cache-Control": "private, no-store" };
+// Authors can revoke publication. Only cache in the tagged server cache
+// invalidated by profile and thesis edits, never at a browser or shared edge.
+const CACHE_HEADERS = { "Cache-Control": "private, no-store" };
 
 export interface MarketCommunityThesisItem extends CommunityThesisItem {
   ticker: string;
@@ -153,7 +152,7 @@ export async function GET(request: Request) {
   }
 
   if (!/^[A-Z0-9.-]{1,10}$/.test(rawTicker)) {
-    return NextResponse.json({ error: "Invalid ticker." }, { status: 400, headers: ERROR_HEADERS });
+    return NextResponse.json({ error: "Invalid ticker." }, { status: 400, headers: CACHE_HEADERS });
   }
 
   const theses = await getCachedTickerCommunityTheses(rawTicker);

@@ -65,7 +65,7 @@
   --text-secondary-light: #625f58;
   --text-secondary-dark: #a9a8b0;
 
-  --text-muted-light: #76726a;
+  --text-muted-light: #69655e;
   --text-muted-dark: #86858f;
 
   /* Warm, tasteful Amber accent (>= 4.5:1 contrast on surfaces, exact 36° gold hue) */
@@ -611,7 +611,7 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
 }
 }
 
-/* Screener on narrow screens: one compact row per company (name left, fair value right). */
+/* Screener on narrow screens: one compact row per company (name left, selected metric right). */
 @container (width < 640px) {
   .amber-table--list tbody tr {
     display: flex;
@@ -645,12 +645,19 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   .amber-table--list tbody td {
     display: none;
   }
-  .amber-table--list tbody td[data-label="Upside"],
-  .amber-table--list tbody td[data-label="Insider Buys"],
-  .amber-table--list tbody td[data-label="Modeled Upside / Downside"] {
+  .amber-table--list tbody td[data-gap],
+  .amber-table--list tbody td[data-sorted="true"] {
     display: block;
     padding: 0;
     background: none;
+    flex: none;
+  }
+  .amber-table--list tbody td[data-sorted="true"]:not([data-gap])::before {
+    display: block;
+    content: attr(data-label);
+    font-size: var(--text-2xs);
+    text-align: right;
+    margin: 0;
   }
   .amber-table--list tbody td::before {
     content: none;

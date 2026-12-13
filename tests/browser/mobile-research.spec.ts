@@ -1,0 +1,39 @@
+import { expect, test } from "@playwright/test";
+
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+test("Explore shows the sorted metric alongside estimated upside on a phone", async ({ page }) => {
+  await page.goto("/");
+  const first = page.locator(".amber-table--list tbody tr").first();
+  await expect(first).toBeInViewport();
+  await page.getByLabel("Sort companies").selectOption("impliedCagr:desc");
+  await expect(first.locator('[data-label="Priced-In Growth"]')).toBeVisible();
+  await expect(first.locator('[data-label="Mkt Cap"]')).toBeHidden();
+  await expect(first.locator('[data-label="Upside"]')).toBeVisible();
+});
+
+test("the fair value shortcut brings the model into view", async ({ page }) => {
+  await page.goto("/t/NVDA");
+  await expect(page.getByRole("tab", { name: "Valuation" })).toBeEnabled();
+  await page.getByRole("button", { name: /See valuation assumptions/ }).tap();
+  await expect(page.getByRole("tab", { name: "Valuation" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Adjust the assumptions" })).toBeInViewport();
+});
+
+test("Compare switches between charts without scrolling past all three", async ({ page }) => {
+  await page.goto("/compare");
+  const picker = page.getByRole("group", { name: "Comparison chart" });
+  await picker.getByRole("button", { name: "Stock comp" }).tap();
+  await expect(page.getByText("Stock compensation / revenue", { exact: true })).toBeVisible();
+  await expect(page.getByText("True FCF margin (FCF − SBC)", { exact: true })).toBeHidden();
+  await picker.getByRole("button", { name: "Priced-in growth" }).tap();
+  await expect(page.getByText("Priced-in revenue growth · 10 years")).toBeVisible();
+});
+
+test("the sample portfolio takes the user to the paste field", async ({ page }) => {
+  await page.goto("/portfolio");
+  await page.getByRole("button", { name: "Paste my holdings" }).tap();
+  const field = page.getByLabel("Quick paste portfolio tickers");
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport();
+});
