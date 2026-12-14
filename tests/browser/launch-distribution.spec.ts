@@ -155,11 +155,11 @@ test("confirms signup, retries an unrecorded receipt with the same issue, and un
       now.getUTCDate() + (7 - now.getUTCDay()), 17)).toISOString();
     await client.query(`INSERT INTO weekly_digest_subscribers (id, email)
       VALUES ('legacy-unconfirmed-digest', 'legacy-digest@example.test')`);
-    const dispatch = () => execFileSync(process.execPath, [
+    const dispatch = (runAt = sunday) => execFileSync(process.execPath, [
       "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
       "--import", resolve("tests/browser/postgres-preload.mjs"), "--input-type=module", "-e",
       'const { sendSundaySignal } = await import("./scripts/send-sunday-signal.ts"); await sendSundaySignal({ now: new Date(process.argv[1]), wait: async () => {} });',
-      sunday,
+      runAt,
     ], { env: {
       ...process.env,
       DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
@@ -177,10 +177,11 @@ test("confirms signup, retries an unrecorded receipt with the same issue, and un
     expect(first.message.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
     expect(first.attempts).toBe(1);
     expect((await deliveries()).rowCount).toBe(1);
-    dispatch();
-    expect((await deliveries()).rows[0].attempts).toBe(1);
+    const monday = new Date(Date.parse(sunday) + 14 * 60 * 60 * 1000);
+    dispatch(monday.toISOString());
+    expect((await deliveries()).rows).toEqual([{ message: first.message, attempts: 1 }]);
     await client.query("UPDATE weekly_digest_deliveries SET sent_at = null");
-    dispatch();
+    dispatch(monday.toISOString());
     expect((await deliveries()).rows).toEqual([{ message: first.message, attempts: 2 }]);
 
     const unsubscribe = first.message.headers["List-Unsubscribe"].slice(1, -1);

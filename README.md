@@ -77,7 +77,7 @@ Run [Verify Filing Alert Email](https://github.com/Talyen/amber/actions/workflow
 
 ### Sunday Signal and distribution reporting
 
-Sunday Signal sends to confirmed subscribers once on Sundays at 16:23 UTC. A manual run of the Sunday Signal workflow uses Resend’s synthetic test inbox. `pnpm send:digest --preview` renders the next issue as text with a configured database. The scheduled run freezes the issue and uses one delivery key per subscriber and issue. Reconcile delivery records and provider activity before retrying an unresolved send beyond the provider’s idempotency window.
+Sunday Signal is scheduled for Sundays at 16:23 UTC. Delayed runs can deliver until Monday at 16:00 UTC using Sunday’s issue date and 16:00 UTC signup cutoff. A manual run of the Sunday Signal workflow uses Resend’s synthetic test inbox. `pnpm send:digest --preview` renders the next issue as text with a configured database. The scheduled run freezes the issue and uses one delivery key per subscriber and issue. Reconcile delivery records and provider activity before retrying an unresolved send beyond the provider’s idempotency window.
 
 Run `pnpm analytics:report 14` with a configured database to view aggregate chart copies and downloads, iframe copies, and embed clicks by route and referral group. Landing and page views have not been recorded since December 7, 2026, when per-page-view database writes were removed, so older rows are the only page-view counts. The report contains no visitor identifiers.
 
