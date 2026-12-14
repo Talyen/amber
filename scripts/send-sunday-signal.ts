@@ -12,13 +12,19 @@ const testAddress = "delivered@resend.dev";
 export function sundaySignalWindow(now: Date, preview = false) {
   const today = new Date(now.toISOString().slice(0, 10));
   const weekday = today.getUTCDay();
-  const sunday = preview && weekday ? new Date(+today + (7 - weekday) * day) : today;
-  if (!preview && weekday) throw new Error("Live Sunday Signal delivery runs on Sunday (UTC).");
+  // A delayed scheduled run must keep Sunday's issue and delivery keys.
+  const offset = preview ? (7 - weekday) % 7 : -weekday;
+  const sunday = new Date(+today + offset * day);
   const issueDate = sunday.toISOString().slice(0, 10);
+  const signupCutoff = `${issueDate}T16:00:00Z`;
+  const opensAt = Date.parse(signupCutoff);
+  if (!preview && (+now < opensAt || +now >= opensAt + day)) {
+    throw new Error("Sunday Signal delivery runs from Sunday 16:00 until Monday 16:00 UTC.");
+  }
   return {
     issueDate,
     since: new Date(+sunday - 7 * day).toISOString().slice(0, 10),
-    signupCutoff: `${issueDate}T16:00:00Z`,
+    signupCutoff,
   };
 }
 
@@ -163,7 +169,6 @@ export async function sendSundaySignal({
     }
     return;
   }
-  if (now < new Date(signupCutoff)) throw new Error("Sunday Signal sending starts Sunday at 16:00 UTC.");
 
   const [stored] = await sql`SELECT message FROM weekly_digest_issues WHERE issue_date = ${issueDate}::date`;
   let issue = stored?.message as IssueMessage | undefined;
