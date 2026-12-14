@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { AMBER_HOME_TITLE, AMBER_PRODUCT_TERMS } from "@/lib/agent-readiness";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import NavigationFeedback from "@/components/NavigationFeedback";
 import "./globals.css";
 
@@ -106,6 +107,7 @@ export default function RootLayout({
           <NavigationFeedback />
         </Suspense>
         {children}
+        <Analytics />
       </body>
     </html>
   );

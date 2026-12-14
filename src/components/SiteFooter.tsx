@@ -14,6 +14,12 @@ export function SiteFooter({ rightExtra, className = "mt-24" }: SiteFooterProps)
     <footer className={`${className} flex flex-col items-start justify-between gap-3 border-t border-[var(--border)] pt-5 text-2xs text-[var(--text-muted)] sm:flex-row sm:items-center`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <span>© {new Date().getFullYear()} Amber</span>
+        <Link href="/rankings" className="transition-colors hover:text-[var(--text-primary)]">
+          Rankings
+        </Link>
+        <Link href="/reverse-dcf-calculator" className="transition-colors hover:text-[var(--text-primary)]">
+          Reverse DCF
+        </Link>
         <Link href="/about" className="transition-colors hover:text-[var(--text-primary)]">
           About
         </Link>

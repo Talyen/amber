@@ -48,11 +48,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Link", value: AGENT_DISCOVERY_LINKS }],
       },
       {
-        source: "/:section(sectors|lenses|compare|feed|docs|developers|mcp)",
+        source: "/:section(sectors|lenses|rankings|reverse-dcf-calculator|compare|feed|docs|developers|mcp)",
         headers: [{ key: "Link", value: AGENT_DISCOVERY_LINKS }],
       },
       {
-        source: "/:section(sectors|lenses|compare|feed|docs|developers|mcp)/:path*",
+        source: "/:section(sectors|lenses|rankings|compare|feed|docs|developers|mcp)/:path*",
         headers: [{ key: "Link", value: AGENT_DISCOVERY_LINKS }],
       },
       {

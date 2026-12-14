@@ -53,6 +53,7 @@
   "dependencies": {
     "@microsoft/focusgroup-polyfill": "^1.0.2",
     "@neondatabase/serverless": "^1.2.1",
+    "@vercel/analytics": "^2.0.1",
     "better-auth": "^1.7.27",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^0.511.0",

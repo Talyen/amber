@@ -36,6 +36,18 @@ export default function DevelopersPage() {
           </pre>
         </section>
 
+        <section className="mt-8">
+          <h2 className="text-base font-semibold">Use in Google Sheets</h2>
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+            Pull live SEC fundamentals or a single metric directly into Google Sheets with <code className="font-mono-num text-xs">=IMPORTDATA(...)</code> and no API key:
+          </p>
+          <pre className="mt-3 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 font-mono-num text-xs">
+            <code>{`=IMPORTDATA("${SITE_URL}/api/v1/t/NVDA?format=csv")
+=IMPORTDATA("${SITE_URL}/api/v1/t/" & A2 & "?format=csv&field=true_fcf_margin_pct")
+=IMPORTDATA("${SITE_URL}/api/v1/t/" & A2 & "?format=csv&field=fair_value_usd")`}</code>
+          </pre>
+        </section>
+
         <ul className="mt-8 divide-y divide-[var(--border)] text-sm">
           {links.map(({ href, label, description }) => (
             <li key={href} className="py-3">

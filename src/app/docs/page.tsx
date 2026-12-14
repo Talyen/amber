@@ -70,7 +70,7 @@ export default function DocsPage() {
                   GET /api/v1/t/{"{ticker}"}
                 </div>
                 <p className="mt-1.5">
-                  Full company fundamentals, valuation, and SEC signals. Supports JSON or Markdown (<code className="font-mono-num text-xs">?format=markdown</code> or <code className="font-mono-num text-xs">Accept: text/markdown</code>).
+                  Full company fundamentals, valuation, and SEC signals. Supports JSON, Markdown (<code className="font-mono-num text-xs">?format=markdown</code> or <code className="font-mono-num text-xs">Accept: text/markdown</code>), CSV (<code className="font-mono-num text-xs">?format=csv</code>), or a single spreadsheet scalar (<code className="font-mono-num text-xs">?field=fair_value_usd</code>).
                 </p>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
                   <li>

@@ -1,0 +1,33 @@
+# amber-finance
+
+Zero-dependency Python client for [Amber](https://amberstocks.com) — free, keyless, SEC EDGAR-verified fundamentals, True Free Cash Flow (FCF minus SBC), Reverse DCF implied growth, filing diffs, and Form 4 insider buys.
+
+## Install
+
+```bash
+pip install amber-finance
+```
+
+## Quickstart
+
+```python
+import amber_finance as amber
+
+nvda = amber.get_company("NVDA")
+print(nvda["metrics"]["true_fcf_margin_pct"], nvda["officialValuation"])
+
+screen = amber.screen_companies(lens="cash-machines", min_true_fcf_margin=20, max_sbc_pct=5, limit=10)
+for row in screen["results"]:
+    print(row["ticker"], row["true_fcf_margin_pct"])
+
+signals = amber.get_signals(signal_type="insiders", limit=10)
+print(len(signals["signals"]))
+```
+
+## Publishing to PyPI
+
+```bash
+cd clients/python
+python3 -m build
+python3 -m twine upload dist/*
+```
