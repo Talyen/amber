@@ -28,29 +28,87 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
   const cheaper = comparison.price < fairValue;
   const growth = annualGrowth(points.map(point => point.revenue));
   const first = points[0], last = points.at(-1);
+  const bankRote = bank ? Math.max(0, Math.min(0.25, bank.normalizedReturnOnTangibleEquity)) : null;
   return (
     <section aria-label="Valuation rationale" className="card grid gap-6 p-5 lg:grid-cols-[1.4fr_1fr] lg:p-6">
-      <div className="space-y-3 text-sm text-[var(--text-secondary)]">
-        <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">Why Amber estimates {usd.format(fairValue)} per share</h2>
-        {!bank && growth != null && last && <p>
-          From FY{first.year} to FY{last.year}, revenue {growth < 0 ? "fell" : "grew"} {formatPct(Math.abs(growth))} a year.
-          {first.margin != null && last.margin != null && ` Operating margin moved from ${formatPct(first.margin)} to ${formatPct(last.margin)}.`}
-          {cashMargin != null && sectorMargin != null && ` The latest True FCF margin is ${formatPct(cashMargin)}, versus a sector median of ${formatPct(sectorMargin)} (${sector}).`}
-        </p>}
-        <p>
-          {bank ? <>The model starts with {usd.format(bank.tangibleBookPerShare)} of tangible book value per share and a {pct(Math.max(0, Math.min(.25, bank.normalizedReturnOnTangibleEquity)))} return on that equity.
-            It projects a {pct(bank.payoutRatio)} payout subject to capital needs. Discounted distributions contribute {usd.format(bank.presentValueOfDistributions)} and the discounted year-five share price contributes {usd.format(bank.presentValueOfTerminalPrice)}.</> :
-            <>Amber starts with {pct(hurdleRate)} annual price growth, then adjusts for sales growth, margin changes, dilution and how much investors pay for operating earnings compared with peers.
-              {value.method === "cappedBlend" && " It also blends in a growth estimate with a limit on its influence."}
-              {" "}The five-year target is {usd.format(fiveYearTarget)}. Discounting it at {pct(hurdleRate)} a year gives {usd.format(fairValue)} on the valuation date.</>}
-        </p>
-        {effect && <p>The most influential assumption tested was “{effect.assumption}”. It {effect.changeUsdPerShare > 0 ? "raised" : "lowered"} the estimate by {usd.format(Math.abs(effect.changeUsdPerShare))} per share.</p>}
-        <p><strong className="text-[var(--text-primary)]">What could change the conclusion? </strong>
-          {bank ? <>Lower returns on equity or more capital held back for credit losses could reduce shareholder payouts. The model assumes returns converge to {pct(bank.terminalReturnOnTangibleEquity)}.</> :
-            <>At the {usd.format(comparison.price)} close on {comparison.date}, a five-year target of {usd.format(breakEven)} would imply fair value equal to price.
-              {cheaper ? " Slower sales, lower margins or more shares could erase the upside." : " Faster sales growth or higher margins could justify a higher target."}</>}
-        </p>
-        <p className="text-xs">Valued {value.valuationDate} · Filing period ended {value.filingPeriodEnd}
+      <div className="space-y-4 text-sm text-[var(--text-secondary)]">
+        <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+          Why Amber estimates {usd.format(fairValue)} per share
+        </h2>
+
+        <dl className="divide-y divide-[var(--border)] border-y border-[var(--border)] text-xs">
+          {!bank && growth != null && last && (
+            <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
+              <dt className="font-medium text-[var(--text-muted)]">Operating track</dt>
+              <dd className="tabular-nums text-[var(--text-primary)]">
+                Rev {growth < 0 ? "−" : "+"}{formatPct(Math.abs(growth))}/yr (FY{first.year}–FY{last.year})
+                {first.margin != null && last.margin != null && ` · Op margin ${formatPct(first.margin)} → ${formatPct(last.margin)}`}
+                {cashMargin != null && sectorMargin != null && ` · True FCF ${formatPct(cashMargin)} vs. ${formatPct(sectorMargin)} ${sector} median`}
+              </dd>
+            </div>
+          )}
+
+          <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
+            <dt className="font-medium text-[var(--text-muted)]">{bank ? "Bank model" : "5-year target"}</dt>
+            <dd className="tabular-nums text-[var(--text-primary)]">
+              {bank && bankRote !== null ? (
+                <>
+                  TBV {usd.format(bank.tangibleBookPerShare)} · {pct(bankRote)} ROTE · {pct(bank.payoutRatio)} payout → {usd.format(bank.presentValueOfDistributions)} PV distributions + {usd.format(bank.presentValueOfTerminalPrice)} PV terminal
+                </>
+              ) : (
+                <>
+                  {usd.format(fiveYearTarget)} discounted at {pct(hurdleRate)}/yr → {usd.format(fairValue)}
+                </>
+              )}
+            </dd>
+          </div>
+
+          {effect && (
+            <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
+              <dt className="font-medium text-[var(--text-muted)]">Top sensitivity</dt>
+              <dd className="tabular-nums text-[var(--text-primary)]">
+                “{effect.assumption}” ({effect.changeUsdPerShare > 0 ? "+" : "−"}{usd.format(Math.abs(effect.changeUsdPerShare))}/sh)
+              </dd>
+            </div>
+          )}
+
+          <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
+            <dt className="font-medium text-[var(--text-muted)]">What changes it</dt>
+            <dd className="text-[var(--text-secondary)]">
+              {bank ? (
+                <>
+                  Assumes ROTE converges to {pct(bank.terminalReturnOnTangibleEquity)}; lower returns or credit-loss reserves reduce payouts.
+                </>
+              ) : (
+                <>
+                  Needs a {usd.format(breakEven)} 5-year target to match the {usd.format(comparison.price)} close ({comparison.date}).{" "}
+                  {cheaper ? "Slower sales, thinner margins, or dilution erase upside." : "Faster growth or higher margins needed for upside."}
+                </>
+              )}
+            </dd>
+          </div>
+        </dl>
+
+        <details className="text-xs text-[var(--text-secondary)]">
+          <summary className="cursor-pointer select-none font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]">
+            How this estimate works
+          </summary>
+          <p className="mt-2 leading-relaxed">
+            {bank ? (
+              <>
+                The bank model starts from tangible book value per share and normalized return on tangible equity, projects shareholder payouts subject to capital needs, and discounts both distributions and the year-five terminal share price back to the valuation date.
+              </>
+            ) : (
+              <>
+                Amber starts with {pct(hurdleRate)} annual price growth, then adjusts for sales growth, margin changes, dilution, and how much investors pay for operating earnings versus peers.
+                {value.method === "cappedBlend" && " It also blends in a growth estimate with a cap on its influence."}
+                {" "}Discounting the five-year target at {pct(hurdleRate)}/yr gives fair value on the valuation date.
+              </>
+            )}
+          </p>
+        </details>
+
+        <p className="text-xs text-[var(--text-muted)]">Valued {value.valuationDate} · Filing period ended {value.filingPeriodEnd}
           {value.provisional && " · Provisional earnings"}
           {value.withinResearchUniverse === false && " · Outside the model’s original research group"}
           {value.filingAccession && value.issuerId && /^\d{10}-\d\d-\d{6}$/.test(value.filingAccession) &&

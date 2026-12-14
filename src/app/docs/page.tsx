@@ -70,11 +70,19 @@ export default function DocsPage() {
                   GET /api/v1/t/{"{ticker}"}
                 </div>
                 <p className="mt-1.5">
-                  Read <code className="font-mono-num text-xs">officialValuation</code> for the five-year target, fair value per share, valuation date and comparison close, or the reason an estimate is unavailable. The company response also includes SEC-verified revenue, reported FCF, Stock-Based Compensation (SBC), True FCF (FCF minus SBC), 4-year net share dilution, Reverse DCF implied 10-year revenue growth, recent 10-K/10-Q prose diffs, and open-market Form 4 insider buys. Pass <code className="font-mono-num text-xs">?format=markdown</code> or <code className="font-mono-num text-xs">Accept: text/markdown</code> for Markdown.
+                  Full company fundamentals, valuation, and SEC signals. Supports JSON or Markdown (<code className="font-mono-num text-xs">?format=markdown</code> or <code className="font-mono-num text-xs">Accept: text/markdown</code>).
                 </p>
-                <p>
-                  <code className="font-mono-num text-xs">metrics.reverse_dcf</code> contains the Valuation Studio’s baseline assumptions and solver status. A <code className="font-mono-num text-xs">low</code> or <code className="font-mono-num text-xs">high</code> status means the implied-growth value is a bound. With <code className="font-mono-num text-xs">negative-ev</code>, the solver has no usable starting value.
-                </p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+                  <li>
+                    <code className="font-mono-num">officialValuation</code>: five-year target, fair value per share, valuation date, comparison close, or unavailable reason.
+                  </li>
+                  <li>
+                    <code className="font-mono-num">metrics</code>: SEC-verified revenue, FCF, SBC, True FCF, 4Y net dilution, recent 10-K/10-Q diffs, and Form 4 insider buys.
+                  </li>
+                  <li>
+                    <code className="font-mono-num">metrics.reverse_dcf</code>: baseline assumptions and solver status (<code className="font-mono-num">low</code>/<code className="font-mono-num">high</code> indicate a bound; <code className="font-mono-num">negative-ev</code> has no starting value).
+                  </li>
+                </ul>
                 <pre className="mt-2.5 overflow-x-auto rounded-lg bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
 {`curl -s "${SITE_URL}/api/v1/t/NVDA"
 curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
@@ -129,15 +137,17 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               4. Rate Limits, Versioning &amp; Errors
             </h2>
-            <p className="mt-2">
-              The public REST endpoints share a quota of 120 requests per IP address per 60-second window. <code>RateLimit-Policy</code> describes the quota. <code>RateLimit</code> reports how many requests remain (<code>r</code>) and the seconds until reset (<code>t</code>). Wait the number of seconds in <code>Retry-After</code> after a <code>429</code> response.
-            </p>
-            <p className="mt-2">
-              The supported routes start with <code>/api/v1/</code>. Existing <code>/api/public/</code> URLs remain available. Breaking changes get a new major version in the URL. Amber signals any planned retirement at least 90 days in advance using <code>Deprecation</code> (RFC 9745), <code>Sunset</code> (RFC 8594) and a link to migration instructions.
-            </p>
-            <p className="mt-2">
-              Public REST errors return JSON with machine-readable <code className="font-mono-num text-xs">code</code>, <code className="font-mono-num text-xs">message</code>, and <code className="font-mono-num text-xs">resolution</code> fields. The OpenAPI document defines the error schema and HTTP status codes.
-            </p>
+            <ul className="mt-2 list-disc space-y-2 pl-5">
+              <li>
+                <strong className="text-[var(--text-primary)]">Rate limits:</strong> 120 requests per IP per 60-second window across public REST endpoints. Inspect <code className="font-mono-num text-xs">RateLimit-Policy</code>, <code className="font-mono-num text-xs">RateLimit</code> (<code className="font-mono-num text-xs">r</code> remaining, <code className="font-mono-num text-xs">t</code> reset seconds), and <code className="font-mono-num text-xs">Retry-After</code> on <code className="font-mono-num text-xs">429</code>.
+              </li>
+              <li>
+                <strong className="text-[var(--text-primary)]">Versioning:</strong> Supported routes use <code className="font-mono-num text-xs">/api/v1/</code> (legacy <code className="font-mono-num text-xs">/api/public/</code> remains available). Planned retirements give ≥90 days notice via <code className="font-mono-num text-xs">Deprecation</code> (RFC 9745) and <code className="font-mono-num text-xs">Sunset</code> (RFC 8594) headers.
+              </li>
+              <li>
+                <strong className="text-[var(--text-primary)]">Errors:</strong> JSON payloads with machine-readable <code className="font-mono-num text-xs">code</code>, <code className="font-mono-num text-xs">message</code>, and <code className="font-mono-num text-xs">resolution</code> fields (schemas in <code className="font-mono-num text-xs">/openapi.json</code>).
+              </li>
+            </ul>
           </section>
         </div>
 
