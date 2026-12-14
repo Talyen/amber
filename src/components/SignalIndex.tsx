@@ -146,14 +146,14 @@ export function SignalIndex({
   entries,
   initialLensId = null,
   lensHeader = null,
-  researchGuide = null,
+  footerDisclosure = null,
   insiderBuySummaries = {},
   materialEventSummaries = {},
 }: {
   entries: ExploreEntry[];
   initialLensId?: string | null;
   lensHeader?: React.ReactNode;
-  researchGuide?: React.ReactNode;
+  footerDisclosure?: React.ReactNode;
   insiderBuySummaries?: Record<string, InsiderBuySummary>;
   materialEventSummaries?: Record<string, MaterialEventSummary>;
 }) {
@@ -1313,8 +1313,8 @@ export function SignalIndex({
           )}
         </section>
 
-        {researchGuide}
-        <SiteFooter />
+        {footerDisclosure}
+        <SiteFooter className={footerDisclosure ? "mt-6" : "mt-24"} />
       </main>
     </div>
   );

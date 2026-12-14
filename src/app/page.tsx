@@ -29,7 +29,7 @@ export default async function HomePage() {
 
   return (
     <SignalIndex
-      researchGuide={<ResearchGuide />}
+      footerDisclosure={<HomepageAboutDisclosure />}
       entries={entries.map(toExploreEntry)}
       insiderBuySummaries={insiderBuySummaries}
       materialEventSummaries={materialEventSummaries}
@@ -37,37 +37,26 @@ export default async function HomePage() {
   );
 }
 
-function ResearchGuide() {
+function HomepageAboutDisclosure() {
   const linkClass = "underline decoration-[var(--border-strong)] underline-offset-2 hover:text-[var(--text-primary)]";
   return (
-    <section aria-labelledby="amber-research" className="mt-20 grid gap-x-12 gap-y-8 border-t border-[var(--border)] pt-10 text-xs leading-relaxed text-[var(--text-secondary)] sm:grid-cols-2">
-      <div>
-        <h2 id="amber-research" className="text-sm font-semibold text-[var(--text-primary)]">Stock screener and fundamental stock research</h2>
-        <p className="mt-2">
-          Amber covers US-listed companies using financial statements and disclosures filed with the Securities and Exchange Commission. Use the stock screener to narrow the list by sector or market capitalization, then compare companies on cash generation, stock-based compensation, and changes in diluted shares. Each company page identifies the latest filing and reporting period, so you can tell which results the figures reflect.
+    <details className="mt-16 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-secondary)]">
+      <summary className="cursor-pointer select-none font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]">
+        About Amber — SEC filings, True Free Cash Flow &amp; public API
+      </summary>
+      <div className="mt-3 max-w-3xl space-y-2 leading-relaxed">
+        <p>
+          Amber is a free stock screener for fundamental research on US-listed companies using official SEC EDGAR financial statements and disclosures. Compare companies on True Free Cash Flow (operating cash flow minus capital expenditures and stock-based compensation), four-year diluted share changes, and Reverse DCF implied growth—or put up to five tickers side by side in{" "}
+          <Link href="/compare" className={linkClass}>company comparison</Link>.
+        </p>
+        <p>
+          Banks and insurers switch to tangible book value and ROTCE, while REITs switch to FFO. Browse filing risk-factor diffs and Form 4 insider buys in the{" "}
+          <Link href="/feed" className={linkClass}>signal feed</Link>, read the full methodology on{" "}
+          <Link href="/about" className={linkClass}>About</Link>, or query the keyless{" "}
+          <Link href="/docs" className={linkClass}>REST API</Link> and{" "}
+          <Link href="/mcp" className={linkClass}>MCP server</Link>.
         </p>
       </div>
-      <div>
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Compare cash flow and valuation</h3>
-        <p className="mt-2">
-          True Free Cash Flow subtracts capital expenditures and stock-based compensation from operating cash flow. Read it alongside reported free cash flow and the four-year change in diluted shares to see whether a company&apos;s cash generation and ownership trends tell the same story. Reverse DCF estimates the revenue growth implied by the current valuation under the model&apos;s assumptions. Use the <Link href="/compare" className={linkClass}>company comparison</Link> to put up to five tickers side by side.
-        </p>
-        <p className="mt-2">
-          Business models call for different measures. Amber shows tangible book value and return on tangible common equity for banks and insurers, and funds from operations for real estate investment trusts. A missing figure means Amber does not have a comparable value for that measure and ticker. Check the as-of date before using a closing price in a comparison or investment note.
-        </p>
-      </div>
-      <div>
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Read SEC filings and insider activity</h3>
-        <p className="mt-2">
-          Browse the <Link href="/feed" className={linkClass}>signal feed</Link> to see what companies added or removed from risk factors and management discussion in recent annual and quarterly SEC filings, alongside open-market Form 4 insider purchases. Follow the source links to read the relevant disclosure and review the filing date separately from the transaction or reporting period.
-        </p>
-      </div>
-      <div>
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Use Amber data in your own research</h3>
-        <p className="mt-2">
-          Fetch a company snapshot, run a screen, or retrieve recent signals from the <Link href="/docs" className={linkClass}>Amber API documentation</Link>. The <Link href="/developers" className={linkClass}>developer portal</Link> has a first request you can run without an account, and the <Link href="/mcp" className={linkClass}>Amber MCP server</Link> offers the same core research tasks to compatible clients. Cite the original filing or the linked Amber page when sharing figures.
-        </p>
-      </div>
-    </section>
+    </details>
   );
 }

@@ -61,10 +61,10 @@ test.describe("server-rendered discovery", () => {
     await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
     const levels = await main.getByRole("heading").evaluateAll((headings) => headings.map((heading) => Number(heading.tagName.slice(1))));
     expect(levels.every((level, index) => index === 0 || level <= levels[index - 1] + 1)).toBe(true);
-    await expect(main.getByRole("heading", { name: "Stock screener and fundamental stock research" })).toBeVisible();
-    await expect(main.getByRole("link", { name: "Amber API documentation", exact: true })).toHaveAttribute("href", "/docs");
-    await expect(main.getByRole("link", { name: "Amber MCP server", exact: true })).toHaveAttribute("href", "/mcp");
-    await expect(main.getByRole("link", { name: "developer portal", exact: true })).toHaveAttribute("href", "/developers");
+    await expect(main.getByRole("link", { name: "About", exact: true })).toHaveAttribute("href", "/about");
+    await expect(main.getByRole("link", { name: "API Docs", exact: true })).toHaveAttribute("href", "/docs");
+    await expect(main.getByRole("link", { name: "MCP", exact: true })).toHaveAttribute("href", "/mcp");
+    await expect(main.getByRole("link", { name: "Developers", exact: true })).toHaveAttribute("href", "/developers");
     await expect(main.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/Talyen/amber");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", /^https?:\/\/[^/]+\/?$/);
