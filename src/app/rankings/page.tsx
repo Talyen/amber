@@ -4,7 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { getFundamentalsIndex, getInsiderBuySummaries } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
-import { buildRankingRows, RANKING_DEFINITIONS } from "@/lib/rankings";
+import { buildRankingRows, RANKING_DEFINITIONS, type RankedCompanyRow, type RankingSlug } from "@/lib/rankings";
+import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 86400;
@@ -16,6 +17,15 @@ export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/rankings` },
 };
 
+function rankingValue(slug: RankingSlug, { entry, insiderBuy }: RankedCompanyRow): string {
+  switch (slug) {
+    case "highest-stock-based-compensation": return formatPct(entry.sbcPctRevenue);
+    case "biggest-share-buybacks": return `${formatPct(entry.netDilutionCagr, true)}/yr`;
+    case "lowest-implied-growth": return entry.impliedCagr !== null ? formatPct(entry.impliedCagr, true) : "—";
+    case "largest-insider-buys": return insiderBuy ? formatCurrencyCompact(insiderBuy.totalBuyValue) : "—";
+  }
+}
+
 export default async function RankingsHubPage() {
   const [entries, insiderBuySummaries] = await Promise.all([
     getFundamentalsIndex(),
@@ -26,13 +36,9 @@ export default async function RankingsHubPage() {
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="index" />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <p className="eyebrow text-[var(--amber)]">Updated Nightly from SEC EDGAR</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-          Fundamental Rankings
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl" title="Updated nightly from SEC XBRL filings and Form 4 disclosures">
+          Rankings
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">
-          Live leaderboards computed directly from SEC XBRL filings and Form 4 disclosures across 700+ US-listed companies.
-        </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {RANKING_DEFINITIONS.map((ranking) => {
@@ -50,22 +56,19 @@ export default async function RankingsHubPage() {
                     </h2>
                     <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--amber)]" />
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {ranking.subtitle}
-                  </p>
                 </div>
 
                 {top.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-3">
-                    {top.map(({ entry }) => (
-                      <span
-                        key={entry.ticker}
-                        className="font-ticker rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold text-[var(--text-primary)]"
-                      >
-                        {entry.ticker}
-                      </span>
+                  <ol className="mt-4 space-y-1.5" title={ranking.subtitle}>
+                    {top.map((row, i) => (
+                      <li key={row.entry.ticker} className="flex items-baseline gap-3 text-sm">
+                        <span className="font-mono-num w-3 text-xs text-[var(--text-muted)]">{i + 1}</span>
+                        <span className="font-ticker w-14 font-semibold text-[var(--text-primary)]">{row.entry.ticker}</span>
+                        <span className="min-w-0 flex-1 truncate text-xs text-[var(--text-secondary)]">{row.entry.name}</span>
+                        <span className="font-mono-num text-[var(--text-primary)]">{rankingValue(ranking.slug, row)}</span>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 )}
               </Link>
             );
