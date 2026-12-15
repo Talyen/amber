@@ -117,12 +117,10 @@ export function HistoricalValuationBands({
     <section className="mt-6 card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+          <h2 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
+            title={`Current multiple (${latest.multiple.toFixed(1)}x) vs. ${historicalCount}-period median (${med.toFixed(1)}x) with a ±20% fair band`}>
             Historical Valuation Bands ({metricLabel})
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Current multiple ({latest.multiple.toFixed(1)}x) vs. {historicalCount}-period median ({med.toFixed(1)}x) with a ±20% fair band.
-          </p>
         </div>
         <span className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${badge.cls}`}>
           {badge.text}

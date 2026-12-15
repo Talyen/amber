@@ -131,8 +131,7 @@ export function OfficialValuationScenario({ valuation }: { valuation: Valued }) 
 function ScenarioCard({ title, about, children }: { title: string; about: string; children: React.ReactNode }) {
   return (
     <section className="card p-5 sm:p-6">
-      <h3 className="text-base font-semibold">{title}</h3>
-      <p className="mt-1 text-sm text-[var(--text-secondary)]">{about}</p>
+      <h3 className="text-base font-semibold" title={about}>{title}</h3>
       {children}
     </section>
   );
