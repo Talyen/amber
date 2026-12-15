@@ -116,8 +116,8 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
         </p>
       </div>
       {range && <div className="self-center rounded-lg bg-[var(--surface-subtle)] p-4">
-        <h3 className="font-semibold">Fair value sensitivity</h3>
-        <p className="mt-1 text-xs text-[var(--text-secondary)]">Only the {range.variable} changes. Each bar shows the resulting value per share.</p>
+        <h3 className="font-semibold" title={`Only the ${range.variable} changes; each bar is the resulting value per share`}>Fair value sensitivity</h3>
+        <p className="mt-0.5 text-xs text-[var(--text-secondary)] first-letter:uppercase">{range.variable}</p>
         <div className="mt-4 space-y-3">
           {[[range.left, range.low], [range.base, fairValue], [range.right, range.high]].map(([input, result], i) => (
             <div key={i}>

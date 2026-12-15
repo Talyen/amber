@@ -120,12 +120,9 @@ export function SectorPeersTable({
     <section className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold text-[var(--text-primary)]">
+          <h3 className="text-base font-semibold text-[var(--text-primary)]" title={`Green marks the strongest figure in each column; dimmed figures trail ${current.ticker}`}>
             {current.sector} peers
           </h3>
-          <p className="mt-0.5 text-2xs text-[var(--text-muted)]">
-            <span className="font-semibold text-[var(--positive)]">Green</span> marks the strongest fundamental in each column; dimmed figures trail {current.ticker}.
-          </p>
         </div>
         <Link
           href={`/compare?t=${compareTickers.join(",")}`}
