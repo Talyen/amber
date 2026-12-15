@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { getOfficialValuation } from "@/lib/official-valuation-reader";
+import { shortDate } from "@/lib/display-date";
 import { REVERSE_DCF_PARAMS } from "@/lib/valuation-link";
 import { notFound } from "next/navigation";
 import { getCompanySnapshot } from "@/data/repository";
 import { EmbedChartFrame } from "@/components/EmbedChartFrame";
 import { RevenueSankey } from "@/components/RevenueSankey";
-import { computeAnnualMetrics, defaultDcfFromMetrics, isFinancialInstitution, supportsReverseDcf } from "@/lib/finance";
+import { computeAnnualMetrics, defaultDcfFromMetrics, isFinancialInstitution, supportsReverseDcf, formatSharePrice } from "@/lib/finance";
 
 type EmbedChartType = "valuation" | "sankey" | "true-fcf" | "reverse-dcf";
 
@@ -55,8 +56,8 @@ export default async function EmbedTickerPage({
           <h1 className="font-semibold">{company.ticker}, Fair value estimate</h1>
           {valuation.status === "valued" ? (
             <div className="mt-2 space-y-1">
-              <p>Fair value as of {valuation.valuationDate}: <strong>${valuation.fairValue.toFixed(2)} per share</strong></p>
-              <p>Five-year target: ${valuation.fiveYearTarget.toFixed(2)}, Entry ceiling: ${valuation.entryCeiling.toFixed(2)}</p>
+              <p>Fair value as of {shortDate(valuation.valuationDate)}: <strong>{formatSharePrice(valuation.fairValue)} per share</strong></p>
+              <p>Five-year target: {formatSharePrice(valuation.fiveYearTarget)}, Entry ceiling: {formatSharePrice(valuation.entryCeiling)}</p>
             </div>
           ) : <p>{valuation.reason}</p>}
         </section>

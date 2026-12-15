@@ -280,6 +280,6 @@ describe("Amber finance engine", () => {
 
 it("compact amounts below one thousand preserve dollars and cents", () => {
   assert.equal(formatCurrencyCompact(0.0003), "$300");
-  assert.equal(formatCurrencyCompact(-0.00000049), "-$0.49");
+  assert.equal(formatCurrencyCompact(-0.00000049), "−$0.49");
   assert.equal(formatCurrencyCompact(0.001), "$1K");
 });

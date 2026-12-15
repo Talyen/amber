@@ -5,8 +5,7 @@ import {
   type CompanySnapshot,
   type ComputedAnnual,
   formatPct,
-  isFinancialInstitution,
-} from "@/lib/finance";
+  isFinancialInstitution, formatSharePrice } from "@/lib/finance";
 import { indexPriceAndFundamentals } from "@/lib/price-fundamentals";
 
 interface PriceVsFundamentalsChartProps {
@@ -71,6 +70,11 @@ export function PriceVsFundamentalsChart({
   const minVal = lowest - Math.abs(lowest) * 0.1;
   const range = Math.max(1, maxVal - minVal);
 
+  // Label the axis as change since the base year, on a round step, instead of raw index points.
+  const headroom = maxVal - 100;
+  const axisStep = headroom > 200 ? 100 : headroom > 80 ? 50 : 25;
+  const topTick = headroom >= axisStep ? 100 + Math.floor(headroom / axisStep) * axisStep : null;
+
   const xFor = (i: number) =>
     padL + (i / Math.max(1, indexed.length - 1)) * plotW;
   const yFor = (v: number) => padT + ((maxVal - v) / range) * plotH;
@@ -86,9 +90,10 @@ export function PriceVsFundamentalsChart({
     <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]" title={`Indexed to 100 in ${indexed[0].fiscalYear}`}>
+          <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
             Price vs. {fundLabel}
           </h3>
+          <p className="mt-0.5 text-2xs text-[var(--text-muted)]">Change since {indexed[0].fiscalYear}</p>
         </div>
 
         <span
@@ -110,10 +115,10 @@ export function PriceVsFundamentalsChart({
         <div>
           <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
             <span className="h-0.5 w-2.5 bg-[var(--amber)]" />
-            Share Price
+            Share price
           </div>
           <div className="font-mono-num font-semibold text-[var(--amber)]">
-            ${active.price.toFixed(2)}{" "}
+            {formatSharePrice(active.price)}{" "}
             <span className="text-2xs font-normal text-[var(--text-muted)]">
               ({formatPct(active.priceIdx - 100, true, 0)})
             </span>
@@ -125,7 +130,7 @@ export function PriceVsFundamentalsChart({
             {fundLabel}
           </div>
           <div className="font-mono-num font-semibold text-[var(--text-primary)]">
-            ${active.fundVal.toFixed(2)}{" "}
+            {formatSharePrice(active.fundVal)}{" "}
             <span className="text-2xs font-normal text-[var(--text-muted)]">
               ({formatPct(active.fundIdx - 100, true, 0)})
             </span>
@@ -156,16 +161,29 @@ export function PriceVsFundamentalsChart({
             textAnchor="end"
             className="font-mono-num fill-[var(--text-muted)] text-2xs"
           >
-            100
+            0%
           </text>
-          <text
-            x={padL - 8}
-            y={padT + 6}
-            textAnchor="end"
-            className="font-mono-num fill-[var(--text-muted)] text-2xs"
-          >
-            {Math.round(maxVal)}
-          </text>
+          {topTick !== null && (
+            <g>
+              <line
+                x1={padL}
+                y1={yFor(topTick)}
+                x2={W - padR}
+                y2={yFor(topTick)}
+                stroke="var(--border)"
+                strokeDasharray="3 3"
+                strokeOpacity={0.6}
+              />
+              <text
+                x={padL - 8}
+                y={yFor(topTick) + 3.5}
+                textAnchor="end"
+                className="font-mono-num fill-[var(--text-muted)] text-2xs"
+              >
+                {formatPct(topTick - 100, true, 0)}
+              </text>
+            </g>
+          )}
 
           {/* Lines */}
           <path

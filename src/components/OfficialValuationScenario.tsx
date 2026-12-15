@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { shortDate } from "@/lib/display-date";
+import { formatSharePrice } from "@/lib/finance";
 import { valueBank } from "@/lib/bank-valuation/model";
 import type { OfficialValuation } from "@/lib/official-valuation";
 import { UpsidePill } from "@/components/UpsidePill";
@@ -93,9 +95,9 @@ function ScenarioResult({
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
       <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-[var(--text-secondary)]">
-        <span>Value at {valuation.valuationDate}</span>
+        <span>Value at {shortDate(valuation.valuationDate)}</span>
         <strong className="font-mono-num text-xl font-semibold text-[var(--text-primary)]">
-          {value === null ? "Unavailable" : `$${value.toFixed(2)} per share`}
+          {value === null ? "Unavailable" : `${formatSharePrice(value)} per share`}
         </strong>
         {changed && value !== null && (
           <span className="inline-flex items-center gap-1.5 text-xs">
@@ -156,7 +158,7 @@ function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued;
   return (
     <ScenarioCard
       title={changed ? "Your scenario" : "Adjust the assumptions"}
-      about={`Filed operating earnings were $${earnings.toFixed(2)} per diluted share, annualized. The sliders start at 0% growth and the multiple that reproduces Amber’s five-year target.`}
+      about={`Filed operating earnings were ${formatSharePrice(earnings)} per diluted share, annualized. The sliders start at 0% growth and the multiple that reproduces Amber’s five-year target.`}
     >
       <div className="mt-5 grid gap-6 sm:grid-cols-3">
         <AssumptionField label="Annual operating earnings per share growth (%)" shortLabel="Earnings growth / yr" text={growth} onChange={setGrowth}

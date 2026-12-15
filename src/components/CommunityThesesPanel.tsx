@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import type { MarketCommunityThesisItem } from "@/app/api/community-theses/route";
-import { formatPct, scenarioIrrLabel } from "@/lib/finance";
+import { formatPct, scenarioIrrLabel, formatSharePrice } from "@/lib/finance";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 
 export function CommunityThesesPanel() {
@@ -115,7 +115,7 @@ export function CommunityThesesPanel() {
                   rel="nofollow"
                   className="shrink-0 font-medium text-[var(--amber)] hover:underline"
                 >
-                  {item.fairValueToday !== null ? `Thesis value $${item.fairValueToday.toFixed(2)} →` : "Open model →"}
+                  {item.fairValueToday !== null ? `Thesis value ${formatSharePrice(item.fairValueToday)} →` : "Open model →"}
                 </Link>
               </div>
             </div>

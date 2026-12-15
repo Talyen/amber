@@ -6,6 +6,7 @@ import {
   computeCompanyValuation,
   formatCurrencyCompact,
   formatPct,
+  asciiSigns,
   isFinancialInstitution,
   reverseDcfTargetMargin,
   type CompanySnapshot,
@@ -315,7 +316,7 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
   lines.push(`- SEC Filing Diffs & Form 4 Insiders: ${payload.urls.filings}`);
   lines.push("");
 
-  return lines.join("\n");
+  return asciiSigns(lines.join("\n"));
 }
 
 export interface AgentScreenerFilters {

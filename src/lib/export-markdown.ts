@@ -6,6 +6,7 @@ import {
   computeNetDilutionCagr,
   formatCurrencyCompact,
   formatPct,
+  asciiSigns,
   isFinancialInstitution,
 } from "@/lib/finance";
 import { canonicalComparisonSlug, type ComparisonEntry } from "@/lib/compare";
@@ -55,7 +56,7 @@ export function buildTickerMarkdown(
     `*Source: SEC EDGAR ${company.lastFiling.type} (${company.lastFiling.date}) | Interactive model on [Amber](${siteOrigin}/t/${company.ticker})*`,
   ];
 
-  return lines.join("\n");
+  return asciiSigns(lines.join("\n"));
 }
 
 export function buildTickerPlainText(
@@ -70,7 +71,7 @@ export function buildTickerPlainText(
   const dilution = computeNetDilutionCagr(company.annuals);
   const showFcf = !isFinancialInstitution(company);
 
-  return [
+  return asciiSigns([
     `${company.name} (${company.ticker}) - $${company.price.toFixed(2)}`,
     valuationLine(valuation),
     `Market Cap: ${formatCurrencyCompact(company.marketCap)} | Enterprise Value: ${formatCurrencyCompact(ev)}`,
@@ -83,7 +84,7 @@ export function buildTickerPlainText(
     `Implied 10Y Revenue Growth: ${impliedCagr === null ? "Unavailable" : `${formatPct(impliedCagr)}/yr`}`,
     "",
     `Source: SEC EDGAR ${company.lastFiling.type} (${company.lastFiling.date}) - ${siteOrigin}/t/${company.ticker}`,
-  ].join("\n");
+  ].join("\n"));
 }
 
 export function buildTickerAiContext(
@@ -130,7 +131,7 @@ export function buildTickerAiContext(
     "",
     `Source: SEC EDGAR via Amber (${siteOrigin}/t/${company.ticker})`
   );
-  return lines.join("\n");
+  return asciiSigns(lines.join("\n"));
 }
 
 export function buildComparisonMarkdown(
@@ -163,5 +164,5 @@ export function buildComparisonMarkdown(
     `*Source: SEC EDGAR XBRL | Interactive comparison on [Amber](${slug})*`,
   ];
 
-  return lines.join("\n");
+  return asciiSigns(lines.join("\n"));
 }

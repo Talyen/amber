@@ -148,7 +148,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
               <span className="h-2 w-2 rounded-full bg-[var(--amber)]" />
-              Gross Margin ({gpSeries[gpSeries.length - 1].fiscalYear})
+              Gross margin ({gpSeries[gpSeries.length - 1].fiscalYear})
             </div>
             <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
               {formatPct(latestGm)}
@@ -181,7 +181,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
               <span className="h-2 w-2 rounded-full bg-[var(--text-primary)]" />
-              Operating Margin ({opSeries[opSeries.length - 1].fiscalYear})
+              Operating margin ({opSeries[opSeries.length - 1].fiscalYear})
             </div>
             <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
               {formatPct(latestOp)}
@@ -233,7 +233,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
             viewBox={`0 0 ${W} ${H}`}
             className="h-auto w-full"
             role="img"
-            aria-label={`${company.ticker} multi-year Gross Margin, Operating Margin, and ROIC trend`}
+            aria-label={`${company.ticker} multi-year gross margin, operating margin, and ROIC trend`}
           >
             {yTicks.map((val) => {
               const y = yFor(val);
@@ -345,7 +345,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
         return (
           <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--border)] pt-5 sm:grid-cols-3">
             <div className="min-w-0">
-              <div className="text-2xs text-[var(--text-muted)]">Balance Sheet</div>
+              <div className="text-2xs text-[var(--text-muted)]">Balance sheet</div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
                 {health.isNetCash ? (
                   <span className="text-[var(--positive)]">
@@ -369,7 +369,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
 
             <div className="min-w-0">
               <div className="text-2xs text-[var(--text-muted)]">
-                ROIC − WACC Spread ({wacc}% WACC)
+                ROIC − WACC spread ({wacc}% WACC)
               </div>
               <div
                 className={`font-mono-num mt-0.5 text-sm font-semibold ${
@@ -388,7 +388,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
 
             <div className="min-w-0">
               <div className="text-2xs text-[var(--text-muted)]">
-                Cash Conversion (True FCF / EBIT)
+                Cash conversion (True FCF / EBIT)
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
                 {health.cashConversionPct !== null

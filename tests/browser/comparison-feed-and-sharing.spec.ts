@@ -39,7 +39,7 @@ test("failed watchlist headlines can be retried in the same edition", async ({ p
   available = true;
   await page.getByRole("button", { name: "Retry headlines" }).click();
   await expect(page.getByText("Nvidia opens a new office")).toBeVisible();
-  await expect(page.getByRole("button", { name: /My Watchlist/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /My watchlist/ })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("metric help stays open after a click and supports keyboard dismissal", async ({ page }) => {

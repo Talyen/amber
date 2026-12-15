@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { shortDate } from "@/lib/display-date";
+import { Quiet } from "@/components/Quiet";
 import dynamic from "next/dynamic";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -39,7 +41,7 @@ const ExploreScreenerDrawer = dynamic(
   { ssr: false }
 );
 import {
-  getValuationBusiness, matchesReitPriceToFfo, formatCurrencyCompact, formatPct } from "@/lib/finance";
+  getValuationBusiness, matchesReitPriceToFfo, formatCurrencyCompact, formatPct, formatSharePrice } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import {
   compareInsiderBuyDates,
@@ -693,10 +695,10 @@ export function SignalIndex({
               {buyInfo?.latestDate ?? "N/A"}
             </td>
             <td data-label="True FCF %" data-sorted={sortKey === "trueFcfMargin"} className="font-mono-num">
-              {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
+              <Quiet>{formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}</Quiet>
             </td>
             <td data-label="Priced-In Growth" data-sorted={sortKey === "impliedCagr"} className="font-mono-num font-medium">
-              {formatPct(c.impliedCagr)}
+              <Quiet>{formatPct(c.impliedCagr)}</Quiet>
             </td>
           </>
         ) : isEventLens ? (
@@ -736,19 +738,19 @@ export function SignalIndex({
           <>
             <td data-label="Price" className="font-mono-num text-[var(--text-secondary)]">
               {c.officialValuation?.status === "valued"
-                ? `$${c.officialValuation.comparison.price.toFixed(2)}`
-                : typeof c.price === "number" ? `$${c.price.toFixed(2)}` : "N/A"}
+                ? formatSharePrice(c.officialValuation.comparison.price)
+                : typeof c.price === "number" ? formatSharePrice(c.price) : "N/A"}
               {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
-                  Close {c.officialValuation.comparison.date}
+                  Close {shortDate(c.officialValuation.comparison.date)}
                 </span>
               )}
             </td>
             <td data-label="Fair Value" title={c.officialValuation?.status === "valued" ? "Estimated value at the displayed close" : c.fairValueIssue} className="font-mono-num font-medium text-[var(--text-primary)]">
-              {typeof c.fairValue === "number" ? `$${c.fairValue.toFixed(2)}` : "N/A"}
+              {typeof c.fairValue === "number" ? formatSharePrice(c.fairValue) : "N/A"}
               {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
-                  {c.officialValuation.valuationDate}
+                  {shortDate(c.officialValuation.valuationDate)}
                 </span>
               )}
             </td>
@@ -765,10 +767,10 @@ export function SignalIndex({
                 : "N/A"}
             </td>
             <td data-label="True FCF %" data-sorted={sortKey === "trueFcfMargin"} className="font-mono-num">
-              {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
+              <Quiet>{formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}</Quiet>
             </td>
             <td data-label="Priced-In Growth" data-sorted={sortKey === "impliedCagr"} className="font-mono-num font-medium">
-              {formatPct(c.impliedCagr)}
+              <Quiet>{formatPct(c.impliedCagr)}</Quiet>
             </td>
           </>
         ) : isRuleOf40Lens ? (
@@ -788,33 +790,33 @@ export function SignalIndex({
                 : "N/A"}
             </td>
             <td data-label="True FCF %" data-sorted={sortKey === "trueFcfMargin"} className="font-mono-num">
-              {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
+              <Quiet>{formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}</Quiet>
             </td>
             <td
               data-label="Stock Comp %" data-sorted={sortKey === "sbcPctRevenue"}
               className="font-mono-num text-[var(--sbc)]"
             >
-              {formatPct(c.sbcPctRevenue)}
+              <Quiet>{formatPct(c.sbcPctRevenue)}</Quiet>
             </td>
             <td
               data-label="Priced-In Growth" data-sorted={sortKey === "impliedCagr"}
               className="font-mono-num font-medium"
             >
-              {formatPct(c.impliedCagr)}
+              <Quiet>{formatPct(c.impliedCagr)}</Quiet>
             </td>
           </>
         ) : (
           <>
             {sortColumns.slice(1, -1).map(({ key, label }) => key && (
               <td key={key} data-label={label} data-sorted={sortKey === key} className="font-mono-num">
-                {metricLabel(c, key)}
+                <Quiet>{metricLabel(c, key)}</Quiet>
               </td>
             ))}
             <td
               data-gap
               data-label="Upside" data-sorted={sortKey === "fairValueUpsidePct"}
               title={c.officialValuation?.status === "valued"
-                ? `$${c.officialValuation.fairValue.toFixed(2)} per share vs. $${c.officialValuation.comparison.price.toFixed(2)} close on ${c.officialValuation.valuationDate}`
+                ? `${formatSharePrice(c.officialValuation.fairValue)} per share vs. ${formatSharePrice(c.officialValuation.comparison.price)} close on ${c.officialValuation.valuationDate}`
                 : c.officialValuation?.reason}
               className="font-mono-num"
             >
@@ -1365,15 +1367,15 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
         return (
           <li key={c.ticker} className="min-w-0 w-[92%] max-w-96 shrink-0 snap-start sm:w-[22rem] lg:w-full">
             <Link href={`/t/${c.ticker}`} prefetch={false} data-warm
-              title={`Valued ${valuation.valuationDate}`}
+              title={`Valued ${shortDate(valuation.valuationDate)}`}
               className="card group block h-full p-3 transition-colors hover:border-[var(--amber-border)] sm:p-4">
               <span className="flex items-center gap-2 text-xs">
                 <strong className="font-ticker group-hover:text-[var(--amber)]">{c.ticker}</strong>
                 <span className="truncate text-[var(--text-secondary)]">{c.name}</span>
               </span>
               <span className="mt-3 flex items-center justify-between gap-1 tabular-nums max-[370px]:[&_strong]:text-sm">
-                <span className="text-xs text-[var(--text-secondary)]">Close<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.comparison.price.toFixed(2)}</strong></span>
-                <span className="text-xs text-[var(--text-secondary)]">Fair value<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.fairValue.toFixed(2)}</strong></span>
+                <span className="text-xs text-[var(--text-secondary)]">Close<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">{formatSharePrice(valuation.comparison.price)}</strong></span>
+                <span className="text-xs text-[var(--text-secondary)]">Fair value<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">{formatSharePrice(valuation.fairValue)}</strong></span>
                 <span className="text-right text-xs text-[var(--text-secondary)]">{gap < 0 ? "Downside" : "Upside"}<strong className={`block text-base min-[370px]:text-lg ${upsideTone(gap)}`}>{formatSignedUpside(gap)}</strong></span>
               </span>
               <span className="mt-3 grid grid-cols-3 gap-1 sm:gap-3 border-t border-[var(--border)] pt-2">

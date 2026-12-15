@@ -1025,7 +1025,7 @@ const smallDollarAmount = new Intl.NumberFormat("en-US", { maximumFractionDigits
 
 export function formatCurrencyCompact(millions: number): string {
   const abs = Math.abs(millions);
-  const sign = millions < 0 ? "-" : "";
+  const sign = millions < 0 ? "−" : "";
   if (abs >= 1_000_000) {
     return `${sign}$${(abs / 1_000_000).toFixed(2)}T`;
   }
@@ -1034,13 +1034,26 @@ export function formatCurrencyCompact(millions: number): string {
   }
   if (abs > 0 && abs < 0.001) {
     const dollars = abs * 1_000_000;
-    if (dollars < 0.01) return millions < 0 ? ">-$0.01" : "<$0.01";
+    if (dollars < 0.01) return millions < 0 ? ">−$0.01" : "<$0.01";
     return `${sign}$${smallDollarAmount.format(dollars)}`;
   }
   if (abs > 0 && abs < 1) {
     return `${sign}$${Math.round(abs * 1_000)}K`;
   }
   return `${sign}$${abs.toFixed(0)}M`;
+}
+
+const sharePrice = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Per-share dollars with thousands separators and a true minus sign, e.g. $1,090.29. */
+export function formatSharePrice(dollars: number): string {
+  const sign = dollars < 0 && Number(Math.abs(dollars).toFixed(2)) > 0 ? "−" : "";
+  return `${sign}$${sharePrice.format(Math.abs(dollars))}`;
+}
+
+/** Swaps the display minus sign (U+2212) before a number for ASCII "-", for Markdown, plain text and agent output that tools parse. */
+export function asciiSigns(text: string): string {
+  return text.replace(/−(?=[\d$])/g, "-");
 }
 
 const allocationPercent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -1055,8 +1068,8 @@ export function formatPct(value: number | null | undefined, showSign = false, de
   // Values that round to zero should never render as "-0.0%".
   const rounded = Number(value.toFixed(decimals));
   const normalized = Object.is(rounded, -0) || rounded === 0 ? 0 : value;
-  const sign = showSign && normalized > 0 ? "+" : "";
-  return `${sign}${normalized.toFixed(decimals)}%`;
+  const sign = normalized < 0 ? "−" : showSign && normalized > 0 ? "+" : "";
+  return `${sign}${Math.abs(normalized).toFixed(decimals)}%`;
 }
 
 type ValuationBusinessCompany = ValuationBusinessInput & {

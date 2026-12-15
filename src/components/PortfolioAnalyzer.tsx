@@ -1,6 +1,7 @@
 "use client";
 
 import { shortDate, withoutTrailingDate } from "@/lib/display-date";
+import { rangeProgressStyle } from "@/lib/range-progress";
 import Link from "next/link";
 import { createCompanySearch } from "@/lib/company-search";
 import dynamic from "next/dynamic";
@@ -29,7 +30,7 @@ import { useSavedValuationPresets } from "@/lib/use-saved-valuation-presets";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MetricHint } from "@/components/MetricHint";
-import { formatAllocationPct, formatPct, scenarioIrrLabel } from "@/lib/finance";
+import { formatAllocationPct, formatPct, scenarioIrrLabel, formatSharePrice } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 
 import type { ExistingArenaPortfolio } from "@/components/LockPortfolioModal";
@@ -835,9 +836,9 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
           <div className="bg-[var(--surface)] px-4 py-3.5 sm:px-5">
             <div className="inline-flex items-center gap-1">
-              <span className="eyebrow">True FCF Margin</span>
+              <span className="eyebrow">True FCF margin</span>
               <MetricHint
-                label="Weighted True FCF Margin"
+                label="Weighted True FCF margin"
                 description="Weighted Free Cash Flow minus Stock-Based Compensation as a percentage of revenue."
               />
             </div>
@@ -853,9 +854,9 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
           <div className="bg-[var(--surface)] px-4 py-3.5 sm:px-5">
             <div className="inline-flex items-center gap-1">
-              <span className="eyebrow">Stock Comp %</span>
+              <span className="eyebrow">Stock comp %</span>
               <MetricHint
-                label="Weighted Stock Comp %"
+                label="Weighted stock comp %"
                 description="Weighted employee stock-based compensation as a % of revenue across your holdings."
               />
             </div>
@@ -866,7 +867,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
           <div className="bg-[var(--surface)] px-4 py-3.5 sm:px-5">
             <div className="inline-flex items-center gap-1">
-              <span className="eyebrow">Share Chg (4Y)</span>
+              <span className="eyebrow">Share change (4Y)</span>
               <MetricHint
                 label="Weighted 4Y Share Count Trend"
                 description="Weighted annualized change in diluted shares. Negative means net buyback shrinkage."
@@ -907,7 +908,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               </div>
               {thesisSummary.weightedUpsidePct !== null && (
                 <div>
-                  <span className="text-[var(--text-muted)]">Weighted Upside: </span>
+                  <span className="text-[var(--text-muted)]">Weighted upside: </span>
                   <strong className="font-mono-num text-[var(--text-primary)]">
                     {formatPct(thesisSummary.weightedUpsidePct, true)}
                   </strong>
@@ -948,7 +949,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
           <section className={`card p-5 ${warnFlags.length > 0 ? "lg:col-span-6" : "lg:col-span-12"}`}>
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Sector Concentration
+              Sector concentration
             </h2>
             <div className="mt-3.5 space-y-3">
               {metrics.sectors.map(([sector, pct]) => (
@@ -1255,6 +1256,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                               max={Math.max(100, weights[h.ticker] ?? 10)}
                               step="any"
                               value={weights[h.ticker] ?? 10}
+                              style={rangeProgressStyle(weights[h.ticker] ?? 10, 0, Math.max(100, weights[h.ticker] ?? 10))}
                               onChange={(e) => {
                                 markPortfolioEdited();
                                 setWeights((prev) => ({
@@ -1288,7 +1290,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         {formatPct(h.impliedCagr)}
                       </td>
                       <td data-label="Upside" className="font-mono-num"
-                        title={h.officialValuation?.status === "valued" ? `$${h.officialValuation.fairValue.toFixed(2)} fair value, valued ${h.officialValuation.valuationDate}` : undefined}>
+                        title={h.officialValuation?.status === "valued" ? `${formatSharePrice(h.officialValuation.fairValue)} fair value, valued ${h.officialValuation.valuationDate}` : undefined}>
                         {h.officialValuation?.status === "valued" ? (
                           <UpsidePill pct={h.officialValuation.comparison.upside * 100} />
                         ) : (
@@ -1302,7 +1304,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                               href={`/t/${h.ticker}?tab=dcf&model=scenario`}
                               prefetch={false}
                               rel="nofollow"
-                              title={[drift?.summary, thesis.thesisNote ?? `${thesis.lens.toUpperCase()} thesis - Fair value $${thesis.fairValueToday.toFixed(2)}`].filter(Boolean).join(" - ")}
+                              title={[drift?.summary, thesis.thesisNote ?? `${thesis.lens.toUpperCase()} thesis - Fair value ${formatSharePrice(thesis.fairValueToday)}`].filter(Boolean).join(" - ")}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold hover:border-[var(--amber-border)]"
                             >
                               <span
@@ -1369,14 +1371,14 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Holdings Radar
+                  Holdings radar
                 </h2>
               </div>
               <Link
                 href="/feed"
                 className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:underline"
               >
-                Full Signal Feed
+                Full signal feed
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -1387,7 +1389,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 <button type="button" className="text-[var(--amber)] underline" onClick={() => {
                   setSignalsState({ key: "", diffs: [], insiderBuys: [] });
                   setSignalAttempt(attempt => attempt + 1);
-                }}>Retry Holdings Radar</button>
+                }}>Retry holdings radar</button>
               </p>
             )}
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -1395,7 +1397,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-1.5 text-2xs font-semibold text-[var(--text-muted)]">
                     <FileDiff className="h-3.5 w-3.5 text-[var(--amber)]" />
-                    Filing Diffs & 8-K Events
+                    Filing diffs and 8-K events
                   </div>
                   <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--bg)]">
                     {holdingSignals.diffs.slice(0, 5).map((d) => (
@@ -1426,7 +1428,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-1.5 text-2xs font-semibold text-[var(--text-muted)]">
                     <UserCheck className="h-3.5 w-3.5 text-[var(--positive)]" />
-                    Open-Market Insider Buys (Form 4)
+                    Open-market insider buys (Form 4)
                   </div>
                   <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--bg)]">
                     {holdingSignals.insiderBuys.slice(0, 5).map((b) => (
@@ -1452,7 +1454,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                         </div>
                         <span className="font-mono-num shrink-0 text-xs font-semibold text-[var(--positive)]">
                           {b.totalValue >= 1
-                            ? `$${b.totalValue.toFixed(2)}M`
+                            ? `${formatSharePrice(b.totalValue)}M`
                             : `$${Math.round(b.totalValue * 1000)}K`}
                         </span>
                       </Link>

@@ -30,7 +30,7 @@ test("Compare switches between charts without scrolling past all three", async (
   const growth = page.getByLabel("Revenue growth measure");
   await expect(growth).toHaveValue("salesGrowth");
   await growth.selectOption("impliedCagr");
-  await expect(page.getByRole("rowheader", {name: "Priced-In Growth (10Y)"})).toBeVisible();
+  await expect(page.getByRole("rowheader", {name: "Priced-in growth (10Y)"})).toBeVisible();
 });
 
 test("the sample portfolio takes the user to the paste field", async ({ page }) => {

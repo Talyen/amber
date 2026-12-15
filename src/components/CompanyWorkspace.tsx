@@ -374,11 +374,11 @@ export function CompanyWorkspace({
     badge?: string;
   }> = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "fcf", label: isFinancialInstitution ? "SBC & Dilution" : "Cash & Dilution", icon: Banknote },
+    { id: "fcf", label: isFinancialInstitution ? "SBC & dilution" : "Cash & dilution", icon: Banknote },
     { id: "dcf", label: "Valuation", icon: Calculator },
     {
       id: "diffs",
-      label: "Filing Diffs",
+      label: "Filing diffs",
       icon: FileDiff,
       badge: String(company.filingDiffs.length),
     },
@@ -897,7 +897,7 @@ export function CompanyWorkspace({
                   {!operatingPreview && officialValuation.status === "valued" && (
                     <section className="card p-5 sm:p-6">
                       <h2 className="text-lg font-semibold">Fair value estimate</h2>
-                      <p className="mt-2 text-sm text-[var(--text-secondary)]">Valuation as of {officialValuation.valuationDate}, based on a {usdPerShare.format(officialValuation.comparison.price)} closing price.</p>
+                      <p className="mt-2 text-sm text-[var(--text-secondary)]">Valuation as of {shortDate(officialValuation.valuationDate)}, based on a {usdPerShare.format(officialValuation.comparison.price)} closing price.</p>
                       <p className="mt-4 text-2xl font-semibold">{usdPerShare.format(officialValuation.fairValue)} per share</p>
                       <p className="mt-2 text-sm text-[var(--text-secondary)]">
                         Five-year target {usdPerShare.format(officialValuation.fiveYearTarget)}. Entry ceiling {usdPerShare.format(officialValuation.entryCeiling)}.

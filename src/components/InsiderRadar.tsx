@@ -3,7 +3,7 @@
 import { shortDate } from "@/lib/display-date";
 import { useState } from "react";
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight } from "lucide-react";
-import { formatCurrencyCompact } from "@/lib/finance";
+import { formatCurrencyCompact, formatSharePrice } from "@/lib/finance";
 import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 
 export interface InsiderTradeItem {
@@ -138,7 +138,7 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
                     {formatInsiderShares(t.shares)}
                   </td>
                   <td data-label="Avg Price" className="font-mono-num">
-                    ${t.pricePerShare.toFixed(2)}
+                    {formatSharePrice(t.pricePerShare)}
                   </td>
                   <td
                     data-label="Value"

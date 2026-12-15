@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { rangeProgress } from "@/lib/range-progress";
 import { RotateCcw } from "lucide-react";
 import {
   type CompanySnapshot,
@@ -25,9 +26,6 @@ interface ReverseDcfStudioProps {
   onQueryChange?: (query: string) => void;
 }
 
-function progressPct(value: number, min: number, max: number): string {
-  return `${(((value - min) / (max - min)) * 100).toFixed(1)}%`;
-}
 
 const WACC_MIN = 6.5;
 const WACC_MAX = 15;
@@ -195,7 +193,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
               className="amber-range"
               style={
                 {
-                  "--range-progress": progressPct(wacc, WACC_MIN, WACC_MAX),
+                  "--range-progress": rangeProgress(wacc, WACC_MIN, WACC_MAX),
                 } as React.CSSProperties
               }
             />
@@ -230,7 +228,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
               className="amber-range"
               style={
                 {
-                  "--range-progress": progressPct(terminalMultiple, MULTIPLE_MIN, MULTIPLE_MAX),
+                  "--range-progress": rangeProgress(terminalMultiple, MULTIPLE_MIN, MULTIPLE_MAX),
                 } as React.CSSProperties
               }
             />
@@ -265,7 +263,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
               className="amber-range"
               style={
                 {
-                  "--range-progress": progressPct(targetFcfMargin, MARGIN_MIN, MARGIN_MAX),
+                  "--range-progress": rangeProgress(targetFcfMargin, MARGIN_MIN, MARGIN_MAX),
                 } as React.CSSProperties
               }
             />
@@ -300,7 +298,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
               className="amber-range"
               style={
                 {
-                  "--range-progress": progressPct(sbcDrag, 0, sbcMax),
+                  "--range-progress": rangeProgress(sbcDrag, 0, sbcMax),
                 } as React.CSSProperties
               }
             />

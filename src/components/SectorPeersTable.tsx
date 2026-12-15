@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Quiet } from "@/components/Quiet";
 import { GitCompareArrows } from "lucide-react";
 import type { SearchIndexEntry, SectorPeer } from "@/data/search-index";
 import type { SectorBenchmark } from "@/data/repository";
@@ -207,7 +208,7 @@ export function SectorPeersTable({
                   data-label="Rev CAGR"
                   className={`font-mono-num ${cellTone(row.revenueCagr, bestRevCagr, current.revenueCagr, "max", row.isCurrent)}`}
                 >
-                  {formatPct(row.revenueCagr, true)}
+                  <Quiet>{formatPct(row.revenueCagr, true)}</Quiet>
                 </td>
                 {isReitCompany ? (
                   <>
@@ -215,19 +216,19 @@ export function SectorPeersTable({
                       data-label="Price / FFO"
                       className={`font-mono-num ${cellTone(row.priceToFfo, bestPriceToFfo, current.priceToFfo ?? null, "min", row.isCurrent)}`}
                     >
-                      {row.priceToFfo !== null ? `${row.priceToFfo.toFixed(1)}×` : "N/A"}
+                      <Quiet>{row.priceToFfo !== null ? `${row.priceToFfo.toFixed(1)}×` : "N/A"}</Quiet>
                     </td>
                     <td
                       data-label="Shareholder Yield"
                       className={`font-mono-num ${cellTone(row.shareholderYieldPct, bestShYield, current.shareholderYieldPct ?? null, "max", row.isCurrent)}`}
                     >
-                      {formatPct(row.shareholderYieldPct, true)}
+                      <Quiet>{formatPct(row.shareholderYieldPct, true)}</Quiet>
                     </td>
                     <td
                       data-label="Dilution (4Y)"
                       className={`font-mono-num ${cellTone(row.netDilutionCagr, bestDilution, current.netDilutionCagr, "min", row.isCurrent)}`}
                     >
-                      {formatPct(row.netDilutionCagr, true)}
+                      <Quiet>{formatPct(row.netDilutionCagr, true)}</Quiet>
                     </td>
                   </>
                 ) : isBankOrFin ? (
@@ -236,25 +237,25 @@ export function SectorPeersTable({
                       data-label="P/TBV"
                       className={`font-mono-num ${cellTone(row.priceToTbv, bestPriceToTbv, current.priceToTbv ?? null, "min", row.isCurrent)}`}
                     >
-                      {row.priceToTbv !== null ? `${row.priceToTbv.toFixed(2)}×` : "N/A"}
+                      <Quiet>{row.priceToTbv !== null ? `${row.priceToTbv.toFixed(2)}×` : "N/A"}</Quiet>
                     </td>
                     <td
                       data-label="ROTCE"
                       className={`font-mono-num ${cellTone(row.rotcePct, bestRotce, current.rotcePct ?? null, "max", row.isCurrent)}`}
                     >
-                      {formatPct(row.rotcePct)}
+                      <Quiet>{formatPct(row.rotcePct)}</Quiet>
                     </td>
                     <td
                       data-label="Shareholder Yield"
                       className={`font-mono-num ${cellTone(row.shareholderYieldPct, bestShYield, current.shareholderYieldPct ?? null, "max", row.isCurrent)}`}
                     >
-                      {formatPct(row.shareholderYieldPct, true)}
+                      <Quiet>{formatPct(row.shareholderYieldPct, true)}</Quiet>
                     </td>
                     <td
                       data-label="Dilution (4Y)"
                       className={`font-mono-num ${cellTone(row.netDilutionCagr, bestDilution, current.netDilutionCagr, "min", row.isCurrent)}`}
                     >
-                      {formatPct(row.netDilutionCagr, true)}
+                      <Quiet>{formatPct(row.netDilutionCagr, true)}</Quiet>
                     </td>
                   </>
                 ) : (
@@ -263,25 +264,25 @@ export function SectorPeersTable({
                       data-label="True FCF Margin"
                       className={`font-mono-num ${cellTone(row.trueFcfMargin, bestTrueFcf, current.trueFcfMargin, "max", row.isCurrent)}`}
                     >
-                      {formatPct(row.trueFcfMargin)}
+                      <Quiet>{formatPct(row.trueFcfMargin)}</Quiet>
                     </td>
                     <td
                       data-label="SBC / Rev"
                       className={`font-mono-num ${cellTone(row.sbcPctRevenue, bestSbc, current.sbcPctRevenue, "min", row.isCurrent)}`}
                     >
-                      {formatPct(row.sbcPctRevenue)}
+                      <Quiet>{formatPct(row.sbcPctRevenue)}</Quiet>
                     </td>
                     <td
                       data-label="Dilution (4Y)"
                       className={`font-mono-num ${cellTone(row.netDilutionCagr, bestDilution, current.netDilutionCagr, "min", row.isCurrent)}`}
                     >
-                      {formatPct(row.netDilutionCagr, true)}
+                      <Quiet>{formatPct(row.netDilutionCagr, true)}</Quiet>
                     </td>
                     <td
                       data-label="ROIC"
                       className={`font-mono-num ${cellTone(row.roic, bestRoic, current.roic, "max", row.isCurrent)}`}
                     >
-                      {formatPct(row.roic)}
+                      <Quiet>{formatPct(row.roic)}</Quiet>
                     </td>
                   </>
                 )}
@@ -290,21 +291,19 @@ export function SectorPeersTable({
 
             {!isReitCompany && !isBankOrFin && sectorBenchmark && (
               <tr className="border-t border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]">
-                <th scope="row" className="!bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--text-secondary)]" title={`${current.sector} median across ${sectorBenchmark.count} companies`}>
-                  Median <span className="font-mono-num font-normal text-[var(--text-muted)]">{sectorBenchmark.count}</span>
+                <th scope="row" className="!bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--text-secondary)]">
+                  Sector median <span className="font-normal text-[var(--text-muted)]">of {sectorBenchmark.count}</span>
                 </th>
-                <td className="font-mono-num">N/A</td>
-                <td className="font-mono-num">N/A</td>
+                <td aria-label="Not computed" />
+                <td aria-label="Not computed" />
                 <td data-label="True FCF Margin" className="font-mono-num font-semibold">
-                  {formatPct(sectorBenchmark.medianTrueFcfMargin)}
+                  <Quiet>{formatPct(sectorBenchmark.medianTrueFcfMargin)}</Quiet>
                 </td>
                 <td data-label="SBC / Rev" className="font-mono-num">
-                  {formatPct(sectorBenchmark.medianSbcPctRevenue)}
+                  <Quiet>{formatPct(sectorBenchmark.medianSbcPctRevenue)}</Quiet>
                 </td>
-                <td className="font-mono-num">N/A</td>
-                <td data-label="ROIC" className="font-mono-num">
-                  N/A
-                </td>
+                <td aria-label="Not computed" />
+                <td aria-label="Not computed" />
               </tr>
             )}
           </tbody>

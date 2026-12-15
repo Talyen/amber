@@ -18,7 +18,7 @@ test("adding an exact ticker works in comparison and portfolio pickers", async (
 
 test("the gross margin chart includes fiscal years with reported losses", async ({ page }) => {
   await page.goto("/t/RIVN");
-  const chart = page.getByRole("img", { name: /RIVN multi-year Gross Margin/ });
+  const chart = page.getByRole("img", { name: /RIVN multi-year gross margin/ });
   await expect(chart.locator('circle[fill="var(--amber)"]')).toHaveCount(5);
 });
 

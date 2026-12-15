@@ -37,8 +37,8 @@ test("foreign annual filers have no quarterly projection in the watchlist feed",
   await page.addInitScript(() => localStorage.setItem("amber-watchlist-v1", JSON.stringify(["BABA"])));
   await page.route("**/api/watchlist-news?*", route => route.fulfill({ json: { items: [], trending: [] } }));
   await page.goto("/feed");
-  await expect(page.getByRole("button", { name: /My Watchlist/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { name: "Next Filing Window" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /My watchlist/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Next filing window" })).toHaveCount(0);
 });
 
 test("all filings counted in the full calendar can be reached", async ({ page }) => {
@@ -56,7 +56,7 @@ test("Broadcom's FY25 chart avoids a net income estimate when the figure is miss
   await page.getByRole("button", { name: "FY25", exact: true }).click();
   const chart = page.getByRole("img", { name: "AVGO proportional revenue flow diagram" });
   await expect(chart).toBeVisible();
-  await expect(chart.getByText("Net Income", { exact: true })).toHaveCount(0);
+  await expect(chart.getByText("Net income", { exact: true })).toHaveCount(0);
 });
 
 test("historical multiples use balances from the same period", async ({ page }) => {
@@ -91,7 +91,7 @@ test("Quick Paste retains a fractional holding written with a leading decimal po
 test("the market's next filing windows match the first six issuers in its calendar", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-01-15T12:00:00Z"));
   await page.goto("/feed");
-  const preview = page.getByRole("heading", { name: "Next Filing Window" }).locator("../..").getByRole("link");
+  const preview = page.getByRole("heading", { name: "Next filing window" }).locator("../..").getByRole("link");
   await expect(preview).toHaveCount(6);
   const links = await preview.evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
   await page.getByRole("button", { name: /^Upcoming \(/ }).click();

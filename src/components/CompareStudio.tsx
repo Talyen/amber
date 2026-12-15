@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Quiet } from "@/components/Quiet";
 import { UpsidePill } from "@/components/UpsidePill";
 import { createCompanySearch } from "@/lib/company-search";
 import dynamic from "next/dynamic";
@@ -11,7 +12,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { DEFAULT_COMPARE_TICKERS, MAX_COMPARE_TICKERS, toComparisonEntry, type ComparisonEntry } from "@/lib/compare";
 import type { SearchIndexEntry } from "@/data/search-index";
 import type { CompareCompanyHistory } from "@/lib/compare-history";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatPct, formatSharePrice } from "@/lib/finance";
 import { exportComparisonCsv } from "@/lib/export-csv";
 
 const CompareHistoryCharts = dynamic(
@@ -205,7 +206,7 @@ export function CompareStudio({
               <div className="mb-1 flex items-center justify-between text-xs">
                 <span className="font-ticker font-semibold">{item.ticker}</span>
                 <span className={`font-mono-num font-semibold ${negative ? "text-[var(--negative)]" : ""}`}>
-                  {formatPct(value)}
+                  <Quiet>{formatPct(value)}</Quiet>
                 </span>
               </div>
               <div className="relative h-2 w-full rounded-sm bg-[var(--surface-subtle)]" aria-hidden="true">
@@ -506,11 +507,11 @@ export function CompareStudio({
                   <th scope="row">Upside to fair value</th>
                   {selectedItems.map(({ ticker, officialValuation: value }) => (
                     <td key={ticker} data-label={ticker} className="font-mono-num"
-                      title={value?.status === "valued" ? `$${value.fairValue.toFixed(2)} fair value${typeof value.price === "number" ? ` vs $${value.price.toFixed(2)} close` : ""}, valued ${value.valuationDate}` : undefined}>
+                      title={value?.status === "valued" ? `${formatSharePrice(value.fairValue)} fair value${typeof value.price === "number" ? ` vs ${formatSharePrice(value.price)} close` : ""}, valued ${value.valuationDate}` : undefined}>
                       {value?.status === "valued" ? (
                         <span className="inline-flex flex-col items-end gap-1">
                           {typeof value.upside === "number" && <UpsidePill pct={value.upside * 100} size="lg" />}
-                          <small className="text-2xs text-[var(--text-muted)]">${value.fairValue.toFixed(2)}</small>
+                          <small className="text-2xs text-[var(--text-muted)]">{formatSharePrice(value.fairValue)}</small>
                         </span>
                       ) : <span className="text-[var(--text-muted)]">Unavailable</span>}
                     </td>
@@ -520,12 +521,12 @@ export function CompareStudio({
                   <th scope="row">Five-year target per share</th>
                   {selectedItems.map(({ ticker, officialValuation: value }) => (
                     <td key={ticker} data-label={ticker} className="font-mono-num">
-                      {value?.status === "valued" ? `$${value.fiveYearTarget.toFixed(2)}` : "Unavailable"}
+                      <Quiet>{value?.status === "valued" ? formatSharePrice(value.fiveYearTarget) : "Unavailable"}</Quiet>
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <th scope="row">Market Cap</th>
+                  <th scope="row">Market cap</th>
                   {selectedItems.map((i) => (
                     <td key={i.ticker} data-label={i.ticker} className="font-mono-num">
                       {formatCurrencyCompact(i.marketCap)}
@@ -544,12 +545,12 @@ export function CompareStudio({
                   <th scope="row">Reported FCF</th>
                   {selectedItems.map((i) => (
                     <td key={i.ticker} data-label={i.ticker} className="font-mono-num">
-                      {i.reportedFcf === null ? "N/A" : formatCurrencyCompact(i.reportedFcf)}
+                      <Quiet>{i.reportedFcf === null ? "N/A" : formatCurrencyCompact(i.reportedFcf)}</Quiet>
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <th scope="row">Stock-Based Comp (SBC)</th>
+                  <th scope="row">Stock-based comp (SBC)</th>
                   {selectedItems.map((i) => (
                     <td
                       key={i.ticker}
@@ -570,12 +571,12 @@ export function CompareStudio({
                         (i.trueFcf ?? 0) >= 0 ? "" : "text-[var(--negative)]"
                       }`}
                     >
-                      {i.trueFcf === null ? "N/A" : formatCurrencyCompact(i.trueFcf)}
+                      <Quiet>{i.trueFcf === null ? "N/A" : formatCurrencyCompact(i.trueFcf)}</Quiet>
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <th scope="row">Net Share Dilution (4Y CAGR)</th>
+                  <th scope="row">Net share dilution (4Y CAGR)</th>
                   {selectedItems.map((i) => (
                     <td
                       key={i.ticker}
@@ -588,19 +589,19 @@ export function CompareStudio({
                             : "text-[var(--text-secondary)]"
                       }`}
                     >
-                      {formatPct(i.netDilutionCagr, true)}
+                      <Quiet>{formatPct(i.netDilutionCagr, true)}</Quiet>
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <th scope="row">{implied ? "Priced-In Growth (10Y)" : "Annualized revenue growth"}</th>
+                  <th scope="row">{implied ? "Priced-in growth (10Y)" : "Annualized revenue growth"}</th>
                   {selectedItems.map((i) => (
                     <td
                       key={i.ticker}
                       data-label={i.ticker}
                       className="font-mono-num font-semibold"
                     >
-                      {formatPct(i[growthKey])}
+                      <Quiet>{formatPct(i[growthKey], !implied)}</Quiet>
                     </td>
                   ))}
                 </tr>

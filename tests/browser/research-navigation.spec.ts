@@ -55,7 +55,7 @@ test("historical ROIC omits fiscal periods without reported debt or cash", async
   const tradeDesk = companies.find(company => company.ticker === "TTD")!;
   const company = reconcileFilingInputs(sanitizeGeneratedCompany(tradeDesk));
   await page.goto(`/t/${company.ticker}`);
-  const chart = page.getByRole("img", { name: `${company.ticker} multi-year Gross Margin, Operating Margin, and ROIC trend` });
+  const chart = page.getByRole("img", { name: `${company.ticker} multi-year gross margin, operating margin, and ROIC trend` });
   await expect(chart).toBeVisible();
   const missingYears = new Set(company.annuals.filter(missingInputs).map(row => row.fiscalYear));
   const years = chart.locator("text").filter({ hasText: /^FY\d+$/ });

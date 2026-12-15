@@ -97,11 +97,11 @@ test("a shared grouped screen reopens with sector rows", async ({ page }) => {
 
 test("the dedicated insider sales feed displays all counted transactions", async ({ page }) => {
   await page.goto("/feed");
-  const sales = page.getByRole("button", { name: /^Insider Sales \(/ });
+  const sales = page.getByRole("button", { name: /^Insider sales \(/ });
   await sales.click();
   const count = Number((await sales.innerText()).match(/\((\d+)\)/)?.[1]);
   expect(count).toBeGreaterThan(0);
-  const section = page.getByRole("heading", { name: "Insider Activity (Form 4)" }).locator("xpath=ancestor::section[1]");
+  const section = page.getByRole("heading", { name: "Insider activity (Form 4)" }).locator("xpath=ancestor::section[1]");
   await expect(section.getByRole("link")).toHaveCount(count);
 });
 
@@ -151,7 +151,7 @@ test("Holdings Radar retries an outage and opens the selected filing", async ({ 
     ? route.fulfill({ json: signals })
     : route.fulfill({ status: 503, json: {} }));
   await page.goto("/portfolio?h=AAPL:100");
-  const retry = page.getByRole("button", { name: "Retry Holdings Radar" });
+  const retry = page.getByRole("button", { name: "Retry holdings radar" });
   await expect(retry).toBeVisible();
   available = true;
   await retry.click();
@@ -199,10 +199,10 @@ test("comparison history can recover without losing the selected companies or me
   await page.goto("/compare?t=COST,NVDA");
   const retry = page.getByRole("button", { name: "Retry historical filings" });
   await expect(retry).toBeVisible();
-  await page.getByRole("button", { name: "Share Count (Indexed)" }).click();
+  await page.getByRole("button", { name: "Share count (indexed)" }).click();
   available = true;
   await retry.click();
-  await expect(page.getByRole("img", { name: "5-year Share Count (Indexed) comparison chart" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "5-year Share count (indexed) comparison chart" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove COST" })).toBeVisible();
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { rangeProgressStyle } from "@/lib/range-progress";
 import Link from "next/link";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import { formatAllocationPct, formatPct } from "@/lib/finance";
@@ -18,7 +19,7 @@ const STRESS_PRESETS: Array<{ label: string; inputs: PortfolioStressInputs }> = 
     inputs: { multipleCompressionPct: 0, growthHaircutPts: 0, topPositionDrawdownPct: 0 },
   },
   {
-    label: "Rate Shock",
+    label: "Rate shock",
     inputs: { multipleCompressionPct: -15, growthHaircutPts: 2, topPositionDrawdownPct: 0 },
   },
   {
@@ -115,7 +116,7 @@ export function PortfolioStressPanel({
             <div className="mb-1 flex items-center justify-between text-xs">
               <span className="text-[var(--text-secondary)]">Multiple</span>
               <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {inputs.multipleCompressionPct}%
+                {inputs.multipleCompressionPct < 0 ? `−${Math.abs(inputs.multipleCompressionPct)}` : 0}%
               </span>
             </div>
             <input
@@ -124,6 +125,7 @@ export function PortfolioStressPanel({
               max={0}
               step={5}
               value={inputs.multipleCompressionPct}
+              style={rangeProgressStyle(inputs.multipleCompressionPct, -40, 0)}
               onChange={(e) =>
                 setInputs((prev) => ({
                   ...prev,
@@ -139,7 +141,7 @@ export function PortfolioStressPanel({
             <div className="mb-1 flex items-center justify-between text-xs">
               <span className="text-[var(--text-secondary)]">Growth</span>
               <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {inputs.growthHaircutPts > 0 ? `-${inputs.growthHaircutPts} pts/yr` : "0 pts/yr"}
+                {inputs.growthHaircutPts > 0 ? `−${inputs.growthHaircutPts} pts/yr` : "0 pts/yr"}
               </span>
             </div>
             <input
@@ -148,6 +150,7 @@ export function PortfolioStressPanel({
               max={8}
               step={1}
               value={inputs.growthHaircutPts}
+              style={rangeProgressStyle(inputs.growthHaircutPts, 0, 8)}
               onChange={(e) =>
                 setInputs((prev) => ({
                   ...prev,
@@ -162,7 +165,7 @@ export function PortfolioStressPanel({
           <div>
             <div className="mb-1 flex items-center justify-between text-xs">
               <span className="text-[var(--text-secondary)]">
-                Top Holding{" "}
+                Top holding{" "}
                 {stress.topHoldingTicker && (
                   <span className="font-mono-num text-[var(--text-muted)]">
                     ({stress.topHoldingTicker}, {stress.topHoldingWeightPct.toFixed(0)}%)
@@ -170,7 +173,7 @@ export function PortfolioStressPanel({
                 )}
               </span>
               <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {inputs.topPositionDrawdownPct}%
+                {inputs.topPositionDrawdownPct < 0 ? `−${Math.abs(inputs.topPositionDrawdownPct)}` : 0}%
               </span>
             </div>
             <input
@@ -179,6 +182,7 @@ export function PortfolioStressPanel({
               max={0}
               step={5}
               value={inputs.topPositionDrawdownPct}
+              style={rangeProgressStyle(inputs.topPositionDrawdownPct, -50, 0)}
               onChange={(e) =>
                 setInputs((prev) => ({
                   ...prev,
@@ -197,7 +201,7 @@ export function PortfolioStressPanel({
 
         <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3">
           <div>
-            <div className="text-2xs text-[var(--text-muted)]">Est. Value Impact</div>
+            <div className="text-2xs text-[var(--text-muted)]">Estimated value impact</div>
             <div
               className={`font-mono-num mt-0.5 text-lg font-semibold ${
                 stress.estimatedDrawdownPct < -15
@@ -211,7 +215,7 @@ export function PortfolioStressPanel({
             </div>
             {dollarImpact !== null && (
               <div className="font-mono-num text-2xs text-[var(--text-secondary)]">
-                {dollarImpact < 0 ? `-$${Math.abs(dollarImpact).toLocaleString()}` : "$0"}
+                {dollarImpact < 0 ? `−$${Math.abs(dollarImpact).toLocaleString()}` : "$0"}
               </div>
             )}
           </div>
@@ -221,7 +225,7 @@ export function PortfolioStressPanel({
               className="text-2xs text-[var(--text-muted)]"
               title="Uses enterprise or equity IRR based on each holding's valuation lens"
             >
-              Stressed 5Y Weighted IRR
+              Stressed 5Y weighted IRR
             </div>
             <div className="font-mono-num mt-0.5 text-lg font-semibold text-[var(--text-primary)]">
               {stress.stressedModelIrrPct !== null
@@ -268,7 +272,7 @@ export function PortfolioStressPanel({
       <section className="card p-5 lg:col-span-6">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-            SBC &amp; Dilution Attribution
+            SBC &amp; dilution attribution
           </h2>
           <span className="text-2xs text-[var(--text-muted)]">
             % of SBC drag

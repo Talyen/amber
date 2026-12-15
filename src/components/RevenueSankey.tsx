@@ -130,11 +130,11 @@ export function RevenueSankey({
   // Split Gross Profit into OpInc, R&D, SG&A, Other
   const col2Items = hasIncomeBreakdown
     ? [
-        { label: "Operating Profit", val: opInc, color: "var(--amber)" },
+        { label: "Operating profit", val: opInc, color: "var(--amber)" },
         ...(rd > 0 ? [{ label: "R&D", val: rd, color: "var(--reported)" }] : []),
         ...(sga > 0 ? [{ label: "SG&A", val: sga, color: "var(--border-strong)" }] : []),
         ...(otherOpex > rev * 0.015
-          ? [{ label: "Other OpEx", val: otherOpex, color: "var(--border-strong)" }]
+          ? [{ label: "Other opex", val: otherOpex, color: "var(--border-strong)" }]
           : []),
       ]
     : [
@@ -166,14 +166,14 @@ export function RevenueSankey({
   const opNode = col2Nodes[0];
   const col3Items = hasIncomeBreakdown
     ? [
-        ...(netInc === null ? [] : [{ label: "Net Income", val: netInc, color: "var(--positive)" }]),
+        ...(netInc === null ? [] : [{ label: "Net income", val: netInc, color: "var(--positive)" }]),
         ...(taxAndOther > rev * 0.005
-          ? [{ label: "Tax & Other", val: taxAndOther, color: "var(--border-strong)" }]
+          ? [{ label: "Tax & other", val: taxAndOther, color: "var(--border-strong)" }]
           : []),
       ]
     : [
         { label: "True FCF", val: trueFcf, color: "var(--positive)" },
-        ...(sbc > 0 ? [{ label: "Stock Comp", val: sbc, color: "var(--sbc)" }] : []),
+        ...(sbc > 0 ? [{ label: "Stock comp", val: sbc, color: "var(--sbc)" }] : []),
       ];
 
   const col3Total = Math.max(1, col3Items.reduce((s, i) => s + i.val, 0));
@@ -462,7 +462,7 @@ export function RevenueSankey({
             textAnchor="middle"
             className="fill-[var(--text-secondary)] text-2xs font-medium"
           >
-            {hasIncomeBreakdown ? "Gross Profit" : "Op. Cash Flow"}
+            {hasIncomeBreakdown ? "Gross profit" : "Op. cash flow"}
           </text>
           <text
             x={x1 + barW / 2}
@@ -488,7 +488,7 @@ export function RevenueSankey({
             textAnchor="start"
             className="fill-[var(--text-muted)] text-2xs"
           >
-            {hasIncomeBreakdown ? "Cost of Rev" : "Op. Costs"}{" "}
+            {hasIncomeBreakdown ? "Cost of revenue" : "Op. costs"}{" "}
             <tspan className="font-mono-num fill-[var(--text-secondary)] font-medium">
               {formatCurrencyCompact(costOfRev)} ({formatPct((costOfRev / rev) * 100, false, 0)})
             </tspan>

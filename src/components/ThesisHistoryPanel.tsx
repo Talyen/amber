@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatSharePrice } from "@/lib/finance";
 import { ChevronDown, History, RotateCcw } from "lucide-react";
 import type { ThesisHistoryEntry } from "@/lib/valuation-presets";
 
@@ -71,7 +72,7 @@ export function ThesisHistoryPanel({
                   )}
                   {typeof item.priceAtSave === "number" && Number.isFinite(item.priceAtSave) && (
                     <span className="font-mono-num text-[var(--text-muted)]">
-                      Stock ${item.priceAtSave.toFixed(2)}
+                      Stock {formatSharePrice(item.priceAtSave)}
                     </span>
                   )}
                   {item.filingDateAtSave && (

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { rangeProgress } from "@/lib/range-progress";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Copy, Link2, Sparkles } from "lucide-react";
 import {
@@ -16,8 +17,7 @@ import {
   scenarioPresetAssumptions,
   scenarioStartingMargin,
   formatCurrencyCompact,
-  formatPct,
-} from "@/lib/finance";
+  formatPct, formatSharePrice } from "@/lib/finance";
 import { REVERSE_DCF_PARAMS, SCENARIO_PARAMS } from "@/lib/valuation-link";
 import {
   SCENARIO_INPUT_RANGES,
@@ -44,9 +44,6 @@ interface ScenarioBuilderProps {
   amberValue?: number;
 }
 
-function progressPct(value: number, min: number, max: number): string {
-  return `${(((value - min) / (max - min)) * 100).toFixed(1)}%`;
-}
 
 const { growth: GROWTH_RANGE, margin: MARGIN_RANGE, multiple: MULTIPLE_RANGE } = SCENARIO_INPUT_RANGES;
 const LENSES = {
@@ -608,7 +605,7 @@ function ScenarioSession({
               className="amber-range"
               style={
                 {
-                  "--range-progress": progressPct(revGrowth, GROWTH_RANGE.min, GROWTH_RANGE.max),
+                  "--range-progress": rangeProgress(revGrowth, GROWTH_RANGE.min, GROWTH_RANGE.max),
                 } as React.CSSProperties
               }
             />
@@ -646,7 +643,7 @@ function ScenarioSession({
               className="amber-range"
               style={
                 {
-                  "--range-progress": progressPct(targetMargin, MARGIN_RANGE.min, MARGIN_RANGE.max),
+                  "--range-progress": rangeProgress(targetMargin, MARGIN_RANGE.min, MARGIN_RANGE.max),
                 } as React.CSSProperties
               }
             />
@@ -684,7 +681,7 @@ function ScenarioSession({
               className="amber-range"
               style={
                 {
-                  "--range-progress": progressPct(exitMultiple, MULTIPLE_RANGE.min, MULTIPLE_RANGE.max),
+                  "--range-progress": rangeProgress(exitMultiple, MULTIPLE_RANGE.min, MULTIPLE_RANGE.max),
                 } as React.CSSProperties
               }
             />
@@ -741,7 +738,7 @@ function ScenarioSession({
           </span>
 
           <div className="font-mono-num mt-1.5 text-4xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
-            {projection.equityValueBeforeFloor <= 0 ? "Not covered" : `$${projection.fairValueToday.toFixed(2)}`}
+            {projection.equityValueBeforeFloor <= 0 ? "Not covered" : formatSharePrice(projection.fairValueToday)}
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]">
@@ -750,20 +747,20 @@ function ScenarioSession({
             ) : (
               <span className="inline-flex items-center gap-1.5">
                 <UpsidePill pct={projection.upsidePct} />
-                vs <span className="font-mono-num text-[var(--text-primary)]">${company.price.toFixed(2)}</span> price
+                vs <span className="font-mono-num text-[var(--text-primary)]">{formatSharePrice(company.price)}</span> price
               </span>
             )}
             {typeof amberValue === "number" && amberValue > 0 && projection.equityValueBeforeFloor > 0 && (
               <span className="inline-flex items-center gap-1.5">
                 <UpsidePill pct={(projection.fairValueToday / amberValue - 1) * 100} />
-                vs <span className="font-mono-num text-[var(--text-primary)]">${amberValue.toFixed(2)}</span> estimate
+                vs <span className="font-mono-num text-[var(--text-primary)]">{formatSharePrice(amberValue)}</span> estimate
               </span>
             )}
           </div>
 
           {isDefault && base.valuation && (
             <p className="mt-2 text-xs text-[var(--text-secondary)]">
-              Bear–bull range ${base.valuation.fairValueLow.toFixed(2)}–${base.valuation.fairValueHigh.toFixed(2)}
+              Bear–bull range {formatSharePrice(base.valuation.fairValueLow)}–{formatSharePrice(base.valuation.fairValueHigh)}
             </p>
           )}
           {basis.model?.earningsFallback && lens === "pe" && (
@@ -778,7 +775,7 @@ function ScenarioSession({
               <div className="mb-1 flex justify-between text-2xs">
                 <span className="text-[var(--text-secondary)]">Price</span>
                 <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                  ${company.price.toFixed(2)}
+                  {formatSharePrice(company.price)}
                 </span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--border)]">
@@ -793,7 +790,7 @@ function ScenarioSession({
               <div className="mb-1 flex justify-between text-2xs">
                 <span className="text-[var(--text-secondary)]">Your fair value</span>
                 <span className={`font-mono-num font-semibold ${verdict.color}`}>
-                  ${projection.fairValueToday.toFixed(2)}
+                  {formatSharePrice(projection.fairValueToday)}
                 </span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--border)]">
@@ -818,14 +815,14 @@ function ScenarioSession({
             <div className="flex items-center gap-1.5">
               <span className="text-[var(--text-muted)]">Today</span>
               <strong className="font-mono-num text-[var(--text-primary)]">
-                ${company.price.toFixed(2)}
+                {formatSharePrice(company.price)}
               </strong>
             </div>
             <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
             <div className="flex items-center gap-1.5">
               <span className="text-[var(--text-muted)]">Year-5 exit</span>
               <strong className="font-mono-num text-[var(--text-primary)]">
-                ${projection.yr5TargetPrice.toFixed(2)}
+                {formatSharePrice(projection.yr5TargetPrice)}
               </strong>
               {projection.irrPct !== null && (
                 <span className="font-mono-num text-2xs text-[var(--text-secondary)]">
@@ -837,7 +834,7 @@ function ScenarioSession({
             <div className="flex items-center gap-1.5">
               <span className="text-[var(--text-muted)]">Fair value today</span>
               <strong className={`font-mono-num ${verdict.color}`}>
-                ${projection.fairValueToday.toFixed(2)}
+                {formatSharePrice(projection.fairValueToday)}
               </strong>
             </div>
           </div>
@@ -854,7 +851,7 @@ function ScenarioSession({
           <div>
             <div className="text-2xs text-[var(--text-muted)]">Year-5 exit / share</div>
             <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-              ${projection.yr5TargetPrice.toFixed(2)}
+              {formatSharePrice(projection.yr5TargetPrice)}
             </div>
           </div>
           <div>
@@ -971,7 +968,7 @@ function ScenarioSession({
 
                   <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 text-2xs">
                     <span className="font-mono-num text-[var(--text-muted)]">
-                      {itemProj ? `FV $${itemProj.fairValueToday.toFixed(2)}` : "Projection unavailable"}
+                      {itemProj ? `FV ${formatSharePrice(itemProj.fairValueToday)}` : "Projection unavailable"}
                     </span>
                     {itemProj && <button
                       type="button"

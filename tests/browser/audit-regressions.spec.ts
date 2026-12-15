@@ -298,8 +298,8 @@ test("Compare suppresses inapplicable cash flow consistently and exports the com
   await page.goto("/compare/JPM-vs-NVDA");
   const trueFcf = page.getByRole("row", { name: /True FCF \(FCF − SBC\)/ });
   await expect(trueFcf.getByRole("cell").first()).toHaveText("N/A");
-  const history = page.locator("section").filter({ has: page.getByRole("heading", { name: "5-Year Historical Trajectory" }) });
-  await expect(history.getByRole("img", { name: "5-year True FCF Margin comparison chart" })).toBeVisible();
+  const history = page.locator("section").filter({ has: page.getByRole("heading", { name: "Five-year history" }) });
+  await expect(history.getByRole("img", { name: "5-year True FCF margin comparison chart" })).toBeVisible();
   await expect(history.getByText("JPM", { exact: true })).toHaveCount(0);
   const menu = page.getByRole("button", { name: /Share \/ Export|Copied MD/ });
   await menu.click();

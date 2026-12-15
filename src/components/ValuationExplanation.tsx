@@ -1,5 +1,6 @@
 import { annualGrowth, type TrendPoint } from "@/lib/financial-trends";
 import type { OfficialValuation } from "@/lib/official-valuation";
+import { shortDate } from "@/lib/display-date";
 import { formatPct } from "@/lib/finance";
 import type { SensitivityEffect } from "@/lib/operating-valuation/sensitivities";
 import { largestEffect, valuationRange } from "@/lib/valuation-explanation";
@@ -81,7 +82,7 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
                 </>
               ) : (
                 <>
-                  Needs a {usd.format(breakEven)} 5-year target to match the {usd.format(comparison.price)} close ({comparison.date}).{" "}
+                  Needs a {usd.format(breakEven)} 5-year target to match the {usd.format(comparison.price)} close on {shortDate(comparison.date)}.{" "}
                   {cheaper ? "Slower sales, thinner margins, or dilution erase upside." : "Faster growth or higher margins needed for upside."}
                 </>
               )}
@@ -108,7 +109,7 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
           </p>
         </details>
 
-        <p className="text-xs text-[var(--text-muted)]">Valued {value.valuationDate}. Filing period ended {value.filingPeriodEnd}
+        <p className="text-xs text-[var(--text-muted)]">Valued {shortDate(value.valuationDate)}. Filing period ended {shortDate(value.filingPeriodEnd)}
           {value.provisional && " (provisional earnings)"}
           {value.withinResearchUniverse === false && ". Outside the model’s original research group"}
           {value.filingAccession && value.issuerId && /^\d{10}-\d\d-\d{6}$/.test(value.filingAccession) &&

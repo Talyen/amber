@@ -38,7 +38,7 @@ test("a bank portfolio shows its covered metrics and exports every holding", asy
   }
   await page.goto("/arena/bank-scorecard");
   await expect(page.getByText("Weighted SBC Burden", { exact: true })).toBeVisible();
-  await expect(page.getByText("Weighted True FCF Margin", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Weighted True FCF margin", { exact: true })).toHaveCount(0);
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   await page.getByRole("button", { name: "Share Link" }).click();
   const manual = page.getByRole("textbox", { name: "Copy this scorecard link" });

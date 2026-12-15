@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { fiscalYearNumber } from "@/lib/finance";
+import { fiscalYearNumber, formatPct } from "@/lib/finance";
 import { indexCompareHistory, type CompareCompanyHistory } from "@/lib/compare-history";
 
 type MetricKey = "trueFcfMargin" | "indexedShares" | "indexedRevenue" | "sbcPctRevenue";
@@ -14,25 +14,25 @@ const METRIC_TABS: Array<{
 }> = [
   {
     key: "trueFcfMargin",
-    label: "True FCF Margin",
+    label: "True FCF margin",
     subtitle: "5-year SBC-adjusted Free Cash Flow margin (%)",
     unit: "%",
   },
   {
     key: "indexedShares",
-    label: "Share Count (Indexed)",
+    label: "Share count (indexed)",
     subtitle: "Diluted shares indexed to 100 in each company’s first year with a share count",
     unit: "idx",
   },
   {
     key: "indexedRevenue",
-    label: "Revenue Growth (Indexed)",
+    label: "Revenue (indexed)",
     subtitle: "Annual revenue indexed to 100 in each company’s first year with positive revenue",
     unit: "idx",
   },
   {
     key: "sbcPctRevenue",
-    label: "SBC / Revenue",
+    label: "Stock comp / revenue",
     subtitle: "Employee stock-based compensation as % of revenue",
     unit: "%",
   },
@@ -140,11 +140,9 @@ export function CompareHistoryCharts({
     const allVals = lines.flatMap((l) => l.coords.map((c) => c.value));
     const rawMin = allVals.length ? Math.min(...allVals) : 0;
     const rawMax = allVals.length ? Math.max(...allVals) : 100;
-    const pad = Math.max(4, (rawMax - rawMin) * 0.14);
-    const minY = Math.floor(rawMin - pad);
-    const maxY = Math.ceil(rawMax + pad);
+    const { min: minY, max: maxY, ticks: yTicks } = niceAxis(rawMin, rawMax);
 
-    return { allYears, positions, lines, minY, maxY };
+    return { allYears, positions, lines, minY, maxY, yTicks };
   }, [series, metric]);
 
   if (tickers.length === 0) return null;
@@ -166,19 +164,17 @@ export function CompareHistoryCharts({
   const yRange = Math.max(1, chartData.maxY - chartData.minY);
   const yScale = (val: number) => padT + plotH - ((val - chartData.minY) / yRange) * plotH;
 
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) =>
-    Math.round(chartData.minY + yRange * t)
-  );
+  const { yTicks } = chartData;
 
   const fmtVal = (v: number) =>
-    activeTab.unit === "%" ? `${v.toFixed(1)}%` : v.toFixed(0);
+    activeTab.unit === "%" ? formatPct(v) : v.toFixed(0);
 
   return (
     <section className="mt-8 card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-            5-Year Historical Trajectory
+            Five-year history
           </h2>
         </div>
 
@@ -261,7 +257,7 @@ export function CompareHistoryCharts({
                       textAnchor="end"
                       className="fill-[var(--text-muted)] font-mono-num text-2xs"
                     >
-                      {activeTab.unit === "%" ? `${tick}%` : tick}
+                      {`${tick < 0 ? "−" : ""}${Math.abs(tick)}${activeTab.unit === "%" ? "%" : ""}`}
                     </text>
                   </g>
                 );
@@ -315,4 +311,19 @@ export function CompareHistoryCharts({
       )}
     </section>
   );
+}
+
+/** Round axis bounds and evenly spaced ticks (steps of 1, 2, 2.5 or 5 times a power of ten) that include zero when the data crosses it. */
+function niceAxis(rawMin: number, rawMax: number, target = 4): { min: number; max: number; ticks: number[] } {
+  const span = Math.max(1, rawMax - rawMin);
+  const rough = span / target;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((candidate) => candidate >= rough) ?? 10 * power;
+  let min = Math.floor(rawMin / step) * step;
+  let max = Math.ceil(rawMax / step) * step;
+  if (min === rawMin) min -= step;
+  if (max === rawMax) max += step;
+  const ticks: number[] = [];
+  for (let tick = min; tick <= max + step / 2; tick += step) ticks.push(Number(tick.toFixed(6)));
+  return { min, max, ticks };
 }

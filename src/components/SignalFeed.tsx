@@ -356,14 +356,14 @@ export function SignalFeed({
                   aria-pressed={!watchlistOnly}
                   onClick={() => selectScope("market")}
                 >
-                  All Market
+                  All market
                 </button>
                 <button
                   type="button"
                   aria-pressed={watchlistOnly}
                   onClick={() => selectScope("watchlist")}
                 >
-                  My Watchlist
+                  My watchlist
                   {watchlist.tickers.length > 0 && (
                     <span className="font-mono-num ml-1 opacity-60">
                       {watchlist.tickers.length}
@@ -492,24 +492,24 @@ export function SignalFeed({
                     id: "insider-buys",
                     label:
                       buyCount > 0
-                        ? `Insider Buys (${buyCount})`
-                        : "Insider Buys",
+                        ? `Insider buys (${buyCount})`
+                        : "Insider buys",
                   },
                   {
                     id: "insider-sells",
                     label:
                       sellCount > 0
-                        ? `Insider Sales (${sellCount})`
-                        : "Insider Sales",
+                        ? `Insider sales (${sellCount})`
+                        : "Insider sales",
                   },
                   {
                     id: "headlines",
                     label:
                       headlines.length > 0
-                        ? `Market Wire (${headlines.length})`
-                        : "Market Wire",
+                        ? `Market wire (${headlines.length})`
+                        : "Market wire",
                   },
-                  { id: "filings", label: "Filing Dates" },
+                  { id: "filings", label: "Filing dates" },
                 ] as const
               ).map((tab) => {
                 const active = filter === tab.id;
@@ -573,7 +573,7 @@ export function SignalFeed({
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <h2 id="feed-top-signals-heading" className="eyebrow text-[var(--text-primary)]">
-                          Top SEC Signals
+                          Top SEC signals
                         </h2>
                         <span className="font-ticker text-2xs text-[var(--text-muted)]">
                           {scopedDiffs.length}
@@ -586,7 +586,7 @@ export function SignalFeed({
                             aria-pressed={highSignalOnly}
                             onClick={() => setHighSignalOnly(true)}
                           >
-                            High Signal
+                            High signal
                           </button>
                           <button
                             type="button"
@@ -675,7 +675,7 @@ export function SignalFeed({
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <h2 className="eyebrow text-[var(--text-primary)]">
-                          Insider Activity (Form 4)
+                          Insider activity (Form 4)
                         </h2>
                         <span className="font-ticker text-2xs text-[var(--text-muted)]">
                           {buyCount} Buys / {sellCount} Sales
@@ -760,7 +760,7 @@ export function SignalFeed({
                   <section className="card overflow-hidden">
                     <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
                       <h2 className="eyebrow text-[var(--text-primary)]">
-                        {selectedTicker ? `${selectedTicker} Wire` : watchlistOnly ? "Watchlist Wire" : "Market Wire"}
+                        {selectedTicker ? `${selectedTicker} wire` : watchlistOnly ? "Watchlist wire" : "Market wire"}
                       </h2>
                       <button
                         type="button"
@@ -827,7 +827,7 @@ export function SignalFeed({
                   {nextFilingWindows.length > 0 && (
                     <section className="card overflow-hidden">
                       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
-                        <h2 className="eyebrow text-[var(--text-primary)]">Next Filing Window</h2>
+                        <h2 className="eyebrow text-[var(--text-primary)]">Next filing window</h2>
                         <button
                           type="button"
                           onClick={() => setFilter("upcoming")}
@@ -864,7 +864,7 @@ export function SignalFeed({
                   {recentFilings.length > 0 && (
                     <section className="card overflow-hidden">
                       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
-                        <h2 className="eyebrow text-[var(--text-primary)]">Recent Filings</h2>
+                        <h2 className="eyebrow text-[var(--text-primary)]">Recent filings</h2>
                         <button
                           type="button"
                           onClick={() => setFilter("filings")}
@@ -1162,7 +1162,7 @@ export function SignalFeed({
                       ? `${selectedTicker} Wire`
                       : watchlistOnly
                         ? "Watchlist Wire"
-                        : "Market Wire"}
+                        : "Market wire"}
                   </h2>
                 </div>
 
@@ -1396,7 +1396,7 @@ export function SignalFeed({
                   >
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-                        Insider Activity (Form 4)
+                        Insider activity (Form 4)
                       </h2>
                       <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                         {buyCount} Buys / {sellCount} Sales
@@ -1469,7 +1469,7 @@ export function SignalFeed({
                   >
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-                        Recent SEC Filings
+                        Recent SEC filings
                       </h2>
                       <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                         Periodic reports
