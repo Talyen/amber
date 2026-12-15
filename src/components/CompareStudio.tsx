@@ -327,13 +327,11 @@ export function CompareStudio({
                 <Link
                   href={`/t/${item.ticker}`}
                   prefetch={false}
+                  title={item.name}
                   className="font-ticker font-semibold text-[var(--text-primary)] hover:text-[var(--amber)]"
                 >
                   {item.ticker}
                 </Link>
-                <span className="hidden max-w-[104px] truncate text-[var(--text-secondary)] sm:inline" title={item.name}>
-                  {item.name}
-                </span>
                 {selectedItems.length > 1 && (
                   <button
                     type="button"
@@ -409,14 +407,7 @@ export function CompareStudio({
                   </ul>
                 )}
               </div>
-            ) : (
-              <span
-                title="Remove a company to swap in another"
-                className="font-mono-num shrink-0 px-1 text-xs text-[var(--text-muted)]"
-              >
-                {selectedItems.length}/{MAX_COMPARE_TICKERS}
-              </span>
-            )}
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
