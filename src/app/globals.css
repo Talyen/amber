@@ -852,3 +852,13 @@ dialog.amber-dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .nav-progress[data-pending="true"] { animation: none; width: 100%; opacity: 0.6; }
 }
+
+/* Chart share actions stay out of sight until the chart is hovered or focused. */
+@media (hover: hover) {
+  .chart-share {
+    transition: opacity 150ms ease;
+  }
+  .card:not(:hover):not(:focus-within) .chart-share:not([data-open]) {
+    opacity: 0;
+  }
+}

@@ -93,7 +93,7 @@ export function ChartShareBar({
   }
 
   return (
-    <div ref={popoverRef} className="relative inline-flex items-center gap-0.5">
+    <div ref={popoverRef} data-open={embedOpen || undefined} className="chart-share relative inline-flex items-center gap-0.5">
       <button
         type="button"
         disabled={status === "working"}
