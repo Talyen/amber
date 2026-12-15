@@ -32,18 +32,16 @@ export function FinancialLedgerTable({
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <h3
           id="ledger-caption"
-          className="text-xs font-semibold text-[var(--text-muted)]"
+          className="text-sm font-semibold text-[var(--text-primary)]"
+          title={`${showFcf ? "Cash flow and dilution" : "SBC and dilution"} from SEC ${filingType !== "10-K" && filingType !== "10-Q" ? filingType : "10-K and 10-Q"} filings, in USD`}
         >
-          {ticker} {isQuarterly ? "Quarterly " : ""}{showFcf ? "Cash Flow & Dilution" : "SBC & Dilution"} Ledger (SEC {filingType !== "10-K" && filingType !== "10-Q" ? filingType : "10-K / 10-Q"})
+          <span className="sr-only">{ticker} </span>{isQuarterly ? "Quarterly" : "Annual"}{showFcf ? "" : " SBC"} ledger
         </h3>
         <div className="flex items-center gap-3">
-          <span className="hidden text-2xs text-[var(--text-muted)] sm:inline">
-            USD, Tabular numerals
-          </span>
           <button
             type="button"
             onClick={() => exportFinancialLedgerCsv(ticker, series, showFcf, isQuarterly ? yoyRevByPeriod : undefined)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Export CSV
