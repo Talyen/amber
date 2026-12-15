@@ -835,12 +835,9 @@ export function SignalIndex({
           <section className="pb-1 pt-2 sm:pt-4">
             <div className="grid items-center gap-3 lg:grid-cols-12">
               <div className="lg:col-span-7">
-                <h1 className="text-2xl font-semibold tracking-[-0.035em] sm:text-4xl">
+                <h1 className="text-2xl font-semibold tracking-[-0.035em] text-balance sm:text-4xl">
                   Understand any public company in 60 seconds.
                 </h1>
-                <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  Explore financial performance, business quality, and fair value estimates based on SEC filings.
-                </p>
               </div>
               <div ref={heroSearchRef} className="lg:col-span-5">
                 <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={entries} />
