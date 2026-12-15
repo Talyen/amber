@@ -2,6 +2,7 @@
 
 Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock analysis built from SEC filings. The [README](README.md) covers local setup and the CI check suite; [docs/](docs/) holds the valuation method ([standard valuation](docs/STANDARD_VALUATION_PLAN.md), [methods](docs/OPERATING_VALUATION.md)) and research records.
 
+- For UI, UX, charts and product copy, follow [Designing Amber](docs/DESIGN.md). Let the data and controls explain the interaction, reveal detail when it becomes useful, and keep material caveats visible. Avoid middle dots and em dashes throughout the repository.
 - Run the scripts, git commands (including `git commit` and `git push`), and checks needed to complete an authorized task yourself. Never leave routine commands for the user to remember or run manually. Use the repository's existing commands and connected credentials, and hand work back only when progress requires access they must grant, a decision outside the agreed scope, or approval for a destructive operation.
 - Own the git workflow end to end without asking: choose whether to work on `main` or a short-lived branch, commit, push, open and merge pull requests when one helps, and clean up branches afterwards. Do not ask the user to decide on pushes, branches or PRs; report what you did.
 - Put production schema changes in reviewed, versioned SQL with an idempotent apply and a verification step, and add them to `pnpm db:migrate`. Use `db:push` only for disposable development databases.

@@ -2,6 +2,8 @@
 
 High-signal fundamental analysis for long-term investors. Built for visual clarity, deterministic batch SEC EDGAR pipelines, and near-zero maintenance.
 
+See [Designing Amber](docs/DESIGN.md) for how we organize research, interactions and progressive disclosure.
+
 ## Capabilities
 
 - **Explore & Discovery Lenses (`/`):** Screen 700+ Nasdaq and NYSE companies by True Free Cash Flow margin, Stock-Based Compensation burden, 4-year net dilution, implied 10-year revenue growth, and curated lenses (Cash Machines, Buybacks, Underpriced, Rule of 40, High SBC, Insider Buys, Material Events) plus a composable screener drawer.
