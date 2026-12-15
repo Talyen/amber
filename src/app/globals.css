@@ -862,3 +862,43 @@ dialog.amber-dialog::backdrop {
     opacity: 0;
   }
 }
+
+/* Peer tables on narrow screens stay tabular: ticker pinned, metrics scroll sideways. */
+@container (width < 640px) {
+  .amber-table--scroll {
+    display: table;
+    min-width: 36rem;
+  }
+  .amber-table--scroll thead {
+    display: table-header-group;
+  }
+  .amber-table--scroll tbody {
+    display: table-row-group;
+  }
+  .amber-table--scroll tr,
+  .amber-table--scroll tbody tr {
+    display: table-row;
+    padding: 0;
+    border: none;
+  }
+  .amber-table--scroll th,
+  .amber-table--scroll td,
+  .amber-table--scroll tbody td {
+    display: table-cell;
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .amber-table--scroll tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .amber-table--scroll tbody td::before {
+    content: none;
+  }
+  .amber-table--scroll tbody th a > span:last-child,
+  .amber-table--scroll tbody th > div > span:last-child {
+    display: none;
+  }
+}

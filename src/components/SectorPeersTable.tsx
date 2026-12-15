@@ -140,7 +140,7 @@ export function SectorPeersTable({
         aria-label={`${current.sector} peer comparison`}
         className="amber-table-wrapper mt-3.5"
       >
-        <table className="amber-table">
+        <table className="amber-table amber-table--scroll">
           <thead>
             <tr>
               <th scope="col">Company</th>
@@ -290,8 +290,8 @@ export function SectorPeersTable({
 
             {!isReitCompany && !isBankOrFin && sectorBenchmark && (
               <tr className="border-t border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]">
-                <th scope="row" className="text-xs font-semibold text-[var(--text-secondary)]">
-                  {current.sector} Median ({sectorBenchmark.count})
+                <th scope="row" className="!bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--text-secondary)]" title={`${current.sector} median across ${sectorBenchmark.count} companies`}>
+                  Median <span className="font-mono-num font-normal text-[var(--text-muted)]">{sectorBenchmark.count}</span>
                 </th>
                 <td className="font-mono-num">—</td>
                 <td className="font-mono-num">—</td>
