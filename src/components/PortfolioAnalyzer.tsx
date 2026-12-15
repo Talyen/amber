@@ -1,6 +1,6 @@
 "use client";
 
-import { withoutTrailingDate } from "@/lib/display-date";
+import { shortDate, withoutTrailingDate } from "@/lib/display-date";
 import Link from "next/link";
 import { createCompanySearch } from "@/lib/company-search";
 import dynamic from "next/dynamic";
@@ -1359,9 +1359,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   Holdings Radar
                 </h2>
-                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                  Recent SEC 10-K/10-Q prose diffs, Form 8-K events, and Form 4 insider buys across your portfolio.
-                </p>
               </div>
               <Link
                 href="/feed"
@@ -1401,14 +1398,11 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                             {d.ticker} · {d.filingType}
                           </span>
                           <span className="font-mono-num text-[var(--text-muted)]">
-                            {d.filingDate}
+                            {shortDate(d.filingDate)}
                           </span>
                         </div>
-                        <div className="mt-1 text-xs font-medium text-[var(--text-primary)] line-clamp-1">
+                        <div className="mt-1 text-xs font-medium text-[var(--text-primary)] line-clamp-1" title={d.summary}>
                           {withoutTrailingDate(d.headline)}
-                        </div>
-                        <div className="mt-0.5 text-2xs text-[var(--text-secondary)] line-clamp-2">
-                          {d.summary}
                         </div>
                       </Link>
                     ))}
@@ -1441,7 +1435,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                             </span>
                           </div>
                           <div className="truncate text-2xs text-[var(--text-muted)]">
-                            {formatInsiderTitle(b.insiderTitle)} · {b.filingDate}
+                            {formatInsiderTitle(b.insiderTitle)} · {shortDate(b.filingDate)}
                           </div>
                         </div>
                         <span className="font-mono-num shrink-0 text-xs font-semibold text-[var(--positive)]">
