@@ -842,7 +842,8 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             <div className="font-mono-num mt-1 text-2xl font-semibold text-[var(--text-primary)]">
               {officialSummary.coveredWeight > 0 ? formatPct(officialSummary.weightedUpside / officialSummary.coveredWeight * 100, true) : "—"}
             </div>
-            <div className="mt-0.5 text-2xs text-[var(--text-muted)]">
+            <div className="mt-0.5 text-2xs text-[var(--text-muted)]"
+              title={`Fair value estimates cover ${formatAllocationPct(officialSummary.coveredWeight * 100)} of portfolio weight; each uses its stated valuation date`}>
               {formatAllocationPct(officialSummary.coveredWeight * 100)} covered
             </div>
           </div>
@@ -1083,9 +1084,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       ${totalDollars.toLocaleString()}
                     </strong>
                   </span>
-                ) : (
-                  <span className="hidden sm:inline">Drag sliders to adjust weights</span>
-                )}
+                ) : null}
               </span>
             </div>
 
@@ -1157,13 +1156,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             </form>
           )}
 
-          {holdings.length > 0 && (
-            <p className="mb-2 text-xs text-[var(--text-secondary)]">
-              Fair value estimates cover {formatAllocationPct(officialSummary.coveredWeight * 100)} of portfolio weight.
-              {officialSummary.coveredWeight > 0 && ` For that covered portion, weighted fair value is ${Math.abs(officialSummary.weightedUpside / officialSummary.coveredWeight * 100).toFixed(1)}% ${officialSummary.weightedUpside >= 0 ? "above" : "below"} the corresponding published closing prices.`}
-              {" "}Each estimate and comparison uses its stated valuation date.
-            </p>
-          )}
           <div
             tabIndex={0}
             role="region"
