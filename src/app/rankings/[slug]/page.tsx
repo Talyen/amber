@@ -12,6 +12,7 @@ import {
 } from "@/lib/rankings";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
+import { shortDate } from "@/lib/display-date";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -67,24 +68,20 @@ export default async function RankingDetailPage({
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          All Rankings
+          Rankings
         </Link>
 
         <section className="mt-3 pb-6">
-          <p className="eyebrow text-[var(--amber)]">Live SEC EDGAR Ranking</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl" title={def.subtitle}>
             {def.title}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">
-            {def.subtitle}
-          </p>
         </section>
 
         <section className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-2xs uppercase tracking-wider text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border)] text-xs text-[var(--text-secondary)]">
                   <th className="px-4 py-2.5 font-medium">#</th>
                   <th className="px-4 py-2.5 font-medium">Company</th>
                   <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Sector</th>
@@ -140,7 +137,7 @@ export default async function RankingDetailPage({
                           {insiderBuy.latestTitle ? ` (${insiderBuy.latestTitle})` : ""}
                         </td>
                         <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-muted)]">
-                          {insiderBuy.latestDate}
+                          {shortDate(insiderBuy.latestDate)}
                         </td>
                       </>
                     ) : (
