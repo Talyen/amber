@@ -33,24 +33,24 @@ export function PriceVsFundamentalsChart({
   const verdict =
     multipleRatio === null
       ? {
-          badge: "Multiple Unavailable",
+          badge: "Multiple unavailable",
           detail: `The latest ${fundLabel} is zero or negative, so a valuation multiple cannot be compared with ${indexed[0].fiscalYear}.`,
           tone: "text-[var(--text-primary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
         }
       : multipleRatio > 1.25
         ? {
-            badge: "Multiple Expanded",
+            badge: "Multiple expanded",
             detail: `The price multiple for ${fundLabel} is ${formatPct((multipleRatio - 1) * 100, false, 0)} higher than in ${indexed[0].fiscalYear}.`,
             tone: "text-[var(--amber)] bg-[var(--amber-soft)] ring-[var(--amber-border)]",
           }
         : multipleRatio < 0.8
           ? {
-              badge: "Multiple Compressed",
+              badge: "Multiple compressed",
               detail: `The price multiple for ${fundLabel} is ${formatPct((1 - multipleRatio) * 100, false, 0)} lower than in ${indexed[0].fiscalYear}.`,
               tone: "text-[var(--positive)] bg-[var(--surface-subtle)] ring-[var(--border-strong)]",
             }
           : {
-              badge: "Tracking Fundamentals",
+              badge: "Tracking fundamentals",
               detail: `Share price (${formatPct(priceChangePct, true, 0)}) has largely tracked ${fundLabel} (${formatPct(fundChangePct, true, 0)}) since ${indexed[0].fiscalYear}.`,
               tone: "text-[var(--text-primary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
             };
@@ -86,8 +86,8 @@ export function PriceVsFundamentalsChart({
     <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-            Price vs. {fundLabel} (Indexed to 100 in {indexed[0].fiscalYear})
+          <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]" title={`Indexed to 100 in ${indexed[0].fiscalYear}`}>
+            Price vs. {fundLabel}
           </h3>
         </div>
 

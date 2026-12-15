@@ -69,7 +69,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
     (latestRoic !== null && latestRoic >= 20) ||
     (latestGm !== null && latestGm >= 65)
       ? {
-          label: "Wide Moat",
+          label: "Wide moat",
           tone: "text-[var(--positive)] bg-[var(--surface-subtle)] ring-[var(--border-strong)]",
         }
       : (latestRoic !== null && latestRoic >= 12) ||
@@ -133,7 +133,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
     <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-          Moat &amp; Capital Efficiency
+          Moat &amp; capital efficiency
         </h3>
         <span
           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-2xs font-semibold ring-1 ring-inset ${moatVerdict.tone}`}

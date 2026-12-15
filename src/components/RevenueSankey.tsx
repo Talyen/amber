@@ -301,7 +301,7 @@ export function RevenueSankey({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-            Revenue Breakdown ({period.fiscalYear})
+            Revenue breakdown ({period.fiscalYear})
           </h3>
         </div>
 

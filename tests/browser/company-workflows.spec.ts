@@ -25,7 +25,7 @@ test("the gross margin chart includes fiscal years with reported losses", async 
 test("bank valuation pages exclude operating-company cash-flow and EV charts", async ({ page }) => {
   await page.goto("/t/JPM/valuation");
   await expect(page.getByRole("heading", { name: /Price vs. Revenue \/ Share/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Historical Valuation Bands \(EV|Price vs. True FCF/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Historical valuation bands \(EV|Price vs. True FCF/ })).toHaveCount(0);
 });
 
 test("public insider signal links open the company's Insiders tab", async ({ request, page }) => {

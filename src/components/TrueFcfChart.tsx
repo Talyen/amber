@@ -110,7 +110,7 @@ export function TrueFcfChart({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-            Free Cash Flow vs. Stock Comp
+            Free cash flow vs. stock comp
           </h2>
         </div>
 

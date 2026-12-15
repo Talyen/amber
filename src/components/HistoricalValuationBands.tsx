@@ -100,16 +100,16 @@ export function HistoricalValuationBands({
   const badge =
     diffPct <= -15
       ? {
-          text: `${Math.abs(Math.round(diffPct))}% Below Median`,
+          text: `${Math.abs(Math.round(diffPct))}% below median`,
           cls: "bg-[var(--surface-subtle)] text-[var(--positive)] ring-1 ring-inset ring-[var(--border-strong)]",
         }
       : diffPct >= 15
         ? {
-            text: `${Math.round(diffPct)}% Above Median`,
+            text: `${Math.round(diffPct)}% above median`,
             cls: "bg-[var(--amber-soft)] text-[var(--sbc)] ring-1 ring-inset ring-[var(--amber-border)]",
           }
         : {
-            text: "Near Historical Median",
+            text: "Near historical median",
             cls: "bg-[var(--surface-subtle)] text-[var(--text-secondary)] ring-1 ring-inset ring-[var(--border)]",
           };
 
@@ -119,7 +119,7 @@ export function HistoricalValuationBands({
         <div>
           <h2 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
             title={`Current multiple (${latest.multiple.toFixed(1)}x) vs. ${historicalCount}-period median (${med.toFixed(1)}x) with a ±20% fair band`}>
-            Historical Valuation Bands ({metricLabel})
+            Historical valuation bands ({metricLabel})
           </h2>
         </div>
         <span className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${badge.cls}`}>

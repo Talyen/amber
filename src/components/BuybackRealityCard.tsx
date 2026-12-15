@@ -45,7 +45,7 @@ export function BuybackRealityCard({
   } =
     latest.buybacks === 0 && latestDividends === 0 && latest.sbc === 0
       ? {
-          label: "Minimal Equity Activity",
+          label: "Minimal equity activity",
           tone: "text-[var(--text-secondary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
           detail: `No material share repurchases, cash dividends, or stock-based compensation were recorded in ${latest.fiscalYear}.`,
         }
@@ -53,10 +53,10 @@ export function BuybackRealityCard({
         ? {
             label:
               latestDividends > 0 && latest.buybacks === 0
-                ? "Dividend Capital Return"
+                ? "Dividend capital return"
                 : latestDividends > 0
-                  ? "Dividends + Buybacks Exceed SBC"
-                  : "Buybacks Exceed SBC",
+                  ? "Dividends + buybacks exceed SBC"
+                  : "Buybacks exceed SBC",
             tone: "text-[var(--positive)] bg-[var(--surface-subtle)] ring-[var(--border-strong)]",
             detail:
               latestDividends > 0
@@ -65,12 +65,12 @@ export function BuybackRealityCard({
           }
         : latestNetReturn < -latest.sbc * 0.25
           ? {
-              label: "SBC Exceeds Capital Return",
+              label: "SBC exceeds capital return",
               tone: "text-[var(--sbc)] bg-[var(--amber-soft)] ring-[var(--amber-border)]",
               detail: `Reported SBC expense exceeded buybacks and dividends by ${formatCurrencyCompact(Math.abs(latestNetReturn))} in ${latest.fiscalYear}.`,
             }
           : {
-              label: "Capital Return Close to SBC",
+              label: "Capital return close to SBC",
               tone: "text-[var(--text-primary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
               detail: `Buybacks and cash dividends were roughly offset by reported SBC expense in ${latest.fiscalYear}.`,
             };
@@ -84,7 +84,7 @@ export function BuybackRealityCard({
     <section className="mt-5 card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-          Capital Return vs. SBC
+          Capital return vs. SBC
         </h3>
 
         <span

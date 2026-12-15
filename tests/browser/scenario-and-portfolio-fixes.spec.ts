@@ -110,13 +110,13 @@ const series = computeAnnualMetrics(company.priceHistory.map(({ fiscalYear }, i)
 test("price-to-fundamentals verdict measures the change in the valuation multiple", () => {
   const rows = series.map((row) => ({ ...row, trueFcf: -1 }));
   const chart = (rows: typeof series) => renderToStaticMarkup(createElement(PriceVsFundamentalsChart, { company, series: rows }));
-  expect(chart(rows)).toContain("Multiple Expanded");
-  expect(chart([...rows.slice(0, 2), { ...rows[2], revenue: 0 }])).toContain("Multiple Unavailable");
+  expect(chart(rows)).toContain("Multiple expanded");
+  expect(chart([...rows.slice(0, 2), { ...rows[2], revenue: 0 }])).toContain("Multiple unavailable");
 });
 
 test("valuation bands fall back to revenue when historical FCF multiples are unusable", () => {
   const chart = renderToStaticMarkup(createElement(HistoricalValuationBands, { company, series }));
-  expect(chart).toContain("Historical Valuation Bands (EV / Revenue)");
+  expect(chart).toContain("Historical valuation bands (EV / Revenue)");
   expect(chart).toContain("3-period median");
 });
 
