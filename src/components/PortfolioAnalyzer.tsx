@@ -1283,12 +1283,10 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       >
                         {formatPct(h.impliedCagr)}
                       </td>
-                      <td data-label="Upside" className="font-mono-num">
+                      <td data-label="Upside" className="font-mono-num"
+                        title={h.officialValuation?.status === "valued" ? `$${h.officialValuation.fairValue.toFixed(2)} fair value, valued ${h.officialValuation.valuationDate}` : undefined}>
                         {h.officialValuation?.status === "valued" ? (
-                          <>
-                            <UpsidePill pct={h.officialValuation.comparison.upside * 100} />
-                            <span className="block text-xs text-[var(--text-muted)]">${h.officialValuation.fairValue.toFixed(2)} · {h.officialValuation.valuationDate}</span>
-                          </>
+                          <UpsidePill pct={h.officialValuation.comparison.upside * 100} />
                         ) : (
                           <span title={h.officialValuation?.reason ?? "Estimate unavailable"}>Unavailable</span>
                         )}

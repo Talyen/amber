@@ -34,8 +34,8 @@ test("portfolio shows the same published value and covered weight", async ({ pag
   const { officialValuation } = await response.json();
   await page.goto("/portfolio?tickers=NVDA");
   const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: /NVDA/ }) });
-  await expect(row).toContainText(`$${officialValuation.fairValue.toFixed(2)}`);
-  await expect(row).toContainText(officialValuation.valuationDate);
+  const upside = row.locator('td[data-label="Upside"]');
+  await expect(upside).toHaveAttribute("title", `$${officialValuation.fairValue.toFixed(2)} fair value, valued ${officialValuation.valuationDate}`);
   await expect(page.getByText(/Fair value estimates cover \d+% of portfolio weight/)).toBeVisible();
 });
 

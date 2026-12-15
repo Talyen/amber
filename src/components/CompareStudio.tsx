@@ -609,14 +609,12 @@ export function CompareStudio({
                 <tr>
                   <th scope="row">Upside to fair value</th>
                   {selectedItems.map(({ ticker, officialValuation: value }) => (
-                    <td key={ticker} data-label={ticker} className="font-mono-num">
+                    <td key={ticker} data-label={ticker} className="font-mono-num"
+                      title={value?.status === "valued" ? `$${value.fairValue.toFixed(2)} fair value${typeof value.price === "number" ? ` vs $${value.price.toFixed(2)} close` : ""}, valued ${value.valuationDate}` : undefined}>
                       {value?.status === "valued" ? (
                         <span className="inline-flex flex-col items-end gap-1">
                           {typeof value.upside === "number" && <UpsidePill pct={value.upside * 100} size="lg" />}
-                          <small className="text-2xs text-[var(--text-muted)]">
-                            {`$${value.fairValue.toFixed(2)}${typeof value.price === "number" ? ` vs $${value.price.toFixed(2)}` : ""}`}
-                          </small>
-                          <small className="text-2xs text-[var(--text-muted)]">Valued {value.valuationDate}</small>
+                          <small className="text-2xs text-[var(--text-muted)]">${value.fairValue.toFixed(2)}</small>
                         </span>
                       ) : <span className="text-[var(--text-muted)]">Unavailable</span>}
                     </td>
