@@ -45,7 +45,7 @@ test("one fiscal year selection updates the entire financial picture", async ({ 
   await page.goto("/t/NVDA");
   await expect(page.getByRole("tab", { name: "Valuation" })).toBeEnabled();
   const section = page.getByRole("region", { name: "Financial trajectory" });
-  await expect(section.getByRole("img")).toHaveCount(4);
+  await expect(section.locator("svg")).toHaveCount(4);
   const years = section.getByRole("button");
   await expect(years.last()).toHaveAttribute("aria-pressed", "true");
   await years.first().tap();
