@@ -1353,11 +1353,11 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
         return (
           <li key={c.ticker} className="min-w-0 w-[92%] max-w-96 shrink-0 snap-start sm:w-[22rem] lg:w-full">
             <Link href={`/t/${c.ticker}`} prefetch={false} data-warm
+              title={`Valued ${valuation.valuationDate}`}
               className="card group block h-full p-3 transition-colors hover:border-[var(--amber-border)] sm:p-4">
               <span className="flex items-center gap-2 text-xs">
                 <strong className="font-ticker group-hover:text-[var(--amber)]">{c.ticker}</strong>
                 <span className="truncate text-[var(--text-secondary)]">{c.name}</span>
-                <span className="ml-auto shrink-0 text-[var(--text-muted)]">{valuation.valuationDate}</span>
               </span>
               <span className="mt-3 flex items-center justify-between gap-1 tabular-nums max-[370px]:[&_strong]:text-sm">
                 <span className="text-xs text-[var(--text-secondary)]">Close<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.comparison.price.toFixed(2)}</strong></span>
@@ -1370,15 +1370,12 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
                   ["FCF margin", history.at(-1)?.trueMargin, "trueMargin"],
                   ["ROIC", c.roic, "roic"],
                 ] as const).map(([label, value, key]) => (
-                  <span key={key} className="text-xs text-[var(--text-secondary)]" title={key === "revenue" ? "Annual revenue and annualized growth" : label}>
+                  <span key={key} className="text-xs text-[var(--text-secondary)]" title={`${key === "revenue" ? "Annualized revenue growth" : key === "trueMargin" ? "Free cash flow margin, net of stock compensation" : label}${history.length > 1 ? `, FY${String(history[0].year).slice(-2)}–FY${String(history.at(-1)!.year).slice(-2)}` : ""}`}>
                     {label}<strong className="block text-sm tabular-nums text-[var(--text-primary)]">{formatPct(value, key === "revenue")}</strong>
                     <Sparkline values={history.map(p => p[key])} />
                   </span>
                 ))}
               </span>
-              {history.length > 1 && <span className="mt-1 block text-2xs text-[var(--text-muted)]">
-                FY{String(history[0].year).slice(-2)}–FY{String(history.at(-1)!.year).slice(-2)} · FCF net of stock compensation
-              </span>}
             </Link>
           </li>
         );
