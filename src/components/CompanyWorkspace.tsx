@@ -1,5 +1,6 @@
 "use client";
 
+import { shortDate } from "@/lib/display-date";
 import { FinancialTrajectory } from "./FinancialTrajectory";
 import { ValuationExplanation } from "./ValuationExplanation";
 import { annualGrowth, fiscalTrends } from "@/lib/financial-trends";
@@ -531,7 +532,7 @@ export function CompanyWorkspace({
                 {usdPerShare.format(company.price)}
               </div>
               <div className="text-xs text-[var(--text-muted)]">
-                {company.priceAsOf ? `Close ${company.priceAsOf}` : "Close date unavailable"}
+                {company.priceAsOf ? `Close ${shortDate(company.priceAsOf)}` : "Close date unavailable"}
                 {company.priceAsOf && !hasFreshQuote && " · Stale quote"}
                 {` · Mkt cap ${formatCurrencyCompact(company.marketCap)}`}
               </div>

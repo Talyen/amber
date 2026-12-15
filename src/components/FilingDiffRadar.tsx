@@ -1,6 +1,6 @@
 "use client";
 
-import { withoutTrailingDate } from "@/lib/display-date";
+import { shortDate, withoutTrailingDate } from "@/lib/display-date";
 import { useEffect, useState } from "react";
 import { Download, FileText, ArrowRight } from "lucide-react";
 import type { CompanySnapshot, FilingDiffItem } from "@/lib/finance";
@@ -111,7 +111,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
             </h2>
             {takeawaysMatchLatest && (
               <span className="font-mono-num text-2xs text-[var(--text-muted)]">
-                Filed {company.lastFiling.date}
+                Filed {shortDate(company.lastFiling.date)}
               </span>
             )}
           </div>
@@ -237,7 +237,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                 </span>
                 <span className="font-mono-num inline-flex items-center gap-1 text-2xs text-[var(--text-muted)]">
                   <FileText className="h-3 w-3" />
-                  {diff.filingType} ({diff.filingDate})
+                  {diff.filingType} · {shortDate(diff.filingDate)}
                 </span>
               </div>
 
