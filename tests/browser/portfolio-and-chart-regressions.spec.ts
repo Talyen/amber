@@ -125,7 +125,7 @@ test("negative priced-in growth extends to the left of zero in Compare", async (
   await measure.selectOption("impliedCagr");
   const panel = measure.locator("..");
   const row = panel.getByText(ticker, { exact: true }).locator("../..");
-  await expect(row).toContainText(/-\d/);
+  await expect(row).toContainText(/−\d/);
   const geometry = await row.locator("[style*='width']").evaluate(el => {
     const style = (el as HTMLElement).style;
     return { left: parseFloat(style.left), width: parseFloat(style.width) };

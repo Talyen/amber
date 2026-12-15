@@ -99,7 +99,7 @@ test("the stress panel applies a shock to the actual dollars in the top holding"
   await page.getByLabel("MSFT dollar allocation").fill("498000");
   await page.getByRole("button", { name: "Base", exact: true }).click();
   await page.getByRole("slider", { name: "Top holding drawdown shock percentage" }).press("ArrowLeft");
-  await expect(page.getByText("-$25,100", { exact: true })).toBeVisible();
+  await expect(page.getByText("−$25,100", { exact: true })).toBeVisible();
 });
 
 test("a fractional holding with a published valuation counts toward coverage", async ({ page }) => {
