@@ -555,29 +555,34 @@ export function CompanyWorkspace({
                   : officialValuation.reason}
                 className="group flex flex-col justify-center rounded-t-[0.625rem] bg-[var(--surface)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer sm:rounded-tl-[0.625rem] sm:rounded-tr-none lg:rounded-l-[0.625rem] sm:px-5"
               >
-                <span className="flex items-center justify-between gap-1 text-xs font-medium text-[var(--text-secondary)]">
-                  Fair value
-                  <ChevronRight className="h-3.5 w-3.5 group-hover:text-[var(--amber)]" aria-hidden="true" />
-                </span>
-                <span className="font-mono-num mt-1 text-xl font-semibold tracking-tight sm:text-3xl">
-                  {officialValuation.status === "valued" ? usdPerShare.format(officialValuation.fairValue) : "Unavailable"}
-                </span>
-                {officialValuation.status === "valued" && amberUpsidePct != null && (
+                {officialValuation.status === "valued" && amberUpsidePct != null ? (
                   <>
-                    <span className={`mt-1 text-sm font-semibold ${toneClass(amberUpsidePct)}`}>
-                      {formatSignedPct(amberUpsidePct)} {amberUpsidePct < 0 ? "downside" : "upside"}
+                    <span className="flex items-center justify-between gap-1 text-xs font-medium text-[var(--text-secondary)]">
+                      {amberUpsidePct < 0 ? "Downside" : "Upside"}
+                      <ChevronRight className="h-3.5 w-3.5 group-hover:text-[var(--amber)]" aria-hidden="true" />
                     </span>
-                    <span className="mt-1 text-xs text-[var(--text-secondary)]">Valued {officialValuation.valuationDate}</span>
-                    {company.price > 0 && company.price !== officialValuation.comparison.price && (
-                      <span className="mt-1 text-xs text-[var(--text-secondary)]">
-                        {formatSignedPct(officialValuation.comparison.upside * 100)} at the {usdPerShare.format(officialValuation.comparison.price)} valuation close
-                      </span>
-                    )}
+                    <span className={`font-mono-num mt-1 text-xl font-semibold tracking-tight sm:text-3xl ${toneClass(amberUpsidePct)}`}>
+                      {formatSignedPct(amberUpsidePct)}
+                    </span>
+                    <span className="mt-1 text-xs text-[var(--text-secondary)]">
+                      Fair value <strong className="font-mono-num font-semibold text-[var(--text-primary)]">{usdPerShare.format(officialValuation.fairValue)}</strong>
+                    </span>
+                    <span className="sr-only">See valuation assumptions</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex items-center justify-between gap-1 text-xs font-medium text-[var(--text-secondary)]">
+                      Fair value
+                      <ChevronRight className="h-3.5 w-3.5 group-hover:text-[var(--amber)]" aria-hidden="true" />
+                    </span>
+                    <span className="font-mono-num mt-1 text-xl font-semibold tracking-tight sm:text-3xl">
+                      {officialValuation.status === "valued" ? usdPerShare.format(officialValuation.fairValue) : "Unavailable"}
+                    </span>
+                    <span className="mt-2 text-xs font-semibold text-[var(--amber)] group-hover:underline">
+                      {officialValuation.status === "valued" ? "See valuation assumptions" : "See why"}
+                    </span>
                   </>
                 )}
-                <span className="mt-2 text-xs font-semibold text-[var(--amber)] group-hover:underline">
-                  {officialValuation.status === "valued" ? "See valuation assumptions" : "See why"}
-                </span>
               </button>
               <div className="flex flex-col justify-center bg-[var(--surface)] px-3 py-3.5 sm:px-5">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">Revenue growth</span>
