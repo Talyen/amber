@@ -3,23 +3,20 @@ import { SundaySignalSignup } from "@/components/SundaySignalSignup";
 
 export function RssFeedBanner() {
   return (
-    <section
-      aria-label="Subscribe to SEC signals"
-      className="mt-8 card p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-          Follow SEC filing changes and insider buys in your RSS reader
-        </h2>
-        <a
-          href="/feed.xml"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--amber)] hover:underline"
-        >
-          <Rss className="h-3.5 w-3.5" aria-hidden="true" />
-          Subscribe via RSS
-        </a>
-      </div>
-      <SundaySignalSignup />
+    <section aria-label="Subscribe to SEC signals" className="mt-8 card px-5 py-4">
+      <SundaySignalSignup
+        rss={
+          <a
+            href="/feed.xml"
+            aria-label="Subscribe via RSS"
+            title="SEC filing changes and insider buys in your RSS reader"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--amber)]"
+          >
+            <Rss className="h-3.5 w-3.5" aria-hidden="true" />
+            RSS
+          </a>
+        }
+      />
     </section>
   );
 }

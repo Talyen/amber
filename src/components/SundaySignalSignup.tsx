@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
-export function SundaySignalSignup() {
+export function SundaySignalSignup({ rss }: { rss?: ReactNode }) {
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
 
@@ -30,17 +30,22 @@ export function SundaySignalSignup() {
   }
 
   return (
-    <form onSubmit={subscribe} className="mt-4 border-t border-[var(--border)] pt-4">
-      <h2 className="text-sm font-semibold text-[var(--text-primary)]">Sunday Signal</h2>
-      <p className="mt-1 text-xs text-[var(--text-muted)]">A weekly email with SEC filing changes, insider buys, and one Amber research insight.</p>
-      <label htmlFor="sunday-signal-email" className="mt-3 block text-xs font-medium text-[var(--text-secondary)]">Email address</label>
-      <div className="mt-1.5 flex flex-wrap gap-2">
-        <input id="sunday-signal-email" name="email" type="email" autoComplete="email" readOnly={pending} required maxLength={254}
-          className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text-primary)]" />
-        <button type="submit" disabled={pending}
-          className="rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--amber)] disabled:opacity-60">
-          {pending ? "Sending…" : "Subscribe"}
-        </button>
+    <form onSubmit={subscribe}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="shrink-0 text-sm font-semibold text-[var(--text-primary)]" title="A weekly email with SEC filing changes, insider buys, and one Amber research insight">
+          Sunday Signal <span className="font-normal text-[var(--text-muted)]">· weekly email</span>
+        </h2>
+        <div className="flex min-w-[16rem] flex-1 gap-2">
+          <label htmlFor="sunday-signal-email" className="sr-only">Email address</label>
+          <input id="sunday-signal-email" name="email" type="email" autoComplete="email" readOnly={pending} required maxLength={254}
+            placeholder="you@example.com"
+            className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
+          <button type="submit" disabled={pending}
+            className="rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--amber)] disabled:opacity-60">
+            {pending ? "Sending…" : "Subscribe"}
+          </button>
+        </div>
+        {rss}
       </div>
       {status && <p role={status.error ? "alert" : "status"} className="mt-2 text-xs text-[var(--text-secondary)]">{status.text}</p>}
     </form>
