@@ -1,5 +1,6 @@
 "use client";
 
+import { shortDate } from "@/lib/display-date";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -572,6 +573,7 @@ export function SignalIndex({
     key && (key === "marketCap" || key === "fairValueUpsidePct" || key === sortKey || metrics.includes(key))
   ) : availableColumns;
 
+  const emptyWatchlist = watchlistOnly && watchlist.tickers.length === 0;
   const colCount = sortColumns.length + 1;
 
   function renderRow(c: ExploreEntry) {
@@ -835,8 +837,8 @@ export function SignalIndex({
           <section className="pb-1 pt-2 sm:pt-4">
             <div className="grid items-center gap-3 lg:grid-cols-12">
               <div className="lg:col-span-7">
-                <h1 className="text-2xl font-semibold tracking-[-0.035em] text-balance sm:text-4xl">
-                  Understand any public company in 60 seconds.
+                <h1 className="text-2xl font-semibold tracking-[-0.035em] text-balance sm:text-3xl">
+                  Explore company fundamentals
                 </h1>
               </div>
               <div ref={heroSearchRef} className="lg:col-span-5">
@@ -926,13 +928,13 @@ export function SignalIndex({
 
               {custom && (
                 <button type="button" className="btn-pill @max-[642px]/explore:hidden!" aria-expanded={columnsOpen}
-                  aria-controls="screen-columns" onClick={() => setColumnsOpen(!columnsOpen)}>
+                  aria-controls="screen-columns" onClick={() => { setColumnsOpen(!columnsOpen); setScreenerOpen(false); }}>
                   Columns
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => setScreenerOpen((prev) => !prev)}
+                onClick={() => { setScreenerOpen((prev) => !prev); setColumnsOpen(false); }}
                 aria-expanded={screenerOpen}
                 aria-controls="explore-filters"
                 className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer ${
@@ -953,7 +955,7 @@ export function SignalIndex({
           </div>
 
           {custom && columnsOpen && (
-            <fieldset id="screen-columns" className="card mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 p-4 text-xs">
+            <fieldset id="screen-columns" className="card mb-3 grid grid-cols-4 @max-[642px]/explore:hidden gap-x-4 gap-y-1 p-4 text-xs">
               <legend className="sr-only">Visible metrics</legend>
               {optional.map(({ key, label, tip }) => key && (
                 <label key={key} title={tip} className="inline-flex cursor-pointer items-center gap-2 py-1">
@@ -963,8 +965,7 @@ export function SignalIndex({
                   {label}
                 </label>
               ))}
-              <button type="button" className="font-medium text-[var(--amber)] hover:underline" onClick={() => chooseMetrics(initialMetrics)}>Reset columns</button>
-              <p className="w-full text-[var(--text-secondary)]">On phones, choose a sort metric to see it beside upside. Growth is annualized over up to five fiscal years.</p>
+              <button type="button" className="col-start-4 justify-self-end font-medium text-[var(--amber)] hover:underline" onClick={() => chooseMetrics(initialMetrics)}>Reset columns</button>
             </fieldset>
           )}
           {/* One swipeable row on narrow screens; wraps once there is room */}
@@ -1001,6 +1002,12 @@ export function SignalIndex({
               );
             })}
           </div>
+
+          {activeLens && activeLens !== initialLens && (
+            <p className="mb-3 text-xs leading-relaxed text-[var(--text-secondary)]" role="status">
+              {activeLens.criteriaSummary.replaceAll(">=", "≥").replaceAll("<=", "≤")}
+            </p>
+          )}
 
           {/* Consolidated Filters Drawer (Presets, Sector, Fundamentals, Grouping) */}
           <div id="explore-filters">
@@ -1241,19 +1248,29 @@ export function SignalIndex({
                   <tr>
                     <td
                       colSpan={colCount}
-                      className="!py-12 !text-center text-sm text-[var(--text-secondary)]"
+                      className="!py-12 !text-center whitespace-normal! wrap-anywhere text-sm text-[var(--text-secondary)]"
                     >
                       <p>
-                        {watchlistOnly && watchlist.tickers.length === 0
-                          ? "Your watchlist is empty. Star any company to track it here."
+                        {emptyWatchlist
+                          ? "Your watchlist is empty. Star a company to track it here."
+                          : filter.trim() ? <>No matches for “{filter.trim()}” in this list.</>
                           : "No companies match the active filters."}
                       </p>
                       <button
                         type="button"
                         onClick={() => {
+                          if (emptyWatchlist) {
+                            setWatchlistOnly(false);
+                            return;
+                          }
+                          if (filter.trim()) {
+                            setFilter("");
+                            setVisibleLimit(30);
+                            return;
+                          }
                           setFilter("");
                           setWatchlistOnly(false);
-                          setActiveLensId(null);
+                          selectLens(null);
                           setSelectedSector("All");
                           setGroupBySector(false);
                           setMinFcfMargin("");
@@ -1269,7 +1286,7 @@ export function SignalIndex({
                         }}
                         className="mt-3 inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--amber)] hover:border-[var(--amber-border)] cursor-pointer"
                       >
-                        Reset filters
+                        {emptyWatchlist ? "Browse companies" : filter.trim() ? "Clear search" : "Reset filters"}
                       </button>
                     </td>
                   </tr>
@@ -1360,16 +1377,19 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
               <span className="flex items-center gap-2 text-xs">
                 <strong className="font-ticker group-hover:text-[var(--amber)]">{c.ticker}</strong>
                 <span className="truncate text-[var(--text-secondary)]">{c.name}</span>
+                <time dateTime={valuation.comparison.date} className="ml-auto shrink-0 text-[var(--text-secondary)]">
+                  {shortDate(valuation.comparison.date)} close
+                </time>
               </span>
               <span className="mt-3 flex items-center justify-between gap-1 tabular-nums max-[370px]:[&_strong]:text-sm">
-                <span className="text-xs text-[var(--text-secondary)]">Close<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.comparison.price.toFixed(2)}</strong></span>
+                <span className="text-xs text-[var(--text-secondary)]">Price<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.comparison.price.toFixed(2)}</strong></span>
                 <span className="text-xs text-[var(--text-secondary)]">Fair value<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.fairValue.toFixed(2)}</strong></span>
                 <span className="text-right text-xs text-[var(--text-secondary)]">{gap < 0 ? "Downside" : "Upside"}<strong className={`block text-base min-[370px]:text-lg ${upsideTone(gap)}`}>{formatSignedUpside(gap)}</strong></span>
               </span>
               <span className="mt-3 grid grid-cols-3 gap-1 sm:gap-3 border-t border-[var(--border)] pt-2">
                 {([
                   ["Rev growth", c.salesGrowth, "revenue"],
-                  ["FCF margin", history.at(-1)?.trueMargin, "trueMargin"],
+                  ["True FCF %", history.at(-1)?.trueMargin, "trueMargin"],
                   ["ROIC", c.roic, "roic"],
                 ] as const).map(([label, value, key]) => (
                   <span key={key} className="text-xs text-[var(--text-secondary)]" title={`${key === "revenue" ? "Annualized revenue growth" : key === "trueMargin" ? "Free cash flow margin, net of stock compensation" : label}${history.length > 1 ? `, FY${String(history[0].year).slice(-2)}–FY${String(history.at(-1)!.year).slice(-2)}` : ""}`}>

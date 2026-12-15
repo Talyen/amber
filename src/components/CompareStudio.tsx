@@ -193,18 +193,45 @@ export function CompareStudio({
     setSelectedTickers((prev) => prev.filter((t) => t !== ticker));
   }
 
-  const maxTrueMargin = Math.max(10, ...selectedItems.map((i) => Math.abs(i.trueFcfMargin ?? 0)));
-  const hasNegativeMargin = selectedItems.some((i) => (i.trueFcfMargin ?? 0) < 0);
-  const maxSbcPct = Math.max(
-    5,
-    ...selectedItems.map((i) => i.sbcPctRevenue ?? 0)
-  );
   const growthKey = implied ? "impliedCagr" : "salesGrowth";
-  const hasNegativeGrowth = selectedItems.some(item => (item[growthKey] ?? 0) < 0);
-  const maxGrowth = Math.max(
-    10,
-    ...selectedItems.map((i) => Math.abs(i[growthKey] ?? 0))
-  );
+  const preset = PRESETS.find(p => p.tickers.join() === selectedTickers.join());
+
+  function metricBars(key: "trueFcfMargin" | "sbcPctRevenue" | "salesGrowth" | "impliedCagr", color: string) {
+    const values = selectedItems.map(item => item[key] ?? 0);
+    const min = Math.min(0, ...values);
+    const max = Math.max(0, ...values);
+    const scale = 100 / (max - min || 1);
+    const zero = -min * scale;
+    return (
+      <div className="mt-3.5 space-y-3">
+        {selectedItems.map(item => {
+          const value = item[key];
+          const negative = (value ?? 0) < 0;
+          return (
+            <div key={item.ticker}>
+              <div className="mb-1 flex items-center justify-between text-xs">
+                <span className="font-ticker font-semibold">{item.ticker}</span>
+                <span className={`font-mono-num font-semibold ${negative ? "text-[var(--negative)]" : ""}`}>
+                  {formatPct(value)}
+                </span>
+              </div>
+              <div className="relative h-2 w-full rounded-sm bg-[var(--surface-subtle)]" aria-hidden="true">
+                {value != null && (
+                  <div className="absolute inset-y-0 rounded-xs transition-all duration-200"
+                    style={{
+                      left: `${zero + Math.min(0, value) * scale}%`,
+                      width: `${Math.abs(value) * scale}%`,
+                      backgroundColor: negative ? "var(--negative)" : color,
+                    }} />
+                )}
+                {min < 0 && <div className="absolute -inset-y-0.5 w-px bg-[var(--text-secondary)]" style={{ left: `${zero}%` }} />}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
@@ -317,7 +344,7 @@ export function CompareStudio({
         )}
 
         {/* Presets & Active Ticker Slots */}
-        <section className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <section className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {selectedItems.map((item) => (
               <span
@@ -346,7 +373,7 @@ export function CompareStudio({
             ))}
 
             {selectedItems.length < MAX_COMPARE_TICKERS ? (
-              <div className="relative">
+              <div className="relative max-sm:w-full">
                 <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5">
                   <Plus className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                   <input
@@ -377,7 +404,7 @@ export function CompareStudio({
                     }}
                     placeholder="Add ticker…"
                     aria-label="Add company to comparison"
-                    className="w-28 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                    className="w-full sm:w-28 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                   />
                 </div>
 
@@ -407,27 +434,35 @@ export function CompareStudio({
                   </ul>
                 )}
               </div>
-            ) : null}
+            ) : (
+              <span className="text-xs text-[var(--text-secondary)]">
+                {MAX_COMPARE_TICKERS} of {MAX_COMPARE_TICKERS} · Remove one to add another
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="eyebrow mr-1">Presets</span>
-            {PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                disabled={catalogLoaded && !preset.tickers.some(t => byTicker.has(t))}
-                type="button"
-                onClick={async () => {
-                  const map = catalogLoaded ? byTicker : await ensureFullCatalog();
-                  const next = preset.tickers.filter((t) => map.has(t));
-                  if (next.length > 0) setSelectedTickers(next);
-                }}
-                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-              >
-                {preset.label}
-              </button>
+          <select
+            aria-label="Comparison presets"
+            className="h-8 cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--text-secondary)]"
+            value={preset?.label ?? ""}
+            onChange={async event => {
+              const choice = PRESETS.find(p => p.label === event.target.value);
+              if (!choice) return;
+              const map = catalogLoaded ? byTicker : await ensureFullCatalog();
+              const next = choice.tickers.filter(t => map.has(t));
+              if (next.length) {
+                setAddQuery("");
+                setSelectedTickers(next);
+              }
+            }}
+          >
+            <option disabled value="">Presets</option>
+            {PRESETS.map(p => (
+              <option key={p.label} disabled={catalogLoaded && !p.tickers.some(t => byTicker.has(t))}>
+                {p.label}
+              </option>
             ))}
-          </div>
+          </select>
         </section>
 
         {selectedItems.length === 0 && (
@@ -451,63 +486,8 @@ export function CompareStudio({
           </div>
           {/* True FCF Margin */}
           <div className={`card p-4 sm:p-5 ${mobileMetric === "margin" ? "" : "hidden lg:block"}`}>
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="text-xs font-semibold">True FCF margin (FCF − SBC)</div>
-              {hasNegativeMargin && <span className="font-ticker text-2xs text-[var(--text-muted)]">0% center</span>}
-            </div>
-            <div className="mt-3.5 space-y-3">
-              {selectedItems.map((item) => {
-                const margin = item.trueFcfMargin ?? 0;
-                const halfWidth = Math.min(
-                  50,
-                  (Math.abs(margin) / maxTrueMargin) * 50
-                );
-                return (
-                  <div key={item.ticker}>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-ticker font-semibold text-[var(--text-primary)]">
-                        {item.ticker}
-                      </span>
-                      <span
-                        className={`font-mono-num font-semibold ${
-                          margin >= 0 ? "text-[var(--text-primary)]" : "text-[var(--negative)]"
-                        }`}
-                      >
-                        {formatPct(item.trueFcfMargin)}
-                      </span>
-                    </div>
-                    {hasNegativeMargin ? (
-                      <div className="relative h-2.5 w-full overflow-hidden rounded bg-[var(--surface-subtle)]">
-                        <div className="absolute inset-y-0 left-1/2 w-px bg-[var(--border-strong)]" />
-                        <div
-                          className="absolute inset-y-0 rounded-sm transition-all duration-200"
-                          style={{
-                            left:
-                              margin >= 0
-                                ? "50%"
-                                : `${50 - halfWidth}%`,
-                            width: `${item.trueFcfMargin === null ? 0 : Math.max(3, halfWidth)}%`,
-                            backgroundColor:
-                              margin >= 0
-                                ? "var(--amber)"
-                                : "var(--negative)",
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      <div className="h-2.5 w-full overflow-hidden rounded bg-[var(--surface-subtle)]">
-                        <div
-                          className="h-full rounded-sm bg-[var(--amber)] transition-all duration-200"
-                          style={{
-                            width: `${Math.min(100, (margin / maxTrueMargin) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            <div className="text-xs font-semibold">True FCF margin (FCF − SBC)</div>
+            {metricBars("trueFcfMargin", "var(--amber)")}
           </div>
 
           {/* Stock Comp % */}
@@ -515,28 +495,7 @@ export function CompareStudio({
             <div className="text-xs font-semibold">
               Stock compensation / revenue
             </div>
-            <div className="mt-3.5 space-y-3">
-              {selectedItems.map((item) => (
-                <div key={item.ticker}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-ticker font-semibold text-[var(--text-primary)]">
-                      {item.ticker}
-                    </span>
-                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                      {formatPct(item.sbcPctRevenue)}
-                    </span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded bg-[var(--surface-subtle)]">
-                    <div
-                      className="h-full rounded-sm bg-[var(--sbc)] transition-all duration-200"
-                      style={{
-                        width: `${Math.min(100, ((item.sbcPctRevenue ?? 0) / maxSbcPct) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+            {metricBars("sbcPctRevenue", "var(--sbc)")}
           </div>
 
           {/* Compare reported growth by default. */}
@@ -547,36 +506,7 @@ export function CompareStudio({
               <option value="salesGrowth">Revenue growth · fiscal CAGR</option>
               <option value="impliedCagr">Priced-in revenue growth · 10 years</option>
             </select>
-            <div className="mt-3.5 space-y-3">
-              {selectedItems.map((item) => {
-                const growth = item[growthKey] ?? 0;
-                const width = (Math.abs(growth) / maxGrowth) * (hasNegativeGrowth ? 50 : 100);
-                const zero = hasNegativeGrowth ? 50 : 0;
-                return (
-                  <div key={item.ticker}>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                        {item.ticker}
-                      </span>
-                      <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                        {formatPct(item[growthKey])}
-                      </span>
-                    </div>
-                    <div className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                      {hasNegativeGrowth && <div className="absolute inset-y-0 left-1/2 w-px bg-[var(--border-strong)]" />}
-                      <div
-                        className="absolute inset-y-0 rounded-full opacity-75 transition-all duration-200"
-                        style={{
-                          left: `${growth < 0 ? zero - width : zero}%`,
-                          width: `${width}%`,
-                          backgroundColor: growth < 0 ? "var(--negative)" : "var(--text-primary)",
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {metricBars(growthKey, "var(--text-secondary)")}
           </div>
         </section>}
 

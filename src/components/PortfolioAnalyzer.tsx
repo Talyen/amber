@@ -80,6 +80,8 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   );
 
   const [addQuery, setAddQuery] = useState("");
+  const [highlight, setHighlight] = useState(0);
+  const tickerInput = useRef<HTMLInputElement>(null);
   const [pasteInput, setPasteInput] = useState("");
   const [pasteOpen, setPasteOpen] = useState(false);
   const pasteField = useRef<HTMLTextAreaElement>(null);
@@ -505,9 +507,10 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   const warnFlags = allFlags.filter((flag) => flag.tone === "warn");
 
   const search = useMemo(() => createCompanySearch(entries, { includeSector: false }), [entries]);
+  const duplicate = activeTickers.includes(addQuery.trim().toUpperCase());
   const suggestions = useMemo(() => (
-    addQuery.trim() ? search(addQuery, 6, new Set(activeTickers)) : []
-  ), [addQuery, search, activeTickers]);
+    addQuery.trim() && !duplicate ? search(addQuery, 6, new Set(activeTickers)) : []
+  ), [addQuery, search, activeTickers, duplicate]);
 
   function addToPortfolio(ticker: string) {
     if (activeTickers.length >= MAX_PORTFOLIO_HOLDINGS) {
@@ -554,8 +557,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     setInputMode(next);
   }
 
-  function applyQuickPaste(e: React.FormEvent) {
-    e.preventDefault();
+  const pastePreview = useMemo(() => {
     const tokens = pasteInput
       .split(/[,\n;]+/)
       .map((s) => s.trim())
@@ -576,11 +578,30 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         invalid.push(token);
         continue;
       }
-      parsedTickers.push(ticker);
       const weight = m[2] ? Number(m[2]) : 10;
-      parsedWeights[ticker] = Number.isFinite(weight) ? weight : 10;
+      if (!Number.isFinite(weight)) {
+        invalid.push(token);
+        continue;
+      }
+      parsedTickers.push(ticker);
+      parsedWeights[ticker] = weight;
     }
 
+    return { parsedTickers, parsedWeights, invalid };
+  }, [pasteInput, byTicker]);
+
+  const pasteCount = pastePreview.parsedTickers.length;
+  function pasteSummary() {
+    if (pastePreview.invalid.length) return `Check ${pastePreview.invalid.join(", ")}`;
+    if (pasteCount > MAX_PORTFOLIO_HOLDINGS) return PORTFOLIO_HOLDING_LIMIT_MESSAGE;
+    if (!pasteCount) return "Use commas or one holding per line.";
+    const count = `${pasteCount} holding${pasteCount === 1 ? "" : "s"}`;
+    return holdings.length ? `${count} will replace this portfolio` : count;
+  }
+
+  function applyQuickPaste(e: React.FormEvent) {
+    e.preventDefault();
+    const { parsedTickers, parsedWeights, invalid } = pastePreview;
     if (invalid.length) {
       setHoldingsMessage(`Could not import ${invalid.join(", ")}. Use each covered ticker once with an optional numeric weight.`);
       return;
@@ -733,25 +754,16 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           </div>
 
           {usingStarter && (
-            <section className="order-2 w-full flex flex-col lg:order-3 gap-3 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-xs">
-                <strong className="font-semibold text-[var(--text-primary)]">Sample portfolio loaded.</strong>{" "}
-                <span className="text-[var(--text-secondary)]">Paste holdings or import a CSV to analyze your portfolio.</span>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <button
-                  type="button"
-                  onClick={openPaste}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-3 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
-                >
-                  <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-                  Paste my holdings
-                </button>
+            <section className="order-2 flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-2 text-xs lg:order-3">
+              <strong className="font-semibold">Sample portfolio</strong>
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => {
                     markPortfolioEdited();
                     setSharedTickers([]);
+                    setAddQuery("");
+                    requestAnimationFrame(() => tickerInput.current?.focus());
                   }}
                   className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
@@ -761,7 +773,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             </section>
           )}
 
-          <div className="order-3 flex flex-wrap items-center gap-2 lg:order-2">
+          {holdings.length > 0 && <div className="order-3 flex flex-wrap items-center gap-2 lg:order-2">
             <button
               type="button"
               onClick={copyWeightsLink}
@@ -828,11 +840,11 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 .filter(([, weight]) => weight > 0)
                 .map(([ticker, weight]) => ({ ticker, weight: weight * 100 }))}
             />}
-          </div>
+          </div>}
         </section>
 
         {/* 4 Weighted Portfolio KPIs */}
-        <section className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-4">
+        {hasAllocation && <section className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-4">
           <div className="bg-[var(--surface)] px-4 py-3.5 sm:px-5">
             <div className="inline-flex items-center gap-1">
               <span className="eyebrow">{portfolioUpside != null && portfolioUpside < 0 ? "Downside" : "Upside"}</span>
@@ -907,7 +919,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               {hasAllocation ? formatPct(metrics.wDilution, true) : "—"}
             </div>
           </div>
-        </section>
+        </section>}
 
         {/* Saved Theses Summary Strip */}
         {hasAllocation && thesisSummary.coveredCount > 0 && thesisSummary.weightedIrrPct !== null && (
@@ -1009,35 +1021,56 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         {/* Holdings Allocation Table */}
         <section className="order-1 mt-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <div className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <div className="relative w-full sm:w-auto" onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setAddQuery("");
+              }}>
+                <div className="flex h-8 focus-within:ring-2 focus-within:ring-[var(--amber-border)] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5">
                   <Plus className="h-3.5 w-3.5 text-[var(--amber)]" />
                   <input
                     type="text"
+                    ref={tickerInput}
+                    aria-describedby={suggestions.length ? "active-holding" : undefined}
                     value={addQuery}
-                    onChange={(e) => setAddQuery(e.target.value)}
+                    onChange={(e) => {
+                      setAddQuery(e.target.value);
+                      setHighlight(0);
+                    }}
                     onKeyDown={(e) => {
                       if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
-                      if (e.key === "Enter" && suggestions[0]) {
+                      if (e.key === "Escape") setAddQuery("");
+                      if (!suggestions.length) return;
+                      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                         e.preventDefault();
-                        addToPortfolio(suggestions[0].ticker);
+                        const delta = e.key === "ArrowDown" ? 1 : -1;
+                        setHighlight((highlight + delta + suggestions.length) % suggestions.length);
+                      } else if (e.key === "Enter" && suggestions[highlight]) {
+                        e.preventDefault();
+                        addToPortfolio(suggestions[highlight].ticker);
                       }
                     }}
                     placeholder="Add ticker…"
                     aria-label="Add ticker to portfolio"
-                    className="w-32 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:w-36"
+                    className="w-full bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:w-36"
                   />
                 </div>
 
+                {addQuery.trim() && !suggestions.length && (
+                  <p role="status" className="absolute top-full z-20 mt-1 w-64 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs shadow-lg">
+                    {duplicate ? `${addQuery.trim().toUpperCase()} is already in this portfolio.` : "No match. Try a ticker or company name."}
+                  </p>
+                )}
                 {suggestions.length > 0 && (
-                  <ul className="absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-1 shadow-xl">
-                    {suggestions.map((s) => (
+                  <ul aria-label="Matching companies" className="absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-1 shadow-xl">
+                    {suggestions.map((s, index) => (
                       <li key={s.ticker}>
                         <button
                           type="button"
+                          id={index === highlight ? "active-holding" : undefined}
+                          onMouseEnter={() => setHighlight(index)}
+                          onMouseDown={event => event.preventDefault()}
                           onClick={() => addToPortfolio(s.ticker)}
-                          className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-[var(--surface-subtle)] cursor-pointer"
+                          className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs cursor-pointer ${index === highlight ? "bg-[var(--amber-soft)]" : ""}`}
                         >
                           <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                             {s.ticker}
@@ -1054,15 +1087,16 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
               <button
                 type="button"
+                aria-expanded={pasteOpen}
                 onClick={() => pasteOpen ? setPasteOpen(false) : openPaste()}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                  pasteOpen
+                  usingStarter && !pasteOpen ? "border-transparent bg-[var(--cta-bg)] text-[var(--cta-fg)] hover:bg-[var(--cta-bg-hover)]" : pasteOpen
                     ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-                Quick Paste
+                {usingStarter ? "Paste my holdings" : "Quick Paste"}
               </button>
 
               <input
@@ -1144,26 +1178,40 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 ref={pasteField}
                 value={pasteInput}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     event.currentTarget.form?.requestSubmit();
                   }
                 }}
-                onChange={(e) => setPasteInput(e.target.value)}
+                onChange={(e) => {
+                  setPasteInput(e.target.value);
+                  setHoldingsMessage(null);
+                }}
                 placeholder="Tickers and optional weights, e.g. NVDA 40%, MSFT 60%"
                 aria-label="Quick paste portfolio tickers"
                 className="min-h-16 flex-1 rounded-lg py-2 border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
-              <button
-                type="submit"
-                className="h-9 shrink-0 rounded-lg bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
-              >
-                Apply Portfolio
-              </button>
+              <div className="flex flex-col items-start gap-1.5 sm:w-56">
+                <span aria-live="polite" className="text-xs wrap-anywhere text-[var(--text-secondary)]">
+                  {!holdingsMessage && pasteSummary()}
+                </span>
+                <button
+                  type="submit"
+                  disabled={!pasteInput.trim()}
+                  className="h-9 disabled:opacity-50 shrink-0 rounded-lg bg-[var(--cta-bg)] px-4 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] cursor-pointer"
+                >
+                  Apply Portfolio
+                </button>
+              </div>
             </form>
           )}
 
-          <div
+          {holdings.length === 0 ? (
+            <div className="card p-8 text-center">
+              <h2 className="text-base font-semibold">Build your portfolio</h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">Search for a company, paste your holdings or import a CSV.</p>
+            </div>
+          ) : <div
             tabIndex={0}
             role="region"
             aria-label="Portfolio holdings breakdown"
@@ -1188,11 +1236,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 </tr>
               </thead>
               <tbody>
-                {holdings.length === 0 && (
-                  <tr>
-                    <td colSpan={9}>Add a ticker or paste holdings to analyze a portfolio.</td>
-                  </tr>
-                )}
                 {holdings.map((h) => {
                   const pct = (normalizedWeights.get(h.ticker) ?? 0) * 100;
                   const thesis = thesisSummary.byTicker[h.ticker];
@@ -1355,7 +1398,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 })}
               </tbody>
             </table>
-          </div>
+          </div>}
         </section>
         </div>
         {/* Holdings Radar: Live SEC Filing Diffs, 8-Ks & Insider Buys for Portfolio Positions */}

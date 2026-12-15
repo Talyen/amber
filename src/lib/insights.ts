@@ -382,7 +382,7 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     id: "cash-machines",
     title: "Cash Machines",
     subtitle: "High real cash margins, low dilution",
-    criteriaSummary: "True FCF margin >= 22%, Stock Comp <= 8% of revenue, revenue >= $500M",
+    criteriaSummary: "True FCF margin 22–75%, stock compensation ≤ 8% of revenue, revenue ≥ $500M",
     whyItMatters:
       "Businesses that convert >22% of revenue into real cash after stock comp tend to self-fund growth and weather downturns.",
     defaultSortKey: "trueFcf",
@@ -434,7 +434,7 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     id: "rule-of-40",
     title: "Rule of 40",
     subtitle: "Revenue growth + True FCF margin >= 40%",
-    criteriaSummary: "Rev CAGR + True FCF % >= 40, Rev CAGR >= 8%, True FCF % >= 10%, rev >= $500M",
+    criteriaSummary: "Revenue growth + True FCF margin ≥ 40%, growth ≥ 8%, margin 10–75%, revenue ≥ $500M",
     whyItMatters:
       "The classic growth-plus-profitability benchmark, upgraded to use True FCF after stock-based compensation instead of inflated headline cash flow.",
     defaultSortKey: "ruleOf40",
@@ -453,7 +453,7 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     id: "hidden-dilution",
     title: "High SBC",
     subtitle: "Headline FCF masked by heavy stock comp",
-    criteriaSummary: "SBC >= 12% of revenue, revenue >= $300M",
+    criteriaSummary: "Stock compensation 12–85% of revenue, revenue ≥ $300M",
     whyItMatters:
       "Standard screeners ignore stock-based compensation. These companies look much more profitable before you count what employees are paid in equity.",
     defaultSortKey: "sbcPctRevenue",
