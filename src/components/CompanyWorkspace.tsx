@@ -530,7 +530,7 @@ export function CompanyWorkspace({
               <div className="font-mono-num text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
                 {usdPerShare.format(company.price)}
               </div>
-              <div className="font-ticker text-2xs text-[var(--text-muted)]">
+              <div className="text-xs text-[var(--text-muted)]">
                 {company.priceAsOf ? `Close ${company.priceAsOf}` : "Close date unavailable"}
                 {company.priceAsOf && !hasFreshQuote && " · Stale quote"}
                 {` · Mkt cap ${formatCurrencyCompact(company.marketCap)}`}
