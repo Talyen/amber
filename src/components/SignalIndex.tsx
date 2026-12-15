@@ -563,6 +563,7 @@ export function SignalIndex({
   const isEventLens = activeLensId === "material-events";
   const isUnderpricedLens = activeLensId === "underpriced";
   const isRuleOf40Lens = activeLensId === "rule-of-40";
+  const isDefaultLens = !isInsiderLens && !isEventLens && !isUnderpricedLens && !isRuleOf40Lens;
 
   const availableColumns = getSortColumns(activeLensId);
   const custom = availableColumns === defaultColumns;
@@ -816,7 +817,6 @@ export function SignalIndex({
                 : c.officialValuation?.reason}
               className="font-mono-num"
             >
-              <span className="@min-[642px]/explore:hidden block text-2xs text-[var(--text-secondary)]">Est. upside</span>
               <UpsidePill pct={underpricedUpside(c)} />
             </td>
           </>
@@ -1195,6 +1195,8 @@ export function SignalIndex({
                       <th
                         key={col.label}
                         scope="col"
+                        data-sorted={isSorted}
+                        data-gap={isDefaultLens && col.key === "fairValueUpsidePct" ? true : undefined}
                         className={col.alignLeft ? "!text-left" : undefined}
                         aria-sort={
                           col.key
