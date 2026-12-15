@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutTrailingDate } from "@/lib/display-date";
 import Link from "next/link";
 import { isQuotePageHeadline } from "@/lib/headline-quality";
 import { useEffect, useMemo, useState } from "react";
@@ -286,7 +287,7 @@ export function SignalFeed({
       theme, filings: [] as MarketFilingDiffItem[], tickers: new Set<string>(),
     }));
     for (const diff of scopedDiffs) {
-      const text = `${diff.headline} ${diff.summary} ${diff.currentExcerpt} ${diff.category}`;
+      const text = `${withoutTrailingDate(diff.headline)} ${diff.summary} ${diff.currentExcerpt} ${diff.category}`;
       for (const group of groups) {
         if (group.theme.pattern.test(text)) {
           group.filings.push(diff);
@@ -657,7 +658,7 @@ export function SignalFeed({
                                 {diff.filingType}
                               </span>
                               <span className="col-span-2 row-start-2 text-sm sm:text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                                {diff.headline}
+                                {withoutTrailingDate(diff.headline)}
                               </span>
                             </div>
                             <span className="font-ticker col-start-2 row-start-1 shrink-0 text-xs text-[var(--text-muted)]">
@@ -942,7 +943,7 @@ export function SignalFeed({
                             </span>
                           </div>
                           <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                            {diff.headline}
+                            {withoutTrailingDate(diff.headline)}
                           </h3>
                         </Link>
                       ))}
@@ -1348,7 +1349,7 @@ export function SignalFeed({
                             className="mt-2 block group"
                           >
                             <h3 className="text-sm font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                              {d.headline}
+                              {withoutTrailingDate(d.headline)}
                             </h3>
                             {!isBoilerplateEightK(d) && (
                               <p className="mt-1 line-clamp-1 text-xs text-[var(--text-muted)]">

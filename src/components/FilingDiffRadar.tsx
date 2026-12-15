@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutTrailingDate } from "@/lib/display-date";
 import { useEffect, useState } from "react";
 import { Download, FileText, ArrowRight } from "lucide-react";
 import type { CompanySnapshot, FilingDiffItem } from "@/lib/finance";
@@ -120,7 +121,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--amber)]" />
                 <span>
                   <strong className="font-semibold">{d.category}:</strong>{" "}
-                  {d.headline}
+                  {withoutTrailingDate(d.headline)}
                 </span>
               </li>
             ))}
@@ -271,7 +272,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
             </div>
 
             <h3 className="mt-3 text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-              {diff.headline}
+              {withoutTrailingDate(diff.headline)}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
               {diff.summary}

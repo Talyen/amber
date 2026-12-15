@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutTrailingDate } from "@/lib/display-date";
 import Link from "next/link";
 import { createCompanySearch } from "@/lib/company-search";
 import dynamic from "next/dynamic";
@@ -1414,7 +1415,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                           </span>
                         </div>
                         <div className="mt-1 text-xs font-medium text-[var(--text-primary)] line-clamp-1">
-                          {d.headline}
+                          {withoutTrailingDate(d.headline)}
                         </div>
                         <div className="mt-0.5 text-2xs text-[var(--text-secondary)] line-clamp-2">
                           {d.summary}
