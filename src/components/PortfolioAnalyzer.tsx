@@ -387,6 +387,9 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
       weightedUpside: summary.weightedUpside + weight * valuation.comparison.upside,
     };
   }, { coveredWeight: 0, weightedUpside: 0 });
+  const portfolioUpside = officialSummary.coveredWeight > 0
+    ? officialSummary.weightedUpside / officialSummary.coveredWeight * 100
+    : null;
 
   async function copyWeightsLink() {
     try {
@@ -832,15 +835,19 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         <section className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)] lg:grid-cols-4">
           <div className="bg-[var(--surface)] px-4 py-3.5 sm:px-5">
             <div className="inline-flex items-center gap-1">
-              <span className="eyebrow">Fair value gap</span>
+              <span className="eyebrow">{portfolioUpside != null && portfolioUpside < 0 ? "Downside" : "Upside"}</span>
               <MetricHint
                 label="Weighted fair value gap"
                 description="Average upside or downside relative to published closes, weighted by allocation among holdings with estimates."
                 align="left"
               />
             </div>
-            <div className="font-mono-num mt-1 text-2xl font-semibold text-[var(--text-primary)]">
-              {officialSummary.coveredWeight > 0 ? formatPct(officialSummary.weightedUpside / officialSummary.coveredWeight * 100, true) : "—"}
+            <div className={`font-mono-num mt-1 text-2xl font-semibold ${
+              portfolioUpside == null || Math.abs(portfolioUpside) < 10
+                ? "text-[var(--text-primary)]"
+                : portfolioUpside > 0 ? "text-[var(--positive)]" : "text-[var(--negative)]"
+            }`}>
+              {portfolioUpside != null ? formatPct(portfolioUpside, true) : "—"}
             </div>
             <div className="mt-0.5 text-2xs text-[var(--text-muted)]"
               title={`Fair value estimates cover ${formatAllocationPct(officialSummary.coveredWeight * 100)} of portfolio weight; each uses its stated valuation date`}>
