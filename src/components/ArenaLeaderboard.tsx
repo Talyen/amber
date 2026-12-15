@@ -396,7 +396,7 @@ export function ArenaLeaderboard({
                           </span>
                         </div>
 
-                        <div className="mt-2 flex flex-wrap gap-1">
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
                           {(() => {
                             const rounded = roundWeightsToHundred(
                               p.positions.map((pos) => pos.weightPct)
@@ -404,11 +404,11 @@ export function ArenaLeaderboard({
                             return p.positions.map((pos, posIdx) => (
                               <span
                                 key={pos.ticker}
-                                className="font-ticker rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs text-[var(--text-secondary)]"
+                                className="font-mono-num text-xs text-[var(--text-muted)]"
                               >
-                                <strong className="text-[var(--text-primary)]">
+                                <span className="font-medium text-[var(--text-secondary)]">
                                   {pos.ticker}
-                                </strong>{" "}
+                                </span>{" "}
                                 {rounded[posIdx]}%
                               </span>
                             ));
