@@ -15,7 +15,7 @@ interface RouteCheck {
 }
 
 const CHECKS: RouteCheck[] = [
-  { path: "/", expectSubstring: "Explore company fundamentals" },
+  { path: "/", expectSubstring: "Understand any public company in 60 seconds." },
   { path: "/feed", expectSubstring: "Insider" },
   { path: "/compare", expectSubstring: ">Compare</h1>" },
   { path: "/portfolio", expectSubstring: ">Portfolio</h1>" },

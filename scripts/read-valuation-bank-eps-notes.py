@@ -10,11 +10,11 @@ import sys
 
 
 HEADING = re.compile(
-    r"(?:(?:note\s+\d+[.\-:–—]?|\d+[.\-:–—]|[a-z]\.)\s*)?"
+    r"(?:(?:note\s+\d+[.\-:–\u2014]?|\d+[.\-:–\u2014]|[a-z]\.)\s*)?"
     r"(?:(?:basic and diluted )?(?:earnings|net income|income|loss)(?:\s*\(loss\))?\s+per\s+(?:common\s+)?share|per share data)"
     r"(?:\s+\(?(?:continued|cont\.?)[)]?)?[.:]?", re.I,
 )
-NEXT_NOTE = re.compile(r"^(?:note\s+\d+\s*[.:\-–—]?|\d+[.:])\s+\D", re.I)
+NEXT_NOTE = re.compile(r"^(?:note\s+\d+\s*[.:\-–\u2014]?|\d+[.:])\s+\D", re.I)
 NO_ADJUSTMENT = re.compile(
     r"\b(?:there (?:were|are) no adjustments? to (?:the )?net (?:income|loss)|"
     r"no adjustments? (?:were|are) (?:made|necessary) to (?:the )?net (?:income|loss))"
@@ -28,7 +28,7 @@ BASIC_NUMERATOR = re.compile(
 )
 NUMERATOR_ROW = re.compile(
     r"\bnumerator for (?:both )?basic(?: and diluted)? earnings per (?:common )?share:\s+net (?:income|loss)\s+"
-    r"[\s\d,.$()\-–—]+\s+denominator(?: for [^:]{1,90})?:", re.I,
+    r"[\s\d,.$()\-–\u2014]+\s+denominator(?: for [^:]{1,90})?:", re.I,
 )
 PREFERRED = re.compile(r"\bpreferred (?:stock|share|dividend)", re.I)
 ALLOCATION = re.compile(r"\b(?:participating securit|(?:two|dual).class method|income allocation)", re.I)

@@ -1,6 +1,6 @@
 # amber-finance
 
-Zero-dependency Python client for [Amber](https://amberstocks.com) — free, keyless, SEC EDGAR-verified fundamentals, True Free Cash Flow (FCF minus SBC), Reverse DCF implied growth, filing diffs, and Form 4 insider buys.
+Zero-dependency Python client for [Amber](https://amberstocks.com) - free, keyless, SEC EDGAR-verified fundamentals, True Free Cash Flow (FCF minus SBC), Reverse DCF implied growth, filing diffs, and Form 4 insider buys.
 
 ## Install
 

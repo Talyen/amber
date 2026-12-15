@@ -44,7 +44,7 @@ class OriginalOperatingCashTests(unittest.TestCase):
         self.assertTrue(review["ordinaryCapexMatchesFrozen"])
 
         omitted = CASH["cash_statement"]([filing_rows(None)], context, {})
-        explicit = CASH["cash_statement"]([filing_rows("—")], context, {})
+        explicit = CASH["cash_statement"]([filing_rows("\u2014")], context, {})
         self.assertIsNone(omitted["acquisitionCashPaidUsd"])
         self.assertEqual(explicit["acquisitionCashPaidUsd"], 0)
 

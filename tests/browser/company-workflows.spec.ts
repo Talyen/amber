@@ -47,7 +47,7 @@ test("shared screens retain sectors with fewer covered companies", async ({ page
 test("bank rows in the sector table withhold the operating cash metric", async ({ page }) => {
   await page.goto("/sectors/fintech-and-data");
   const bank = page.getByRole("row").filter({ has: page.locator('a[href="/t/JPM"]') });
-  await expect(bank.locator('[data-label="True FCF"]')).toHaveText("—");
+  await expect(bank.locator('[data-label="True FCF"]')).toHaveText("N/A");
 });
 
 test("a sector map's workspace link remains reachable after leaving its bubble", async ({ page }) => {

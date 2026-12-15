@@ -399,9 +399,7 @@ export function CompanyWorkspace({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)]">
               <span className="font-ticker font-semibold text-[var(--amber)]">{company.ticker}</span>
-              <span aria-hidden="true">·</span>
               <span className="font-ticker">{company.exchange}</span>
-              <span aria-hidden="true">·</span>
               {sectorPath ? (
                 <Link href={sectorPath} className="hover:text-[var(--text-primary)]">
                   {company.sector}
@@ -414,7 +412,7 @@ export function CompanyWorkspace({
                   className="font-ticker rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs"
                   title={`International ${company.lastFiling.type} filer normalized to USD`}
                 >
-                  {company.lastFiling.type} · USD
+                  {company.lastFiling.type} in USD
                 </span>
               )}
             </div>
@@ -533,8 +531,8 @@ export function CompanyWorkspace({
               </div>
               <div className="text-xs text-[var(--text-muted)]">
                 {company.priceAsOf ? `Close ${shortDate(company.priceAsOf)}` : "Close date unavailable"}
-                {company.priceAsOf && !hasFreshQuote && " · Stale quote"}
-                {` · Mkt cap ${formatCurrencyCompact(company.marketCap)}`}
+                {company.priceAsOf && !hasFreshQuote && " (stale quote)"}
+                {`, market cap ${formatCurrencyCompact(company.marketCap)}`}
               </div>
             </div>
           </div>
@@ -590,7 +588,7 @@ export function CompanyWorkspace({
                 <span className="font-mono-num mt-1 text-xl font-semibold tracking-tight sm:text-3xl">
                   {formatPct(salesGrowth, true)}
                 </span>
-                {salesGrowth != null && <span className="mt-1 text-xs text-[var(--text-secondary)]">Per year · FY{String(history[0].year).slice(-2)}–FY{String(history.at(-1)!.year).slice(-2)}</span>}
+                {salesGrowth != null && <span className="mt-1 text-xs text-[var(--text-secondary)]">Per year from FY{String(history[0].year).slice(-2)}–FY{String(history.at(-1)!.year).slice(-2)}</span>}
                 {officialValuation.status === "valued" && (
                   <span className="mt-2 border-t border-[var(--border)] pt-2 text-xs text-[var(--text-secondary)]">
                     5-year target <strong className="block text-sm text-[var(--text-primary)]">{usdPerShare.format(officialValuation.fiveYearTarget)}</strong>
@@ -607,13 +605,13 @@ export function CompanyWorkspace({
                 <>
                   <KpiCell
                     label={`Price / FFO ${financialMetrics.ffoFiscalYear ?? ""}`.trim()}
-                    value={financialMetrics.priceToFfo !== null ? `${financialMetrics.priceToFfo.toFixed(1)}×` : "—"}
+                    value={financialMetrics.priceToFfo !== null ? `${financialMetrics.priceToFfo.toFixed(1)}×` : "N/A"}
                     detail={financialMetrics.ffoPerShare !== null ? `FFO $${financialMetrics.ffoPerShare.toFixed(2)}/sh` : undefined}
                     onClick={() => setActiveTab("dcf")}
                   />
                   <KpiCell
                     label="Price / Book"
-                    value={financialMetrics.priceToBook !== null ? `${financialMetrics.priceToBook.toFixed(2)}×` : "—"}
+                    value={financialMetrics.priceToBook !== null ? `${financialMetrics.priceToBook.toFixed(2)}×` : "N/A"}
                     detail={financialMetrics.bookValuePerShare !== null ? `Book $${financialMetrics.bookValuePerShare.toFixed(2)}/sh` : undefined}
                   />
                   <KpiCell
@@ -639,7 +637,7 @@ export function CompanyWorkspace({
                         ? `${financialMetrics.priceToTbv.toFixed(2)}×`
                         : financialMetrics.priceToBook !== null
                           ? `${financialMetrics.priceToBook.toFixed(2)}×`
-                          : "—"
+                          : "N/A"
                     }
                     detail={
                       financialMetrics.tangibleBookPerShare !== null
@@ -657,7 +655,7 @@ export function CompanyWorkspace({
                         ? formatPct(financialMetrics.rotcePct)
                         : financialMetrics.roePct !== null
                           ? formatPct(financialMetrics.roePct)
-                          : "—"
+                          : "N/A"
                     }
                     detail={
                       financialMetrics.rotcePct !== null && financialMetrics.roePct !== null
@@ -667,7 +665,7 @@ export function CompanyWorkspace({
                   />
                   <KpiCell
                     label="P/E Multiple"
-                    value={financialMetrics.peRatio !== null ? `${financialMetrics.peRatio.toFixed(1)}×` : "—"}
+                    value={financialMetrics.peRatio !== null ? `${financialMetrics.peRatio.toFixed(1)}×` : "N/A"}
                     onClick={() => setActiveTab("dcf")}
                   />
                   <KpiCell
@@ -699,12 +697,12 @@ export function CompanyWorkspace({
                     label={briefing.netCash >= 0 ? "Net cash" : "Net debt"}
                     value={formatCurrencyCompact(Math.abs(briefing.netCash))}
                     tone={briefing.netCash >= 0 ? "positive" : undefined}
-                    detail={`Cash ${formatCurrencyCompact(company.cashAndEquiv)} · Debt ${formatCurrencyCompact(company.totalDebt)}`}
+                    detail={`Cash ${formatCurrencyCompact(company.cashAndEquiv)}, debt ${formatCurrencyCompact(company.totalDebt)}`}
                   />
                   <KpiCell
                     label={valuationMetricLabel}
                     hint={valuationMetricHint}
-                    value={sectorValuationMultiple == null || sectorValuationMultiple <= 0 ? "—" : `${sectorValuationMultiple.toFixed(1)}×`}
+                    value={sectorValuationMultiple == null || sectorValuationMultiple <= 0 ? "N/A" : `${sectorValuationMultiple.toFixed(1)}×`}
                     detail={valuationMetricDetail}
                     onClick={() => setActiveTab("dcf")}
                   />
@@ -868,14 +866,14 @@ export function CompanyWorkspace({
                         <div title={`vs ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close ${company.price > 0 ? company.priceAsOf : officialValuation.comparison.date}`}>
                           <dt className="text-xs text-[var(--text-secondary)]">{amberUpsidePct !== null && amberUpsidePct < 0 ? "Downside" : "Upside"}</dt>
                           <dd className={`font-mono-num mt-1 text-xl sm:text-3xl font-semibold tracking-[-0.02em] ${toneClass(amberUpsidePct)}`}>
-                            {amberUpsidePct === null ? "—" : formatSignedPct(amberUpsidePct)}
+                            {amberUpsidePct === null ? "N/A" : formatSignedPct(amberUpsidePct)}
                           </dd>
                           <dd className="font-mono-num mt-1 text-xs text-[var(--text-muted)]">Fair value {usdPerShare.format(officialValuation.fairValue)}</dd>
                         </div>
                         {operatingPreview.targets.map((target) => (
                           <div key={target.years}>
                             <dt className="text-xs text-[var(--text-secondary)]">
-                              {target.years}-year target{target.evidenceStatus === "exploratory" ? " · Exploratory" : ""}
+                              {target.years}-year target{target.evidenceStatus === "exploratory" ? " (exploratory)" : ""}
                             </dt>
                             <dd className="font-mono-num mt-1 text-xl font-semibold">
                               {usdPerShare.format(target.futureUsdPerShare)}

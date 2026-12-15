@@ -149,7 +149,7 @@ def foreign_comparative_exhibit(filing, documents, formation):
                 elif (label.startswith("net income attributable to") and
                       not re.search(r"non.?controlling|non.?gaap|basic|diluted", label)):
                     metric = "net"
-                elif label.lstrip("—–- ") == "diluted" and section in ("shares", "eps"):
+                elif label.lstrip("\u2014–- ") == "diluted" and section in ("shares", "eps"):
                     metric = section
                 if not metric:
                     continue

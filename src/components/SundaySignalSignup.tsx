@@ -33,7 +33,7 @@ export function SundaySignalSignup({ rss }: { rss?: ReactNode }) {
     <form onSubmit={subscribe}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="shrink-0 text-sm font-semibold text-[var(--text-primary)]" title="A weekly email with SEC filing changes, insider buys, and one Amber research insight">
-          Sunday Signal <span className="font-normal text-[var(--text-muted)]">· weekly email</span>
+          Sunday Signal <span className="font-normal text-[var(--text-muted)]">(weekly email)</span>
         </h2>
         <div className="flex min-w-[16rem] flex-1 gap-2">
           <label htmlFor="sunday-signal-email" className="sr-only">Email address</label>

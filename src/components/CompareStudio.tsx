@@ -18,12 +18,6 @@ const CompareHistoryCharts = dynamic(
   () => import("@/components/CompareHistoryCharts").then((m) => m.CompareHistoryCharts)
 );
 
-const PRESETS: Array<{ label: string; tickers: string[] }> = [
-  { label: "Big Tech AI", tickers: ["NVDA", "GOOGL", "AMZN", "MSFT", "META"] },
-  { label: "Cloud & Cyber", tickers: ["CRWD", "DDOG", "NET", "PANW"] },
-  { label: "Cash Flow Kings", tickers: ["V", "MA", "AAPL", "COST"] },
-];
-
 interface CompareStudioProps {
   entries: ComparisonEntry[];
   partialCatalog?: boolean;
@@ -194,7 +188,6 @@ export function CompareStudio({
   }
 
   const growthKey = implied ? "impliedCagr" : "salesGrowth";
-  const preset = PRESETS.find(p => p.tickers.join() === selectedTickers.join());
 
   function metricBars(key: "trueFcfMargin" | "sbcPctRevenue" | "salesGrowth" | "impliedCagr", color: string) {
     const values = selectedItems.map(item => item[key] ?? 0);
@@ -434,40 +427,13 @@ export function CompareStudio({
                   </ul>
                 )}
               </div>
-            ) : (
-              <span className="text-xs text-[var(--text-secondary)]">
-                {MAX_COMPARE_TICKERS} of {MAX_COMPARE_TICKERS} · Remove one to add another
-              </span>
-            )}
+            ) : null}
           </div>
-
-          <select
-            aria-label="Comparison presets"
-            className="h-8 cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--text-secondary)]"
-            value={preset?.label ?? ""}
-            onChange={async event => {
-              const choice = PRESETS.find(p => p.label === event.target.value);
-              if (!choice) return;
-              const map = catalogLoaded ? byTicker : await ensureFullCatalog();
-              const next = choice.tickers.filter(t => map.has(t));
-              if (next.length) {
-                setAddQuery("");
-                setSelectedTickers(next);
-              }
-            }}
-          >
-            <option disabled value="">Presets</option>
-            {PRESETS.map(p => (
-              <option key={p.label} disabled={catalogLoaded && !p.tickers.some(t => byTicker.has(t))}>
-                {p.label}
-              </option>
-            ))}
-          </select>
         </section>
 
         {selectedItems.length === 0 && (
           <p role="status" className="mt-6 text-sm text-[var(--text-secondary)]">
-            No covered companies selected. Add a ticker or choose a preset to compare stocks.
+            No covered companies selected. Add a ticker to compare stocks.
           </p>
         )}
 
@@ -503,8 +469,8 @@ export function CompareStudio({
             <select aria-label="Revenue growth measure" value={growthKey}
               onChange={e => setImplied(e.target.value === "impliedCagr")}
               className="w-full cursor-pointer bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)]">
-              <option value="salesGrowth">Revenue growth · fiscal CAGR</option>
-              <option value="impliedCagr">Priced-in revenue growth · 10 years</option>
+              <option value="salesGrowth">Revenue growth (fiscal CAGR)</option>
+              <option value="impliedCagr">Priced-in revenue growth (10 years)</option>
             </select>
             {metricBars(growthKey, "var(--text-secondary)")}
           </div>
@@ -578,7 +544,7 @@ export function CompareStudio({
                   <th scope="row">Reported FCF</th>
                   {selectedItems.map((i) => (
                     <td key={i.ticker} data-label={i.ticker} className="font-mono-num">
-                      {i.reportedFcf === null ? "—" : formatCurrencyCompact(i.reportedFcf)}
+                      {i.reportedFcf === null ? "N/A" : formatCurrencyCompact(i.reportedFcf)}
                     </td>
                   ))}
                 </tr>
@@ -604,7 +570,7 @@ export function CompareStudio({
                         (i.trueFcf ?? 0) >= 0 ? "" : "text-[var(--negative)]"
                       }`}
                     >
-                      {i.trueFcf === null ? "—" : formatCurrencyCompact(i.trueFcf)}
+                      {i.trueFcf === null ? "N/A" : formatCurrencyCompact(i.trueFcf)}
                     </td>
                   ))}
                 </tr>

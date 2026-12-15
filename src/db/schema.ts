@@ -199,7 +199,7 @@ export const insiderTrades = pgTable(
   ]
 );
 
-/* Better Auth core tables (stored directly in Neon Postgres — $0/mo) */
+/* Better Auth core tables (stored directly in Neon Postgres - $0/mo) */
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),

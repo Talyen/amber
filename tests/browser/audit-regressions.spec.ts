@@ -208,7 +208,7 @@ test("CSV and quick paste reject an oversized selection without changing the por
   await expect(table.getByRole("slider")).toHaveCount(1);
 
   await page.getByRole("button", { name: "Dismiss holdings message" }).click();
-  await page.getByRole("button", { name: "Quick Paste" }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.getByRole("textbox", { name: "Quick paste portfolio tickers" }).fill(tickers.join(","));
   await page.getByRole("button", { name: "Apply Portfolio" }).click();
   await expect(page.getByRole("status")).toContainText("A portfolio can contain up to 40 holdings.");
@@ -297,7 +297,7 @@ test("Compare suppresses inapplicable cash flow consistently and exports the com
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/compare/JPM-vs-NVDA");
   const trueFcf = page.getByRole("row", { name: /True FCF \(FCF − SBC\)/ });
-  await expect(trueFcf.getByRole("cell").first()).toHaveText("—");
+  await expect(trueFcf.getByRole("cell").first()).toHaveText("N/A");
   const history = page.locator("section").filter({ has: page.getByRole("heading", { name: "5-Year Historical Trajectory" }) });
   await expect(history.getByRole("img", { name: "5-year True FCF Margin comparison chart" })).toBeVisible();
   await expect(history.getByText("JPM", { exact: true })).toHaveCount(0);
@@ -306,7 +306,7 @@ test("Compare suppresses inapplicable cash flow consistently and exports the com
   await page.getByRole("menuitem", { name: "Copy Markdown table" }).click();
   await expect(menu).toHaveText("Copied MD");
   const markdown = await page.evaluate(() => navigator.clipboard.readText());
-  expect(markdown).toMatch(/\| \*\*True FCF \(FCF − SBC\)\*\* \| — \| \*\*\$[\d.]+[TBMK]\*\* \|/);
+  expect(markdown).toMatch(/\| \*\*True FCF \(FCF − SBC\)\*\* \| N\/A \| \*\*\$[\d.]+[TBMK]\*\* \|/);
 
   await menu.click();
   const csv = page.waitForEvent("download");

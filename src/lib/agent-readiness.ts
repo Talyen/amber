@@ -22,7 +22,7 @@ Amber is a free stock screener for fundamental research on US-listed companies. 
 - [Agent instructions](${SITE_URL}/llms.txt): Learn when to use Amber and which endpoint to call.
 `;
 
-export const AMBER_NOT_FOUND_MARKDOWN = `# 404 — Page not found
+export const AMBER_NOT_FOUND_MARKDOWN = `# 404 - Page not found
 
 The requested page does not exist on Amber. Use the links below to find public pages or the correct API endpoint.
 

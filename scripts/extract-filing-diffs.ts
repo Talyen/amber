@@ -222,7 +222,7 @@ function htmlToCleanText(html: string): string {
     .replace(/&amp;/gi, "&")
     .replace(/&rsquo;|&#8217;/gi, "'")
     .replace(/&ldquo;|&rdquo;|&#8220;|&#8221;/gi, '"')
-    .replace(/&mdash;|&#8212;/gi, " - ")
+    .replace(/&mdash;|&#8212;|\u2014|&middot;|&#183;|\u00b7/gi, " - ")
     .replace(/&#\d+;/g, " ")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")

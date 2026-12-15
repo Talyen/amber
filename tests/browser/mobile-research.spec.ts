@@ -35,7 +35,7 @@ test("Compare switches between charts without scrolling past all three", async (
 
 test("the sample portfolio takes the user to the paste field", async ({ page }) => {
   await page.goto("/portfolio");
-  await page.getByRole("button", { name: "Paste my holdings" }).tap();
+  await page.getByRole("button", { name: "Import", exact: true }).tap();
   const field = page.getByLabel("Quick paste portfolio tickers");
   await expect(field).toBeFocused();
   await expect(field).toBeInViewport();

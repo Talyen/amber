@@ -230,8 +230,8 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
             <span className="ml-1.5 text-base font-normal text-[var(--text-muted)]">/ yr</span>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-            {activePreset ? `${activePreset.name} (${activePreset.ticker})` : "This business"} must compound revenue at this rate for 10 years—ending at a{" "}
-            <strong className="text-[var(--text-primary)]">{targetTrueFcfMarginPct.toFixed(1)}%</strong> True FCF margin—to earn a{" "}
+            {activePreset ? `${activePreset.name} (${activePreset.ticker})` : "This business"} must compound revenue at this rate for 10 years, ending at a{" "}
+            <strong className="text-[var(--text-primary)]">{targetTrueFcfMarginPct.toFixed(1)}%</strong> True FCF margin, to earn a{" "}
             <strong className="text-[var(--text-primary)]">{waccPct.toFixed(1)}%</strong> annual return.
           </p>
 

@@ -305,8 +305,8 @@ export default async function InvestorProfilePage({
                     )}
                   </div>
                   <div className="font-mono-num mt-1.5 text-2xs text-[var(--text-muted)]">
-                    {item.lens.toUpperCase()} · {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x exit
-                    {item.fairValueToday !== null ? ` · Thesis value $${item.fairValueToday.toFixed(2)}` : ""}
+                    {item.lens.toUpperCase()} with {item.revGrowth}% rev, {item.targetMargin}% margin, {item.exitMultiple}x exit
+                    {item.fairValueToday !== null ? `, Thesis value $${item.fairValueToday.toFixed(2)}` : ""}
                   </div>
                   {item.thesisNote && (
                     <p className="mt-2 text-xs text-[var(--text-secondary)] line-clamp-2">
@@ -342,7 +342,7 @@ export default async function InvestorProfilePage({
                         {item.periodKey}
                       </span>
                       <span className="text-[var(--text-secondary)]">
-                        {item.title}{!item.isFinalized && " · Awaiting final score"}
+                        {item.title}{!item.isFinalized && " (awaiting final score)"}
                       </span>
                       {beat && (
                         <span className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--positive)] ring-1 ring-inset ring-[var(--border)]">

@@ -42,7 +42,7 @@ export default async function OpenGraphImage({
   const kpis = [
     sectorNative ? {
       label: reit ? "PRICE / FFO" : "PRICE / TANGIBLE BOOK",
-      value: sectorMultiple == null ? "—" : `${sectorMultiple.toFixed(1)}x`,
+      value: sectorMultiple == null ? "N/A" : `${sectorMultiple.toFixed(1)}x`,
       sub: "Sector valuation",
       accent: "#E5A03C",
     } : {
@@ -68,7 +68,7 @@ export default async function OpenGraphImage({
     {
       label: "AMBER FAIR VALUE",
       value: official.status === "valued" ? `$${official.fairValue.toFixed(2)}` : "Unavailable",
-      sub: official.status === "valued" ? `Per share · ${official.valuationDate}` : "No published estimate",
+      sub: official.status === "valued" ? `Per share on ${official.valuationDate}` : "No published estimate",
       accent: "#E5A03C",
     },
   ];

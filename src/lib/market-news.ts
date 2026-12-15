@@ -29,11 +29,11 @@ function decodeXml(str: string): string {
     .replace(/&rsquo;|&#8217;/g, "'")
     .replace(/&lsquo;|&#8216;/g, "'")
     .replace(/&ldquo;|&rdquo;|&#8220;|&#8221;/g, '"')
-    .replace(/&mdash;|&#8212;|—/g, " - ")
+    .replace(/&mdash;|&#8212;|\u2014/g, " - ")
     .replace(/&ndash;|&#8211;/g, "-")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/\s*·\s*/g, " | ")
+    .replace(/\s*(?:&middot;|\u00b7)\s*/g, " | ")
     .trim();
 }
 

@@ -152,7 +152,7 @@ export default async function RankingDetailPage({
                           {formatPct(entry.netDilutionCagr, true)}
                         </td>
                         <td className="font-mono-num px-4 py-2.5 text-right text-[var(--amber)]">
-                          {entry.impliedCagr !== null ? formatPct(entry.impliedCagr, true) : "—"}
+                          {entry.impliedCagr !== null ? formatPct(entry.impliedCagr, true) : "N/A"}
                         </td>
                       </>
                     )}

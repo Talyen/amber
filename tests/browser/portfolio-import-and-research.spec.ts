@@ -18,7 +18,7 @@ test("weight-only replacements discard the previous portfolio's dollar balance",
     if (source === "file") {
       await csv.setInputFiles(upload("Ticker,Weight\nNVDA,40"));
     } else {
-      await page.getByRole("button", { name: "Quick Paste" }).click();
+      await page.getByRole("button", { name: "Import", exact: true }).click();
       await page.getByLabel("Quick paste portfolio tickers").fill("NVDA 40%");
       await page.getByRole("button", { name: "Apply Portfolio" }).click();
     }
@@ -64,7 +64,7 @@ test("returning to All clears a previous filing topic", async ({ page }) => {
   const headlines = await section.locator("article h3").allTextContents();
   expect(headlines.length).toBeGreaterThan(0);
   await section.getByRole("button", { name: /Leadership & Comp/ }).click();
-  await expect(page.getByRole("heading", { name: "SEC Filings · Leadership & Comp" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "SEC Filings / Leadership & Comp" })).toBeVisible();
   await filters.getByRole("button", { name: "All", exact: true }).click();
   await expect(filters.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
   await filters.getByRole("button", { name: /Filings & 8-Ks/ }).click();
@@ -113,8 +113,8 @@ test("a zero cash flow bridge item has zero bar width", async ({ page }) => {
 test("capital return yields require a market capitalization", async ({ page }) => {
   for (const cap of [0, 100]) {
     await page.setContent(renderToStaticMarkup(createElement(BuybackRealityCard, { series, marketCap: cap })));
-    await expect(page.getByText("Total Shareholder Yield").locator("..")).toContainText(cap ? "+6.00%" : "—");
-    await expect(page.getByText("Dividends (FY25)").locator("..")).toContainText(cap ? "5.00% yield" : "— yield");
+    await expect(page.getByText("Total Shareholder Yield").locator("..")).toContainText(cap ? "+6.00%" : "N/A");
+    await expect(page.getByText("Dividends (FY25)").locator("..")).toContainText(cap ? "5.00% yield" : "N/A yield");
   }
 });
 

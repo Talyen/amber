@@ -144,7 +144,7 @@ async function queryCompanyFromDb(
       exchange: row.exchange === "NYSE" ? "NYSE" : "NASDAQ",
       sector: row.sector,
       businessFacts: row.businessFacts,
-      tagline: row.tagline,
+      tagline: row.tagline.replace(/\s*[\u2014\u00b7]\s*/g, ", "),
       price: row.price,
       priceAsOf: row.priceAsOf,
       marketCap: row.marketCap,

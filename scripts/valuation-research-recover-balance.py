@@ -42,7 +42,7 @@ def qualified_contexts(tree, cik, end):
 
 def number(element):
     value = "".join("".join(element.itertext()).split()).replace(",", "")
-    if value in {"-", "–", "—"} and element.get("format", "").split(":")[-1] in {"zerodash", "fixed-zero"}:
+    if value in {"-", "–", "\u2014"} and element.get("format", "").split(":")[-1] in {"zerodash", "fixed-zero"}:
         return 0
     if not re.fullmatch(r"\d+(?:\.\d+)?", value) or not re.fullmatch(r"-?\d{1,2}", element.get("scale", "0")):
         return None

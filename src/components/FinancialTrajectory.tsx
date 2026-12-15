@@ -8,7 +8,7 @@ const titles = {
   margin: "Operating margin", book: "Book value / share", netMargin: "Net margin",
 };
 function display(metric: Metric, n: number | null) {
-  if (n == null) return "—";
+  if (n == null) return "N/A";
   if (metric === "revenue") return formatCurrencyCompact(n);
   if (metric === "margin" || metric === "netMargin") return formatPct(n);
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
@@ -64,7 +64,7 @@ export function FinancialTrajectory({ points, equityOnly }: { points: TrendPoint
                       e.preventDefault();
                       ((e.currentTarget.parentNode as Element).children[next + 1] as SVGGElement).focus();
                     }}>
-                    <title>{`${points[i].year} · ${display(key, v)}`}</title>
+                    <title>{`${points[i].year}, ${display(key, v)}`}</title>
                     <rect x={step*i} y="0" width={step} height="96" fill="transparent" />
                     {v == null ? <text x={step*(i+.5)} y="45" textAnchor="middle" fill="var(--text-muted)">–</text> :
                       <rect x={step*(i+.18)} width={step*.64} rx="2" y={Math.min(y(0), y(v))}
@@ -77,7 +77,7 @@ export function FinancialTrajectory({ points, equityOnly }: { points: TrendPoint
               </svg>
               <div className="text-xs font-medium tabular-nums text-[var(--text-secondary)]">
                 {series.length - 1}Y {margin ? "change" : "CAGR"}{" "}
-                {margin ? first != null && last != null ? `${last > first ? "+" : ""}${(last-first).toFixed(1)} pts` : "—" : formatPct(rate, true)}
+                {margin ? first != null && last != null ? `${last > first ? "+" : ""}${(last-first).toFixed(1)} pts` : "N/A" : formatPct(rate, true)}
               </div>
             </div>
           );

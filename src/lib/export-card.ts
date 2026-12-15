@@ -392,9 +392,9 @@ export function exportReverseDcfCard(
     { label: "Terminal Multiple (True FCF)", value: `${params.terminalMultiple.toFixed(0)}x` },
     { label: "Target Year-10 True FCF Margin", value: formatPct(params.targetTrueFcfMarginPct) },
     { label: atSolverLimit ? "Year-10 Revenue at Solver Limit" : "Implied Year-10 Revenue",
-      value: result.clamped === "negative-ev" ? "—" : formatCurrencyCompact(result.year10Revenue) },
+      value: result.clamped === "negative-ev" ? "N/A" : formatCurrencyCompact(result.year10Revenue) },
     { label: atSolverLimit ? "Year-10 True FCF at Solver Limit" : "Implied Year-10 True FCF",
-      value: result.clamped === "negative-ev" ? "—" : formatCurrencyCompact(result.year10TrueFcf) },
+      value: result.clamped === "negative-ev" ? "N/A" : formatCurrencyCompact(result.year10TrueFcf) },
   ];
 
   stats.forEach((row, i) => {
@@ -515,14 +515,14 @@ export function exportComparisonCard(
   }> = [
     { label: "Amber fair value / share", format: i => i.officialValuation?.status === "valued" ? `$${i.officialValuation.fairValue.toFixed(2)}` : "Unavailable" },
     { label: "Five-year target / share", format: i => i.officialValuation?.status === "valued" ? `$${i.officialValuation.fiveYearTarget.toFixed(2)}` : "Unavailable" },
-    { label: "Valuation date", format: i => i.officialValuation?.status === "valued" ? i.officialValuation.valuationDate : "—" },
+    { label: "Valuation date", format: i => i.officialValuation?.status === "valued" ? i.officialValuation.valuationDate : "N/A" },
     {
       label: "Market Cap",
       format: (i) => formatCurrencyCompact(i.marketCap),
     },
     {
       label: "True FCF (FCF − SBC)",
-      format: (i) => i.trueFcf === null ? "—" : formatCurrencyCompact(i.trueFcf),
+      format: (i) => i.trueFcf === null ? "N/A" : formatCurrencyCompact(i.trueFcf),
       color: (i) => ((i.trueFcf ?? 0) >= 0 ? theme.amber : theme.negativeBar),
     },
     {
@@ -643,8 +643,8 @@ export function exportPortfolioCard(
 
   // 4 KPI boxes
   const kpis = [
-    { label: `FAIR VALUE GAP · ${formatAllocationPct(payload.coveredWeight * 100)} COVERED`, val: formatPct(payload.weightedGap, true), color: theme.amber },
-    { label: `TRUE FCF MARGIN · ${formatAllocationPct(payload.cashWeight * 100)} COVERED`, val: formatPct(payload.wTrueMargin), color: theme.textPrimary },
+    { label: `FAIR VALUE GAP, ${formatAllocationPct(payload.coveredWeight * 100)} COVERED`, val: formatPct(payload.weightedGap, true), color: theme.amber },
+    { label: `TRUE FCF MARGIN, ${formatAllocationPct(payload.cashWeight * 100)} COVERED`, val: formatPct(payload.wTrueMargin), color: theme.textPrimary },
     { label: "WEIGHTED SBC BURDEN", val: formatPct(payload.wSbcPct), color: theme.sbcBar },
     {
       label: "WEIGHTED NET DILUTION",
@@ -937,7 +937,7 @@ export function exportScenarioThesisCard(
   ctx.fillStyle = theme.textSecondary;
   ctx.font = '400 16px "Inter", system-ui, -apple-system, sans-serif';
   ctx.fillText(
-    `Current Price $${company.price.toFixed(2)}  ·  Mkt Cap ${formatCurrencyCompact(company.marketCap)}`,
+    `Current Price $${company.price.toFixed(2)}, market cap ${formatCurrencyCompact(company.marketCap)}`,
     56,
     144
   );
@@ -954,7 +954,7 @@ export function exportScenarioThesisCard(
   const kpis = [
     {
       label: `5Y ${scenarioIrrLabel(assumptions.lens).toUpperCase()}`,
-      value: irr !== null ? `${formatPct(irr, true)}/yr` : "—",
+      value: irr !== null ? `${formatPct(irr, true)}/yr` : "N/A",
       sub: `${projection.upsidePct >= 0 ? "+" : ""}${projection.upsidePct.toFixed(0)}% modeled price gap`,
       color: irrColor,
     },

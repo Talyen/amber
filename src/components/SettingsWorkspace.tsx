@@ -693,7 +693,7 @@ function DigestSettings() {
       } else {
         setDigestStatus(
           next.watchlistDigest
-            ? "Watchlist Digest enabled — sent daily when new signals arrive."
+            ? "Watchlist Digest enabled. Sent daily when new signals arrive."
             : "Watchlist Digest paused."
         );
       }
@@ -725,7 +725,7 @@ function DigestSettings() {
             Daily Watchlist Digest
           </div>
           <p className="mt-0.5 text-2xs text-[var(--text-secondary)]">
-            One concise email whenever your starred companies trigger new SEC signals — includes Filing Diff Radar highlights.
+            One concise email whenever your starred companies trigger new SEC signals, including Filing Diff Radar highlights.
           </p>
         </div>
         <button

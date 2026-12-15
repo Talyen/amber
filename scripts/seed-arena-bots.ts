@@ -122,7 +122,7 @@ const BOTS: BotTemplate[] = [
     title: "S&P 500 & Chill",
     botTheme: "Index Fund",
     avatarIcon: "orbit",
-    thesis: "Passive 100% S&P 500 (SPY) index fund investor. No stock picking, no market timing—just the broad U.S. market benchmark.",
+    thesis: "Passive 100% S&P 500 (SPY) index fund investor. No stock picking, no market timing, just the broad U.S. market benchmark.",
     tickers: ["SPY"],
     isIndexBenchmark: true,
   },

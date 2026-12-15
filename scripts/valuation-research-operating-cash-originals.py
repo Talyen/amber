@@ -23,12 +23,12 @@ CASH_TOTALS = {kind: re.compile(
     for kind, suffix in (("operating", r"(?:operations|operating activities)"),
                          ("investing", r"investing(?: activities)?"), ("financing", r"financing(?: activities)?"))}
 RECOVERED_CASH_TOTALS = {kind: re.compile(
-    r"(?:net )?cash(?: flows?)?(?:[ ()/]+(?:provided|required|used|from|by|in|for))*(?:[ ()/]+| [-—] )"
+    r"(?:net )?cash(?: flows?)?(?:[ ()/]+(?:provided|required|used|from|by|in|for))*(?:[ ()/]+| [-\u2014] )"
     + suffix + r"$", re.I)
     for kind, suffix in (("operating", r"(?:operations|operating activities)"), ("investing", r"investing(?: activities)?"),
                          ("financing", r"financing(?: activities)?"))}
 RECOVERED_NET_INCOME = re.compile(
-    r"(?:consolidated )?net (?:loss|earnings|income)(?: [-—])? "
+    r"(?:consolidated )?net (?:loss|earnings|income)(?: [-\u2014])? "
     r"(?:including|attributable to the controlling and) noncontrolling interests?$", re.I)
 ADJUSTED_YEAR = re.compile(r"(20\d{2}|19\d{2})\s*\((?:as adjusted|as restated)\)", re.I)
 DAYS_ENDED = re.compile(r"\b(\d{1,3}) days ended\b", re.I)

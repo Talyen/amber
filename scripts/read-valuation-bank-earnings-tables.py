@@ -7,10 +7,10 @@ import re
 
 NUMBER = re.compile(r"(?P<minus>[-−]?)(?P<integer>\d{1,3}(?:,\d{3})+|\d+)(?P<fraction>\.\d+)?")
 LABEL = re.compile(
-    r"(?:numerator for basic(?: and diluted)? (?:earnings per share|eps)\s*[–—:-]\s*)?"
+    r"(?:numerator for basic(?: and diluted)? (?:earnings per share|eps)\s*[–\u2014:-]\s*)?"
     r"(?:net (?:income|earnings|loss)(?: \((?:loss|income)\))?|(?:distributed and undistributed )?earnings)"
     r" (?:applicable|available|attributable|allocated) to common (?:stockholders|shareholders|stock|shares)"
-    r"(?:[ ,–—-]+(?:for (?:computing )?)?basic(?: and diluted)?(?: (?:earnings per share|eps))?)?[:]?",
+    r"(?:[ ,–\u2014-]+(?:for (?:computing )?)?basic(?: and diluted)?(?: (?:earnings per share|eps))?)?[:]?",
     re.I,
 )
 MONTHS = {name: index for index, name in enumerate(
@@ -91,7 +91,7 @@ def cells(row):
 
 def number(cells_to_right, index):
     text = cells_to_right[index][2].replace("$", "").strip()
-    if text in ("–", "—", "-"):
+    if text in ("–", "\u2014", "-"):
         return Decimal(0), text
     if text.startswith("(") and not text.endswith(")"):
         if index + 1 == len(cells_to_right) or cells_to_right[index + 1][2] != ")":

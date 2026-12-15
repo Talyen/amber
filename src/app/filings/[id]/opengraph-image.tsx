@@ -34,7 +34,7 @@ export default async function FilingDiffOpenGraphImage({
                 color: "#E5A03C",
               }}
             >
-              {`${diff.ticker} · SEC ${diff.filingType} DIFF`}
+              {`${diff.ticker}, SEC ${diff.filingType} DIFF`}
             </span>
             <span
               style={{
@@ -47,7 +47,7 @@ export default async function FilingDiffOpenGraphImage({
                 padding: "4px 12px",
               }}
             >
-              {`${diff.materiality} Signal · ${diff.category}`}
+              {`${diff.materiality} Signal, ${diff.category}`}
             </span>
           </div>
           <span style={{ fontSize: 18, fontWeight: 700, color: "#D4D4D8" }}>
@@ -57,7 +57,7 @@ export default async function FilingDiffOpenGraphImage({
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ fontSize: 22, color: "#9CA0AB", fontWeight: 600 }}>
-            {`${diff.companyName} · Filed ${diff.filingDate} · ${diff.section}`}
+            {`${diff.companyName}, Filed ${diff.filingDate}, ${diff.section}`}
           </div>
           <div
             style={{

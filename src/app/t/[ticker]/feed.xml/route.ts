@@ -62,7 +62,7 @@ export async function GET(
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(`${company.ticker} (${company.name}) — ${SITE_NAME} SEC Filings & Insiders`)}</title>
+    <title>${escapeXml(`${company.ticker} (${company.name}) - ${SITE_NAME} SEC Filings & Insiders`)}</title>
     <link>${escapeXml(`${SITE_URL}/t/${company.ticker}`)}</link>
     <atom:link href="${escapeXml(`${SITE_URL}/t/${company.ticker}/feed.xml`)}" rel="self" type="application/rss+xml" />
     <description>Automated SEC 10-K/10-Q prose diffs, Form 8-K events, and Form 4 insider transactions for ${escapeXml(company.name)} (${escapeXml(company.ticker)}).</description>

@@ -47,7 +47,7 @@ const HIGH_SIGNAL_ITEMS: Record<string, HighSignalItemMeta> = {
     category: "Risk Factors",
     materiality: "High",
     signalNote:
-      "Item 4.02 signals previously issued financials should not be relied upon — one of the highest-severity red flags in SEC filings.",
+      "Item 4.02 signals previously issued financials should not be relied upon, one of the highest-severity red flags in SEC filings.",
   },
   "5.02": {
     code: "5.02",

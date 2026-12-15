@@ -466,7 +466,7 @@ export function SignalFeed({
           </section>
         ) : (
           <>
-            {/* Section Filter Bar — immediately accessible under masthead */}
+            {/* Section Filter Bar - immediately accessible under masthead */}
             <nav
               aria-label="Feed sections"
               className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap"
@@ -628,7 +628,7 @@ export function SignalFeed({
                                 Insider Buy
                               </span>
                               <span className="col-span-2 row-start-2 text-sm sm:text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                                {formatCurrencyCompact(briefInsiderBuy.totalValue)} · {formatInsiderName(briefInsiderBuy.insiderName)}
+                                {formatCurrencyCompact(briefInsiderBuy.totalValue)}, {formatInsiderName(briefInsiderBuy.insiderName)}
                                 {briefInsiderBuy.insiderTitle ? ` (${formatInsiderTitle(briefInsiderBuy.insiderTitle)})` : ""}
                               </span>
                             </div>
@@ -670,7 +670,7 @@ export function SignalFeed({
                     )}
                   </section>
 
-                  {/* Insider Activity (Form 4) — compact scannable ledger */}
+                  {/* Insider Activity (Form 4) - compact scannable ledger */}
                   <section className="card overflow-hidden">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
                       <div className="flex items-center gap-2">
@@ -795,7 +795,7 @@ export function SignalFeed({
                           <div key={item.link} className="group px-4 py-3">
                             <div className="mb-1 flex items-center justify-between gap-2 text-2xs text-[var(--text-muted)]">
                               <span className="truncate font-medium text-[var(--text-secondary)]">
-                                {item.source || "Wire"} · {formatRelativeTime(item.pubDate)}
+                                {item.source || "Wire"}, {formatRelativeTime(item.pubDate)}
                               </span>
                               {(item.tickers ?? []).length > 0 && (
                                 <Link
@@ -886,7 +886,7 @@ export function SignalFeed({
                                 {c.ticker}
                               </span>
                               <span className="font-mono-num text-2xs text-[var(--text-muted)]">
-                                {c.lastFilingType} · {shortDate(c.lastFilingDate)}
+                                {c.lastFilingType} on {shortDate(c.lastFilingDate)}
                               </span>
                             </div>
                             <span
@@ -896,7 +896,7 @@ export function SignalFeed({
                                   : "text-[var(--negative)]"
                               }`}
                             >
-                              {c.trueFcf === null ? "—" : formatPct(c.trueFcfMargin)}
+                              {c.trueFcf === null ? "N/A" : formatPct(c.trueFcfMargin)}
                             </span>
                           </Link>
                         ))}
@@ -936,7 +936,7 @@ export function SignalFeed({
                             <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
                               <FileDiff className="h-3 w-3" />
                               <span className="font-mono-num font-semibold text-[var(--text-primary)]">{diff.ticker}</span>
-                              · {diff.filingType} · {diff.materiality}
+                              {diff.filingType} ({diff.materiality})
                             </span>
                             <span className="font-mono-num text-[var(--text-muted)]">
                               {shortDate(diff.filingDate)}
@@ -1250,7 +1250,7 @@ export function SignalFeed({
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                       {selectedTheme
-                        ? `SEC Filings · ${CROSS_FILING_THEMES.find((t) => t.id === selectedTheme)?.label}`
+                        ? `SEC Filings / ${CROSS_FILING_THEMES.find((t) => t.id === selectedTheme)?.label}`
                         : selectedTicker
                           ? `${selectedTicker} Filing Changes & 8-Ks`
                           : "SEC Filing Changes & 8-Ks"}
@@ -1317,7 +1317,7 @@ export function SignalFeed({
                                     : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]"
                                 }`}
                               >
-                                {d.filingType} · {d.materiality}
+                                {d.filingType}, {d.materiality}
                               </span>
                               <span className="text-2xs text-[var(--text-muted)]">
                                 {d.category}
@@ -1512,7 +1512,7 @@ export function SignalFeed({
                                           : "text-[var(--negative)]"
                                       }`}
                                     >
-                                      {c.trueFcf === null ? "—" : `${formatCurrencyCompact(c.trueFcf)} (${formatPct(c.trueFcfMargin)})`}
+                                      {c.trueFcf === null ? "N/A" : `${formatCurrencyCompact(c.trueFcf)} (${formatPct(c.trueFcfMargin)})`}
                                     </strong>
                                   </span>
                                   <span>

@@ -12,7 +12,6 @@ import {
   ArrowRight,
   Bookmark,
   Check,
-  ClipboardPaste,
   Download,
   DollarSign,
   FileDiff,
@@ -83,10 +82,10 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   const [highlight, setHighlight] = useState(0);
   const tickerInput = useRef<HTMLInputElement>(null);
   const [pasteInput, setPasteInput] = useState("");
-  const [pasteOpen, setPasteOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const pasteField = useRef<HTMLTextAreaElement>(null);
-  function openPaste() {
-    setPasteOpen(true);
+  function openImport() {
+    setImportOpen(true);
     requestAnimationFrame(() => {
       pasteField.current?.focus({ preventScroll: true });
       pasteField.current?.scrollIntoView({ block: "center" });
@@ -528,6 +527,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   }
 
   function removeFromPortfolio(ticker: string) {
+    if (holdings.length === 1) requestAnimationFrame(() => tickerInput.current?.focus());
     markPortfolioEdited();
     setHoldingsMessage(null);
     setSharedTickers((prev) => {
@@ -557,7 +557,8 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     setInputMode(next);
   }
 
-  const pastePreview = useMemo(() => {
+  function applyQuickPaste(e: React.FormEvent) {
+    e.preventDefault();
     const tokens = pasteInput
       .split(/[,\n;]+/)
       .map((s) => s.trim())
@@ -587,21 +588,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
       parsedWeights[ticker] = weight;
     }
 
-    return { parsedTickers, parsedWeights, invalid };
-  }, [pasteInput, byTicker]);
-
-  const pasteCount = pastePreview.parsedTickers.length;
-  function pasteSummary() {
-    if (pastePreview.invalid.length) return `Check ${pastePreview.invalid.join(", ")}`;
-    if (pasteCount > MAX_PORTFOLIO_HOLDINGS) return PORTFOLIO_HOLDING_LIMIT_MESSAGE;
-    if (!pasteCount) return "Use commas or one holding per line.";
-    const count = `${pasteCount} holding${pasteCount === 1 ? "" : "s"}`;
-    return holdings.length ? `${count} will replace this portfolio` : count;
-  }
-
-  function applyQuickPaste(e: React.FormEvent) {
-    e.preventDefault();
-    const { parsedTickers, parsedWeights, invalid } = pastePreview;
     if (invalid.length) {
       setHoldingsMessage(`Could not import ${invalid.join(", ")}. Use each covered ticker once with an optional numeric weight.`);
       return;
@@ -616,7 +602,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         inputMode: "weight",
         holdings: parsedTickers.map(ticker => ({ ticker, value: parsedWeights[ticker] })),
       });
-      setPasteOpen(false);
+      setImportOpen(false);
       setPasteInput("");
       setHoldingsMessage(null);
     }
@@ -663,7 +649,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
       }
       markPortfolioEdited();
       applyPortfolio({ inputMode: parsed.mode, holdings: parsed.holdings });
-      setPasteOpen(false);
+      setImportOpen(false);
       setHoldingsMessage(
         `Imported ${parsed.holdings.length} holding${parsed.holdings.length === 1 ? "" : "s"} from ${file.name}.${skippedNote}`
       );
@@ -753,26 +739,6 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             </div>
           </div>
 
-          {usingStarter && (
-            <section className="order-2 flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-2 text-xs lg:order-3">
-              <strong className="font-semibold">Sample portfolio</strong>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    markPortfolioEdited();
-                    setSharedTickers([]);
-                    setAddQuery("");
-                    requestAnimationFrame(() => tickerInput.current?.focus());
-                  }}
-                  className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  Start empty
-                </button>
-              </div>
-            </section>
-          )}
-
           {holdings.length > 0 && <div className="order-3 flex flex-wrap items-center gap-2 lg:order-2">
             <button
               type="button"
@@ -859,7 +825,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 ? "text-[var(--text-primary)]"
                 : portfolioUpside > 0 ? "text-[var(--positive)]" : "text-[var(--negative)]"
             }`}>
-              {portfolioUpside != null ? formatPct(portfolioUpside, true) : "—"}
+              {portfolioUpside != null ? formatPct(portfolioUpside, true) : "N/A"}
             </div>
             <div className="mt-0.5 text-2xs text-[var(--text-muted)]"
               title={`Fair value estimates cover ${formatAllocationPct(officialSummary.coveredWeight * 100)} of portfolio weight; each uses its stated valuation date`}>
@@ -876,7 +842,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               />
             </div>
             <div className="font-mono-num mt-1 text-2xl font-semibold text-[var(--text-primary)]">
-              {hasAllocation ? formatPct(metrics.wTrueMargin) : "—"}
+              {hasAllocation ? formatPct(metrics.wTrueMargin) : "N/A"}
             </div>
             {metrics.cashWeight < 0.995 && (
               <div className="mt-0.5 text-2xs text-[var(--text-muted)]">
@@ -894,7 +860,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               />
             </div>
             <div className="font-mono-num mt-1 text-2xl font-semibold text-[var(--sbc)]">
-              {hasAllocation ? formatPct(metrics.wSbcPct) : "—"}
+              {hasAllocation ? formatPct(metrics.wSbcPct) : "N/A"}
             </div>
           </div>
 
@@ -916,7 +882,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                     : "text-[var(--text-primary)]"
               }`}
             >
-              {hasAllocation ? formatPct(metrics.wDilution, true) : "—"}
+              {hasAllocation ? formatPct(metrics.wDilution, true) : "N/A"}
             </div>
           </div>
         </section>}
@@ -960,7 +926,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         {hasAllocation && <div className="order-3 mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {hasAllocation && metrics.wImplied != null && (
             <p className="text-xs text-[var(--text-secondary)] lg:col-span-12">
-              Priced-in revenue growth · {formatPct(metrics.wImplied)}/yr for ten years across {formatAllocationPct(metrics.growthWeight * 100)} of portfolio weight.
+              Priced-in revenue growth of {formatPct(metrics.wImplied)}/yr for ten years across {formatAllocationPct(metrics.growthWeight * 100)} of portfolio weight.
             </p>
           )}
           {warnFlags.length > 0 && <section className="card p-5 lg:col-span-6">
@@ -1022,7 +988,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         <section className="order-1 mt-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <div className="relative w-full sm:w-auto" onBlur={event => {
+              <div className="relative min-w-0 flex-1 sm:flex-none" onBlur={event => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setAddQuery("");
               }}>
                 <div className="flex h-8 focus-within:ring-2 focus-within:ring-[var(--amber-border)] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5">
@@ -1087,16 +1053,17 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
               <button
                 type="button"
-                aria-expanded={pasteOpen}
-                onClick={() => pasteOpen ? setPasteOpen(false) : openPaste()}
+                aria-controls="portfolio-import"
+                aria-expanded={importOpen}
+                onClick={() => importOpen ? setImportOpen(false) : openImport()}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                  usingStarter && !pasteOpen ? "border-transparent bg-[var(--cta-bg)] text-[var(--cta-fg)] hover:bg-[var(--cta-bg-hover)]" : pasteOpen
+                  usingStarter && !importOpen ? "border-transparent bg-[var(--cta-bg)] text-[var(--cta-fg)] hover:bg-[var(--cta-bg-hover)]" : importOpen
                     ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-                {usingStarter ? "Paste my holdings" : "Quick Paste"}
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                Import
               </button>
 
               <input
@@ -1104,19 +1071,9 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 type="file"
                 accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
                 onChange={handleCsvUpload}
-                className="sr-only"
+                className="hidden"
                 aria-label="Import brokerage CSV"
               />
-              <button
-                type="button"
-                onClick={() => csvInputRef.current?.click()}
-                title="Import positions CSV from Fidelity, Schwab, Vanguard, IBKR, or custom spreadsheets"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                Import CSV
-              </button>
-
               <span className="text-xs text-[var(--text-secondary)]">
                 {inputMode === "dollars" ? (
                   <span>
@@ -1168,8 +1125,9 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             </div>
           )}
 
-          {pasteOpen && (
+          {importOpen && (
             <form
+              id="portfolio-import"
               onSubmit={applyQuickPaste}
               className="mb-3 flex flex-col gap-2 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] p-3.5 sm:flex-row sm:items-center"
             >
@@ -1187,14 +1145,18 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                   setPasteInput(e.target.value);
                   setHoldingsMessage(null);
                 }}
-                placeholder="Tickers and optional weights, e.g. NVDA 40%, MSFT 60%"
+                placeholder="Paste tickers and optional weights, e.g. NVDA 40%, MSFT 60%"
                 aria-label="Quick paste portfolio tickers"
                 className="min-h-16 flex-1 rounded-lg py-2 border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber-border)] focus:outline-none"
               />
-              <div className="flex flex-col items-start gap-1.5 sm:w-56">
-                <span aria-live="polite" className="text-xs wrap-anywhere text-[var(--text-secondary)]">
-                  {!holdingsMessage && pasteSummary()}
-                </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => csvInputRef.current?.click()}
+                  className="btn-pill"
+                >
+                  Choose CSV
+                </button>
                 <button
                   type="submit"
                   disabled={!pasteInput.trim()}
@@ -1209,7 +1171,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
           {holdings.length === 0 ? (
             <div className="card p-8 text-center">
               <h2 className="text-base font-semibold">Build your portfolio</h2>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">Search for a company, paste your holdings or import a CSV.</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">Search for a company or import your holdings.</p>
             </div>
           ) : <div
             tabIndex={0}
@@ -1340,7 +1302,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                               href={`/t/${h.ticker}?tab=dcf&model=scenario`}
                               prefetch={false}
                               rel="nofollow"
-                              title={[drift?.summary, thesis.thesisNote ?? `${thesis.lens.toUpperCase()} thesis — Fair value $${thesis.fairValueToday.toFixed(2)}`].filter(Boolean).join(" — ")}
+                              title={[drift?.summary, thesis.thesisNote ?? `${thesis.lens.toUpperCase()} thesis - Fair value $${thesis.fairValueToday.toFixed(2)}`].filter(Boolean).join(" - ")}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-2xs font-semibold hover:border-[var(--amber-border)]"
                             >
                               <span
@@ -1445,7 +1407,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                       >
                         <div className="flex items-center justify-between gap-2 text-2xs">
                           <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                            {d.ticker} · {d.filingType}
+                            {d.ticker}, {d.filingType}
                           </span>
                           <span className="font-mono-num text-[var(--text-muted)]">
                             {shortDate(d.filingDate)}
@@ -1485,7 +1447,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                             </span>
                           </div>
                           <div className="truncate text-2xs text-[var(--text-muted)]">
-                            {formatInsiderTitle(b.insiderTitle)} · {shortDate(b.filingDate)}
+                            {formatInsiderTitle(b.insiderTitle)} on {shortDate(b.filingDate)}
                           </div>
                         </div>
                         <span className="font-mono-num shrink-0 text-xs font-semibold text-[var(--positive)]">

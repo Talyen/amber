@@ -52,11 +52,11 @@ export default async function EmbedTickerPage({
     return (
       <EmbedChartFrame {...frame} chart="static" path={valuationPath}>
         <section className="rounded-lg border border-[var(--border)] p-4">
-          <h1 className="font-semibold">{company.ticker} · Fair value estimate</h1>
+          <h1 className="font-semibold">{company.ticker}, Fair value estimate</h1>
           {valuation.status === "valued" ? (
             <div className="mt-2 space-y-1">
               <p>Fair value as of {valuation.valuationDate}: <strong>${valuation.fairValue.toFixed(2)} per share</strong></p>
-              <p>Five-year target: ${valuation.fiveYearTarget.toFixed(2)} · Entry ceiling: ${valuation.entryCeiling.toFixed(2)}</p>
+              <p>Five-year target: ${valuation.fiveYearTarget.toFixed(2)}, Entry ceiling: ${valuation.entryCeiling.toFixed(2)}</p>
             </div>
           ) : <p>{valuation.reason}</p>}
         </section>

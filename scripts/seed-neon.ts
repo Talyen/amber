@@ -45,7 +45,7 @@ async function run() {
   const url = process.env.DATABASE_URL;
   if (!url) {
     console.log(
-      "[amber-seed] DATABASE_URL is not set — skipping Neon upsert."
+      "[amber-seed] DATABASE_URL is not set - skipping Neon upsert."
     );
     return;
   }

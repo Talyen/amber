@@ -36,7 +36,7 @@ export async function GET() {
       link: `${SITE_URL}/filings/${encodeURIComponent(d.id)}`,
       guid: `${SITE_URL}/filings/${encodeURIComponent(d.id)}`,
       pubDate: Number.isFinite(pub.getTime()) ? pub.toUTCString() : new Date().toUTCString(),
-      description: `${d.companyName} (${d.ticker}) ${d.filingType} (${d.section} · ${d.materiality}): ${d.summary}`,
+      description: `${d.companyName} (${d.ticker}) ${d.filingType} (${d.section}, ${d.materiality}): ${d.summary}`,
       category: d.category,
     });
   }
@@ -60,7 +60,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(SITE_NAME)} — SEC Filing Diffs &amp; Insider Buys</title>
+    <title>${escapeXml(SITE_NAME)} - SEC Filing Diffs &amp; Insider Buys</title>
     <link>${escapeXml(`${SITE_URL}/feed`)}</link>
     <atom:link href="${escapeXml(`${SITE_URL}/feed.xml`)}" rel="self" type="application/rss+xml" />
     <description>High-signal SEC 10-K/10-Q prose diffs, Form 8-K events, and open-market Form 4 insider purchases across 720+ Nasdaq and NYSE companies.</description>

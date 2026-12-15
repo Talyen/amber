@@ -1051,7 +1051,7 @@ export function formatAllocationPct(percent: number): string {
 }
 
 export function formatPct(value: number | null | undefined, showSign = false, decimals = 1): string {
-  if (value == null) return "—";
+  if (value == null) return "N/A";
   // Values that round to zero should never render as "-0.0%".
   const rounded = Number(value.toFixed(decimals));
   const normalized = Object.is(rounded, -0) || rounded === 0 ? 0 : value;

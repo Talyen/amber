@@ -76,7 +76,6 @@ export default async function FilingDiffPermalinkPage({
               <FileDiff className="h-3.5 w-3.5" />
               {diff.filingType}
             </span>
-            <span className="text-[var(--border-strong)]">·</span>
             <Link
               href={`/t/${diff.ticker}`}
               className="font-mono-num font-bold text-[var(--amber)] hover:underline"
@@ -84,12 +83,11 @@ export default async function FilingDiffPermalinkPage({
               {diff.ticker}
             </Link>
             <span className="text-[var(--text-secondary)]">{diff.companyName}</span>
-            <span className="text-[var(--border-strong)]">·</span>
             <span className="font-mono-num text-[var(--text-muted)]">{diff.filingDate}</span>
             <span
               className={`ml-auto rounded-lg px-2 py-0.5 text-2xs font-semibold ring-1 ring-inset ${materialityBadge}`}
             >
-              {diff.materiality} Signal · {diff.category}
+              {diff.materiality} Signal, {diff.category}
             </span>
           </div>
 
@@ -139,7 +137,7 @@ export default async function FilingDiffPermalinkPage({
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4 text-xs">
             <span className="font-mono-num text-[var(--text-muted)]">
-              SEC Accession {diff.accessionNumber} · {diff.section}
+              SEC Accession {diff.accessionNumber}, {diff.section}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <Link

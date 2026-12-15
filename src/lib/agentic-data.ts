@@ -213,7 +213,7 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
   const lines: string[] = [
     `# ${payload.name} (${payload.ticker})`,
     "",
-    `> ${payload.exchange} · ${payload.sector} · SEC ${payload.last_filing.type} (${payload.last_filing.date}) · Interactive model: ${payload.urls.overview}`,
+    `> ${payload.exchange}, ${payload.sector}, SEC ${payload.last_filing.type} (${payload.last_filing.date}), Interactive model: ${payload.urls.overview}`,
     "",
     "## Key Fundamentals (SEC EDGAR Verified)",
     `| Metric | Value |`,
@@ -293,7 +293,7 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
   if (payload.recent_filing_diffs.length > 0) {
     lines.push("## Recent SEC Filing Diffs");
     for (const d of payload.recent_filing_diffs) {
-      lines.push(`- **${d.filing_type} (${d.filing_date}, ${d.materiality}) — ${d.headline}**: ${d.summary} ([View diff](${d.url}))`);
+      lines.push(`- **${d.filing_type} (${d.filing_date}, ${d.materiality}) - ${d.headline}**: ${d.summary} ([View diff](${d.url}))`);
     }
     lines.push("");
   }

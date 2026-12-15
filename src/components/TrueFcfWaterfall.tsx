@@ -52,7 +52,7 @@ export function TrueFcfWaterfall({ period, periods, onSelectPeriod }: TrueFcfWat
       label: "Stock Comp",
       sub: period.sbcPctReportedFcf === null
         ? `${formatPct(period.revenue > 0 ? period.sbcPctRevenue : null)} of rev`
-        : `${formatPct(period.revenue > 0 ? period.sbcPctRevenue : null)} of rev · ${formatPct(period.sbcPctReportedFcf, false, 0)} of FCF`,
+        : `${formatPct(period.revenue > 0 ? period.sbcPctRevenue : null)} of rev, ${formatPct(period.sbcPctReportedFcf, false, 0)} of FCF`,
       value: -period.sbc,
       sign: "−",
       color: "var(--sbc)",

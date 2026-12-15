@@ -77,16 +77,16 @@ async function buildIssue(
     {
       title: "High-materiality SEC filing changes",
       items: diffs.map((d) => ({
-        title: `${d.ticker} · ${d.headline}`,
-        detail: `${d.filing_date} · ${String(d.summary).slice(0, 450)}`,
+        title: `${d.ticker}, ${d.headline}`,
+        detail: `${d.filing_date}, ${String(d.summary).slice(0, 450)}`,
         url: link(`/filings/${encodeURIComponent(d.id)}`),
       })),
     },
     {
       title: "Largest open-market insider buys",
       items: buys.map((b) => ({
-        title: `${b.ticker} · ${b.insider_name}`,
-        detail: `${b.filing_date} · $${Number(b.total_value).toFixed(2)}M`,
+        title: `${b.ticker}, ${b.insider_name}`,
+        detail: `${b.filing_date}, $${Number(b.total_value).toFixed(2)}M`,
         url: link(`/t/${encodeURIComponent(b.ticker)}/filings`),
       })),
     },
@@ -101,7 +101,7 @@ async function buildIssue(
       }],
     },
   ];
-  const subject = `Sunday Signal · ${issueDate}`;
+  const subject = `Sunday Signal, ${issueDate}`;
   const period = `SEC filings from ${since} through ${new Date(+new Date(issueDate) - day).toISOString().slice(0, 10)} (UTC)`;
   const html = `<div style="font-family:system-ui,sans-serif;max-width:620px;margin:auto">
     <h1>${subject}</h1><p>${period}</p>
@@ -109,11 +109,11 @@ async function buildIssue(
       ? `<ul>${items.map((item) => `<li><a href="${escapeAlertHtml(item.url)}">${escapeAlertHtml(item.title)}</a>
         <br>${escapeAlertHtml(item.detail)}</li>`).join("")}</ul>`
       : "<p>No qualifying entries this week.</p>"}`).join("")}
-    <p><a href="${escapeAlertHtml(link("/feed"))}">Open Amber’s feed</a> · <a href="${unsubscribePlaceholder}">Unsubscribe</a></p></div>`;
+    <p><a href="${escapeAlertHtml(link("/feed"))}">Open Amber’s feed</a>, <a href="${unsubscribePlaceholder}">Unsubscribe</a></p></div>`;
   const text = [
     subject, period,
     ...sections.flatMap(({ title, items }) => ["", title,
-      ...(items.length ? items.map((item) => `${item.title} — ${item.detail}\n${item.url}`) : ["No qualifying entries this week."])]),
+      ...(items.length ? items.map((item) => `${item.title} - ${item.detail}\n${item.url}`) : ["No qualifying entries this week."])]),
     "", `Amber’s feed: ${link("/feed")}`, `Unsubscribe: ${unsubscribePlaceholder}`,
   ].join("\n");
   return { from, siteUrl, subject, html, text };

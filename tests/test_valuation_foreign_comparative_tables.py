@@ -57,7 +57,7 @@ class ForeignComparativeTables(unittest.TestCase):
     def test_total_revenue_wins_over_a_component_and_blank_totals_are_rejected(self):
         result = self.read(extra_revenue=True)
         self.assertEqual(result["periods"]["current"]["revenue"], 500e6)
-        self.assertIsNone(self.read(revenue="—", extra_revenue=True))
+        self.assertIsNone(self.read(revenue="\u2014", extra_revenue=True))
         self.assertIsNone(self.read(revenue="", extra_revenue=True))
         self.assertIsNone(self.read(revenue="500)", extra_revenue=True))
 

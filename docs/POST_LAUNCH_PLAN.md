@@ -1,10 +1,10 @@
 # Amber Post-Launch Plan
 
-A sequenced, high-leverage checklist for taking Amber from domain purchase through compounding organic and agentic traffic—without paid acquisition.
+A sequenced, high-leverage checklist for taking Amber from domain purchase through compounding organic and agentic traffic without paid acquisition.
 
 ---
 
-## Phase 0 — Domain Cutover & Production Readiness (Day 0)
+## Phase 0 - Domain Cutover & Production Readiness (Day 0)
 
 - [x] **Connect custom domain in Vercel (`talyen-s-projects/amber`)**
   - Pick a short, memorable domain that reads cleanly as a chart watermark (`amberstocks.com`, with `www.amberstocks.com` 308-redirecting to apex).
@@ -20,7 +20,7 @@ A sequenced, high-leverage checklist for taking Amber from domain purchase throu
 
 ---
 
-## Phase 1 — Search, AI Search (GEO) & Agentic Discovery (Week 1)
+## Phase 1 - Search, AI Search (GEO) & Agentic Discovery (Week 1)
 
 - [x] **Submit sitemaps to Search + AI Search indexes**
   - **Google Search Console:** Verify domain via DNS TXT record and submit `https://amberstocks.com/sitemap.xml` (1,527 pages discovered).
@@ -44,7 +44,7 @@ A sequenced, high-leverage checklist for taking Amber from domain purchase throu
 
 ---
 
-## Phase 2 — Content & Community Distribution Loops (Weeks 1–4)
+## Phase 2 - Content & Community Distribution Loops (Weeks 1–4)
 
 Lead with *data insights*, never *"check out my app."* Let the watermarked charts and interactive links do the selling.
 
@@ -62,11 +62,11 @@ Lead with *data insights*, never *"check out my app."* Let the watermarked chart
   - Share `https://amberstocks.com/feed.xml` (high-signal SEC 10-K/10-Q diffs + $500K+ open-market Form 4 buys) with investing Discord admins and Slack groups looking for a free, noise-free filings bot feed.
 - [ ] **Creator & Substack outreach (20–30 mid-sized fundamental writers)**
   - Reach out to independent Substack and YouTube analysts who regularly discuss SBC, buybacks, and Reverse DCFs.
-  - Highlight the 1-click **Copy PNG** and live **`<iframe>` Embed** on Revenue Sankeys, True FCF bridges, and Sector 2×2 maps—zero paywall, automatic SEC attribution.
+  - Highlight the 1-click **Copy PNG** and live **`<iframe>` Embed** on Revenue Sankeys, True FCF bridges, and Sector 2×2 maps with zero paywall, automatic SEC attribution.
 
 ---
 
-## Phase 3 — Retention & Automated Flywheels (Months 1–3)
+## Phase 3 - Retention & Automated Flywheels (Months 1–3)
 
 - [x] **Wire the Sunday Signal Weekly Digest sender**
   - Migration 0017 is live. Resend accepted the GitHub Actions test issue, and the production signup, confirmation, and one-click unsubscribe passed with Resend’s simulator.
@@ -78,11 +78,11 @@ Lead with *data insights*, never *"check out my app."* Let the watermarked chart
     - Referral traffic from AI search engines (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`) and MCP/public API request volume.
     - Weekly digest conversion and Arena sign-up rates.
 - [ ] **Optional low-maintenance automated social signal bot**
-  - Reuse the nightly EDGAR pipeline to post 1–2 high-signal cards per day (strictly filtered for mega-cap 10-K/10-Q prose diffs or $1M+ C-suite Form 4 buys—never boilerplate 8-Ks) linking directly to `/filings/[id]` or `/t/[ticker]/valuation`.
+  - Reuse the nightly EDGAR pipeline to post 1–2 high-signal cards per day (strictly filtered for mega-cap 10-K/10-Q prose diffs or $1M+ C-suite Form 4 buys, never boilerplate 8-Ks) linking directly to `/filings/[id]` or `/t/[ticker]/valuation`.
 
 ---
 
-## Phase 4 — Next-Wave Product & Agentic Expansion (Months 3–6)
+## Phase 4 - Next-Wave Product & Agentic Expansion (Months 3–6)
 
 Double down based on real traffic data from Phase 3:
 

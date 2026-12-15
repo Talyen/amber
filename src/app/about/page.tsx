@@ -21,7 +21,7 @@ export default function AboutPage() {
           About {SITE_NAME}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-          Amber is an independent fundamental equity research platform built for long-term investors who want direct, unvarnished numbers from official SEC EDGAR filings—without paywalls, ad clutter, or black-box estimates.
+          Amber is an independent fundamental equity research platform built for long-term investors who want direct, unvarnished numbers from official SEC EDGAR filings without paywalls, ad clutter, or black-box estimates.
         </p>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -43,7 +43,7 @@ export default function AboutPage() {
               Deterministic SEC EDGAR Pipelines
             </h2>
             <p className="mt-2">
-              Every night, Amber ingests official SEC EDGAR XBRL company facts, Form 4 open-market insider purchases, Form 8-K material events, DEF 14A proxy disclosures, and structured 10-K/10-Q Risk Factor and MD&amp;A prose diffs across 700+ Nasdaq and NYSE companies—surfaced in the{" "}
+              Every night, Amber ingests official SEC EDGAR XBRL company facts, Form 4 open-market insider purchases, Form 8-K material events, DEF 14A proxy disclosures, and structured 10-K/10-Q Risk Factor and MD&amp;A prose diffs across 700+ Nasdaq and NYSE companies. See the results in the{" "}
               <Link href="/feed" className="text-[var(--amber)] hover:underline">
                 signal feed
               </Link>
@@ -59,7 +59,7 @@ export default function AboutPage() {
               Built for Both Humans and AI Agents
             </h2>
             <p className="mt-2">
-              Every visual on Amber—from Revenue Sankeys to Reverse DCF sensitivity grids and Sector 2×2 quadrants—supports 1-click PNG export and live embeds with automatic SEC filing attribution. For researchers and AI workflows, Amber also publishes a free read-only REST API documented at{" "}
+              Every visual on Amber, from Revenue Sankeys to Reverse DCF sensitivity grids and Sector 2×2 quadrants, supports 1-click PNG export and live embeds with automatic SEC filing attribution. For researchers and AI workflows, Amber also publishes a free read-only REST API documented at{" "}
               <Link href="/docs" className="text-[var(--amber)] hover:underline">
                 {SITE_URL}/docs
               </Link>

@@ -51,7 +51,7 @@ export default function HiddenDilutionStory() {
           <header className="max-w-3xl">
             <h1 className="text-3xl font-semibold leading-[1.08] tracking-[-0.045em] sm:text-5xl">{title}</h1>
             <p className="mt-4 text-sm text-[var(--text-muted)]">
-              Amber Research · <time dateTime="2026-11-27">November 27, 2026</time>
+              Amber Research on <time dateTime="2026-11-27">November 27, 2026</time>
             </p>
             <p className="mt-6 max-w-[65ch] leading-7 text-[var(--text-secondary)]">
               CrowdStrike generated <strong className="text-[var(--text-primary)]">$1.80 billion</strong> of trailing free cash flow

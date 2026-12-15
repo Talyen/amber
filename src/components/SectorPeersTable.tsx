@@ -215,7 +215,7 @@ export function SectorPeersTable({
                       data-label="Price / FFO"
                       className={`font-mono-num ${cellTone(row.priceToFfo, bestPriceToFfo, current.priceToFfo ?? null, "min", row.isCurrent)}`}
                     >
-                      {row.priceToFfo !== null ? `${row.priceToFfo.toFixed(1)}×` : "—"}
+                      {row.priceToFfo !== null ? `${row.priceToFfo.toFixed(1)}×` : "N/A"}
                     </td>
                     <td
                       data-label="Shareholder Yield"
@@ -236,7 +236,7 @@ export function SectorPeersTable({
                       data-label="P/TBV"
                       className={`font-mono-num ${cellTone(row.priceToTbv, bestPriceToTbv, current.priceToTbv ?? null, "min", row.isCurrent)}`}
                     >
-                      {row.priceToTbv !== null ? `${row.priceToTbv.toFixed(2)}×` : "—"}
+                      {row.priceToTbv !== null ? `${row.priceToTbv.toFixed(2)}×` : "N/A"}
                     </td>
                     <td
                       data-label="ROTCE"
@@ -293,17 +293,17 @@ export function SectorPeersTable({
                 <th scope="row" className="!bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--text-secondary)]" title={`${current.sector} median across ${sectorBenchmark.count} companies`}>
                   Median <span className="font-mono-num font-normal text-[var(--text-muted)]">{sectorBenchmark.count}</span>
                 </th>
-                <td className="font-mono-num">—</td>
-                <td className="font-mono-num">—</td>
+                <td className="font-mono-num">N/A</td>
+                <td className="font-mono-num">N/A</td>
                 <td data-label="True FCF Margin" className="font-mono-num font-semibold">
                   {formatPct(sectorBenchmark.medianTrueFcfMargin)}
                 </td>
                 <td data-label="SBC / Rev" className="font-mono-num">
                   {formatPct(sectorBenchmark.medianSbcPctRevenue)}
                 </td>
-                <td className="font-mono-num">—</td>
+                <td className="font-mono-num">N/A</td>
                 <td data-label="ROIC" className="font-mono-num">
-                  —
+                  N/A
                 </td>
               </tr>
             )}

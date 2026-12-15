@@ -40,7 +40,7 @@ def fiscal_balance(blocks, period, ticker, expected_issued, expected_equity):
                   r"\bc\s*ommon stock\b", " ".join(blocks[max(0, i - 2):i + 1]), re.I)]
     for start in starts:
         others = blocks[start + 1:start + 39]
-        treasury = [(line, re.search(r"(?:shares at cost:\s*|treasury stock, at cost\s*[–—-]\s*)"
+        treasury = [(line, re.search(r"(?:shares at cost:\s*|treasury stock, at cost\s*[–\u2014-]\s*)"
                                     r"(\d{1,3}(?:,\d{3})+)", line, re.I))
                     for line in others if "treasury stock" in line.lower() and printed_date in line]
         ending = [i for i, line in enumerate(others) if re.fullmatch(r"total shareholders['’] equity", line, re.I)]

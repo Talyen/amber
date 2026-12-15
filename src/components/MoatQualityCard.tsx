@@ -382,7 +382,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
               >
                 {health.roicSpreadPct !== null
                   ? formatPct(health.roicSpreadPct, true)
-                  : "—"}
+                  : "N/A"}
               </div>
             </div>
 
@@ -393,7 +393,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
                 {health.cashConversionPct !== null
                   ? formatPct(health.cashConversionPct)
-                  : "—"}
+                  : "N/A"}
               </div>
             </div>
           </div>

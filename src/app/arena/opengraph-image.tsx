@@ -110,7 +110,7 @@ export default function ArenaOpenGraphImage() {
             color: "#8B909E",
           }}
         >
-          <span>Amber Portfolio Arena · Monthly | Yearly | All-Time</span>
+          <span>Amber Portfolio Arena, Monthly | Yearly | All-Time</span>
           <span style={{ color: "#E5A03C", fontWeight: 700 }}>{`${SITE_HOST}/arena`}</span>
         </div>
       </OpenGraphFrame>

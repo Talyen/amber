@@ -82,7 +82,7 @@ export function ThesisHistoryPanel({
                 </div>
 
                 <div className="font-mono-num mt-1 text-xs text-[var(--text-secondary)]">
-                  {item.lens.toUpperCase()} · {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x exit
+                  {item.lens.toUpperCase()} with {item.revGrowth}% rev, {item.targetMargin}% margin, {item.exitMultiple}x exit
                 </div>
 
                 {item.thesisNote && (

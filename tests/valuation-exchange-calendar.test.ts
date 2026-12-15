@@ -18,7 +18,7 @@ plan = runpy.run_path(sys.argv[1])["plan_calendar"]
 registered = Path("research/valuation/prospective-calendar.json").read_bytes()
 # A synthetic publication exercises extension without using future exchange dates as evidence.
 rows = [
-    ("New Year's Day", "—*", "Monday, January 1"),
+    ("New Year's Day", "\u2014*", "Monday, January 1"),
     ("Martin Luther King, Jr. Day", "Monday, January 17", "Monday, January 15"),
     ("Washington's Birthday", "Monday, February 21", "Monday, February 19"),
     ("Good Friday", "Friday, April 14", "Friday, March 30"),

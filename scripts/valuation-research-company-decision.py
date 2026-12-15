@@ -40,7 +40,7 @@ def rows_in(doc):
 
 
 def money(row):
-    return [Decimal(value.replace(",", "").replace("(", "-").replace(")", "")) if value not in {"—", "–", "-"} else Decimal(0)
+    return [Decimal(value.replace(",", "").replace("(", "-").replace(")", "")) if value not in {"\u2014", "–", "-"} else Decimal(0)
             for value in row[1:]]
 
 

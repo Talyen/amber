@@ -27,7 +27,7 @@ def read_holdings(body, holdings_date):
         raise ValueError(f"Missing KRE holdings period {expected} in the schedule heading")
     table.feed(section)
     rows = [row for row in table.rows if row]
-    first = next(i for i, row in enumerate(rows) if row[0].startswith("COMMON STOCKS —"))
+    first = next(i for i, row in enumerate(rows) if row[0].startswith("COMMON STOCKS \u2014"))
     last = next(i for i, row in enumerate(rows) if row[0].startswith("TOTAL COMMON STOCKS"))
     total = dollars(rows[last + 1][-1])
     holdings = []
@@ -35,8 +35,8 @@ def read_holdings(body, holdings_date):
     industry_value = 0
     for row in rows[first + 1:last]:
         label = row[0]
-        if len(row) == 1 and " — " in label and industry is None:
-            industry = label.split(" — ", 1)[0]
+        if len(row) == 1 and " \u2014 " in label and industry is None:
+            industry = label.split(" \u2014 ", 1)[0]
             industry_value = 0
             continue
         if len(row) == 1 and industry and dollars(label) == industry_value:

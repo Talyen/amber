@@ -57,7 +57,7 @@ export function EmbedChartFrame(props: EmbedChartFrameProps) {
             >
               <AmberLogo className="scale-75 origin-left" />
             </a>
-            <span>SEC EDGAR XBRL · {lastFiling.type} ({lastFiling.date})</span>
+            <span>SEC EDGAR XBRL, {lastFiling.type} ({lastFiling.date})</span>
           </div>
           <a
             href={`${SITE_URL}${targetPath}`}

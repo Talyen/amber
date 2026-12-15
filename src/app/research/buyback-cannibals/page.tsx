@@ -62,7 +62,7 @@ export default function BuybackCannibalsStory() {
           <header className="max-w-3xl">
             <h1 className="text-3xl font-semibold leading-[1.08] tracking-[-0.045em] sm:text-5xl">{title}</h1>
             <p className="mt-4 text-sm text-[var(--text-muted)]">
-              Amber Research · <time dateTime={published}>November 27, 2026</time>
+              Amber Research on <time dateTime={published}>November 27, 2026</time>
             </p>
             <p className="mt-6 max-w-[65ch] leading-7 text-[var(--text-secondary)]">
               Marathon Petroleum spent $3.4 billion repurchasing shares in fiscal 2025. General Motors spent $6.0 billion.

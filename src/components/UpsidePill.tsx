@@ -1,7 +1,7 @@
 /** Signed gap between Amber's estimated value and the price, drawn as a borderless tint; small gaps stay plain text. */
 export function UpsidePill({ pct, size = "sm" }: { pct: number | null | undefined; size?: "sm" | "lg" }) {
   if (typeof pct !== "number" || !Number.isFinite(pct)) {
-    return <span className="text-[var(--text-muted)]">—</span>;
+    return <span className="text-[var(--text-muted)]">N/A</span>;
   }
   const digits = Math.abs(pct) >= 100 ? 0 : 1;
   const shown = Number(pct.toFixed(digits));

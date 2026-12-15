@@ -42,8 +42,8 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
               <dt className="font-medium text-[var(--text-muted)]">Operating track</dt>
               <dd className="tabular-nums text-[var(--text-primary)]">
                 Rev {growth < 0 ? "−" : "+"}{formatPct(Math.abs(growth))}/yr (FY{first.year}–FY{last.year})
-                {first.margin != null && last.margin != null && ` · Op margin ${formatPct(first.margin)} → ${formatPct(last.margin)}`}
-                {cashMargin != null && sectorMargin != null && ` · True FCF ${formatPct(cashMargin)} vs. ${formatPct(sectorMargin)} ${sector} median`}
+                {first.margin != null && last.margin != null && `, op margin ${formatPct(first.margin)} → ${formatPct(last.margin)}`}
+                {cashMargin != null && sectorMargin != null && `, True FCF ${formatPct(cashMargin)} vs. ${formatPct(sectorMargin)} ${sector} median`}
               </dd>
             </div>
           )}
@@ -53,7 +53,7 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
             <dd className="tabular-nums text-[var(--text-primary)]">
               {bank && bankRote !== null ? (
                 <>
-                  TBV {usd.format(bank.tangibleBookPerShare)} · {pct(bankRote)} ROTE · {pct(bank.payoutRatio)} payout → {usd.format(bank.presentValueOfDistributions)} PV distributions + {usd.format(bank.presentValueOfTerminalPrice)} PV terminal
+                  TBV {usd.format(bank.tangibleBookPerShare)}, {pct(bankRote)} ROTE, {pct(bank.payoutRatio)} payout → {usd.format(bank.presentValueOfDistributions)} PV distributions + {usd.format(bank.presentValueOfTerminalPrice)} PV terminal
                 </>
               ) : (
                 <>
@@ -108,9 +108,9 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
           </p>
         </details>
 
-        <p className="text-xs text-[var(--text-muted)]">Valued {value.valuationDate} · Filing period ended {value.filingPeriodEnd}
-          {value.provisional && " · Provisional earnings"}
-          {value.withinResearchUniverse === false && " · Outside the model’s original research group"}
+        <p className="text-xs text-[var(--text-muted)]">Valued {value.valuationDate}. Filing period ended {value.filingPeriodEnd}
+          {value.provisional && " (provisional earnings)"}
+          {value.withinResearchUniverse === false && ". Outside the model’s original research group"}
           {value.filingAccession && value.issuerId && /^\d{10}-\d\d-\d{6}$/.test(value.filingAccession) &&
             <a className="ml-2 text-[var(--amber)] underline" href={`https://www.sec.gov/Archives/edgar/data/${Number(value.issuerId)}/${value.filingAccession.replaceAll("-","")}/${value.filingAccession}-index.htm`}>Source filing</a>}
         </p>
@@ -121,7 +121,7 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
         <div className="mt-4 space-y-3">
           {[[range.left, range.low], [range.base, fairValue], [range.right, range.high]].map(([input, result], i) => (
             <div key={i}>
-              <div className="flex items-center justify-between text-sm tabular-nums"><span>{pct(input)}{i === 1 && " · Amber"}</span><strong>{usd.format(result)}</strong></div>
+              <div className="flex items-center justify-between text-sm tabular-nums"><span>{pct(input)}{i === 1 && " (Amber)"}</span><strong>{usd.format(result)}</strong></div>
               <div className="mt-1 h-2 rounded bg-[var(--border)]"><div className={`h-full rounded ${i === 1 ? "bg-[var(--amber)]" : "bg-[var(--text-secondary)]/50"}`} style={{width: `${result / range.high * 100}%`}} /></div>
             </div>
           ))}

@@ -45,7 +45,7 @@ export default async function ReverseDcfCalculatorPage() {
           Reverse DCF Calculator
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">
-          Instead of guessing a stock&apos;s growth rate, solve for the 10-year revenue CAGR already priced into today&apos;s Enterprise Value—using True Free Cash Flow (FCF minus Stock-Based Compensation).
+          Instead of guessing a stock&apos;s growth rate, solve for the 10-year revenue CAGR already priced into today&apos;s Enterprise Value using True Free Cash Flow (FCF minus Stock-Based Compensation).
         </p>
 
         <ReverseDcfCalculator presets={presets} />

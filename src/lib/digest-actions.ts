@@ -20,7 +20,7 @@ export function digestPage(message: string, status = 200, form?: "confirm" | "un
   const input = form === "unsubscribe" ? '<input type="hidden" name="List-Unsubscribe" value="One-Click">' : "";
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Sunday Signal · Amber</title></head>
+    <title>Sunday Signal (Amber)</title></head>
     <body><main><h1>Sunday Signal</h1><p>${message}</p>
     ${form ? `<form method="post">${input}<button type="submit">${button}</button></form>` : ""}
     <p><a href="/feed">Back to the Amber feed</a></p></main></body></html>`, {

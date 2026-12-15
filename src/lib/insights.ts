@@ -158,7 +158,7 @@ export function buildCompanyBriefing(
           : growthGap < -4
             ? "Conservative Bar"
             : "In Line With History",
-    headlineStat: impliedCagr === null ? "—" : `${formatPct(impliedCagr)} / yr`,
+    headlineStat: impliedCagr === null ? "N/A" : `${formatPct(impliedCagr)} / yr`,
     explanation: impliedCagr === null ? usesSectorValuation
       ? "Use sector-specific metrics and the earnings scenario for this company."
       : "See Reverse DCF for the baseline assumptions and solver status."
@@ -382,7 +382,7 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     id: "cash-machines",
     title: "Cash Machines",
     subtitle: "High real cash margins, low dilution",
-    criteriaSummary: "True FCF margin 22–75%, stock compensation ≤ 8% of revenue, revenue ≥ $500M",
+    criteriaSummary: "True FCF margin >= 22%, Stock Comp <= 8% of revenue, revenue >= $500M",
     whyItMatters:
       "Businesses that convert >22% of revenue into real cash after stock comp tend to self-fund growth and weather downturns.",
     defaultSortKey: "trueFcf",
@@ -434,7 +434,7 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     id: "rule-of-40",
     title: "Rule of 40",
     subtitle: "Revenue growth + True FCF margin >= 40%",
-    criteriaSummary: "Revenue growth + True FCF margin ≥ 40%, growth ≥ 8%, margin 10–75%, revenue ≥ $500M",
+    criteriaSummary: "Rev CAGR + True FCF % >= 40, Rev CAGR >= 8%, True FCF % >= 10%, rev >= $500M",
     whyItMatters:
       "The classic growth-plus-profitability benchmark, upgraded to use True FCF after stock-based compensation instead of inflated headline cash flow.",
     defaultSortKey: "ruleOf40",
@@ -453,7 +453,7 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     id: "hidden-dilution",
     title: "High SBC",
     subtitle: "Headline FCF masked by heavy stock comp",
-    criteriaSummary: "Stock compensation 12–85% of revenue, revenue ≥ $300M",
+    criteriaSummary: "SBC >= 12% of revenue, revenue >= $300M",
     whyItMatters:
       "Standard screeners ignore stock-based compensation. These companies look much more profitable before you count what employees are paid in equity.",
     defaultSortKey: "sbcPctRevenue",
@@ -482,7 +482,7 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     subtitle: "Recent SEC Form 8-K leadership, M&A, or restructuring filings",
     criteriaSummary: "High-signal SEC Form 8-K (Items 1.01, 2.01, 2.05, 2.06, 4.02, 5.02)",
     whyItMatters:
-      "Form 8-K filings disclose material corporate events between quarterly reports — executive departures, acquisitions, and restructurings.",
+      "Form 8-K filings disclose material corporate events between quarterly reports, including executive departures, acquisitions, and restructurings.",
     defaultSortKey: "eventDate",
     defaultSortDir: "desc",
     filter: (c, ctx) => Boolean(ctx?.materialEventTickers?.has(c.ticker)),

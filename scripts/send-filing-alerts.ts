@@ -318,7 +318,7 @@ export async function dispatchFilingAlerts({
               date: todayIso,
               headline: `${hit.ticker} at $${hit.price.toFixed(2)} implies ${hit.irrPct.toFixed(1)}% ${scenarioIrrLabel(hit.lens)} (saved scenario fair value $${hit.fairValueToday.toFixed(2)})`,
               detail: hit.thesisNote
-                ? `Your ${hit.lens.toUpperCase()} thesis crossed your ${sub.valuationIrrThreshold}% IRR threshold — "${hit.thesisNote}"`
+                ? `Your ${hit.lens.toUpperCase()} thesis crossed your ${sub.valuationIrrThreshold}% IRR threshold - "${hit.thesisNote}"`
                 : `Your saved ${hit.lens.toUpperCase()} thesis crossed your ${sub.valuationIrrThreshold}% IRR target.`,
             });
           }

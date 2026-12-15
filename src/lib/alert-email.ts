@@ -116,7 +116,7 @@ export function renderWatchlistDigestHtml(params: {
         <div style="padding:12px 0;border-bottom:1px solid #E7E2D8;">
           <div style="font-size:11px;font-weight:600;color:#B45309;letter-spacing:0.04em;">
             <a href="${tickerUrl}" style="color:#B45309;text-decoration:none;">${escapeAlertHtml(item.ticker)}</a>
-            &nbsp;·&nbsp;${escapeAlertHtml(item.kind)}&nbsp;·&nbsp;${escapeAlertHtml(item.date)}
+            &nbsp;&nbsp;${escapeAlertHtml(item.kind)}&nbsp;&nbsp;${escapeAlertHtml(item.date)}
           </div>
           <div style="font-size:14px;font-weight:600;color:#151517;margin-top:3px;">
             ${escapeAlertHtml(item.headline)}
@@ -132,7 +132,7 @@ export function renderWatchlistDigestHtml(params: {
   return `
     <div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;padding:24px;color:#151517;">
       <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:#B45309;">AMBER / WATCHLIST DIGEST</div>
-      <h2 style="margin:8px 0 4px;font-size:20px;">Watchlist Signals · ${escapeAlertHtml(params.dateLabel)}</h2>
+      <h2 style="margin:8px 0 4px;font-size:20px;">Watchlist Signals, ${escapeAlertHtml(params.dateLabel)}</h2>
       <p style="margin:0 0 12px;font-size:13px;color:#52525B;">
         ${params.items.length} new SEC signal${params.items.length === 1 ? "" : "s"} across your starred companies.
       </p>

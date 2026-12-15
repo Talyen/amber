@@ -1,6 +1,5 @@
 "use client";
 
-import { shortDate } from "@/lib/display-date";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -99,7 +98,7 @@ function metricLabel(c: ExploreEntry, key: SortKey) {
     case "earningsGrowth": return formatPct(c.earningsGrowth, true);
     case "roic": return formatPct(c.roic);
     case "trueFcfMargin": return formatPct(c.scenarioBasis.equityLensOnly || c.revenue <= 0 ? null : c.trueFcfMargin);
-    case "trueFcf": return c.scenarioBasis.equityLensOnly ? "—" : formatCurrencyCompact(c.trueFcf);
+    case "trueFcf": return c.scenarioBasis.equityLensOnly ? "N/A" : formatCurrencyCompact(c.trueFcf);
     case "sbcPctRevenue": return formatPct(c.revenue > 0 ? c.sbcPctRevenue : null);
     case "netDilutionCagr": return formatPct(c.netDilutionCagr, true);
     case "impliedCagr": return formatPct(c.impliedCagr);
@@ -641,9 +640,9 @@ export function SignalIndex({
                     : "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]";
               const label =
                 drift?.status === "trailing"
-                  ? "Thesis · Trailing"
+                  ? "Trailing thesis"
                   : drift?.status === "ahead"
-                    ? "Thesis · Ahead"
+                    ? "Thesis ahead"
                     : "Thesis";
               const tooltipParts = [
                 drift?.summary,
@@ -654,7 +653,7 @@ export function SignalIndex({
                   href={`/t/${c.ticker}?tab=dcf&model=scenario`}
                   prefetch={false}
                   rel="nofollow"
-                  title={tooltipParts.join(" — ")}
+                  title={tooltipParts.join(" - ")}
                   className={`rounded-lg border px-1.5 py-0.5 text-2xs font-semibold hover:opacity-90 ${badgeClass}`}
                 >
                   {label}
@@ -673,7 +672,7 @@ export function SignalIndex({
               data-label="Insider Buys" data-sorted={sortKey === "insiderBuyValue"}
               className="font-mono-num font-semibold text-[var(--positive)]"
             >
-              {buyInfo ? formatCurrencyCompact(buyInfo.totalBuyValue) : "—"}
+              {buyInfo ? formatCurrencyCompact(buyInfo.totalBuyValue) : "N/A"}
               {buyInfo && buyInfo.buyCount > 1 && (
                 <span className="ml-1 text-2xs font-normal text-[var(--text-muted)]">
                   ({buyInfo.buyCount})
@@ -682,7 +681,7 @@ export function SignalIndex({
             </td>
             <td data-label="Latest Buyer" className="!text-left">
               <div className="max-w-[200px] truncate text-xs text-[var(--text-primary)]">
-                {buyInfo?.latestBuyer ? formatInsiderName(buyInfo.latestBuyer) : "—"}
+                {buyInfo?.latestBuyer ? formatInsiderName(buyInfo.latestBuyer) : "N/A"}
               </div>
               {buyInfo?.latestTitle && (
                 <div className="max-w-[200px] truncate text-2xs text-[var(--text-muted)]">
@@ -691,7 +690,7 @@ export function SignalIndex({
               )}
             </td>
             <td data-label="Filed" data-sorted={sortKey === "insiderBuyDate"} className="font-mono-num text-[var(--text-secondary)]">
-              {buyInfo?.latestDate ?? "—"}
+              {buyInfo?.latestDate ?? "N/A"}
             </td>
             <td data-label="True FCF %" data-sorted={sortKey === "trueFcfMargin"} className="font-mono-num">
               {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
@@ -708,7 +707,7 @@ export function SignalIndex({
                 prefetch={false}
                 className="block max-w-[240px] truncate text-xs font-medium text-[var(--text-primary)] hover:text-[var(--amber)]"
               >
-                {eventInfo?.headline ?? "—"}
+                {eventInfo?.headline ?? "N/A"}
               </Link>
               {eventInfo && eventInfo.eventCount > 1 && (
                 <span className="text-2xs text-[var(--text-muted)]">
@@ -717,10 +716,10 @@ export function SignalIndex({
               )}
             </td>
             <td data-label="Items" className="font-mono-num text-xs text-[var(--amber)]">
-              {eventInfo?.section ?? "—"}
+              {eventInfo?.section ?? "N/A"}
             </td>
             <td data-label="Filed" data-sorted={sortKey === "eventDate"} className="font-mono-num text-[var(--text-secondary)]">
-              {eventInfo?.filingDate ?? "—"}
+              {eventInfo?.filingDate ?? "N/A"}
             </td>
             <td
               data-label="True FCF" data-sorted={sortKey === "trueFcf"}
@@ -730,7 +729,7 @@ export function SignalIndex({
                   : "text-[var(--negative)]"
               }`}
             >
-              {c.scenarioBasis.equityLensOnly ? "—" : formatCurrencyCompact(c.trueFcf)}
+              {c.scenarioBasis.equityLensOnly ? "N/A" : formatCurrencyCompact(c.trueFcf)}
             </td>
           </>
         ) : isUnderpricedLens ? (
@@ -738,7 +737,7 @@ export function SignalIndex({
             <td data-label="Price" className="font-mono-num text-[var(--text-secondary)]">
               {c.officialValuation?.status === "valued"
                 ? `$${c.officialValuation.comparison.price.toFixed(2)}`
-                : typeof c.price === "number" ? `$${c.price.toFixed(2)}` : "—"}
+                : typeof c.price === "number" ? `$${c.price.toFixed(2)}` : "N/A"}
               {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
                   Close {c.officialValuation.comparison.date}
@@ -746,7 +745,7 @@ export function SignalIndex({
               )}
             </td>
             <td data-label="Fair Value" title={c.officialValuation?.status === "valued" ? "Estimated value at the displayed close" : c.fairValueIssue} className="font-mono-num font-medium text-[var(--text-primary)]">
-              {typeof c.fairValue === "number" ? `$${c.fairValue.toFixed(2)}` : "—"}
+              {typeof c.fairValue === "number" ? `$${c.fairValue.toFixed(2)}` : "N/A"}
               {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
                   {c.officialValuation.valuationDate}
@@ -763,7 +762,7 @@ export function SignalIndex({
             >
               {typeof underpricedUpside(c) === "number"
                 ? formatPct(underpricedUpside(c)!, true)
-                : "—"}
+                : "N/A"}
             </td>
             <td data-label="True FCF %" data-sorted={sortKey === "trueFcfMargin"} className="font-mono-num">
               {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
@@ -786,7 +785,7 @@ export function SignalIndex({
             >
               {typeof c.revenueCagr === "number"
                 ? formatPct(c.revenueCagr, true)
-                : "—"}
+                : "N/A"}
             </td>
             <td data-label="True FCF %" data-sorted={sortKey === "trueFcfMargin"} className="font-mono-num">
               {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
@@ -837,8 +836,8 @@ export function SignalIndex({
           <section className="pb-1 pt-2 sm:pt-4">
             <div className="grid items-center gap-3 lg:grid-cols-12">
               <div className="lg:col-span-7">
-                <h1 className="text-2xl font-semibold tracking-[-0.035em] text-balance sm:text-3xl">
-                  Explore company fundamentals
+                <h1 className="text-2xl font-semibold tracking-[-0.035em] text-balance sm:text-4xl">
+                  Understand any public company in 60 seconds.
                 </h1>
               </div>
               <div ref={heroSearchRef} className="lg:col-span-5">
@@ -1002,12 +1001,6 @@ export function SignalIndex({
               );
             })}
           </div>
-
-          {activeLens && activeLens !== initialLens && (
-            <p className="mb-3 text-xs leading-relaxed text-[var(--text-secondary)]" role="status">
-              {activeLens.criteriaSummary.replaceAll(">=", "≥").replaceAll("<=", "≤")}
-            </p>
-          )}
 
           {/* Consolidated Filters Drawer (Presets, Sector, Fundamentals, Grouping) */}
           <div id="explore-filters">
@@ -1377,19 +1370,16 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
               <span className="flex items-center gap-2 text-xs">
                 <strong className="font-ticker group-hover:text-[var(--amber)]">{c.ticker}</strong>
                 <span className="truncate text-[var(--text-secondary)]">{c.name}</span>
-                <time dateTime={valuation.comparison.date} className="ml-auto shrink-0 text-[var(--text-secondary)]">
-                  {shortDate(valuation.comparison.date)} close
-                </time>
               </span>
               <span className="mt-3 flex items-center justify-between gap-1 tabular-nums max-[370px]:[&_strong]:text-sm">
-                <span className="text-xs text-[var(--text-secondary)]">Price<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.comparison.price.toFixed(2)}</strong></span>
+                <span className="text-xs text-[var(--text-secondary)]">Close<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.comparison.price.toFixed(2)}</strong></span>
                 <span className="text-xs text-[var(--text-secondary)]">Fair value<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">${valuation.fairValue.toFixed(2)}</strong></span>
                 <span className="text-right text-xs text-[var(--text-secondary)]">{gap < 0 ? "Downside" : "Upside"}<strong className={`block text-base min-[370px]:text-lg ${upsideTone(gap)}`}>{formatSignedUpside(gap)}</strong></span>
               </span>
               <span className="mt-3 grid grid-cols-3 gap-1 sm:gap-3 border-t border-[var(--border)] pt-2">
                 {([
                   ["Rev growth", c.salesGrowth, "revenue"],
-                  ["True FCF %", history.at(-1)?.trueMargin, "trueMargin"],
+                  ["FCF margin", history.at(-1)?.trueMargin, "trueMargin"],
                   ["ROIC", c.roic, "roic"],
                 ] as const).map(([label, value, key]) => (
                   <span key={key} className="text-xs text-[var(--text-secondary)]" title={`${key === "revenue" ? "Annualized revenue growth" : key === "trueMargin" ? "Free cash flow margin, net of stock compensation" : label}${history.length > 1 ? `, FY${String(history[0].year).slice(-2)}–FY${String(history.at(-1)!.year).slice(-2)}` : ""}`}>

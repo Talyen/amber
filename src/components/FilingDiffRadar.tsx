@@ -237,7 +237,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                 </span>
                 <span className="font-mono-num inline-flex items-center gap-1 text-2xs text-[var(--text-muted)]">
                   <FileText className="h-3 w-3" />
-                  {diff.filingType} · {shortDate(diff.filingDate)}
+                  {diff.filingType} on {shortDate(diff.filingDate)}
                 </span>
               </div>
 

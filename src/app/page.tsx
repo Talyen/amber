@@ -42,11 +42,11 @@ function HomepageAboutDisclosure() {
   return (
     <details className="mt-16 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-secondary)]">
       <summary className="cursor-pointer select-none font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]">
-        About Amber — SEC filings, True Free Cash Flow &amp; public API
+        About Amber
       </summary>
       <div className="mt-3 max-w-3xl space-y-2 leading-relaxed">
         <p>
-          Amber is a free stock screener for fundamental research on US-listed companies using official SEC EDGAR financial statements and disclosures. Compare companies on True Free Cash Flow (operating cash flow minus capital expenditures and stock-based compensation), four-year diluted share changes, and Reverse DCF implied growth—or put up to five tickers side by side in{" "}
+          Amber is a free stock screener for fundamental research on US-listed companies using official SEC EDGAR financial statements and disclosures. Compare companies on True Free Cash Flow (operating cash flow minus capital expenditures and stock-based compensation), four-year diluted share changes, and Reverse DCF implied growth, or put up to five tickers side by side in{" "}
           <Link href="/compare" className={linkClass}>company comparison</Link>.
         </p>
         <p>

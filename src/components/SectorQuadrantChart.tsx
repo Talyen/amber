@@ -109,7 +109,7 @@ export function SectorQuadrantChart({
 
         ctx.fillStyle = textMuted;
         ctx.font = '500 18px "Inter", system-ui, sans-serif';
-        ctx.fillText("Source: SEC EDGAR XBRL  ·  Top-left = high True FCF, lower expectations", 64, 858);
+        ctx.fillText("Source: SEC EDGAR XBRL. Top-left = high True FCF, lower expectations", 64, 858);
         ctx.textAlign = "right";
         ctx.fillStyle = amber;
         ctx.font = '700 19px "JetBrains Mono", ui-monospace, monospace';
@@ -182,13 +182,13 @@ export function SectorQuadrantChart({
 
           {/* Quadrant labels */}
           <text x={pad.left + 12} y={pad.top + 18} fontSize="11" fontWeight="600" fill="var(--positive)">
-            HIGH TRUE FCF · LOWER EXPECTATIONS
+            HIGH TRUE FCF, LOWER EXPECTATIONS
           </text>
           <text x={pad.left + plotW - 12} y={pad.top + 18} textAnchor="end" fontSize="11" fontWeight="600" fill="var(--amber)">
-            HIGH TRUE FCF · HIGH GROWTH PRICED IN
+            HIGH TRUE FCF, HIGH GROWTH PRICED IN
           </text>
           <text x={pad.left + plotW - 12} y={pad.top + plotH - 10} textAnchor="end" fontSize="11" fontWeight="600" fill="var(--negative)">
-            LOWER FCF · HIGH EXPECTATIONS
+            LOWER FCF, HIGH EXPECTATIONS
           </text>
 
           {/* Axis labels */}

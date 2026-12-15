@@ -82,7 +82,7 @@ def published_exceptions(raw):
         if len(row) != len(years) + 1:
             raise ValueError(f"NYSE holiday row has a missing year for {holiday}.")
         for year, value in zip(years, row[1:]):
-            if holiday == "New Year's Day" and re.fullmatch(r"[—–-]\*?", value) and date(year, 1, 1).weekday() == 5:
+            if holiday == "New Year's Day" and re.fullmatch(r"[\u2014–-]\*?", value) and date(year, 1, 1).weekday() == 5:
                 continue
             match = DATES.match(value)
             if not match or not re.fullmatch(r"\**(?:\s*\([^()]+\))?", value[match.end():]):

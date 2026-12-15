@@ -92,7 +92,7 @@ def load_targets(receipt):
 
 def excerpts(raw):
     blocks = BLOCKS(raw)
-    if not blocks or not re.search(r"10\s*[-–—]?\s*K\b", " ".join(blocks[:90]), re.I):
+    if not blocks or not re.search(r"10\s*[-–\u2014]?\s*K\b", " ".join(blocks[:90]), re.I):
         raise ValueError("Source does not identify an annual report on Form 10-K")
     results = []
     for index, block in enumerate(blocks):

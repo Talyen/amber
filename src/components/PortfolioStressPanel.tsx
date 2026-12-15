@@ -165,7 +165,7 @@ export function PortfolioStressPanel({
                 Top Holding{" "}
                 {stress.topHoldingTicker && (
                   <span className="font-mono-num text-[var(--text-muted)]">
-                    ({stress.topHoldingTicker} · {stress.topHoldingWeightPct.toFixed(0)}%)
+                    ({stress.topHoldingTicker}, {stress.topHoldingWeightPct.toFixed(0)}%)
                   </span>
                 )}
               </span>
@@ -226,7 +226,7 @@ export function PortfolioStressPanel({
             <div className="font-mono-num mt-0.5 text-lg font-semibold text-[var(--text-primary)]">
               {stress.stressedModelIrrPct !== null
                 ? `${formatPct(stress.stressedModelIrrPct, true)}/yr`
-                : "—"}
+                : "N/A"}
             </div>
             <div className="font-mono-num text-2xs text-[var(--text-secondary)]">
               {stress.irrSource === "theses" && stress.thesisIrrDeltaPct !== null ? (
@@ -288,7 +288,7 @@ export function PortfolioStressPanel({
                     {row.ticker}
                   </span>
                   <span className="truncate text-[var(--text-secondary)]">
-                    {formatAllocationPct(row.weightPct)} wt · {formatPct(row.sbcPctRevenue)} SBC/Rev
+                    {formatAllocationPct(row.weightPct)} wt, {formatPct(row.sbcPctRevenue)} SBC/Rev
                   </span>
                 </Link>
                 <div className="font-mono-num shrink-0 text-right text-2xs">

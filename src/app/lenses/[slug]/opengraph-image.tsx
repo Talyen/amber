@@ -29,7 +29,7 @@ export default async function LensOgImage({
       <OpenGraphFrame style={{ backgroundColor: "#111317", fontFamily: "system-ui, sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ fontSize: 18, fontWeight: 700, color: "#E5A03C", letterSpacing: 1.5 }}>
-            AMBER  ·  SEC DISCOVERY LENS
+            AMBER SEC DISCOVERY LENS
           </div>
           <div style={{ fontSize: 18, color: "#9CA0AB" }}>
             {`${matches.length} Matching Companies`}

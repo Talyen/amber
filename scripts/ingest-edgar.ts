@@ -686,7 +686,7 @@ function buildAutoTagline(
     return `Headline cash flow turns negative after ${sbcPctRevenue.toFixed(1)}% stock-based compensation`;
   }
   if (dilutionCagr > 2.5) {
-    return `Diluted share count expanding +${dilutionCagr.toFixed(1)}%/yr — growth must outrun dilution`;
+    return `Diluted share count expanding +${dilutionCagr.toFixed(1)}%/yr. Growth must outrun dilution`;
   }
   if (dilutionCagr < -1.5) {
     return `Consistent buybacks shrinking diluted shares ${dilutionCagr.toFixed(1)}%/yr`;

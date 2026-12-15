@@ -76,7 +76,7 @@ test("switching portfolio input units preserves holdings' relative allocations",
 
 test("Quick Paste flags an invalid holding before replacing the portfolio", async ({ page }) => {
   await page.goto("/portfolio?h=COST:100");
-  await page.getByRole("button", { name: "Quick Paste" }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Quick paste portfolio tickers" });
   await input.fill("NVDA 60%, MSDT 40%");
   await page.getByRole("button", { name: "Apply Portfolio" }).click();

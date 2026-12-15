@@ -93,7 +93,7 @@ export function formatCompanyOutcomeReview(review: Review, rules: Rules) {
       ? cohort.firstConfirmationScoreSha256 === cohort.scoreReceiptSha256 ? " (first confirmation)" : " (evidence revision)"
       : "";
     const detail = cohort.reason ? `${status}. ${cohort.reason}` : status + receipt;
-    lines.push(`| ${cohort.horizon} years | ${cohort.cohort} | ${cohort.closeAt} | ${markdownCell(detail)} | ${cohort.forecastInputCheck?.status ?? "—"} |`);
+    lines.push(`| ${cohort.horizon} years | ${cohort.cohort} | ${cohort.closeAt} | ${markdownCell(detail)} | ${cohort.forecastInputCheck?.status ?? "N/A"} |`);
   }
   for (const cohort of review.cohorts) {
     if (cohort.collection && "partialCheckpoint" in cohort.collection && cohort.collection.partialCheckpoint) {
@@ -127,7 +127,7 @@ export function formatCompanyOutcomeReview(review: Review, rules: Rules) {
       const price = evidence.price.leadingControls.length
         ? `Lower error for ${evidence.price.leadingControls.map(label).join(" and ")}`
         : evidence.price.status.replaceAll("-", " ");
-      lines.push("", `Price evidence — ${price}. Shortlist versus size — ${evidence.shortlist.status.replaceAll("-", " ")}.`);
+      lines.push("", `Price evidence - ${price}. Shortlist versus size - ${evidence.shortlist.status.replaceAll("-", " ")}.`);
     }
     const controlModel = model === rules.candidate ? rules.priorModel : rules.candidate;
     const controls = [controlModel, ...rules.priceControls.filter(control => control !== model && control !== controlModel)];
@@ -149,7 +149,7 @@ export function formatCompanyOutcomeReview(review: Review, rules: Rules) {
       const audit = cohort.calledTargetAccuracy;
       if (!audit?.score) return [];
       const { calls } = audit.score;
-      const error = (method: string) => calls.errors[method]?.maePp.toFixed(1) ?? "—";
+      const error = (method: string) => calls.errors[method]?.maePp.toFixed(1) ?? "N/A";
       return [`| ${cohort.cohort} | ${calls.matched}/${calls.eligible} | ${calls.verifiedTargetReached} | ${calls.verifiedMajorWinners} | ${error(audit.workingForecast)} | ${error("fixed10")} | ${error("fixed8")} |`];
     });
     if (calledTargets.length) {
@@ -161,7 +161,7 @@ export function formatCompanyOutcomeReview(review: Review, rules: Rules) {
     if (issuerAccuracy) {
       const methods = [model, "fixed10", "fixed8"];
       const errors = methods.map(method => `${label(method)} ${issuerAccuracy.maePp[method].toFixed(1)}`);
-      lines.push("", `Price MAE after giving each of ${issuerAccuracy.matchedIssuers} issuers one capitalization weight (pp) — ${errors.join(", ")}.`);
+      lines.push("", `Price MAE after giving each of ${issuerAccuracy.matchedIssuers} issuers one capitalization weight (pp) - ${errors.join(", ")}.`);
     }
     const ranking = panel.companyRanking;
     if (ranking) {
@@ -176,7 +176,7 @@ export function formatCompanyOutcomeReview(review: Review, rules: Rules) {
     lines.push("", "## Five-year shadow review eligibility", "");
     if (challenger.decisions) {
       for (const [method, decision] of Object.entries(challenger.decisions)) {
-        lines.push(`- ${label(method)} — ${decision.status.replaceAll("-", " ")}`);
+        lines.push(`- ${label(method)} - ${decision.status.replaceAll("-", " ")}`);
       }
     } else {
       lines.push("Waiting for both registered five-year outcomes.");

@@ -14,7 +14,7 @@ test("portfolio signals include filings and buys for selected holdings", async (
 test("Quick Paste accepts one holding per line from a clipboard", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/portfolio?h=AAPL:100");
-  await page.getByRole("button", { name: "Quick Paste" }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Quick paste portfolio tickers" });
   await page.evaluate(() => navigator.clipboard.writeText("NVDA 60%\nMSFT 40%"));
   await input.focus();
@@ -81,7 +81,7 @@ test("reopening the revenue chart embed preserves the selected fiscal period", a
 
 test("Quick Paste retains a fractional holding written with a leading decimal point", async ({ page }) => {
   await page.goto("/portfolio?h=AAPL:100");
-  await page.getByRole("button", { name: "Quick Paste" }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.getByRole("textbox", { name: "Quick paste portfolio tickers" }).fill("NVDA .5%, MSFT 99.5%");
   await page.getByRole("button", { name: "Apply Portfolio" }).click();
   await expect(page.getByRole("slider", { name: "MSFT relative weight" })).toHaveValue("99.5");
@@ -103,7 +103,7 @@ test("the filing topic expansion count reflects matching articles", async ({ pag
   await page.goto("/feed");
   await page.getByRole("button", { name: /^Filings & 8-Ks/ }).click();
   await page.getByRole("button", { name: /^Margins & Demand/ }).click();
-  const section = page.getByRole("heading", { name: "SEC Filings · Margins & Demand" }).locator("xpath=ancestor::section[1]");
+  const section = page.getByRole("heading", { name: "SEC Filings / Margins & Demand" }).locator("xpath=ancestor::section[1]");
   const articles = section.getByRole("article");
   const before = await articles.count();
   expect(before).toBeGreaterThan(0);

@@ -119,13 +119,13 @@ export default async function SectorHubPage({
               <div className="card p-3.5">
                 <div className="text-2xs text-[var(--text-muted)]">Median 4Y Share Chg</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--text-primary)]">
-                  {medianDilution !== null ? `${formatPct(medianDilution, true)}/yr` : "—"}
+                  {medianDilution !== null ? `${formatPct(medianDilution, true)}/yr` : "N/A"}
                 </div>
               </div>
               <div className="card p-3.5">
                 <div className="text-2xs text-[var(--text-muted)]">Median Priced-In 10Y</div>
                 <div className="font-mono-num mt-1 text-lg font-semibold text-[var(--text-primary)]">
-                  {medianImplied !== null ? `${formatPct(medianImplied)}/yr` : "—"}
+                  {medianImplied !== null ? `${formatPct(medianImplied)}/yr` : "N/A"}
                 </div>
               </div>
             </div>
@@ -184,7 +184,7 @@ export default async function SectorHubPage({
                         c.trueFcf >= 0 ? "text-[var(--amber)]" : "text-[var(--negative)]"
                       }`}
                     >
-                      {c.scenarioBasis.equityLensOnly ? "—" : formatCurrencyCompact(c.trueFcf)}
+                      {c.scenarioBasis.equityLensOnly ? "N/A" : formatCurrencyCompact(c.trueFcf)}
                     </td>
                     <td data-label="True FCF %" className="font-mono-num">
                       {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}

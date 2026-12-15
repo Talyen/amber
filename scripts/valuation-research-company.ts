@@ -188,7 +188,7 @@ function report(company: Company) {
   const filing = company.filing;
   const url = filingUrl(company);
   const lines = [
-    `## ${company.ticker} — ${company.name}`,
+    `## ${company.ticker} - ${company.name}`,
     "",
     `Snapshot close ${usd(company.formationPrice)} on ${book.formation}.`,
     `Accounting source ${filing.form} for the period ending ${filing.periodEnd}.`,
@@ -356,7 +356,7 @@ function shortlistReport(candidates: ReturnType<typeof fiveYearCandidates>) {
       basis.push(`${scenario} ${growth}`);
     }
     const source = filingUrl(company);
-    summary.push("", `### ${name(company)} · ${company.name}`, "", basis.join(" ") +
+    summary.push("", `### ${name(company)}, ${company.name}`, "", basis.join(" ") +
       (source ? ` [SEC ${company.filing.form}, period ending ${company.filing.periodEnd}](${source})` : ""));
   }
   return summary.join("\n");
@@ -503,7 +503,7 @@ function laterEntryReport(report: ReturnType<typeof jsonReport>) {
   const robust: string[] = [];
   for (const company of companies) {
     if (company.status !== "valued") {
-      lines.push(`| ${company.ticker} | — | — | — | — | — | ${company.status} |`);
+      lines.push(`| ${company.ticker} | - | - | - | - | - | ${company.status} |`);
       continue;
     }
     const entry = company.laterEntry;
@@ -572,7 +572,7 @@ if (values["entry-check"]) {
     const withheld = book.withheld.find(row => row.ticker === ticker);
     if (company) output.push(report(company));
     else if (withheld) {
-      output.push(`## ${ticker} — ${withheld.name}\n\nThe ${book.formation} screen withheld a valuation. Recorded reason — ${withheld.reason.replaceAll("-", " ")}.`);
+      output.push(`## ${ticker} - ${withheld.name}\n\nThe ${book.formation} screen withheld a valuation. Recorded reason - ${withheld.reason.replaceAll("-", " ")}.`);
     } else {
       output.push(`## ${ticker}\n\nThe ${book.formation} snapshot has no entry for this symbol.`);
       process.exitCode = 1;

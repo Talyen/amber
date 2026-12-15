@@ -25,8 +25,8 @@ export default async function CompareOpenGraphImage({
 
   const rows: Array<{ label: string; format: (entry: ComparisonEntry) => string; accent?: boolean }> = [
     { label: "Amber fair value / share", format: ({ officialValuation: v }) => v?.status === "valued" ? `$${v.fairValue.toFixed(2)}` : "Unavailable", accent: true },
-    { label: "Valuation date", format: ({ officialValuation: v }) => v?.status === "valued" ? v.valuationDate : "—" },
-    { label: "True FCF (FCF − SBC)", format: (entry) => entry.trueFcf === null ? "—" : formatCurrencyCompact(entry.trueFcf), accent: true },
+    { label: "Valuation date", format: ({ officialValuation: v }) => v?.status === "valued" ? v.valuationDate : "N/A" },
+    { label: "True FCF (FCF − SBC)", format: (entry) => entry.trueFcf === null ? "N/A" : formatCurrencyCompact(entry.trueFcf), accent: true },
     { label: "True FCF Margin", format: (entry) => formatPct(entry.trueFcfMargin) },
     { label: "SBC Burden (% Rev)", format: (entry) => formatPct(entry.sbcPctRevenue) },
     { label: "Implied 10Y Growth", format: (entry) => formatPct(entry.impliedCagr), accent: true },

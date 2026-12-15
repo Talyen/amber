@@ -30,7 +30,7 @@ test("the company actions menu offers the requested text when clipboard access f
   await expect(field).toBeFocused();
   const summary = await field.inputValue();
   expect(summary).toContain("(KRYS)");
-  expect(summary.split("\n").find(line => line.startsWith("| FY22 |"))).toContain("| — |");
+  expect(summary.split("\n").find(line => line.startsWith("| FY22 |"))).toContain("| N/A |");
   expect(await field.evaluate((element: HTMLTextAreaElement) => element.selectionEnd - element.selectionStart)).toBe(summary.length);
 });
 
@@ -66,10 +66,10 @@ test("zero-revenue periods have unavailable ratios in the chart, ledger and CSV"
   await page.goto("/t/KRYS/sbc");
   await page.locator('svg g[aria-label^="FY22: Reported FCF"]').focus();
   const bridge = page.getByRole("heading", { name: "True FCF bridge (FY22)" }).locator("xpath=ancestor::section[1]");
-  await expect(bridge).toContainText("— of rev");
+  await expect(bridge).toContainText("N/A of rev");
   await expect(bridge).not.toContainText(/Infinity|NaN|0\.0% margin/);
   const row = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "FY22" }) });
-  await expect(row.locator('[data-label="True Margin"]')).toHaveText("—");
+  await expect(row.locator('[data-label="True Margin"]')).toHaveText("N/A");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
   const csv = await readFile((await (await download).path())!, "utf8");

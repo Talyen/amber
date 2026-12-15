@@ -295,7 +295,7 @@ export function CommandSearch({
                                 : "text-[var(--text-primary)]"
                             }`}
                           >
-                            {item.trueFcf === null ? "—" : formatCurrencyCompact(item.trueFcf)}
+                            {item.trueFcf === null ? "N/A" : formatCurrencyCompact(item.trueFcf)}
                           </div>
                         </div>
                         <div className="hidden sm:block">

@@ -14,7 +14,7 @@
 
 /*
  * Type scale (Apple-style): few sizes, clear jumps.
- * 2xs 12 caption · xs 13 footnote · sm 15 body · base 17 · lg 20 · xl 22 · 2xl 26 · 3xl 34 · 4xl 40 · 5xl 48
+ * 2xs 12 caption, xs 13 footnote, sm 15 body, base 17, lg 20, xl 22, 2xl 26, 3xl 34, 4xl 40, 5xl 48
  */
 @theme {
   --text-2xs: 0.75rem;
@@ -43,7 +43,7 @@
 :root {
   color-scheme: light dark;
 
-  /* Raw palette tokens — warm institutional charcoal (dark) & editorial paper (light) */
+  /* Raw palette tokens - warm institutional charcoal (dark) & editorial paper (light) */
   --bg-light: #f7f6f3;
   --bg-dark: #0b0b0d;
 

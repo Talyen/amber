@@ -21,8 +21,8 @@ function rankingValue(slug: RankingSlug, { entry, insiderBuy }: RankedCompanyRow
   switch (slug) {
     case "highest-stock-based-compensation": return formatPct(entry.sbcPctRevenue);
     case "biggest-share-buybacks": return `${formatPct(entry.netDilutionCagr, true)}/yr`;
-    case "lowest-implied-growth": return entry.impliedCagr !== null ? formatPct(entry.impliedCagr, true) : "—";
-    case "largest-insider-buys": return insiderBuy ? formatCurrencyCompact(insiderBuy.totalBuyValue) : "—";
+    case "lowest-implied-growth": return entry.impliedCagr !== null ? formatPct(entry.impliedCagr, true) : "N/A";
+    case "largest-insider-buys": return insiderBuy ? formatCurrencyCompact(insiderBuy.totalBuyValue) : "N/A";
   }
 }
 

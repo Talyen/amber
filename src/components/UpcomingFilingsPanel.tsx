@@ -164,7 +164,7 @@ export function UpcomingFilingsPanel({
                   {formatPct(item.trueFcfMargin)}
                 </td>
                 <td className="font-mono-num px-4 py-2.5 text-right font-semibold text-[var(--text-primary)]">
-                  {item.impliedCagr === null ? "—" : `${formatPct(item.impliedCagr)}/yr`}
+                  {item.impliedCagr === null ? "N/A" : `${formatPct(item.impliedCagr)}/yr`}
                 </td>
               </tr>
             ))}

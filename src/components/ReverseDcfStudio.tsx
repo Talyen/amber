@@ -381,7 +381,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 {atSolverLimit ? "Year-10 Revenue at Solver Limit" : "Implied Year-10 Revenue"}
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
-                {result.clamped === "negative-ev" ? "—" : formatCurrencyCompact(result.year10Revenue)}
+                {result.clamped === "negative-ev" ? "N/A" : formatCurrencyCompact(result.year10Revenue)}
               </div>
             </div>
             <div>
@@ -389,7 +389,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 {atSolverLimit ? "Year-10 True FCF at Solver Limit" : "Implied Year-10 True FCF"}
               </div>
               <div className="font-mono-num mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
-                {result.clamped === "negative-ev" ? "—" : formatCurrencyCompact(result.year10TrueFcf)}
+                {result.clamped === "negative-ev" ? "N/A" : formatCurrencyCompact(result.year10TrueFcf)}
               </div>
             </div>
           </div>
@@ -403,7 +403,7 @@ export function ReverseDcfStudio({ company, latest, defaults, initialQuery, onQu
                 Implied 10Y CAGR Sensitivity Matrix
               </h3>
               <p className="text-2xs text-[var(--text-muted)]">
-                Rows: WACC · Columns: terminal True FCF multiple
+                Rows show WACC. Columns show the terminal True FCF multiple.
               </p>
             </div>
           </div>

@@ -116,7 +116,7 @@ export function RevenueSankey({
   const x0 = 115; // Revenue
   const x1 = 295; // Gross Profit / Cost of Rev (or OCF / Operating Costs)
   const x2 = 475; // Operating Income / OpEx (or Reported FCF / CapEx)
-  const x3 = 650; // Net Income / Taxes (or True FCF / SBC) — 216px right label room
+  const x3 = 650; // Net Income / Taxes (or True FCF / SBC) - 216px right label room
 
   const revH = rev * scale;
   const revY0 = topPad;

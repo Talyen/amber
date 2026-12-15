@@ -75,7 +75,7 @@ export function CommunityThesesPanel() {
                       </span>
                     </Link>
                     <div className="font-mono-num mt-0.5 text-2xs text-[var(--text-muted)]">
-                      {item.lens.toUpperCase()} · {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x
+                      {item.lens.toUpperCase()} with {item.revGrowth}% rev, {item.targetMargin}% margin, {item.exitMultiple}x
                     </div>
                   </div>
                   {irr !== null && (

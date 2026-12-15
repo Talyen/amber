@@ -431,7 +431,7 @@ function ScenarioSession({
             <strong className="font-semibold text-[var(--amber)]">
               Shared 5-Year Thesis:
             </strong>{" "}
-            Loaded custom assumptions ({revGrowth}% rev growth · {targetMargin}% margin · {exitMultiple}× exit
+            Loaded custom assumptions ({revGrowth}% rev growth, {targetMargin}% margin, {exitMultiple}× exit
             {projection.irrPct !== null ? ` → ${formatPct(projection.irrPct, true)} ${scenarioIrrLabel(lens)}` : ""}). Adjust any slider to challenge or test your own view.
           </span>
           <button
@@ -696,7 +696,7 @@ function ScenarioSession({
           </div>
         </div>
 
-        {/* Thesis Note & Public Showcase — model first, annotate below */}
+        {/* Thesis Note & Public Showcase - model first, annotate below */}
         <div className="mt-5 space-y-2 border-t border-[var(--border)] pt-4">
           <input
             type="text"
@@ -848,7 +848,7 @@ function ScenarioSession({
           <div>
             <div className="text-2xs text-[var(--text-muted)]">{scenarioIrrLabel(lens)} / yr</div>
             <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-              {projection.irrPct === null ? "—" : formatPct(projection.irrPct, true)}
+              {projection.irrPct === null ? "N/A" : formatPct(projection.irrPct, true)}
             </div>
           </div>
           <div>
@@ -947,7 +947,7 @@ function ScenarioSession({
                         </span>
                       </div>
                       <div className="font-mono-num mt-0.5 text-2xs text-[var(--text-muted)]">
-                        {item.revGrowth}% rev · {item.targetMargin}% margin · {item.exitMultiple}x
+                        {item.revGrowth}% rev, {item.targetMargin}% margin, {item.exitMultiple}x
                       </div>
                     </div>
                     <span
@@ -959,7 +959,7 @@ function ScenarioSession({
                             : "text-[var(--negative)]"
                       }`}
                     >
-                      {itemIrr === null ? "—" : `${formatPct(itemIrr, true)} ${scenarioIrrLabel(item.lens)}`}
+                      {itemIrr === null ? "N/A" : `${formatPct(itemIrr, true)} ${scenarioIrrLabel(item.lens)}`}
                     </span>
                   </div>
 

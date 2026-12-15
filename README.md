@@ -22,7 +22,7 @@ High-signal fundamental analysis for long-term investors. Built for visual clari
 - **App & Hosting:** Next.js 15 (App Router, TypeScript) on Vercel
 - **Database & Auth:** Neon Postgres (Drizzle ORM) + Better Auth
 - **Styling & Visuals:** Tailwind CSS v4, custom precision SVG charts, `Inter` + `JetBrains Mono` (`tabular-nums`), adaptive light/dark tokens, 2× PNG card exports
-- **Batch Pipeline:** Free SEC EDGAR XBRL, Form 4, Form 8-K, and 2-stage 10-K/10-Q prose diff pipelines run after each US trading day via GitHub Actions ([`.github/workflows/ingest-filings.yml`](.github/workflows/ingest-filings.yml)) — zero live LLM calls on user page loads
+- **Batch Pipeline:** Free SEC EDGAR XBRL, Form 4, Form 8-K, and 2-stage 10-K/10-Q prose diff pipelines run after each US trading day via GitHub Actions ([`.github/workflows/ingest-filings.yml`](.github/workflows/ingest-filings.yml)) - zero live LLM calls on user page loads
 
 ## Local Development
 

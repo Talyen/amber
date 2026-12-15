@@ -49,7 +49,7 @@ export function buildTickerMarkdown(
     "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...[...series].reverse().map(
       (r) =>
-        `| ${r.fiscalYear} | ${formatCurrencyCompact(r.revenue)} | ${showFcf ? formatCurrencyCompact(r.reportedFcf) : "—"} | ${formatCurrencyCompact(r.sbc)} | ${showFcf ? `**${formatCurrencyCompact(r.trueFcf)}**` : "—"} | ${showFcf ? formatPct(r.revenue > 0 ? r.trueFcfMargin : null) : "—"} | ${r.dilutedShares.toLocaleString()}M |`
+        `| ${r.fiscalYear} | ${formatCurrencyCompact(r.revenue)} | ${showFcf ? formatCurrencyCompact(r.reportedFcf) : "N/A"} | ${formatCurrencyCompact(r.sbc)} | ${showFcf ? `**${formatCurrencyCompact(r.trueFcf)}**` : "N/A"} | ${showFcf ? formatPct(r.revenue > 0 ? r.trueFcfMargin : null) : "N/A"} | ${r.dilutedShares.toLocaleString()}M |`
     ),
     "",
     `*Source: SEC EDGAR ${company.lastFiling.type} (${company.lastFiling.date}) | Interactive model on [Amber](${siteOrigin}/t/${company.ticker})*`,
@@ -71,7 +71,7 @@ export function buildTickerPlainText(
   const showFcf = !isFinancialInstitution(company);
 
   return [
-    `${company.name} (${company.ticker}) — $${company.price.toFixed(2)}`,
+    `${company.name} (${company.ticker}) - $${company.price.toFixed(2)}`,
     valuationLine(valuation),
     `Market Cap: ${formatCurrencyCompact(company.marketCap)} | Enterprise Value: ${formatCurrencyCompact(ev)}`,
     `Revenue (${latest.fiscalYear}): ${formatCurrencyCompact(latest.revenue)}`,
@@ -82,7 +82,7 @@ export function buildTickerPlainText(
     `Share Count (4Y CAGR): ${formatPct(dilution, true)}/yr (${latest.dilutedShares.toLocaleString()}M shares)`,
     `Implied 10Y Revenue Growth: ${impliedCagr === null ? "Unavailable" : `${formatPct(impliedCagr)}/yr`}`,
     "",
-    `Source: SEC EDGAR ${company.lastFiling.type} (${company.lastFiling.date}) — ${siteOrigin}/t/${company.ticker}`,
+    `Source: SEC EDGAR ${company.lastFiling.type} (${company.lastFiling.date}) - ${siteOrigin}/t/${company.ticker}`,
   ].join("\n");
 }
 
@@ -152,9 +152,9 @@ export function buildComparisonMarkdown(
     "| Amber valuation | " + items.map(i => valuationLine(i.officialValuation)).join(" | ") + " |",
     "| Market Cap | " + items.map((i) => formatCurrencyCompact(i.marketCap)).join(" | ") + " |",
     "| Revenue | " + items.map((i) => formatCurrencyCompact(i.revenue)).join(" | ") + " |",
-    "| Reported FCF | " + items.map((i) => i.reportedFcf === null ? "—" : formatCurrencyCompact(i.reportedFcf)).join(" | ") + " |",
+    "| Reported FCF | " + items.map((i) => i.reportedFcf === null ? "N/A" : formatCurrencyCompact(i.reportedFcf)).join(" | ") + " |",
     "| Stock-Based Comp | " + items.map((i) => formatCurrencyCompact(i.sbc)).join(" | ") + " |",
-    "| **True FCF (FCF − SBC)** | " + items.map((i) => i.trueFcf === null ? "—" : `**${formatCurrencyCompact(i.trueFcf)}**`).join(" | ") + " |",
+    "| **True FCF (FCF − SBC)** | " + items.map((i) => i.trueFcf === null ? "N/A" : `**${formatCurrencyCompact(i.trueFcf)}**`).join(" | ") + " |",
     "| True FCF Margin | " + items.map((i) => formatPct(i.trueFcfMargin)).join(" | ") + " |",
     "| SBC % of Revenue | " + items.map((i) => formatPct(i.sbcPctRevenue)).join(" | ") + " |",
     "| Net Dilution (4Y) | " + items.map((i) => formatPct(i.netDilutionCagr, true)).join(" | ") + " |",
