@@ -1,6 +1,6 @@
 "use client";
 
-import { withoutTrailingDate } from "@/lib/display-date";
+import { shortDate, withoutTrailingDate } from "@/lib/display-date";
 import Link from "next/link";
 import { isQuotePageHeadline } from "@/lib/headline-quality";
 import { useEffect, useMemo, useState } from "react";
@@ -632,8 +632,8 @@ export function SignalFeed({
                                 {briefInsiderBuy.insiderTitle ? ` (${formatInsiderTitle(briefInsiderBuy.insiderTitle)})` : ""}
                               </span>
                             </div>
-                            <span className="font-ticker col-start-2 row-start-1 shrink-0 text-xs text-[var(--text-muted)]">
-                              {briefInsiderBuy.filingDate}
+                            <span className="font-mono-num col-start-2 row-start-1 shrink-0 text-xs text-[var(--text-muted)]">
+                              {shortDate(briefInsiderBuy.filingDate)}
                             </span>
                           </Link>
                         )}
@@ -661,8 +661,8 @@ export function SignalFeed({
                                 {withoutTrailingDate(diff.headline)}
                               </span>
                             </div>
-                            <span className="font-ticker col-start-2 row-start-1 shrink-0 text-xs text-[var(--text-muted)]">
-                              {diff.filingDate}
+                            <span className="font-mono-num col-start-2 row-start-1 shrink-0 text-xs text-[var(--text-muted)]">
+                              {shortDate(diff.filingDate)}
                             </span>
                           </Link>
                         ))}
@@ -743,8 +743,8 @@ export function SignalFeed({
                                 >
                                   {formatCurrencyCompact(t.totalValue)}
                                 </span>
-                                <span className="font-ticker hidden text-2xs text-[var(--text-muted)] sm:inline">
-                                  {t.filingDate}
+                                <span className="font-mono-num hidden text-2xs text-[var(--text-muted)] sm:inline">
+                                  {shortDate(t.filingDate)}
                                 </span>
                               </div>
                             </Link>
@@ -885,8 +885,8 @@ export function SignalFeed({
                               <span className="font-ticker w-11 shrink-0 text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                                 {c.ticker}
                               </span>
-                              <span className="font-ticker text-2xs text-[var(--text-muted)]">
-                                {c.lastFilingType} {c.lastFilingDate.slice(5)}
+                              <span className="font-mono-num text-2xs text-[var(--text-muted)]">
+                                {c.lastFilingType} · {shortDate(c.lastFilingDate)}
                               </span>
                             </div>
                             <span
@@ -939,7 +939,7 @@ export function SignalFeed({
                               · {diff.filingType} · {diff.materiality}
                             </span>
                             <span className="font-mono-num text-[var(--text-muted)]">
-                              {diff.filingDate}
+                              {shortDate(diff.filingDate)}
                             </span>
                           </div>
                           <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
@@ -961,7 +961,7 @@ export function SignalFeed({
                               Insider Buy
                             </span>
                             <span className="font-mono-num text-[var(--text-muted)]">
-                              {briefInsiderBuy.filingDate}
+                              {shortDate(briefInsiderBuy.filingDate)}
                             </span>
                           </div>
                           <div className="mt-1 flex items-baseline gap-1.5">
@@ -1436,7 +1436,7 @@ export function SignalFeed({
                                     {t.transactionType}
                                   </span>
                                   <span className="font-mono-num text-2xs text-[var(--text-muted)]">
-                                    {t.filingDate}
+                                    {shortDate(t.filingDate)}
                                   </span>
                                 </div>
                                 <span
@@ -1498,7 +1498,7 @@ export function SignalFeed({
                                   <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                                     {cleanEntity(c.name)}
                                   </span>
-                                  <span className="font-ticker text-2xs text-[var(--text-muted)]">
+                                  <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                                     {c.lastFilingType} {c.lastFilingDate}
                                   </span>
                                 </div>
