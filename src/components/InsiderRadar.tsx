@@ -38,77 +38,44 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
 
   return (
     <div className="space-y-5">
-      {/* Summary Strip */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="card p-4">
-          <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
-            <ArrowUpRight className="h-3.5 w-3.5 text-[var(--positive)]" aria-hidden="true" />
-            Buys
-          </div>
-          <div className="font-mono-num mt-1.5 text-xl font-semibold text-[var(--positive)]">
-            {totalBuys > 0 ? formatCurrencyCompact(totalBuys) : "$0"}
-          </div>
-        </div>
-        <div className="card p-4">
-          <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
-            <ArrowDownRight className="h-3.5 w-3.5 text-[var(--sbc)]" aria-hidden="true" />
-            Sales
-          </div>
-          <div className="font-mono-num mt-1.5 text-xl font-semibold text-[var(--text-primary)]">
-            {totalSells > 0 ? formatCurrencyCompact(totalSells) : "$0"}
-          </div>
-        </div>
-        <div className="card p-4">
-          <div className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
-            <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-            Net Flow
-          </div>
-          <div
-            className={`font-mono-num mt-1.5 text-xl font-semibold ${
-              netFlow > 0
-                ? "text-[var(--positive)]"
-                : netFlow < 0
-                  ? "text-[var(--sbc)]"
-                  : "text-[var(--text-secondary)]"
-            }`}
-          >
-            {netFlow > 0 ? "+" : ""}
-            {formatCurrencyCompact(netFlow)}
-          </div>
-        </div>
-      </div>
-
-      {/* Buy / Sell Filter Bar */}
-      {trades.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "all", label: "All", count: trades.length },
-              { id: "Buy", label: "Buys", count: buyTrades.length },
-              { id: "Sell", label: "Sales", count: sellTrades.length },
-            ] as const
-          ).map((pill) => {
-            const active = typeFilter === pill.id;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setTypeFilter(pill.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[var(--text-primary)] text-[var(--bg)]"
-                    : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {pill.label}
-                <span className="font-mono-num ml-1.5 opacity-70">
-                  {pill.count}
+      {/* Summary strip doubles as the Buy / Sell filter */}
+      <div role="group" aria-label="Filter insider trades"
+        className="grid grid-cols-3 gap-px overflow-hidden rounded-[0.625rem] bg-[var(--border)] shadow-[0_0_0_1px_var(--border)]">
+        {(
+          [
+            { id: "all", label: "Net flow", count: trades.length, value: netFlow, Icon: ArrowLeftRight,
+              tone: netFlow > 0 ? "text-[var(--positive)]" : netFlow < 0 ? "text-[var(--sbc)]" : "text-[var(--text-secondary)]" },
+            { id: "Buy", label: "Buys", count: buyTrades.length, value: totalBuys, Icon: ArrowUpRight, tone: "text-[var(--positive)]" },
+            { id: "Sell", label: "Sales", count: sellTrades.length, value: totalSells, Icon: ArrowDownRight, tone: "text-[var(--text-primary)]" },
+          ] as const
+        ).map(({ id, label, count, value, Icon, tone }) => {
+          const active = typeFilter === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active}
+              disabled={trades.length === 0}
+              onClick={() => setTypeFilter(active && id !== "all" ? "all" : id)}
+              className={`px-4 py-3.5 text-left transition-colors cursor-pointer disabled:cursor-default sm:px-5 ${
+                active ? "bg-[var(--surface-subtle)]" : "bg-[var(--surface)] hover:bg-[var(--surface-subtle)]/60"
+              }`}
+            >
+              <span className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                <span className="inline-flex items-center gap-1">
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {label}
                 </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                <span className="font-mono-num text-[var(--text-muted)]">{count}</span>
+              </span>
+              <span className={`font-mono-num mt-1 block text-xl font-semibold ${tone}`}>
+                {id === "all" && value > 0 ? "+" : ""}
+                {value === 0 ? "$0" : formatCurrencyCompact(value)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Table or Empty State */}
       {visibleTrades.length === 0 ? (
