@@ -169,3 +169,48 @@ test("cost or performance columns alone never invent equal portfolio weights", (
     assert.deepEqual(result.missingAllocationTickers, ["MSFT", "AAPL"]);
   }
 });
+
+test("an explicit ticker takes precedence over the stock name", () => {
+  const result = parseBrokerageCsv("Stock,Ticker,Value\nApple,AAPL,250", known);
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 250 }]);
+});
+
+test("market value takes precedence over an ambiguous amount", () => {
+  const result = parseBrokerageCsv("Ticker,Amount,Market Value (USD)\nAAPL,2,500", known);
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 500 }]);
+});
+
+test("current value percentages are weights even with a quantity column", () => {
+  const result = parseBrokerageCsv("Ticker,Current Value (%),Quantity\nAAPL,25%,2", known, prices);
+  assert.equal(result.mode, "weight");
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 25 }]);
+});
+
+test("slash notation for a unit price uses the broker's quote", () => {
+  const result = parseBrokerageCsv("Ticker,Price/Share,Quantity\nAAPL,90,2", known, prices);
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 180 }]);
+});
+
+test("trading volume cannot replace shares held", () => {
+  const result = parseBrokerageCsv("Ticker,Shares Traded,Shares Held,Price\nAAPL,500000,2,90", known);
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 180 }]);
+});
+
+test("a position label cannot mask an explicit share count", () => {
+  const result = parseBrokerageCsv("Ticker,Position,Shares Held,Price\nAAPL,Long,2,90", known);
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 180 }]);
+});
+
+test("embedded currency and percentage signs do not concatenate digits", () => {
+  for (const [header, amount] of [["Value", "10$25"], ["Weight", "2%5"]]) {
+    const result = parseBrokerageCsv(`Symbol,${header}\nAAPL,${amount}`, known);
+    assert.deepEqual(result.missingAllocationTickers, ["AAPL"]);
+  }
+});
+
+test("a blank first headerless allocation does not discard subsequent percentages", () => {
+  const result = parseBrokerageCsv("AAPL,\nNVDA,75%\nMSFT,25%", known);
+  assert.equal(result.mode, "weight");
+  assert.deepEqual(result.missingAllocationTickers, ["AAPL"]);
+  assert.deepEqual(result.holdings, [{ ticker: "NVDA", value: 75 }, { ticker: "MSFT", value: 25 }]);
+});

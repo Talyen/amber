@@ -53,9 +53,12 @@ function parseNumericCell(
   let cleaned = raw
     .trim()
     .replace(/^\((.*)\)$/, "-$1")
-    .replace(/[$%]/g, "")
+    .trim()
+    .replace(/^([+-]?)\s*[$%]\s*/, "$1")
+    .replace(/[%$]$/, "")
     .trim()
     .replace(/^([+-])\s+/, "$1");
+  if ((raw.match(/[$%]/g)?.length ?? 0) > 1) return null;
   if (/^[+-]?\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(cleaned)) {
     cleaned = cleaned.replace(/\s/g, "");
   }
@@ -82,22 +85,25 @@ function findColumnIndex(headers: string[], patterns: RegExp[]): number {
   return -1;
 }
 
-const SYMBOL_PATTERNS = [
-  /^(symbol|ticker|stock|security symbol|instrument)$/,
-  /\b(symbol|ticker)\b/,
+const EXACT_SYMBOL_HEADERS = [
+  /^(symbol|ticker|security symbol|ticker symbol)$/,
+  /^(stock|instrument)$/,
 ];
+const isExactSymbolHeader = (cell: string) => EXACT_SYMBOL_HEADERS.some(pattern => pattern.test(cell));
+const SYMBOL_PATTERNS = [...EXACT_SYMBOL_HEADERS, /\b(symbol|ticker)\b/];
 
 const NON_POSITION_VALUES = /\b(?:cost|basis|book|purchase|original|prior|previous|gain|loss|change)\b/;
 
 const VALUE_PATTERNS = [
-  /^(current value|market value|position value|total value|equity|value|amount)$/,
+  /^(current value|market value|position value|total value)$/,
   /\b(current value|market value|position value|total value)\b/,
+  /^(equity|value|amount)$/,
   /\bvalue\b/,
 ];
 
-const UNIT_PRICE = /^(?:(?:current |market |share |last |closing )?price|(?:(?:market |current )?value|price) per (?:share|unit))(?: usd)?$/;
+const UNIT_PRICE = /^(?:(?:current |market |share |last |closing )?price|(?:(?:market |current )?value|price) (?:per )?(?:share|unit))(?: usd)?$/;
 
-const MARKET_VALUE_PERCENT = /^(?:(?:%|percent(?:age)?) (?:of )?(?:(?:total|portfolio) )?market value|(?:market value|position value|value|portfolio) (?:%|percent(?:age)?))$/;
+const MARKET_VALUE_PERCENT = /^(?:(?:%|percent(?:age)?) (?:of )?(?:(?:total|portfolio) )?market value|(?:(?:(?:market|position|current|total) )?value|portfolio) (?:%|percent(?:age)?))$/;
 
 const PLANNED_ALLOCATION = /\b(?:target|model|benchmark|desired|proposed)\b/;
 
@@ -108,11 +114,12 @@ const WEIGHT_PATTERNS = [
   /\b(weight|allocation|% of account|percent of account)\b/,
 ];
 
-const ISSUER_SHARES = /\b(?:outstanding|float|authorized|issued)\b.*\bshares\b|\bshares\b.*\b(?:outstanding|float|authorized|issued)\b/;
+const NON_POSITION_SHARES = /\b(?:outstanding|float|authorized|issued|traded)\b.*\bshares\b|\bshares\b.*\b(?:outstanding|float|authorized|issued|traded)\b/;
 
 const SHARES_PATTERNS = [
-  /^(quantity|shares|qty|position|units)$/,
+  /^(quantity|shares|qty|units)$/,
   /\b(quantity|shares|qty|units)\b/,
+  /^position$/,
 ];
 
 const SHARE_CLASS_SYMBOL = /^([A-Z]{1,5})[./-]([A-Z])$/i;
@@ -133,7 +140,7 @@ function detectDelimiter(text: string) {
     const header = rows.reduce((best, row) => {
       if (row.length < 2) return best;
       const headers = row.map(normalizeHeader);
-      if (headers.some(cell => SYMBOL_PATTERNS[0].test(cell))) return 2;
+      if (headers.some(isExactSymbolHeader)) return 2;
       return Math.max(best, Number(findColumnIndex(headers, SYMBOL_PATTERNS) >= 0));
     }, 0);
     const positions = rows.filter(([symbol, amount]) =>
@@ -174,13 +181,13 @@ export function parseBrokerageCsv(
     const value = findColumnIndex(valueHeaders, VALUE_PATTERNS);
     const weightHeaders = actualCells.map((cell) => NON_POSITION_VALUES.test(cell) ? "" : cell);
     const weight = findColumnIndex(weightHeaders, WEIGHT_PATTERNS);
-    const excludedShares = (cell: string) => ISSUER_SHARES.test(cell) ||
+    const excludedShares = (cell: string) => NON_POSITION_SHARES.test(cell) ||
       (NON_POSITION_VALUES.test(cell) && findColumnIndex([cell], SHARES_PATTERNS) >= 0);
     const shares = findColumnIndex(actualCells.map(cell => excludedShares(cell) ? "" : cell), SHARES_PATTERNS);
     const price = actualCells.findIndex(cell => UNIT_PRICE.test(cell));
     const hasAllocation = value >= 0 || weight >= 0 || shares >= 0;
     // Prefer a positions table over a report title such as "Portfolio by ticker".
-    const priority = hasAllocation ? 3 : SYMBOL_PATTERNS[0].test(cells[symbol]) ? 2 : 1;
+    const priority = hasAllocation ? 3 : isExactSymbolHeader(cells[symbol]) ? 2 : 1;
     if (priority <= headerPriority) continue;
     headerPriority = priority;
     headerRow = i;
@@ -196,9 +203,12 @@ export function parseBrokerageCsv(
     if (hasAllocation) break;
   }
 
-  // Headerless two-column files use dollars unless the first allocation has a percent sign.
+  // Headerless two-column files use dollars unless the first valid allocation has a percent sign.
   if (headerRow === -1 && (rows[0]?.length ?? 0) >= 2) {
-    if (rows[0][1].includes("%")) weightCol = 1;
+    const first = rows.find(([, amount]) =>
+      parseNumericCell(amount, amount?.includes("%") ? "weight" : "dollars") !== null
+    );
+    if (first?.[1].includes("%")) weightCol = 1;
     else valueCol = 1;
   }
 

@@ -1,8 +1,25 @@
+// Separators inside quoted parameter values are part of the value.
+function splitHeader(value: string, separator: string) {
+  const parts: string[] = [];
+  let quoted = false;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (quoted && value[i] === "\\") i++;
+    else if (value[i] === '"') quoted = !quoted;
+    else if (!quoted && value[i] === separator) {
+      parts.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start));
+  return parts;
+}
+
 // Prefer an explicit opt-in to Markdown. General media ranges still count
 // toward the default representation's quality, with exact types taking priority.
 function acceptRanges(accept: string | null) {
-  return (accept ?? "").split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((range) => {
-    const [type, ...params] = range.toLowerCase().split(";").map((part) => part.trim());
+  return splitHeader(accept ?? "", ",").map((range) => {
+    const [type, ...params] = splitHeader(range.toLowerCase(), ";").map((part) => part.trim());
     const weight = params.find((param) => /^q\s*=/.test(param))?.split("=")[1]?.trim();
     const quality = weight === undefined
       ? 1

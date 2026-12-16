@@ -6,6 +6,8 @@ export function shortDate(iso: string | null | undefined, now = new Date()): str
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return iso;
   const [, y, mo, d] = m;
+  const date = new Date(`${m[0]}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime()) || date.getUTCDate() !== Number(d)) return iso;
   const label = `${MONTHS[Number(mo) - 1]} ${Number(d)}`;
   return Number(y) === now.getFullYear() ? label : `${label}, ${y}`;
 }

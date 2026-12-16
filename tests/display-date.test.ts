@@ -13,3 +13,11 @@ test("withoutTrailingDate removes only a trailing ISO date", () => {
   assert.equal(withoutTrailingDate("New tariff disclosure in latest 10-Q (2026-12-04)"), "New tariff disclosure in latest 10-Q");
   assert.equal(withoutTrailingDate("Share count shrank 3.1%/yr over 4 years"), "Share count shrank 3.1%/yr over 4 years");
 });
+
+test("shortDate leaves impossible calendar dates unchanged", () => {
+  const now = new Date(2026, 11, 14);
+  for (const date of ["2026-13-01", "2026-02-29", "2026-04-31", "2026-12-00"]) {
+    assert.equal(shortDate(date, now), date);
+  }
+  assert.equal(shortDate("2024-02-29T12:00:00Z", now), "Feb 29, 2024");
+});
