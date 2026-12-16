@@ -183,15 +183,22 @@ async function queryCompanyFromDb(
   }
 }
 
-export function getCompanySnapshot(
+export async function getCompanySnapshot(
   rawTicker: string,
   options?: { includeExcerpts?: boolean; forSocialImage?: boolean }
 ) {
-  return getCompanyByTicker(
-    rawTicker.trim().toUpperCase(),
-    options?.includeExcerpts ?? true,
-    options?.forSocialImage ?? false
-  );
+  const ticker = rawTicker.trim().toUpperCase();
+  const forSocialImage = options?.forSocialImage ?? false;
+  if (!(options?.includeExcerpts ?? true) || forSocialImage || !isDbAvailable()) {
+    return getCompanyByTicker(ticker, options?.includeExcerpts ?? true, forSocialImage);
+  }
+  // Every tab reads the quote and financials from the one summary entry, so the
+  // Filing diffs tab can never show a different close from the Overview tab.
+  const [company, diffs] = await Promise.all([
+    getCompanyByTicker(ticker, false, false),
+    getCompanyFilingDiffs(ticker),
+  ]);
+  return company && diffs ? { ...company, filingDiffs: diffs } : company;
 }
 
 const getCompanyByTicker = cache(async (
