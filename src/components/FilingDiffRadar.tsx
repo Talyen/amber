@@ -104,10 +104,10 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
   return (
     <div className="space-y-5">
       {topTakeaways.length > 0 && (
-        <section className="rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] p-4 sm:p-5">
+        <section className="card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold text-[var(--amber)]">
-              Key Filing Takeaways{takeawaysMatchLatest && ` (${company.lastFiling.type})`}
+            <h2 className="text-xs font-semibold text-[var(--text-secondary)]">
+              Key takeaways{takeawaysMatchLatest && ` (${company.lastFiling.type})`}
             </h2>
             {takeawaysMatchLatest && (
               <span className="font-mono-num text-2xs text-[var(--text-muted)]">
@@ -118,7 +118,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
           <ul className="mt-2.5 space-y-1.5 text-xs text-[var(--text-primary)]">
             {topTakeaways.map((d) => (
               <li key={d.id} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--amber)]" />
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--text-muted)]" />
                 <span>
                   <strong className="font-semibold">{d.category}:</strong>{" "}
                   {withoutTrailingDate(d.headline)}
@@ -136,7 +136,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
             <div className="segmented">
               {(
                 [
-                  { id: "All", label: "All Forms", show: true },
+                  { id: "All", label: "All forms", show: true },
                   { id: "periodic", label: "Periodic filings", show: hasPeriodic },
                   { id: "8-K", label: "8-K", show: has8k },
                   { id: "DEF 14A", label: "DEF 14A", show: hasProxy },
@@ -328,7 +328,7 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
             <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs">
               <p className="text-[var(--text-secondary)]">
                 <span className="font-semibold text-[var(--text-primary)]">
-                  Amber Take:{" "}
+                  Amber take:{" "}
                 </span>
                 {diff.signalNote}
               </p>
