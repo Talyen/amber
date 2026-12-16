@@ -13,14 +13,16 @@ export async function GET(request: Request) {
   const rawTickers = searchParams.get("tickers");
 
   try {
-    const data =
-      rawTickers && rawTickers.trim().length > 0
-        ? await fetchCuratedNews(rawTickers)
-        : await getCachedMarketNews();
+    const hasCustomTickers = Boolean(rawTickers && rawTickers.trim().length > 0);
+    const data = hasCustomTickers
+      ? await fetchCuratedNews(rawTickers)
+      : await getCachedMarketNews();
 
     return NextResponse.json(data, {
       headers: {
-        "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600",
+        "Cache-Control": hasCustomTickers
+          ? "public, s-maxage=1800, stale-while-revalidate=3600"
+          : "public, s-maxage=3600, stale-while-revalidate=14400",
       },
     });
   } catch {

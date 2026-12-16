@@ -22,7 +22,7 @@ export default async function FeedPage() {
     getFundamentalsIndex(),
     getRecentMarketInsiders(),
     getRecentFilingDiffs(160),
-    getCachedMarketNews().catch(() => ({ items: [], trending: [] })),
+    getCachedMarketNews().catch(() => ({ items: [], trending: [], fetchedAt: undefined })),
   ]);
   const entries: FeedCompanyEntry[] = fullEntries.map((e) => ({
     ticker: e.ticker,
@@ -43,6 +43,7 @@ export default async function FeedPage() {
       diffs={diffs}
       initialTrending={marketNews.trending}
       initialHeadlines={marketNews.items}
+      initialHeadlinesFetchedAt={marketNews.fetchedAt}
     />
   );
 }

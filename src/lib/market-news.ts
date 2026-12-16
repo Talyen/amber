@@ -432,6 +432,7 @@ async function fetchCuratedGoogleNewsBatch(
 export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
   items: HeadlineItem[];
   trending: TrendingTickerItem[];
+  fetchedAt: number;
 }> {
   const entries = await getFundamentalsIndex();
   const byTicker = new Map(entries.map((e) => [e.ticker, e]));
@@ -473,7 +474,7 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
   }
 
   if (targetTickers.length === 0) {
-    return { items: [], trending: await trendingPromise };
+    return { items: [], trending: await trendingPromise, fetchedAt: Date.now() };
   }
 
   // Split into 3 parallel 6-ticker batches so Google News returns broad coverage across all companies
@@ -527,13 +528,13 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
       countByTicker.set(ticker, count + 1);
     }
     primary.push(item);
-    if (primary.length === limit) return { items: primary, trending };
+    if (primary.length === limit) return { items: primary, trending, fetchedAt: now };
   }
-  return { items: primary.concat(overflow, undated).slice(0, limit), trending };
+  return { items: primary.concat(overflow, undated).slice(0, limit), trending, fetchedAt: now };
 }
 
 export const getCachedMarketNews = unstable_cache(
   async () => fetchCuratedNews(null),
   ["amber-market-news-v3"],
-  { revalidate: 86400, tags: ["trending", "companies"] }
+  { revalidate: 14400, tags: ["trending", "companies"] }
 );

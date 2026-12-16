@@ -51,7 +51,10 @@ interface SignalFeedProps {
   diffs?: MarketFilingDiffItem[];
   initialTrending?: TrendingTickerItem[];
   initialHeadlines?: HeadlineItem[];
+  initialHeadlinesFetchedAt?: number;
 }
+
+const MARKET_NEWS_REFRESH_MS = 4 * 60 * 60 * 1000;
 
 type FeedScope = "watchlist" | "market";
 type FeedFilter =
@@ -126,6 +129,7 @@ export function SignalFeed({
   diffs = [],
   initialTrending = [],
   initialHeadlines = [],
+  initialHeadlinesFetchedAt,
 }: SignalFeedProps) {
   const watchlist = useWatchlist();
   const [scope, setScope] = useState<FeedScope | null>(null);
@@ -134,9 +138,15 @@ export function SignalFeed({
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [highSignalOnly, setHighSignalOnly] = useState(true);
   const [showAllDiffs, setShowAllDiffs] = useState(false);
-  const [news, setNews] = useState<{ url: string; items: HeadlineItem[]; failed?: boolean } | null>(() =>
+  const [news, setNews] = useState<{ url: string; items: HeadlineItem[]; failed?: boolean; stale?: boolean } | null>(() =>
     initialHeadlines.length > 0
-      ? { url: "/api/watchlist-news?scope=market", items: initialHeadlines }
+      ? {
+          url: "/api/watchlist-news?scope=market",
+          items: initialHeadlines,
+          stale:
+            typeof initialHeadlinesFetchedAt === "number" &&
+            Date.now() - initialHeadlinesFetchedAt > MARKET_NEWS_REFRESH_MS,
+        }
       : null
   );
   const [trending, setTrending] = useState<TrendingTickerItem[]>(initialTrending);
@@ -187,7 +197,8 @@ export function SignalFeed({
 
   useEffect(() => {
     if (!newsQueryUrl) return;
-    if (news?.url === newsQueryUrl) return;
+    if (news?.url === newsQueryUrl && !news.stale) return;
+    const isBackgroundRefresh = news?.url === newsQueryUrl && Boolean(news.stale);
     const controller = new AbortController();
     fetch(newsQueryUrl, { signal: controller.signal })
       .then(res => {
@@ -210,12 +221,17 @@ export function SignalFeed({
         }
       )
       .catch(() => {
-        if (!controller.signal.aborted) setNews({ url: newsQueryUrl, items: [], failed: true });
+        if (controller.signal.aborted) return;
+        if (isBackgroundRefresh) {
+          setNews(prev => (prev && prev.url === newsQueryUrl ? { ...prev, stale: false } : prev));
+        } else {
+          setNews({ url: newsQueryUrl, items: [], failed: true });
+        }
       });
     return () => {
       controller.abort();
     };
-  }, [newsQueryUrl, news?.url]);
+  }, [newsQueryUrl, news?.url, news?.stale]);
 
   const projectedFilings = useMemo(() => {
     const base = selectedTicker

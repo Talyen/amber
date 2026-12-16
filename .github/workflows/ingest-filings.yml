@@ -2,9 +2,10 @@ name: Batch SEC EDGAR & Filing Diff Pipeline
 
 on:
   schedule:
-    # Run Tue-Sat at 04:15 UTC (right before the 04:45 UTC valuation refresh so both
-    # daily cache updates fall in one overnight window instead of purging ISR twice).
-    - cron: "15 4 * * 2-6"
+    # Run Tue-Sat at 01:15 UTC (after US market close and right before the 01:45 UTC
+    # valuation refresh so both daily cache updates fall in one overnight window
+    # instead of purging ISR twice, with buffer for GitHub Actions cron lag).
+    - cron: "15 1 * * 2-6"
   workflow_dispatch:
 
 concurrency:
