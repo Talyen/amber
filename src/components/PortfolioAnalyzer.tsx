@@ -1297,7 +1297,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                           <span title={h.officialValuation?.reason ?? "Estimate unavailable"}>Unavailable</span>
                         )}
                       </td>
-                      <td data-label="Saved Thesis" className="font-mono-num">
+                      <td data-label="Saved Thesis" data-row-action={thesis ? undefined : "thesis"} className="font-mono-num">
                         {thesis ? (
                           <div className="inline-flex flex-col items-end gap-0.5">
                             <Link
@@ -1346,7 +1346,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                           </Link>
                         )}
                       </td>
-                      <td data-label="Remove">
+                      <td data-label="Remove" data-row-action="remove">
                         <button
                           type="button"
                           onClick={() => removeFromPortfolio(h.ticker)}
