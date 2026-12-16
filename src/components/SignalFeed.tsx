@@ -874,6 +874,10 @@ export function SignalFeed({
                         </button>
                       </div>
                       <div className="divide-y divide-[var(--border)]">
+                        <div className="flex items-center justify-between gap-2 px-4 pt-2 pb-1 text-2xs text-[var(--text-muted)]">
+                          <span>Latest filing</span>
+                          <span title="Free cash flow minus stock compensation, as a share of revenue">True FCF margin</span>
+                        </div>
                         {recentFilings.slice(0, 6).map((c) => (
                           <Link
                             key={c.ticker}
