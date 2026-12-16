@@ -121,9 +121,9 @@ test("negative priced-in growth extends to the left of zero in Compare", async (
   const ticker = result.companies[0]?.ticker ?? "SHEL";
   await page.goto(`/compare?t=${ticker},NVDA`);
   const measure = page.getByLabel("Revenue growth measure");
-  await expect(measure).toHaveValue("salesGrowth");
-  await measure.selectOption("impliedCagr");
-  const panel = measure.locator("..");
+  await expect(measure.getByRole("button", { name: "Reported" })).toHaveAttribute("aria-pressed", "true");
+  await measure.getByRole("button", { name: "Priced-in" }).click();
+  const panel = measure.locator("../..");
   const row = panel.getByText(ticker, { exact: true }).locator("../..");
   await expect(row).toContainText(/−\d/);
   const geometry = await row.locator("[style*='width']").evaluate(el => {

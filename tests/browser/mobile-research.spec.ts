@@ -28,8 +28,8 @@ test("Compare switches between charts without scrolling past all three", async (
   await expect(page.getByText("True FCF margin (FCF − SBC)", { exact: true })).toBeHidden();
   await picker.getByRole("button", { name: "Growth" }).tap();
   const growth = page.getByLabel("Revenue growth measure");
-  await expect(growth).toHaveValue("salesGrowth");
-  await growth.selectOption("impliedCagr");
+  await expect(growth.getByRole("button", { name: "Reported" })).toHaveAttribute("aria-pressed", "true");
+  await growth.getByRole("button", { name: "Priced-in" }).tap();
   await expect(page.getByRole("rowheader", {name: "Priced-in growth (10Y)"})).toBeVisible();
 });
 

@@ -467,12 +467,13 @@ export function CompareStudio({
 
           {/* Compare reported growth by default. */}
           <div className={`card p-4 sm:p-5 ${mobileMetric === "growth" ? "" : "hidden lg:block"}`}>
-            <select aria-label="Revenue growth measure" value={growthKey}
-              onChange={e => setImplied(e.target.value === "impliedCagr")}
-              className="w-full cursor-pointer bg-[var(--surface)] text-xs font-semibold text-[var(--text-primary)]">
-              <option value="salesGrowth">Revenue growth (fiscal CAGR)</option>
-              <option value="impliedCagr">Priced-in revenue growth (10 years)</option>
-            </select>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold">Revenue growth</div>
+              <div className="segmented -my-1.5 [&>button]:px-2 [&>button]:py-0.5 [&>button]:text-2xs" role="group" aria-label="Revenue growth measure">
+                <button type="button" aria-pressed={growthKey === "salesGrowth"} onClick={() => setImplied(false)} title="Annualized fiscal revenue growth">Reported</button>
+                <button type="button" aria-pressed={growthKey === "impliedCagr"} onClick={() => setImplied(true)} title="Revenue growth the price implies over ten years">Priced-in</button>
+              </div>
+            </div>
             {metricBars(growthKey, "var(--text-secondary)")}
           </div>
         </section>}
