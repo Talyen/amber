@@ -296,21 +296,29 @@ function FilingDiffs({ company }: { company: CompanySnapshot }) {
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-primary)]">
                   &ldquo;
-                  {diff.currentExcerpt.split(/(\s+)/).map((tok, i) => {
-                    const bare = tok.toLowerCase().replace(/[^a-z0-9]/g, "");
-                    const isNovel =
-                      bare.length >= 5 && priorWords.size >= 5 && !priorWords.has(bare);
+                  {(() => {
+                    const tokens = diff.currentExcerpt.split(/(\s+)/);
+                    const novel = tokens.map((tok) => {
+                      const bare = tok.toLowerCase().replace(/[^a-z0-9]/g, "");
+                      return bare.length >= 5 && priorWords.size >= 5 && !priorWords.has(bare);
+                    });
+                    const eligible = tokens.filter((tok) => tok.replace(/[^a-z0-9]/gi, "").length >= 5).length;
+                    // When most of the passage is new, marking every word says nothing; leave it plain.
+                    const focused = eligible > 0 && novel.filter(Boolean).length / eligible <= 0.4;
+                    return tokens.map((tok, i) => {
+                    const isNovel = focused && novel[i];
                     return isNovel ? (
                       <mark
                         key={i}
-                        className="rounded-lg bg-[var(--amber)]/20 px-0.5 text-[var(--text-primary)]"
+                        className="rounded-sm bg-[var(--amber)]/20 px-0.5 text-[var(--text-primary)]"
                       >
                         {tok}
                       </mark>
                     ) : (
                       <span key={i}>{tok}</span>
                     );
-                  })}
+                  });
+                  })()}
                   &rdquo;
                 </p>
               </div>
