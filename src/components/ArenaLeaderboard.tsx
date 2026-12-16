@@ -302,7 +302,6 @@ export function ArenaLeaderboard({
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5 sm:px-5">
                 <span className="eyebrow">
                   Ranked portfolios <span className="font-mono-num text-[var(--text-muted)]">{topTen.length}</span>
-                  {isViewingArchive && allFinalized ? <span className="text-[var(--text-muted)]">, final</span> : null}
                 </span>
                 <span className="eyebrow hidden sm:inline">
                   {allFinalized ? "Period return" : "Return vs. SPY"}
