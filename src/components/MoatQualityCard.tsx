@@ -85,11 +85,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
 
   // Build 5-year visual trend SVG when >= 2 fiscal years have metrics
   const hasTrendChart = trendPoints.length >= 2;
-  const W = 740;
-  const H = 165;
   const pad = { top: 18, right: 32, bottom: 26, left: 42 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
 
   const allVals = trendPoints.flatMap((p) =>
     [p.grossMargin, p.opMargin, p.roic].filter(
@@ -108,6 +104,9 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
     yTicks.push(v);
   }
 
+  const geometry = (W: number, H: number) => {
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
   const xFor = (i: number) =>
     pad.left +
     (trendPoints.length === 1
@@ -128,110 +127,16 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
   const gmPath = buildPath((p) => p.grossMargin);
   const opPath = buildPath((p) => p.opMargin);
   const roicPath = buildPath((p) => p.roic);
+  return { plotW, xFor, yFor, gmPath, opPath, roicPath };
+  };
 
-  return (
-    <section className="card p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-          Moat &amp; capital efficiency
-        </h3>
-        <span
-          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-2xs font-semibold ring-1 ring-inset ${moatVerdict.tone}`}
-        >
-          <Shield className="h-3 w-3" aria-hidden="true" />
-          {moatVerdict.label}
-        </span>
-      </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-        {latestGm !== null && (
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
-              <span className="h-2 w-2 rounded-full bg-[var(--amber)]" />
-              Gross margin ({gpSeries[gpSeries.length - 1].fiscalYear})
-            </div>
-            <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
-              {formatPct(latestGm)}
-            </div>
-            {gmBpsChange !== null && (
-              <div
-                className={`font-mono-num mt-1 inline-flex items-center gap-1 text-2xs ${
-                  gmBpsChange >= 100
-                    ? "text-[var(--positive)]"
-                    : gmBpsChange <= -100
-                      ? "text-[var(--negative)]"
-                      : "text-[var(--text-muted)]"
-                }`}
-              >
-                {gmBpsChange >= 100 ? (
-                  <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                ) : gmBpsChange <= -100 ? (
-                  <TrendingDown className="h-3 w-3" aria-hidden="true" />
-                ) : (
-                  <Minus className="h-3 w-3" aria-hidden="true" />
-                )}
-                {gmBpsChange > 0 ? "+" : ""}
-                {(gmBpsChange / 100).toFixed(1)} pts vs. {gpSeries[0].fiscalYear}
-              </div>
-            )}
-          </div>
-        )}
-
-        {latestOp !== null && (
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
-              <span className="h-2 w-2 rounded-full bg-[var(--text-primary)]" />
-              Operating margin ({opSeries[opSeries.length - 1].fiscalYear})
-            </div>
-            <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
-              {formatPct(latestOp)}
-            </div>
-            {opBpsChange !== null && (
-              <div
-                className={`font-mono-num mt-1 inline-flex items-center gap-1 text-2xs ${
-                  opBpsChange >= 100
-                    ? "text-[var(--positive)]"
-                    : opBpsChange <= -100
-                      ? "text-[var(--negative)]"
-                      : "text-[var(--text-muted)]"
-                }`}
-              >
-                {opBpsChange >= 100 ? (
-                  <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                ) : opBpsChange <= -100 ? (
-                  <TrendingDown className="h-3 w-3" aria-hidden="true" />
-                ) : (
-                  <Minus className="h-3 w-3" aria-hidden="true" />
-                )}
-                {opBpsChange > 0 ? "+" : ""}
-                {(opBpsChange / 100).toFixed(1)} pts vs. {opSeries[0].fiscalYear}
-              </div>
-            )}
-          </div>
-        )}
-
-        {latestRoic !== null && (
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
-              <span className="h-2 w-2 rounded-full bg-[var(--positive)]" />
-              ROIC ({roicSeries[roicSeries.length - 1].fiscalYear})
-            </div>
-            <div
-              className={`font-mono-num mt-1 text-xl font-semibold ${
-                latestRoic >= 18 ? "text-[var(--positive)]" : "text-[var(--text-primary)]"
-              }`}
-            >
-              {formatPct(latestRoic)}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {hasTrendChart && (
-        <div className="mt-5">
+  // Two fixed canvases keep 11px labels legible: a wide one for desktop and a narrow one for phones.
+  const renderTrendChart = (W: number, H: number, className: string) => {
+    const { plotW, xFor, yFor, gmPath, opPath, roicPath } = geometry(W, H);
+    return (
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            className="h-auto w-full"
+            className={`h-auto w-full ${className}`}
             role="img"
             aria-label={`${company.ticker} multi-year gross margin, operating margin, and ROIC trend`}
           >
@@ -335,6 +240,110 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
               );
             })}
           </svg>
+    );
+  };
+  return (
+    <section className="card p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+          Moat &amp; capital efficiency
+        </h3>
+        <span
+          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-2xs font-semibold ring-1 ring-inset ${moatVerdict.tone}`}
+        >
+          <Shield className="h-3 w-3" aria-hidden="true" />
+          {moatVerdict.label}
+        </span>
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+        {latestGm !== null && (
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--amber)]" />
+              Gross margin ({gpSeries[gpSeries.length - 1].fiscalYear})
+            </div>
+            <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
+              {formatPct(latestGm)}
+            </div>
+            {gmBpsChange !== null && (
+              <div
+                className={`font-mono-num mt-1 inline-flex items-center gap-1 text-2xs ${
+                  gmBpsChange >= 100
+                    ? "text-[var(--positive)]"
+                    : gmBpsChange <= -100
+                      ? "text-[var(--negative)]"
+                      : "text-[var(--text-muted)]"
+                }`}
+              >
+                {gmBpsChange >= 100 ? (
+                  <TrendingUp className="h-3 w-3" aria-hidden="true" />
+                ) : gmBpsChange <= -100 ? (
+                  <TrendingDown className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Minus className="h-3 w-3" aria-hidden="true" />
+                )}
+                {gmBpsChange > 0 ? "+" : ""}
+                {(gmBpsChange / 100).toFixed(1)} pts vs. {gpSeries[0].fiscalYear}
+              </div>
+            )}
+          </div>
+        )}
+
+        {latestOp !== null && (
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--text-primary)]" />
+              Operating margin ({opSeries[opSeries.length - 1].fiscalYear})
+            </div>
+            <div className="font-mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
+              {formatPct(latestOp)}
+            </div>
+            {opBpsChange !== null && (
+              <div
+                className={`font-mono-num mt-1 inline-flex items-center gap-1 text-2xs ${
+                  opBpsChange >= 100
+                    ? "text-[var(--positive)]"
+                    : opBpsChange <= -100
+                      ? "text-[var(--negative)]"
+                      : "text-[var(--text-muted)]"
+                }`}
+              >
+                {opBpsChange >= 100 ? (
+                  <TrendingUp className="h-3 w-3" aria-hidden="true" />
+                ) : opBpsChange <= -100 ? (
+                  <TrendingDown className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Minus className="h-3 w-3" aria-hidden="true" />
+                )}
+                {opBpsChange > 0 ? "+" : ""}
+                {(opBpsChange / 100).toFixed(1)} pts vs. {opSeries[0].fiscalYear}
+              </div>
+            )}
+          </div>
+        )}
+
+        {latestRoic !== null && (
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-2xs text-[var(--text-muted)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--positive)]" />
+              ROIC ({roicSeries[roicSeries.length - 1].fiscalYear})
+            </div>
+            <div
+              className={`font-mono-num mt-1 text-xl font-semibold ${
+                latestRoic >= 18 ? "text-[var(--positive)]" : "text-[var(--text-primary)]"
+              }`}
+            >
+              {formatPct(latestRoic)}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {hasTrendChart && (
+        <div className="mt-5">
+          {renderTrendChart(740, 165, "hidden sm:block")}
+          {renderTrendChart(340, 190, "sm:hidden")}
         </div>
       )}
 
