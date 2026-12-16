@@ -37,23 +37,47 @@ export default function OpenGraphImage() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div
-              style={{
-                width: 16,
-                height: 16,
-                backgroundColor: "#E5A03C",
-                transform: "rotate(45deg)",
-              }}
-            />
+            <svg width="32" height="32" viewBox="0 0 28 28" fill="none">
+              <path
+                d="M8.75 4.5H5.75C4.78 4.5 4 5.28 4 6.25V21.75C4 22.72 4.78 23.5 5.75 23.5H8.75"
+                stroke="#F2F2F3"
+                strokeWidth="2.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M19.25 4.5H22.25C23.22 4.5 24 5.28 24 6.25V9.25"
+                stroke="#F2F2F3"
+                strokeWidth="2.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M24 18.75V21.75C24 22.72 23.22 23.5 22.25 23.5H19.25"
+                stroke="#F2F2F3"
+                strokeWidth="2.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="24" cy="14" r="2.2" fill="#E8A43E" />
+              <path
+                d="M9.75 19.5L14 8.5L18.25 19.5M11.15 16.25H16.85"
+                stroke="#F2F2F3"
+                strokeWidth="2.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
             <span
               style={{
                 fontSize: 24,
-                fontWeight: 700,
-                letterSpacing: "0.08em",
+                fontWeight: 600,
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                letterSpacing: "-0.02em",
                 color: "#F2F2F3",
               }}
             >
-              AMBER
+              amber
             </span>
           </div>
           <span

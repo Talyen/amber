@@ -1,8 +1,4 @@
-import { useId } from "react";
-
 export function AmberLogo({ className = "" }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
-
   return (
     <span className={`inline-flex items-center gap-2 select-none ${className}`}>
       <svg
@@ -11,81 +7,45 @@ export function AmberLogo({ className = "" }: { className?: string }) {
         viewBox="0 0 28 28"
         fill="none"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 text-[var(--text-primary)]"
       >
-        <defs>
-          <linearGradient
-            id={`amber-body-${id}`}
-            x1="4"
-            y1="2"
-            x2="24"
-            y2="26"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#FBBF24" />
-            <stop offset="52%" stopColor="#D97706" />
-            <stop offset="100%" stopColor="#92400E" />
-          </linearGradient>
-          <linearGradient
-            id={`amber-top-${id}`}
-            x1="14"
-            y1="2.5"
-            x2="14"
-            y2="14"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#FEF3C7" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.15" />
-          </linearGradient>
-          <linearGradient
-            id={`amber-core-${id}`}
-            x1="14"
-            y1="7"
-            x2="14"
-            y2="21.5"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.72" />
-            <stop offset="100%" stopColor="#B45309" stopOpacity="0.45" />
-          </linearGradient>
-        </defs>
-
-        {/* Outer faceted amber stone */}
+        {/* Left bracket */}
         <path
-          d="M14 2.25L23.5 8.25V19.75L14 25.75L4.5 19.75V8.25L14 2.25Z"
-          fill={`url(#amber-body-${id})`}
+          d="M8.75 4.5H5.75C4.78 4.5 4 5.28 4 6.25V21.75C4 22.72 4.78 23.5 5.75 23.5H8.75"
+          stroke="currentColor"
+          strokeWidth="2.15"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-
-        {/* Upper light-catching crown facet */}
+        {/* Right bracket, split for the amber dot */}
         <path
-          d="M14 2.25L23.5 8.25L14 12.25L4.5 8.25L14 2.25Z"
-          fill={`url(#amber-top-${id})`}
+          d="M19.25 4.5H22.25C23.22 4.5 24 5.28 24 6.25V9.25"
+          stroke="currentColor"
+          strokeWidth="2.15"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-
-        {/* Deep lower-right shadow facet for 3D depth */}
         <path
-          d="M23.5 8.25V19.75L14 25.75V12.25L23.5 8.25Z"
-          fill="#78350F"
-          fillOpacity="0.34"
+          d="M24 18.75V21.75C24 22.72 23.22 23.5 22.25 23.5H19.25"
+          stroke="currentColor"
+          strokeWidth="2.15"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-
-        {/* Inner glowing prism core */}
+        {/* Amber accent dot */}
+        <circle cx="24" cy="14" r="2.2" fill="var(--amber)" />
+        {/* Monogram A */}
         <path
-          d="M14 7.5L18.75 11.75L14 20.5L9.25 11.75L14 7.5Z"
-          fill={`url(#amber-core-${id})`}
-        />
-
-        {/* Crisp specular edge */}
-        <path
-          d="M14 2.6L23.15 8.4V19.6L14 25.4L4.85 19.6V8.4L14 2.6Z"
-          stroke="#FDE68A"
-          strokeOpacity="0.38"
-          strokeWidth="0.75"
+          d="M9.75 19.5L14 8.5L18.25 19.5M11.15 16.25H16.85"
+          stroke="currentColor"
+          strokeWidth="2.15"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
 
-      <span className="text-[16px] font-bold leading-none tracking-[-0.035em] text-[var(--text-primary)]">
-        Amber
+      <span className="font-mono text-[16px] font-semibold leading-none tracking-[-0.02em] text-[var(--text-primary)]">
+        amber
       </span>
     </span>
   );

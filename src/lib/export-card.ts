@@ -111,7 +111,7 @@ function drawAmberWatermark(
   ctx.textAlign = "left";
   ctx.fillText(sourceNote, 48, height - 30);
 
-  // Subtle Amber wordmark + dynamic domain/path + gem on right
+  // Subtle Amber wordmark + dynamic domain/path + bracketed [A] mark on right
   const rightX = width - 48;
   const brandLabel = sharePath ? `${SITE_HOST}${sharePath}` : SITE_HOST;
   ctx.fillStyle = theme.textSecondary;
@@ -120,16 +120,49 @@ function drawAmberWatermark(
   ctx.fillText(brandLabel, rightX, height - 30);
 
   const labelWidth = ctx.measureText(brandLabel).width;
-  const markX = rightX - labelWidth - 14;
-  const markY = height - 34;
+  const markSize = 14;
+  const markLeft = rightX - labelWidth - markSize - 8;
+  const markTop = height - 41;
+  const s = markSize / 28;
+  ctx.save();
+  ctx.translate(markLeft, markTop);
+  ctx.scale(s, s);
+  ctx.strokeStyle = theme.textPrimary;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  // Left bracket
+  ctx.beginPath();
+  ctx.moveTo(8.75, 4.5);
+  ctx.lineTo(4, 4.5);
+  ctx.lineTo(4, 23.5);
+  ctx.lineTo(8.75, 23.5);
+  ctx.stroke();
+  // Right bracket split for amber dot
+  ctx.beginPath();
+  ctx.moveTo(19.25, 4.5);
+  ctx.lineTo(24, 4.5);
+  ctx.lineTo(24, 9.25);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(24, 18.75);
+  ctx.lineTo(24, 23.5);
+  ctx.lineTo(19.25, 23.5);
+  ctx.stroke();
+  // Monogram A
+  ctx.beginPath();
+  ctx.moveTo(9.75, 19.5);
+  ctx.lineTo(14, 8.5);
+  ctx.lineTo(18.25, 19.5);
+  ctx.moveTo(11.15, 16.25);
+  ctx.lineTo(16.85, 16.25);
+  ctx.stroke();
+  // Amber accent dot
   ctx.fillStyle = theme.amber;
   ctx.beginPath();
-  ctx.moveTo(markX, markY - 5);
-  ctx.lineTo(markX + 5, markY);
-  ctx.lineTo(markX, markY + 5);
-  ctx.lineTo(markX - 5, markY);
-  ctx.closePath();
+  ctx.arc(24, 14, 2.3, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 }
 
 function triggerDownload(canvas: HTMLCanvasElement, filename: string) {
