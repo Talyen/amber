@@ -1374,7 +1374,7 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
                 <span className="truncate text-[var(--text-secondary)]">{c.name}</span>
               </span>
               <span className="mt-3 flex items-center justify-between gap-1 tabular-nums max-[370px]:[&_strong]:text-sm">
-                <span className="text-xs text-[var(--text-secondary)]">Close<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">{formatSharePrice(valuation.comparison.price)}</strong></span>
+                <span className="text-xs text-[var(--text-secondary)]">Close {shortDate(valuation.comparison.date)}<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">{formatSharePrice(valuation.comparison.price)}</strong></span>
                 <span className="text-xs text-[var(--text-secondary)]">Fair value<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">{formatSharePrice(valuation.fairValue)}</strong></span>
                 <span className="text-right text-xs text-[var(--text-secondary)]">{gap < 0 ? "Downside" : "Upside"}<strong className={`block text-base min-[370px]:text-lg ${upsideTone(gap)}`}>{formatSignedUpside(gap)}</strong></span>
               </span>
