@@ -135,7 +135,7 @@ export default function OpenGraphImage() {
             color: "#8B909E",
           }}
         >
-          <span>600+ Public Companies | Official SEC EDGAR XBRL &amp; 10-K/10-Q</span>
+          <span>700+ Public Companies | Official SEC EDGAR XBRL &amp; 10-K/10-Q</span>
           <span style={{ color: "#E5A03C", fontWeight: 700 }}>{SITE_HOST}</span>
         </div>
       </OpenGraphFrame>

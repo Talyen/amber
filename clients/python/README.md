@@ -33,3 +33,7 @@ cd clients/python
 python3 -m build
 python3 -m twine upload dist/*
 ```
+
+## License
+
+Source-available for personal, educational, and non-commercial use only. Commercial use, reproduction, or redistribution is prohibited without written permission. See [LICENSE](./LICENSE).

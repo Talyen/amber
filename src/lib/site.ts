@@ -1,7 +1,7 @@
 export const SITE_NAME = "Amber";
 
 export const SITE_TAGLINE =
-  "SEC filings, cash flow, valuation, and insider trades across 600+ public companies.";
+  "SEC filings, cash flow, valuation, and insider trades across 700+ US public companies.";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL
   ? process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "")

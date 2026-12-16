@@ -38,16 +38,16 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) to explore Amber locally.
 
-Run the pull request verification suite locally:
+Run the CI verification suite locally:
 
 ```bash
 pnpm exec playwright install chromium
 pnpm lint && pnpm typecheck && pnpm test && pnpm test:python && pnpm build:fixture && pnpm test:browser
 ```
 
-`test:python` needs Python 3.11 with the filing parser packages the workflows install (`lxml`, `numpy`, `openpyxl`, `xlrd`). The Python client has its own offline tests, which CI does not run: `python3 -m unittest discover -s clients/python/tests`.
+`test:python` runs the valuation/filing-parser tests (which need Python 3.11 with `lxml`, `numpy`, `openpyxl`, `xlrd`) and the Python client tests in `clients/python/tests`.
 
-This suite runs in CI only for pull requests. Run the relevant parts locally before pushing directly to `main`.
+This suite runs in CI on pull requests and pushes to `main`. Run the relevant parts locally before pushing directly to `main`.
 
 `build:fixture` builds without `.env.local` database credentials, as CI does, so prerendered pages match the bundled data the browser tests serve.
 

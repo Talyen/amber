@@ -1,7 +1,13 @@
-name: Pull Request Checks
+name: CI Checks
 
 on:
   pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

@@ -18,7 +18,7 @@ export default function TermsPage() {
           Terms of Service
         </h1>
         <p className="mt-1 text-xs text-[var(--text-muted)]">
-          Last updated: November 2026
+          Last updated: December 2026
         </p>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -54,7 +54,7 @@ export default function TermsPage() {
               4. License
             </h2>
             <p className="mt-2">
-              Amber&apos;s source code is provided under a non-commercial license. Commercial reproduction or redistribution of the product is prohibited without permission.
+              Amber&apos;s source code, public APIs (<code className="font-mono-num text-xs">/api/v1/*</code>, <code className="font-mono-num text-xs">/api/public/*</code>), MCP server (<code className="font-mono-num text-xs">/api/mcp</code>), and client libraries are provided for personal, educational, and non-commercial use. Commercial use, reproduction, or redistribution is prohibited without written permission.
             </p>
           </section>
         </div>

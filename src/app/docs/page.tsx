@@ -145,6 +145,13 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
                 <strong className="text-[var(--text-primary)]">Versioning:</strong> Supported routes use <code className="font-mono-num text-xs">/api/v1/</code> (legacy <code className="font-mono-num text-xs">/api/public/</code> remains available). Planned retirements give ≥90 days notice via <code className="font-mono-num text-xs">Deprecation</code> (RFC 9745) and <code className="font-mono-num text-xs">Sunset</code> (RFC 8594) headers.
               </li>
               <li>
+                <strong className="text-[var(--text-primary)]">Usage:</strong> Public REST endpoints, the MCP server, and client libraries are free for personal, educational, and non-commercial use. Commercial use requires written permission; see the{" "}
+                <Link href="/terms" className="text-[var(--amber)] hover:underline">
+                  Terms of Service
+                </Link>
+                .
+              </li>
+              <li>
                 <strong className="text-[var(--text-primary)]">Errors:</strong> JSON payloads with machine-readable <code className="font-mono-num text-xs">code</code>, <code className="font-mono-num text-xs">message</code>, and <code className="font-mono-num text-xs">resolution</code> fields (schemas in <code className="font-mono-num text-xs">/openapi.json</code>).
               </li>
             </ul>

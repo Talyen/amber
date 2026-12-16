@@ -41,7 +41,7 @@ export default async function LensOgImage({
             {lens?.title ?? "SEC Discovery Screen"}
           </div>
           <div style={{ fontSize: 24, color: "#B8BCC6", lineHeight: 1.4, maxWidth: 960 }}>
-            {lens?.whyItMatters ?? "Live SEC EDGAR screening across 600+ public companies."}
+            {lens?.whyItMatters ?? "Live SEC EDGAR screening across 700+ public companies."}
           </div>
         </div>
 
