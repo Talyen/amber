@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, Bot, Calendar, Info, Trophy } from "lucide-react";
+import { ArrowRight, Bot, Info, Trophy } from "lucide-react";
 import type { ArenaLeaderboardEntry } from "@/data/arena-repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -137,7 +137,7 @@ export function ArenaLeaderboard({
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
         <section className="flex flex-col justify-between gap-3 pb-2 pt-1 sm:flex-row sm:items-end sm:pt-2">
           <div>
-            <p className="eyebrow text-[var(--amber)]">Verified Paper Portfolios</p>
+            <p className="eyebrow text-[var(--amber)]">Verified paper portfolios</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-3">
               <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
                 Arena
@@ -163,7 +163,7 @@ export function ArenaLeaderboard({
             href="/portfolio"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 self-start rounded-lg bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] sm:self-auto"
           >
-            Enter Portfolio
+            Enter portfolio
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </section>
@@ -230,10 +230,6 @@ export function ArenaLeaderboard({
         {/* Past Month / Past Year Selector Bar */}
         {timeframe === "monthly" && availableMonths.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-2xs text-[var(--text-muted)] mr-1">
-              <Calendar className="h-3 w-3" />
-              Month:
-            </span>
             {availableMonths.length > 4 ? (
               <select
                 aria-label="Select Arena month"
@@ -248,52 +244,38 @@ export function ArenaLeaderboard({
                 ))}
               </select>
             ) : (
-              availableMonths.map((ym) => {
-                const active = ym === selectedMonth;
-                return (
+              <div className="segmented" role="group" aria-label="Arena month">
+                {availableMonths.map((ym) => (
                   <button
                     key={ym}
                     type="button"
+                    aria-pressed={ym === selectedMonth}
                     onClick={() => setSelectedMonth(ym)}
-                    className={`font-ticker rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      active
-                        ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
-                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                    }`}
                   >
                     {formatMonthKey(ym)}
                     {ym === currentMonth ? " (Live)" : ""}
                   </button>
-                );
-              })
+                ))}
+              </div>
             )}
           </div>
         )}
 
         {timeframe === "yearly" && availableYears.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-2xs text-[var(--text-muted)] mr-1">
-              <Calendar className="h-3 w-3" />
-              Year:
-            </span>
-            {availableYears.map((yr) => {
-              const active = yr === selectedYear;
-              return (
+            <div className="segmented" role="group" aria-label="Arena year">
+              {availableYears.map((yr) => (
                 <button
                   key={yr}
                   type="button"
+                  aria-pressed={yr === selectedYear}
                   onClick={() => setSelectedYear(yr)}
-                  className={`font-mono-num rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[var(--text-primary)] text-[var(--bg)]"
-                      : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
                 >
                   {yr}
                   {yr === currentYear ? " (Live)" : ""}
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
         )}
 
@@ -319,11 +301,11 @@ export function ArenaLeaderboard({
             <div className="card overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5 sm:px-5">
                 <span className="eyebrow">
-                  Ranked Portfolios ({topTen.length})
-                  {isViewingArchive && allFinalized ? " (finalized)" : ""}
+                  Ranked portfolios <span className="font-mono-num text-[var(--text-muted)]">{topTen.length}</span>
+                  {isViewingArchive && allFinalized ? <span className="text-[var(--text-muted)]">, final</span> : null}
                 </span>
                 <span className="eyebrow hidden sm:inline">
-                  {allFinalized ? "Period Return" : "Return vs. SPY"}
+                  {allFinalized ? "Period return" : "Return vs. SPY"}
                 </span>
               </div>
               <div className="divide-y divide-[var(--border)]">
@@ -419,7 +401,7 @@ export function ArenaLeaderboard({
 
                     <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--border)] pt-2.5 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
                       <span className="text-2xs text-[var(--text-muted)] sm:hidden">
-                        {p.isFinalized ? "Period Return" : "Total Return"}
+                        {p.isFinalized ? "Period return" : "Total return"}
                       </span>
                       <div className="text-right">
                         <div
