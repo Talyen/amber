@@ -106,9 +106,9 @@ export function RevenueSankey({
 
   // SVG layout coordinates (generous right margin so col 3 labels never clip)
   const W = 880;
-  const H = 285;
+  const H = 295;
   const barW = 10;
-  const topPad = 38;
+  const topPad = 46;
   const usableH = 208;
   const scale = usableH / rev;
 
@@ -432,7 +432,7 @@ export function RevenueSankey({
           />
           <text
             x={x0 - 10}
-            y={revY0 + revH / 2 - 6}
+            y={revY0 + revH / 2 - 8}
             textAnchor="end"
             className="fill-[var(--text-secondary)] text-2xs font-medium"
           >
@@ -458,7 +458,7 @@ export function RevenueSankey({
           />
           <text
             x={x1 + barW / 2}
-            y={gpY0 - 16}
+            y={gpY0 - 20}
             textAnchor="middle"
             className="fill-[var(--text-secondary)] text-2xs font-medium"
           >
@@ -509,7 +509,7 @@ export function RevenueSankey({
                 <>
                   <text
                     x={x2 + barW / 2}
-                    y={n.y0 - 16}
+                    y={n.y0 - 20}
                     textAnchor="middle"
                     className="fill-[var(--text-secondary)] text-2xs font-medium"
                   >
@@ -564,7 +564,7 @@ export function RevenueSankey({
                 )}
                 <text
                   x={x3 + barW + 10}
-                  y={n.labelY - 2}
+                  y={n.labelY - 4}
                   textAnchor="start"
                   className="fill-[var(--text-secondary)] text-2xs font-medium"
                 >
@@ -572,7 +572,7 @@ export function RevenueSankey({
                 </text>
                 <text
                   x={x3 + barW + 10}
-                  y={n.labelY + 10}
+                  y={n.labelY + 11}
                   textAnchor="start"
                   className="font-mono-num fill-[var(--text-primary)] text-2xs font-semibold"
                 >
