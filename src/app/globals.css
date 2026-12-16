@@ -773,10 +773,13 @@ dialog.amber-dialog::backdrop {
   }
 }
 
-/* Skip layout/paint for off-screen table rows */
-.cv-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 56px;
+/* Skip layout/paint for off-screen table rows on wide screens. Phones keep every row
+   painted: a flick scroll outruns deferred rendering and shows blank rows. */
+@media (min-width: 768px) {
+  .cv-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 52px;
+  }
 }
 
 /* Crisp secondary action buttons (distinct from rounded-full status badges) */
