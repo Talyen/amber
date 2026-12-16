@@ -862,14 +862,7 @@ export function CompanyWorkspace({
                           ].filter(Boolean).join(" ")}
                         />
                       </div>
-                      <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                        <div title={`vs ${usdPerShare.format(company.price > 0 ? company.price : officialValuation.comparison.price)} close ${company.price > 0 ? company.priceAsOf : officialValuation.comparison.date}`}>
-                          <dt className="text-xs text-[var(--text-secondary)]">{amberUpsidePct !== null && amberUpsidePct < 0 ? "Downside" : "Upside"}</dt>
-                          <dd className={`font-mono-num mt-1 text-xl sm:text-3xl font-semibold tracking-[-0.02em] ${toneClass(amberUpsidePct)}`}>
-                            {amberUpsidePct === null ? "N/A" : formatSignedPct(amberUpsidePct)}
-                          </dd>
-                          <dd className="font-mono-num mt-1 text-xs text-[var(--text-muted)]">Fair value {usdPerShare.format(officialValuation.fairValue)}</dd>
-                        </div>
+                      <dl className="mt-3 grid grid-cols-3 gap-4">
                         {operatingPreview.targets.map((target) => (
                           <div key={target.years}>
                             <dt className="text-xs text-[var(--text-secondary)]">
