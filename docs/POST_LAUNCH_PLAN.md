@@ -72,10 +72,10 @@ Lead with *data insights*, never *"check out my app."* Let the watermarked chart
   - Migration 0017 is live. Resend accepted the GitHub Actions test issue, and the production signup, confirmation, and one-click unsubscribe passed with Resend’s simulator.
 - [ ] **Track which distribution loops actually drive repeat visits**
   - Anonymous aggregate counts of chart copies, downloads, iframe copies, and embed clicks by route and referral group are live. Use `pnpm analytics:report 14` to review them. Landing and page-view recording was removed on December 7, 2026 to stop per-page-view database writes, so page views, unique visitors and repeat visits all need separate measurement.
-  - Remaining: add privacy-friendly visitor measurement that does not write to Neon (e.g., Vercel Web Analytics or Plausible) to measure:
-    - Top landing routes (`/t/[ticker]/sbc` vs. `/valuation` vs. `/sectors/*` vs. `/lenses/*` vs. `/compare/*`).
-    - Chart copy/download and embed click rates.
-    - Referral traffic from AI search engines (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`) and MCP/public API request volume.
+  - [x] Vercel Web Analytics has loaded in the root layout since December 14, 2026. It records page views without writing to Neon, so its dashboard covers top landing routes (`/t/[ticker]/sbc` vs. `/valuation` vs. `/sectors/*` vs. `/lenses/*` vs. `/compare/*`) and referral traffic from AI search engines (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`).
+  - Remaining:
+    - Chart copy/download and embed click rates relative to page views (combine `pnpm analytics:report` counts with dashboard views).
+    - MCP and public API request volume.
     - Weekly digest conversion and Arena sign-up rates.
 - [ ] **Optional low-maintenance automated social signal bot**
   - Reuse the nightly EDGAR pipeline to post 1–2 high-signal cards per day (strictly filtered for mega-cap 10-K/10-Q prose diffs or $1M+ C-suite Form 4 buys, never boilerplate 8-Ks) linking directly to `/filings/[id]` or `/t/[ticker]/valuation`.

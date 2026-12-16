@@ -15,9 +15,10 @@ See [Designing Amber](docs/DESIGN.md) for how we organize research, interactions
 - **Signal Feed (`/feed`):** Unified market intelligence stream combining prioritized 10-K/10-Q filing diffs, 8-K events, Form 4 insider buys and sells, and market or watchlist news, filterable to one ticker or your watchlist.
 - **Compare Studio (`/compare`):** Side-by-side multi-company fundamental comparisons with indexed 5-year history charts and shareable URLs.
 - **Portfolio Analyzer (`/portfolio`):** Weight- or dollar-based portfolio analysis showing aggregate priced-in growth, True FCF quality, SBC drag, sector concentration, and weighted expected returns from your Saved Theses.
-- **Lenses, Sectors & Research (`/lenses/[slug]`, `/sectors/[slug]`, `/research/*`):** Shareable lens reports, sector maps, and data-backed research stories with exportable charts.
-- **Public API & MCP (`/docs`, `/mcp`):** Read-only JSON and Markdown endpoints under `/api/public/*`, an OpenAPI spec, `/llms.txt`, and a no-sign-in MCP server at `/api/mcp`. See [MCP distribution](docs/MCP_DISTRIBUTION.md) and the [Amber Finance skill](skills/amber-finance/SKILL.md).
-- **Arena (`/arena`):** Time-weighted monthly and yearly paper-portfolio leaderboards with server-locked entry prices, rebalance history, and strategy benchmark bots.
+- **Lenses, Sectors, Rankings & Research (`/lenses/[slug]`, `/sectors/[slug]`, `/rankings/[slug]`, `/research/*`):** Shareable lens reports, sector maps, nightly-updated rankings, and data-backed research stories with exportable charts.
+- **Reverse DCF Calculator (`/reverse-dcf-calculator`):** A standalone calculator for the growth implied by a price, using True Free Cash Flow.
+- **Public API & MCP (`/docs`, `/developers`, `/mcp`):** Read-only JSON and Markdown endpoints under `/api/public/*` (company data also as `?format=csv`), an OpenAPI spec, `/llms.txt`, a no-sign-in MCP server at `/api/mcp`, and a [Python client](clients/python/README.md). See [MCP distribution](docs/MCP_DISTRIBUTION.md) and the [Amber Finance skill](skills/amber-finance/SKILL.md).
+- **Arena & Profiles (`/arena`, `/u/[handle]`):** Time-weighted monthly and yearly paper-portfolio leaderboards with server-locked entry prices, rebalance history, and strategy benchmark bots, plus public investor profiles.
 
 ## Stack
 
@@ -44,7 +45,9 @@ pnpm exec playwright install chromium
 pnpm lint && pnpm typecheck && pnpm test && pnpm test:python && pnpm build:fixture && pnpm test:browser
 ```
 
-`test:python` needs Python 3.11 with the filing parser packages the workflows install (`lxml`, `numpy`, `openpyxl`, `xlrd`).
+`test:python` needs Python 3.11 with the filing parser packages the workflows install (`lxml`, `numpy`, `openpyxl`, `xlrd`). The Python client has its own offline tests, which CI does not run: `python3 -m unittest discover -s clients/python/tests`.
+
+This suite runs in CI only for pull requests. Run the relevant parts locally before pushing directly to `main`.
 
 `build:fixture` builds without `.env.local` database credentials, as CI does, so prerendered pages match the bundled data the browser tests serve.
 
@@ -81,7 +84,20 @@ Run [Verify Filing Alert Email](https://github.com/Talyen/amber/actions/workflow
 
 Sunday Signal is scheduled for Sundays at 16:23 UTC. Delayed runs can deliver until Monday at 16:00 UTC using Sunday’s issue date and 16:00 UTC signup cutoff. A manual run of the Sunday Signal workflow uses Resend’s synthetic test inbox. `pnpm send:digest --preview` renders the next issue as text with a configured database. The scheduled run freezes the issue and uses one delivery key per subscriber and issue. Reconcile delivery records and provider activity before retrying an unresolved send beyond the provider’s idempotency window.
 
-Run `pnpm analytics:report 14` with a configured database to view aggregate chart copies and downloads, iframe copies, and embed clicks by route and referral group. Landing and page views have not been recorded since December 7, 2026, when per-page-view database writes were removed, so older rows are the only page-view counts. The report contains no visitor identifiers.
+Run `pnpm analytics:report 14` with a configured database to view aggregate chart copies and downloads, iframe copies, and embed clicks by route and referral group. The report contains no visitor identifiers. Landing and page views have not been written to the database since December 7, 2026, so its page-view rows stop there. Since December 14, 2026, the root layout loads Vercel Web Analytics, which reports page views, routes and referrers in the Vercel dashboard without writing to Neon.
+
+## Documentation
+
+| Document | Covers |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | How agents and maintainers check, commit, migrate and release |
+| [Designing Amber](docs/DESIGN.md) | Interaction, layout and copy principles for every change to the UI |
+| [Research UI review](docs/RESEARCH_UI_REVIEW.md) | Decisions from the research UI review and how the featured figures are calculated |
+| Valuation docs (see [Amber valuations](#amber-valuations)) | Method, coverage, publication, replay and research recovery |
+| [MCP distribution](docs/MCP_DISTRIBUTION.md) | Registry listing, client setup and the MCP smoke test |
+| [Post-launch plan](docs/POST_LAUNCH_PLAN.md) | Distribution checklist and open growth work |
+| [Launch drafts](docs/launch/) | Drafts behind published research stories |
+| [Python client](clients/python/README.md) | Using and publishing the `amber-finance` client |
 
 ## License
 

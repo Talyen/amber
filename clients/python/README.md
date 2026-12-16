@@ -4,8 +4,10 @@ Zero-dependency Python client for [Amber](https://amberstocks.com) - free, keyle
 
 ## Install
 
+The package is not on PyPI yet. Install it from the repository:
+
 ```bash
-pip install amber-finance
+pip install "git+https://github.com/Talyen/amber#subdirectory=clients/python"
 ```
 
 ## Quickstart
