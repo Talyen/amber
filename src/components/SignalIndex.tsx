@@ -607,11 +607,8 @@ export function SignalIndex({
                   ? `Remove ${c.ticker} from watchlist`
                   : `Add ${c.ticker} to watchlist`
               }
-              className={`relative after:absolute after:-inset-y-3 after:-left-3 after:-right-1 transition cursor-pointer disabled:cursor-wait ${
-                starred
-                  ? "text-[var(--amber)]"
-                  : "text-[var(--text-muted)] opacity-0 hover:text-[var(--amber)] focus-visible:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"
-              }`}
+              className="watch-star"
+              data-starred={starred || undefined}
             >
               <Star
                 className="h-3.5 w-3.5"
@@ -627,7 +624,7 @@ export function SignalIndex({
               <span className="font-ticker w-14 font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                 {c.ticker}
               </span>
-              <span className="max-w-[16rem] @max-[642px]/explore:max-w-full truncate font-normal text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
+              <span className="explore-name">
                 {c.name}
               </span>
             </Link>

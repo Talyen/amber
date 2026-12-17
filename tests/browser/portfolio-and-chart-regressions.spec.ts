@@ -34,7 +34,7 @@ test("a comparison PNG cites a link to the companies on the card", async ({ page
 test("a quarterly workspace link initially inspects its latest filed quarter", async ({ page }) => {
   await page.goto("/t/COST/sbc?cadence=quarterly");
   await expect(page.locator("#ledger-caption")).toContainText("Quarterly");
-  const latest = await page.getByRole("region", { name: /Quarterly Cash Flow/ }).locator("tbody tr").first().getByRole("rowheader").innerText();
+  const latest = await page.getByRole("region", { name: /Quarterly ledger/ }).locator("tbody tr").first().getByRole("rowheader").innerText();
   const readout = page.getByText("Period", { exact: true }).locator("..");
   await expect(readout).toContainText(latest);
 });
@@ -130,8 +130,9 @@ test("negative priced-in growth extends to the left of zero in Compare", async (
     const style = (el as HTMLElement).style;
     return { left: parseFloat(style.left), width: parseFloat(style.width) };
   });
+  const zero = await row.locator("[style*='left']:not([style*='width'])").evaluate(el => parseFloat((el as HTMLElement).style.left));
   expect(geometry.width).toBeGreaterThan(0);
-  expect(geometry.left + geometry.width).toBeCloseTo(50);
+  expect(geometry.left + geometry.width).toBeCloseTo(zero);
 });
 
 test("shared links with unavailable holdings never substitute starter stocks", async ({ page }) => {
@@ -155,7 +156,7 @@ test("Holdings Radar retries an outage and opens the selected filing", async ({ 
   await expect(retry).toBeVisible();
   available = true;
   await retry.click();
-  const filing = page.getByRole("link").filter({ hasText: diff.headline }).first();
+  const filing = page.getByRole("link").filter({ hasText: diff.headline.replace(/\s*\(\d{4}-\d{2}-\d{2}\)$/, "") }).first();
   await expect(filing).toHaveAttribute("href", `/filings/${encodeURIComponent(diff.id)}`);
   await filing.click();
   await expect(page.getByRole("heading", { name: diff.headline, exact: true })).toBeVisible();

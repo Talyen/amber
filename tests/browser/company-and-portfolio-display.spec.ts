@@ -104,5 +104,5 @@ test("the stress panel applies a shock to the actual dollars in the top holding"
 
 test("a fractional holding with a published valuation counts toward coverage", async ({ page }) => {
   await page.goto("/portfolio?h=NVDA:0.3,JPM:99.7");
-  await expect(page.getByText("0.3% covered", { exact: true })).toBeVisible();
+  await expect(page.getByTitle(/^Fair value estimates cover/)).toHaveText("0.3% covered");
 });

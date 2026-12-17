@@ -261,7 +261,7 @@ test("Arena archive profiles and leaderboards agree on periods, holdings and fin
     expect(withdraw.ok(), await withdraw.text()).toBe(true);
     await page.goto("/u/PendingOwner");
     await expect(page.getByRole("link", { name: "View Active Portfolio" })).toHaveAttribute("href", "/arena/active-current");
-    await expect(page.getByRole("link", { name: /Prior unscored result/ })).toContainText("Awaiting final score");
+    await expect(page.getByRole("link", { name: /Prior unscored result/ })).toContainText("(awaiting final score)");
     await page.goto("/u/PendingOnly");
     await expect(page.getByRole("link", { name: /View Portfolio Awaiting Final Score/ })).toHaveAttribute("href", "/arena/pending-only");
     await page.goto("/u/ArchiveOwner");

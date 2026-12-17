@@ -704,6 +704,30 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     );
   }
 
+  const saveControls = sessionUserId ? (
+    <>
+      <button
+        type="button"
+        onClick={handleSavePortfolio}
+        disabled={!initialLocation || portfolioSaveStatus === "saving"}
+        className="btn-pill"
+      >
+        {portfolioSaveStatus === "saved" ? (
+          <>
+            <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
+            Saved
+          </>
+        ) : (
+          <>
+            <Bookmark className="h-3.5 w-3.5" />
+            {portfolioSaveStatus === "saving" ? "Saving…" : "Save Portfolio"}
+          </>
+        )}
+      </button>
+      {portfolioSaveError && <span role="alert" className="text-xs text-[var(--negative)]">{portfolioSaveError}</span>}
+    </>
+  ) : null;
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <TopNav activeRoute="portfolio" />
@@ -740,6 +764,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
             </div>
           </div>
 
+          {holdings.length === 0 && saveControls && <div className="order-3 flex flex-wrap items-center gap-2 lg:order-2">{saveControls}</div>}
           {holdings.length > 0 && <div className="order-3 flex flex-wrap items-center gap-2 lg:order-2">
             <button
               type="button"
@@ -756,28 +781,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
               </span>
             )}
 
-            {sessionUserId && (
-              <button
-                type="button"
-                onClick={handleSavePortfolio}
-                disabled={!initialLocation || portfolioSaveStatus === "saving"}
-                className="btn-pill"
-              >
-                {portfolioSaveStatus === "saved" ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[var(--positive)]" />
-                    Saved
-                  </>
-                ) : (
-                  <>
-                    <Bookmark className="h-3.5 w-3.5" />
-                    {portfolioSaveStatus === "saving" ? "Saving…" : "Save Portfolio"}
-                  </>
-                )}
-              </button>
-            )}
-
-            {portfolioSaveError && <span role="alert" className="text-xs text-[var(--negative)]">{portfolioSaveError}</span>}
+            {saveControls}
 
             <button
               type="button"

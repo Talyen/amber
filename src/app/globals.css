@@ -819,6 +819,19 @@ dialog.amber-dialog::backdrop {
   }
 }
 
+/* Explore rows repeat these on every company, so they are named once here to keep the page light. */
+@layer components {
+  .watch-star {
+    @apply relative cursor-pointer text-[var(--text-muted)] opacity-0 transition after:absolute after:-inset-y-3 after:-left-3 after:-right-1 hover:text-[var(--amber)] focus-visible:opacity-100 disabled:cursor-wait group-hover/row:opacity-100 [@media(hover:none)]:opacity-100;
+  }
+  .watch-star[data-starred] {
+    @apply text-[var(--amber)] opacity-100;
+  }
+  .explore-name {
+    @apply max-w-[16rem] truncate font-normal text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] @max-[642px]/explore:max-w-full;
+  }
+}
+
 /* Segmented control: crisp track, raised selected segment */
 @layer components {
   .segmented {

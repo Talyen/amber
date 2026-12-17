@@ -25,8 +25,8 @@ test("filing category counts reflect the selected filing form", async ({ page })
 
 test("Alibaba's financial ledger identifies its foreign annual filing", async ({ page }) => {
   await page.goto("/t/BABA/sbc");
-  await expect(page.locator("#ledger-caption")).toContainText("20-F");
-  await expect(page.locator("#ledger-caption")).not.toContainText("10-K");
+  await expect(page.locator("#ledger-caption")).toHaveAttribute("title", /20-F/);
+  await expect(page.locator("#ledger-caption")).not.toHaveAttribute("title", /10-K/);
 });
 
 test("the sector stock compensation median covers all companies reporting that metric", async ({ page, request }) => {

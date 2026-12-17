@@ -12,7 +12,7 @@ test("returning to Overview on a company subpage survives reloading", async ({ p
 test("the cash flow bridge follows the quarterly ledger period", async ({ page }) => {
   await page.goto("/t/COST/sbc?cadence=quarterly");
   await expect(page.locator("#ledger-caption")).toContainText("Quarterly");
-  const row = page.getByRole("region", { name: /Quarterly Cash Flow/ }).locator("tbody tr").first();
+  const row = page.getByRole("region", { name: /Quarterly ledger/ }).locator("tbody tr").first();
   const quarter = await row.getByRole("rowheader").innerText();
   await expect(page.getByRole("heading", { name: /^True FCF bridge/ })).toHaveText(`True FCF bridge (${quarter})`);
 });
@@ -96,7 +96,7 @@ test("public insider purchase values retain their stored precision", async ({ re
 test("the quarterly ledger CSV includes the revenue growth shown in its rows", async ({ page }) => {
   await page.goto("/t/COST/sbc?cadence=quarterly");
   await expect(page.locator("#ledger-caption")).toContainText("Quarterly");
-  const row = page.getByRole("region", { name: /Quarterly Cash Flow/ }).locator("tbody tr").first();
+  const row = page.getByRole("region", { name: /Quarterly ledger/ }).locator("tbody tr").first();
   const visible = await row.locator('[data-label="Revenue"] span').nth(1).innerText();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV", exact: true }).click();
