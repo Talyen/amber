@@ -8,6 +8,7 @@ import {
 } from "@/lib/agentic-data";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import { consumeQuota } from "@/lib/public-api";
+import { mcpOperation, recordApiUsage, type ApiOutcome } from "@/lib/api-usage";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const MAX_MCP_BATCH_SIZE = 10;
@@ -70,6 +71,18 @@ const TOOLS = [
         },
       },
       required: ["tickers"],
+    },
+  },
+  {
+    name: "amber_get_sector_benchmarks",
+    description:
+      "Get sector medians for True FCF margin, stock-based compensation, 4Y share change, and priced-in 10Y revenue growth, with the sector's covered companies. Pass a ticker to place that company against its sector median, or omit both arguments to list every sector.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sector: { type: "string", description: "Optional sector name or slug (e.g. semiconductors)." },
+        ticker: { type: "string", description: "Optional ticker to compare with its sector median; selects the sector when none is given." },
+      },
     },
   },
   {
@@ -147,6 +160,7 @@ export async function POST(request: Request) {
   if (!isAllowedOrigin(request)) return new Response(null, { status: 403, headers: HTTP_HEADERS });
   const quota = await consumeQuota(request, "mcp", MCP_RATE_LIMIT);
   if (!quota.allowed) {
+    recordApiUsage(request, "mcp", [{ operation: "request", outcome: "rate_limited" }]);
     return NextResponse.json(
       rpcError(null, -32000, "Rate limit exceeded. Retry shortly."),
       {
@@ -162,6 +176,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
+    recordApiUsage(request, "mcp", [{ operation: "request", outcome: "client_error" }]);
     return NextResponse.json(rpcError(null, -32700, "Parse error: invalid JSON."), { status: 400, headers: HTTP_HEADERS });
   }
 
@@ -172,7 +187,15 @@ export async function POST(request: Request) {
     );
   }
   const messages = Array.isArray(body) ? body : [body];
-  const replies = (await Promise.all(messages.map(handleMessage))).filter((reply) => reply !== undefined);
+  const answered = await Promise.all(messages.map(handleMessage));
+  recordApiUsage(request, "mcp", messages.flatMap((message, index) => {
+    const reply = answered[index];
+    if (!reply || !isRecord(message) || typeof message.method !== "string") return [];
+    const params = isRecord(message.params) ? message.params : undefined;
+    const outcome: ApiOutcome = "error" in reply ? (reply.error.code === -32603 ? "server_error" : "client_error") : "ok";
+    return [{ operation: mcpOperation(message.method, typeof params?.name === "string" ? params.name : undefined), outcome }];
+  }));
+  const replies = answered.filter((reply) => reply !== undefined);
   return replies.length
     ? NextResponse.json(Array.isArray(body) ? replies : replies[0], { headers: {
         ...HTTP_HEADERS, ...(isOperatingShadowPreview() ? { "Cache-Control": "no-store" } : {}),
@@ -260,6 +283,30 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       return rpcOk(id, {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
       });
+    }
+
+    if (toolName === "amber_get_sector_benchmarks") {
+      const sectorArg = typeof args.sector === "string" ? args.sector.trim() : "";
+      const ticker = typeof args.ticker === "string" ? args.ticker.trim().toUpperCase() : "";
+      const [{ getSectorRows }, sectors] = await Promise.all([
+        import("@/data/public-market"),
+        import("@/lib/sector-benchmarks"),
+      ]);
+      const rows = await getSectorRows();
+      if (!sectorArg && !ticker) {
+        return rpcOk(id, { content: [{ type: "text", text: sectors.formatSectorListMarkdown(sectors.buildSectorList(rows)) }] });
+      }
+      const sector = sectorArg ? sectors.findSector(rows, sectorArg) : rows.find((row) => row.ticker === ticker)?.sector ?? null;
+      const detail = sector ? sectors.buildSectorDetail(rows, sector, ticker || undefined) : null;
+      if (!detail || (ticker && !("company_vs_median" in detail))) {
+        return rpcOk(id, {
+          isError: true,
+          content: [{ type: "text", text: sectorArg
+            ? `${ticker ? `${ticker} is not a covered company in sector "${sectorArg}"` : `No covered sector matches "${sectorArg}"`}. Call without arguments to list sectors.`
+            : `Ticker ${ticker} not found in Amber coverage.` }],
+        });
+      }
+      return rpcOk(id, { content: [{ type: "text", text: sectors.formatSectorMarkdown(detail) }] });
     }
 
     if (toolName === "amber_compare_companies") {

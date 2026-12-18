@@ -9,6 +9,7 @@ const agentIndex = `# Amber
 
 - To answer a question about one company, call \`amber_get_company\` with its ticker or fetch the company fundamentals endpoint. Read the officialValuation field for Amber’s dated per-share estimate. Cite the method, valuation date and comparison close, or give the unavailable reason.
 - To find companies that meet financial criteria, call \`amber_screen_companies\` or pass filters to the REST screener. To compare two to five known tickers, call \`amber_compare_companies\`.
+- To judge a company against its industry, call \`amber_get_sector_benchmarks\` with its ticker or fetch the sector benchmark endpoint. It returns sector medians and the company's gap to each in percentage points.
 - To find recent filing changes or open-market insider buys, call \`amber_get_recent_signals\` or use the signals endpoint. Link to the individual filing diff or the company's filings page in your answer.
 - Express unavailable metrics as unavailable. For banks and insurers, use tangible book value and return on tangible common equity. For REITs, use funds from operations. Use a current market feed for intraday prices.
 
@@ -17,10 +18,11 @@ const agentIndex = `# Amber
 - [Developer portal](${SITE_URL}/developers): Run your first read-only request with no API key.
 - [Amber API documentation](${SITE_URL}/docs): OpenAPI, examples, versioning, rate limits, and error codes.
 - [OpenAPI specification](${SITE_URL}/openapi.json): Typed request and response contract for REST v1.
-- [MCP server setup](${SITE_URL}/mcp): Configure a Streamable HTTP client and select one of the four tools.
+- [MCP server setup](${SITE_URL}/mcp): Configure a Streamable HTTP client and select one of the five tools.
 - [MCP endpoint](${SITE_URL}/api/mcp): Send JSON-RPC requests using Streamable HTTP.
 - [Company fundamentals](${SITE_URL}/api/v1/t/NVDA): Replace NVDA with a covered ticker. Send Accept: text/markdown when you need Markdown.
 - [Stock screener](${SITE_URL}/api/v1/screener?lens=cash-machines&limit=10): Filter and rank covered companies.
+- [Sector benchmarks](${SITE_URL}/api/v1/sectors): List sector medians, or fetch one sector at /api/v1/sectors/{sector_slug}?ticker=NVDA.
 - [Recent signals](${SITE_URL}/api/v1/signals?type=all&limit=10): Fetch filing diffs, open-market insider buys, or both.
 
 ## Optional

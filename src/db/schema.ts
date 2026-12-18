@@ -526,6 +526,15 @@ export const distributionCounts = pgTable("distribution_counts", {
   count: integer("count").notNull().default(1),
 }, (table) => [primaryKey({ columns: [table.day, table.routeGroup, table.event, table.sourceGroup] })]);
 
+export const apiUsageCounts = pgTable("api_usage_counts", {
+  day: date("day").notNull(),
+  surface: text("surface").notNull(),
+  operation: text("operation").notNull(),
+  clientGroup: text("client_group").notNull(),
+  outcome: text("outcome").notNull(),
+  count: integer("count").notNull().default(1),
+}, (table) => [primaryKey({ columns: [table.day, table.surface, table.operation, table.clientGroup, table.outcome] })]);
+
 export const searchIndexSnapshots = pgTable("search_index_snapshots", {
   key: text("key").primaryKey(),
   exchangeDate: text("exchange_date").notNull(),

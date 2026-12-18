@@ -7,8 +7,9 @@ import { getFundamentalsIndex, getSectorBenchmark } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SectorQuadrantChart } from "@/components/SectorQuadrantChart";
-import { sectorSlug } from "@/lib/agentic-data";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { SectorTable } from "@/components/SectorTable";
+import { median, sectorSlug, summarizeSector } from "@/lib/sector-benchmarks";
+import { formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 86400;
@@ -20,13 +21,6 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
-function medianOf(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
-}
-
 const resolveSector = cache(async (slug: string) => {
   const entries = await getFundamentalsIndex();
   const sectorName = entries.find((e) => sectorSlug(e.sector) === slug)?.sector ?? null;
@@ -35,10 +29,10 @@ const resolveSector = cache(async (slug: string) => {
     .filter((e) => e.sector === sectorName)
     .sort((a, b) => b.marketCap - a.marketCap);
   const benchmark = getSectorBenchmark(sectorName, entries);
-  const medianDilution = medianOf(sectorEntries.map((e) => e.netDilutionCagr));
-  const medianImplied = medianOf(
-    sectorEntries.flatMap((e) => (e.impliedCagr !== null ? [e.impliedCagr] : []))
-  );
+  // The public sector API reads the same summary, so agents and this page agree.
+  const { medians } = summarizeSector(sectorName, entries);
+  const medianDilution = medians.netDilutionCagr;
+  const medianImplied = medians.impliedCagr;
   return { sectorName, sectorEntries, benchmark, medianDilution, medianImplied };
 });
 
@@ -75,13 +69,21 @@ export default async function SectorHubPage({
   const { sectorName, sectorEntries, benchmark, medianDilution, medianImplied } = resolved;
 
   // Sector entries are already ordered by market cap.
-  const chartPoints = sectorEntries
-    .filter(({ scenarioBasis, impliedCagr, trueFcfMargin }) =>
-      !scenarioBasis.equityLensOnly && impliedCagr !== null && Number.isFinite(impliedCagr) && Number.isFinite(trueFcfMargin) &&
-      impliedCagr >= -15 && impliedCagr <= 45 && trueFcfMargin >= -25 && trueFcfMargin <= 65)
-    .slice(0, 28)
-    .map(({ ticker, name, marketCap, impliedCagr, trueFcfMargin }) =>
-      ({ ticker, name, marketCap, impliedCagr, trueFcfMargin }));
+  const members = sectorEntries.map((c) => {
+    const cash = !c.scenarioBasis.equityLensOnly;
+    return {
+      ticker: c.ticker, name: c.name, marketCap: c.marketCap,
+      trueFcf: cash ? c.trueFcf : null, trueFcfMargin: cash ? c.trueFcfMargin : null,
+      sbcPctRevenue: c.sbcPctRevenue, salesGrowth: c.salesGrowth ?? null,
+      netDilutionCagr: c.netDilutionCagr, impliedCagr: c.impliedCagr,
+    };
+  });
+  const mapMedians = {
+    trueFcfMargin: benchmark?.medianTrueFcfMargin ?? null,
+    impliedCagr: medianImplied,
+    sbcPctRevenue: benchmark?.medianSbcPctRevenue ?? null,
+    salesGrowth: median(members.flatMap((m) => m.salesGrowth !== null ? [m.salesGrowth] : [])),
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
@@ -132,87 +134,9 @@ export default async function SectorHubPage({
           )}
         </section>
 
-        <SectorQuadrantChart
-          sector={sectorName}
-          sectorSlug={slug}
-          medianImplied={medianImplied}
-          points={chartPoints}
-          benchmark={benchmark}
-        />
+        <SectorQuadrantChart sector={sectorName} sectorSlug={slug} points={members} medians={mapMedians} />
 
-        <section className="mt-7">
-          <h2 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
-            {sectorName} Leaders ({sectorEntries.length})
-          </h2>
-          <div className="amber-table-wrapper">
-            <table className="amber-table">
-              <thead>
-                <tr>
-                  <th scope="col">Company</th>
-                  <th scope="col">Mkt Cap</th>
-                  <th scope="col">True FCF</th>
-                  <th scope="col">True FCF %</th>
-                  <th scope="col">Stock Comp %</th>
-                  <th scope="col">Share Chg (4Y)</th>
-                  <th scope="col">Priced-In Growth</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sectorEntries.map((c) => (
-                  <tr key={c.ticker} className="cv-row">
-                    <th scope="row">
-                      <Link
-                        href={`/t/${c.ticker}`}
-                        prefetch={false}
-                        className="inline-flex items-center gap-2 hover:text-[var(--amber)]"
-                      >
-                        <span className="font-mono-num w-12 font-semibold text-[var(--text-primary)]">
-                          {c.ticker}
-                        </span>
-                        <span className="font-medium text-[var(--text-primary)]">
-                          {c.name}
-                        </span>
-                      </Link>
-                    </th>
-                    <td data-label="Mkt Cap" className="font-mono-num">
-                      {formatCurrencyCompact(c.marketCap)}
-                    </td>
-                    <td
-                      data-label="True FCF"
-                      className={`font-mono-num font-semibold ${
-                        c.scenarioBasis.equityLensOnly ? "text-[var(--text-muted)]" :
-                        c.trueFcf >= 0 ? "text-[var(--amber)]" : "text-[var(--negative)]"
-                      }`}
-                    >
-                      {c.scenarioBasis.equityLensOnly ? "N/A" : formatCurrencyCompact(c.trueFcf)}
-                    </td>
-                    <td data-label="True FCF %" className="font-mono-num">
-                      {formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}
-                    </td>
-                    <td data-label="Stock Comp %" className="font-mono-num text-[var(--sbc)]">
-                      {formatPct(c.sbcPctRevenue)}
-                    </td>
-                    <td
-                      data-label="Share Chg (4Y)"
-                      className={`font-mono-num ${
-                        c.netDilutionCagr > 1.5
-                          ? "text-[var(--negative)]"
-                          : c.netDilutionCagr < -0.5
-                            ? "text-[var(--positive)]"
-                            : "text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {formatPct(c.netDilutionCagr, true)}
-                    </td>
-                    <td data-label="Priced-In Growth" className="font-mono-num font-medium">
-                      {formatPct(c.impliedCagr)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <SectorTable sector={sectorName} rows={members} />
 
         <SiteFooter />
       </main>

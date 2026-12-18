@@ -51,3 +51,8 @@ export async function getPublicSignals({
   ]);
   return { diffs: diffs.slice(0, limit), buys: buys.slice(0, limit) };
 }
+
+/** The same index rows the sector pages read, so API medians match the site. */
+export async function getSectorRows() {
+  return (await getSearchIndexSource()).rows;
+}

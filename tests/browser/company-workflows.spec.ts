@@ -90,3 +90,24 @@ test("sector map divides priced-in growth at the sector's displayed median", asy
   const display = await page.getByText("Median Priced-In 10Y", { exact: true }).locator("..").innerText();
   expect(crossGrowth.toFixed(1) + "%/yr").toBe(display.trim().split("\n").at(-1));
 });
+
+test("a sector table sorts by any column and the map switches to revenue growth against stock compensation", async ({ page }) => {
+  await page.goto("/sectors/semiconductors");
+  const table = page.getByRole("table");
+  const header = table.getByRole("columnheader", { name: "Stock Comp %" });
+  await header.getByRole("button").click();
+  await expect(header).toHaveAttribute("aria-sort", "descending");
+  const read = async () => (await table.locator('tbody [data-label="Stock Comp %"]').allInnerTexts()).map(parseFloat);
+  const descending = await read();
+  expect(descending).toEqual([...descending].sort((a, b) => b - a));
+  await header.getByRole("button").click();
+  await expect(header).toHaveAttribute("aria-sort", "ascending");
+  const ascending = await read();
+  expect(ascending).toEqual([...ascending].sort((a, b) => a - b));
+
+  const axes = page.getByRole("group", { name: "Map axes" });
+  await axes.getByRole("button", { name: "Growth vs. SBC" }).click();
+  await expect(axes.getByRole("button", { name: "Growth vs. SBC" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("img", { name: /scatter plot of Revenue growth vs\. stock compensation/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /scatter plot/ })).toContainText("FASTER GROWTH, LESS STOCK COMP");
+});

@@ -3,32 +3,91 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import type { SearchIndexEntry } from "@/data/search-index";
-import type { SectorBenchmark } from "@/data/repository";
 import { ChartShareBar } from "@/components/ChartShareBar";
 import { deliverCanvasCard, type CardDeliveryMode, type CardDeliveryResult } from "@/lib/export-card";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_HOST } from "@/lib/site";
 
+export interface SectorMapPoint {
+  ticker: string;
+  name: string;
+  marketCap: number;
+  trueFcfMargin: number | null;
+  impliedCagr: number | null;
+  sbcPctRevenue: number;
+  salesGrowth: number | null;
+}
+
+type Metric = "trueFcfMargin" | "impliedCagr" | "sbcPctRevenue" | "salesGrowth";
+
+interface MapView {
+  label: string;
+  title: string;
+  x: Metric;
+  y: Metric;
+  xAxis: string;
+  yAxis: string;
+  /** Plot bounds that keep outliers from flattening the rest of the sector. */
+  xRange: [number, number];
+  yRange: [number, number];
+  minimumX: number;
+  minimumY: number;
+  quadrants: [string, string, string];
+  reading: string;
+}
+
+const VIEWS = {
+  priced: {
+    label: "Priced-in",
+    title: "True FCF margin vs. priced-in growth",
+    x: "impliedCagr", y: "trueFcfMargin",
+    xAxis: "Reverse DCF priced-in 10Y revenue growth (%) →", yAxis: "True FCF margin (%) →",
+    xRange: [-15, 45], yRange: [-25, 65], minimumX: 20, minimumY: 25,
+    quadrants: ["HIGH TRUE FCF, LOWER EXPECTATIONS", "HIGH TRUE FCF, HIGH GROWTH PRICED IN", "LOWER FCF, HIGH EXPECTATIONS"],
+    reading: "Top-left = high True FCF, lower expectations",
+  },
+  growth: {
+    label: "Growth vs. SBC",
+    title: "Revenue growth vs. stock compensation",
+    x: "sbcPctRevenue", y: "salesGrowth",
+    xAxis: "Stock compensation / revenue (%) →", yAxis: "Annual revenue growth (%) →",
+    xRange: [0, 60], yRange: [-30, 80], minimumX: 10, minimumY: 20,
+    quadrants: ["FASTER GROWTH, LESS STOCK COMP", "FASTER GROWTH, MORE STOCK COMP", "SLOWER GROWTH, MORE STOCK COMP"],
+    reading: "Top-left = faster growth, less stock compensation",
+  },
+} satisfies Record<string, MapView>;
+
+type ViewKey = keyof typeof VIEWS;
+
 interface SectorQuadrantChartProps {
   sector: string;
   sectorSlug: string;
-  medianImplied: number | null;
-  points: Pick<SearchIndexEntry, "ticker" | "name" | "marketCap" | "trueFcfMargin" | "impliedCagr">[];
-  benchmark: SectorBenchmark | null;
+  /** Every member by market cap; each view plots the largest 28 with both figures in range. */
+  points: SectorMapPoint[];
+  medians: Record<Metric, number | null>;
 }
 
-export function SectorQuadrantChart({
-  sector,
-  sectorSlug,
-  medianImplied,
-  points,
-  benchmark,
-}: SectorQuadrantChartProps) {
+function plotted(points: SectorMapPoint[], view: MapView) {
+  return points.flatMap((p) => {
+    const x = p[view.x], y = p[view.y];
+    if (x === null || y === null || !Number.isFinite(x) || !Number.isFinite(y) ||
+        x < view.xRange[0] || x > view.xRange[1] || y < view.yRange[0] || y > view.yRange[1]) return [];
+    return [{ ...p, x, y }];
+  }).slice(0, 28);
+}
+
+export function SectorQuadrantChart({ sector, sectorSlug, points: members, medians }: SectorQuadrantChartProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hovered, setHovered] = useState<string | null>(null);
-
-  if (points.length < 4 || medianImplied === null) return null;
+  const available = (Object.keys(VIEWS) as ViewKey[]).filter((key) => {
+    const v = VIEWS[key];
+    return plotted(members, v).length >= 4 && medians[v.x] !== null && medians[v.y] !== null;
+  });
+  const [chosen, setChosen] = useState<ViewKey>("priced");
+  const viewKey = available.includes(chosen) ? chosen : available[0];
+  if (!viewKey) return null;
+  const view: MapView = VIEWS[viewKey];
+  const points = plotted(members, view);
 
   const W = 820;
   const H = 400;
@@ -36,12 +95,14 @@ export function SectorQuadrantChart({
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
-  const xs = points.map((p) => p.impliedCagr!);
-  const ys = points.map((p) => p.trueFcfMargin);
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
   const minX = Math.floor(Math.min(...xs, 0) / 5) * 5 - 3;
-  const maxX = Math.ceil(Math.max(...xs, 20) / 5) * 5 + 3;
+  const maxX = Math.ceil(Math.max(...xs, view.minimumX) / 5) * 5 + 3;
   const minY = Math.floor(Math.min(...ys, 0) / 5) * 5 - 6;
-  const maxY = Math.ceil(Math.max(...ys, 25) / 5) * 5 + 8;
+  const topY = Math.max(...ys, view.minimumY);
+  // Headroom grows with the range so the largest bubbles clear the quadrant labels.
+  const maxY = Math.ceil(topY / 5) * 5 + Math.max(8, (topY - minY) * 0.18);
 
   const spanX = Math.max(10, maxX - minX);
   const spanY = Math.max(10, maxY - minY);
@@ -49,8 +110,8 @@ export function SectorQuadrantChart({
   const xFor = (v: number) => pad.left + ((v - minX) / spanX) * plotW;
   const yFor = (v: number) => pad.top + plotH - ((v - minY) / spanY) * plotH;
 
-  const medX = medianImplied;
-  const medY = benchmark?.medianTrueFcfMargin ?? 15;
+  const medX = medians[view.x]!;
+  const medY = medians[view.y]!;
   const crossX = Math.max(pad.left, Math.min(pad.left + plotW, xFor(medX)));
   const crossY = Math.max(pad.top, Math.min(pad.top + plotH, yFor(medY)));
 
@@ -103,13 +164,13 @@ export function SectorQuadrantChart({
 
         ctx.fillStyle = textPrimary;
         ctx.font = '600 36px "Inter", system-ui, sans-serif';
-        ctx.fillText(`${sector}: True FCF Margin vs. Priced-In 10Y Growth`, 64, 114);
+        ctx.fillText(`${sector}: ${view.title}`, 64, 114);
 
         ctx.drawImage(img, 40, 140, 1520, 680);
 
         ctx.fillStyle = textMuted;
         ctx.font = '500 18px "Inter", system-ui, sans-serif';
-        ctx.fillText("Source: SEC EDGAR XBRL. Top-left = high True FCF, lower expectations", 64, 858);
+        ctx.fillText(`Source: SEC EDGAR XBRL. ${view.reading}`, 64, 858);
         ctx.textAlign = "right";
         ctx.fillStyle = amber;
         ctx.font = '700 19px "JetBrains Mono", ui-monospace, monospace';
@@ -117,7 +178,7 @@ export function SectorQuadrantChart({
 
         const res = await deliverCanvasCard(
           canvas,
-          `amber-sector-${sectorSlug}-quadrant.png`,
+          `amber-sector-${sectorSlug}-${viewKey}-quadrant.png`,
           mode
         );
         URL.revokeObjectURL(url);
@@ -132,14 +193,24 @@ export function SectorQuadrantChart({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-            {sector} 2×2 Map: True FCF Margin vs. Priced-In Growth
+            {sector} 2×2 map: {view.title}
           </h2>
         </div>
+
+        {available.length > 1 && (
+          <div className="segmented ml-auto whitespace-nowrap" role="group" aria-label="Map axes">
+            {available.map((key) => (
+              <button key={key} type="button" aria-pressed={key === viewKey} onClick={() => { setChosen(key); setHovered(null); }}>
+                {VIEWS[key].label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <ChartShareBar
           onDeliverCard={(mode) => exportQuadrantPng(mode)}
           pagePath={`/sectors/${sectorSlug}`}
-          embedTitle={`${sector} True FCF vs. Priced-In Growth on Amber`}
+          embedTitle={`${sector} ${view.title} on Amber`}
         />
       </div>
 
@@ -149,7 +220,7 @@ export function SectorQuadrantChart({
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto w-full min-w-[600px]"
           role="img"
-          aria-label={`${sector} scatter plot of True FCF Margin versus Priced-In 10-Year Revenue Growth`}
+          aria-label={`${sector} scatter plot of ${view.title}`}
         >
           {/* Plot frame */}
           <rect
@@ -182,13 +253,13 @@ export function SectorQuadrantChart({
 
           {/* Quadrant labels */}
           <text x={pad.left + 12} y={pad.top + 18} fontSize="11" fontWeight="600" fill="var(--positive)">
-            HIGH TRUE FCF, LOWER EXPECTATIONS
+            {view.quadrants[0]}
           </text>
           <text x={pad.left + plotW - 12} y={pad.top + 18} textAnchor="end" fontSize="11" fontWeight="600" fill="var(--amber)">
-            HIGH TRUE FCF, HIGH GROWTH PRICED IN
+            {view.quadrants[1]}
           </text>
           <text x={pad.left + plotW - 12} y={pad.top + plotH - 10} textAnchor="end" fontSize="11" fontWeight="600" fill="var(--negative)">
-            LOWER FCF, HIGH EXPECTATIONS
+            {view.quadrants[2]}
           </text>
 
           {/* Axis labels */}
@@ -199,7 +270,7 @@ export function SectorQuadrantChart({
             fontSize="11"
             fill="var(--text-secondary)"
           >
-            Reverse DCF Priced-In 10Y Revenue Growth (%) →
+            {view.xAxis}
           </text>
           <text
             x={16}
@@ -209,19 +280,19 @@ export function SectorQuadrantChart({
             fill="var(--text-secondary)"
             transform={`rotate(-90 16 ${pad.top + plotH / 2})`}
           >
-            True FCF Margin (%) →
+            {view.yAxis}
           </text>
 
           {/* Points */}
           {points.map((p, idx) => {
-            const cx = xFor(p.impliedCagr!);
-            const cy = yFor(p.trueFcfMargin);
+            const cx = xFor(p.x);
+            const cy = yFor(p.y);
             const r = 5 + Math.sqrt(p.marketCap / maxCap) * 11;
-            const isTopLeft = p.trueFcfMargin >= medY && p.impliedCagr! <= medX;
+            const isTopLeft = p.y >= medY && p.x <= medX;
             const isHovered = hovered === p.ticker;
             const fill = isTopLeft
               ? "var(--positive)"
-              : p.trueFcfMargin >= medY
+              : p.y >= medY
                 ? "var(--amber)"
                 : "var(--sbc)";
             const showLabel = idx < 12 || isHovered;
@@ -269,12 +340,21 @@ export function SectorQuadrantChart({
             <span className="font-mono-num text-[var(--text-secondary)]">
               Mkt Cap {formatCurrencyCompact(hoveredItem.marketCap)}
             </span>
-            <span className="font-mono-num text-[var(--text-secondary)]">
-              True FCF {formatPct(hoveredItem.trueFcfMargin)}
-            </span>
-            <span className="font-mono-num text-[var(--text-secondary)]">
-              Priced-In {formatPct(hoveredItem.impliedCagr)}/yr
-            </span>
+            {viewKey === "priced" ? <>
+              <span className="font-mono-num text-[var(--text-secondary)]">
+                True FCF {formatPct(hoveredItem.trueFcfMargin)}
+              </span>
+              <span className="font-mono-num text-[var(--text-secondary)]">
+                Priced-In {formatPct(hoveredItem.impliedCagr)}/yr
+              </span>
+            </> : <>
+              <span className="font-mono-num text-[var(--text-secondary)]">
+                Revenue {formatPct(hoveredItem.salesGrowth, true)}/yr
+              </span>
+              <span className="font-mono-num text-[var(--text-secondary)]">
+                Stock Comp {formatPct(hoveredItem.sbcPctRevenue)}
+              </span>
+            </>}
           </div>
           <Link
             href={`/t/${hoveredItem.ticker}`}

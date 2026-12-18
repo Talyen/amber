@@ -77,6 +77,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0041_search_index_snapshots.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0042_repair_listed_share_units.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0043_query_performance_indexes.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0044_api_usage_counts.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -730,6 +731,22 @@ async function migrate() {
     throw new Error("Could not verify query performance indexes on user_valuation_presets and filing_diffs.");
   }
   console.log("[amber-migrate] Verified query performance indexes.");
+
+  const [apiUsageTable] = await sql`
+    select
+      exists (
+        select 1 from pg_constraint
+        where conrelid = to_regclass('public.api_usage_counts') and contype = 'p' and convalidated
+          and pg_get_constraintdef(oid) = 'PRIMARY KEY (day, surface, operation, client_group, outcome)'
+      ) as primary_key,
+      (select count(*)::int from information_schema.columns
+        where table_schema = 'public' and table_name = 'api_usage_counts' and is_nullable = 'NO'
+          and column_name in ('day', 'surface', 'operation', 'client_group', 'outcome', 'count')) as required_columns
+  `;
+  if (!apiUsageTable?.primary_key || apiUsageTable.required_columns !== 6) {
+    throw new Error("Could not verify the api_usage_counts table.");
+  }
+  console.log("[amber-migrate] Verified api_usage_counts.");
 }
 
 await migrate();

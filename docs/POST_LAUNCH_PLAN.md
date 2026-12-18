@@ -72,10 +72,10 @@ Lead with *data insights*, never *"check out my app."* Let the watermarked chart
   - Migration 0017 is live. Resend accepted the GitHub Actions test issue, and the production signup, confirmation, and one-click unsubscribe passed with Resend’s simulator.
 - [ ] **Track which distribution loops actually drive repeat visits**
   - Anonymous aggregate counts of chart copies, downloads, iframe copies, and embed clicks by route and referral group are live. Use `pnpm analytics:report 14` to review them. Landing and page-view recording was removed on December 7, 2026 to stop per-page-view database writes, so page views, unique visitors and repeat visits all need separate measurement.
+  - [x] Since December 17, 2026, `api_usage_counts` records daily public REST API and MCP requests by operation, client family and outcome after each response is sent. `pnpm analytics:report` prints them below the chart counts.
   - [x] Vercel Web Analytics has loaded in the root layout since December 14, 2026. It records page views without writing to Neon, so its dashboard covers top landing routes (`/t/[ticker]/sbc` vs. `/valuation` vs. `/sectors/*` vs. `/lenses/*` vs. `/compare/*`) and referral traffic from AI search engines (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`).
   - Remaining:
     - Chart copy/download and embed click rates relative to page views (combine `pnpm analytics:report` counts with dashboard views).
-    - MCP and public API request volume.
     - Weekly digest conversion and Arena sign-up rates.
 - [ ] **Optional low-maintenance automated social signal bot**
   - Reuse the nightly EDGAR pipeline to post 1–2 high-signal cards per day (strictly filtered for mega-cap 10-K/10-Q prose diffs or $1M+ C-suite Form 4 buys, never boilerplate 8-Ks) linking directly to `/filings/[id]` or `/t/[ticker]/valuation`.
@@ -86,8 +86,9 @@ Lead with *data insights*, never *"check out my app."* Let the watermarked chart
 
 Double down based on real traffic data from Phase 3:
 
-- [ ] **Sector-level Markdown:** Publish ranked sector and lens tables at separate Markdown URLs for agents researching a sector or screen.
-- [ ] **`/llms-full.txt` or per-sector JSON benchmarks:** Expose `/api/public/sectors` so agents can answer *"How does NVDA's True FCF margin compare to the semiconductor sector median?"* directly from Amber.
+- [x] **Sector-level Markdown:** `/api/v1/sectors` and `/api/v1/sectors/{slug}` return JSON or Markdown, and each sector page advertises its Markdown alternate.
+- [ ] **Lens-level Markdown:** Publish ranked lens tables at separate Markdown URLs for agents researching a screen.
+- [x] **Per-sector JSON benchmarks:** `/api/v1/sectors/{slug}?ticker=NVDA` and the `amber_get_sector_benchmarks` MCP tool return the sector medians and the company's gap to each, answering *"How does NVDA's True FCF margin compare to the semiconductor sector median?"* directly. `/llms-full.txt` remains open.
 - [ ] **Sortable Sector Hub tables + custom 2×2 axis toggle:** Let users switch the Sector 2×2 Quadrant between *True FCF vs. Priced-In Growth* and *Revenue Growth vs. SBC %* (and sort the sector table by any column).
 - [ ] **Browser companion extension (optional):** A tiny Chrome/Safari extension that adds a 1-click *"Open in Amber (True FCF & Diffs)"* button on SEC.gov EDGAR pages and Yahoo Finance ticker pages.
 - [ ] **Monetization checkpoint (only after organic pull is proven):** Keep core company pages, embeds, and read-only agent APIs free forever (they are your distribution engine). If revenue is desired later, gate only power-user workflows (unlimited real-time alerts, bulk CSV exports, custom multi-portfolio tracking, or higher-rate commercial API tiers).

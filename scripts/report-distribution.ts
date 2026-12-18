@@ -14,3 +14,13 @@ const rows = await sql`
   ORDER BY route_group, source_group, event
 `;
 console.table(rows);
+
+const usage = await sql`
+  SELECT surface, operation, client_group AS client, outcome, sum(count)::int AS total
+  FROM api_usage_counts
+  WHERE day >= (now() at time zone 'UTC')::date - ${days - 1}::int
+  GROUP BY surface, operation, client_group, outcome
+  ORDER BY surface, total DESC
+`;
+console.log(`\nMCP and public API requests, last ${days} days`);
+console.table(usage);

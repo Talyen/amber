@@ -20,13 +20,8 @@ import type { OperatingCompanyShadow } from "./operating-valuation/company-shado
 import { companyValuationEvidence } from "./valuation-evidence.ts";
 import { officialValuation, type OfficialValuation } from "./official-valuation.ts";
 
-export function sectorSlug(sector: string): string {
-  return sector
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
+import { sectorSlug } from "./sector-benchmarks.ts";
+export { sectorSlug };
 
 export interface PublicCompanyPayload {
   ticker: string;

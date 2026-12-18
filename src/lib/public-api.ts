@@ -1,3 +1,4 @@
+import { apiOutcome, recordApiUsage, restOperation } from "@/lib/api-usage";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { sql } from "drizzle-orm";
@@ -95,6 +96,12 @@ export async function consumeQuota(
 }
 
 export async function servePublicApi(request: Request, handler: () => Promise<Response>, vary?: string) {
+  const response = await answerPublicApi(request, handler, vary);
+  recordApiUsage(request, "rest", [{ operation: restOperation(new URL(request.url).pathname), outcome: apiOutcome(response.status) }]);
+  return response;
+}
+
+async function answerPublicApi(request: Request, handler: () => Promise<Response>, vary?: string) {
   const headers = new Headers(baseHeaders);
   if (vary) headers.set("Vary", vary);
 

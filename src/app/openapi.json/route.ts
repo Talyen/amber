@@ -31,6 +31,15 @@ const companyMetrics = {
   true_fcf_m: nullableNumber, true_fcf_margin_pct: nullableNumber,
   implied_10y_revenue_cagr_pct: { ...nullableNumber, description: "Solved annual revenue growth. Null when there is no solution within the model's range." },
 };
+const nullableDate = { type: ["string", "null"], format: "date" };
+const sectorListItem = {
+  sector: string, sector_slug: string, companies: integer,
+  median_true_fcf_margin_pct: { ...nullableNumber, description: "Median True FCF margin, excluding banks and other equity-lens businesses. Null with fewer than three comparable companies." },
+  median_sbc_pct_revenue: { ...nullableNumber, description: "Null with fewer than three companies." },
+  median_net_dilution_4y_cagr_pct: nullableNumber, median_implied_10y_revenue_cagr_pct: nullableNumber,
+  prices_as_of: nullableDate, url: uri, api_url: uri,
+};
+const sectorSummary = { method: string, ...sectorListItem };
 const operatingValuation = {
   type: "object",
   description: "Dated operating-company valuation. Prices and targets are in USD per share. The estimate is based on development evidence and independent long-horizon results are pending.",
@@ -148,6 +157,23 @@ const schemas = {
     })()),
     explore_url: uri, attribution: string,
   }),
+  SectorListResponse: fields({ method: string, sectors: array(fields(sectorListItem)) }),
+  SectorBenchmarkResponse: (() => {
+    const schema = fields({
+      ...sectorSummary,
+      members: array(fields({
+        ticker: string, name: string, market_cap_m: integer, true_fcf_margin_pct: nullableNumber,
+        sbc_pct_revenue: number, net_dilution_4y_cagr_pct: number, implied_10y_revenue_cagr_pct: nullableNumber, url: uri,
+      })),
+    });
+    return { ...schema, properties: { ...schema.properties, company_vs_median: {
+      ...fields({
+        ticker: string, true_fcf_margin_pts: nullableNumber, sbc_pct_revenue_pts: nullableNumber,
+        net_dilution_4y_cagr_pts: nullableNumber, implied_10y_revenue_cagr_pts: nullableNumber,
+      }),
+      description: "Present when ticker is given: the company's figure minus the sector median, in percentage points.",
+    } } };
+  })(),
   SignalsResponse: fields({
     filing_diffs: array(fields({ ...filingDiff, ticker: string, company_name: string })),
     insider_buys: array(fields({ ...insiderBuy, id: string, ticker: string, url: uri })),
@@ -234,6 +260,28 @@ export function GET() {
             query("minMarketCapB", number), query("limit", limit), version,
           ],
           responses: responses("ScreenerResponse", "Unsupported API version or invalid screener filter."),
+        },
+      },
+      "/api/v1/sectors": {
+        get: {
+          operationId: "listSectorBenchmarks",
+          summary: "List sector medians for True FCF margin, stock compensation, share change and priced-in growth",
+          parameters: [query("format", { type: "string", enum: ["json", "markdown"] }), version],
+          responses: responses("SectorListResponse", "Unsupported API version.", true),
+        },
+      },
+      "/api/v1/sectors/{sector}": {
+        get: {
+          operationId: "getSectorBenchmark",
+          summary: "Get one sector's medians and companies, optionally placing a company against the medians",
+          parameters: [
+            { name: "sector", in: "path", required: true, schema: { type: "string", example: "semiconductors" } },
+            query("ticker", string), query("format", { type: "string", enum: ["json", "markdown"] }), version,
+          ],
+          responses: {
+            ...responses("SectorBenchmarkResponse", "Unsupported API version.", true),
+            "404": error("Sector is not covered, or the ticker is not in that sector."),
+          },
         },
       },
       "/api/v1/signals": {

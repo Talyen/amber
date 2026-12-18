@@ -103,6 +103,18 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
 
               <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
                 <div className="font-mono-num text-xs font-semibold text-[var(--amber)]">
+                  GET /api/v1/sectors/{"{sector}"}
+                </div>
+                <p className="mt-1.5">
+                  Sector medians for True FCF margin, stock compensation, share change and priced-in growth, with every covered company. Add <code className="font-mono-num text-xs">ticker</code> to get that company&apos;s gap to each median. <code className="font-mono-num text-xs">/api/v1/sectors</code> lists all sectors and their slugs.
+                </p>
+                <pre className="mt-2.5 overflow-x-auto rounded-lg bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
+{`curl -s "${SITE_URL}/api/v1/sectors/semiconductors?ticker=NVDA"`}
+                </pre>
+              </div>
+
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="font-mono-num text-xs font-semibold text-[var(--amber)]">
                   GET /api/v1/signals
                 </div>
                 <p className="mt-1.5">
@@ -120,7 +132,7 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
               3. Model Context Protocol (MCP) Server
             </h2>
             <p className="mt-2">
-              Connect Claude Desktop, Cursor, or any Streamable HTTP MCP client directly to <code className="font-mono-num text-xs text-[var(--text-primary)]">{SITE_URL}/api/mcp</code>. Available tools: <code className="font-mono-num text-xs">amber_get_company</code>, <code className="font-mono-num text-xs">amber_screen_companies</code>, <code className="font-mono-num text-xs">amber_compare_companies</code>, and <code className="font-mono-num text-xs">amber_get_recent_signals</code>.
+              Connect Claude Desktop, Cursor, or any Streamable HTTP MCP client directly to <code className="font-mono-num text-xs text-[var(--text-primary)]">{SITE_URL}/api/mcp</code>. Available tools: <code className="font-mono-num text-xs">amber_get_company</code>, <code className="font-mono-num text-xs">amber_screen_companies</code>, <code className="font-mono-num text-xs">amber_compare_companies</code>, <code className="font-mono-num text-xs">amber_get_sector_benchmarks</code>, and <code className="font-mono-num text-xs">amber_get_recent_signals</code>.
             </p>
             <pre className="mt-3 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 font-mono-num text-xs text-[var(--text-primary)]">
 {`{

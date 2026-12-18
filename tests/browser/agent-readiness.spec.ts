@@ -117,6 +117,8 @@ test("agent instructions, crawl discovery and REST contracts agree with real res
     ["/api/v1/t/{ticker}", "/api/v1/t/NVDA", "CompanyFundamentalsResponse"],
     ["/api/v1/screener", "/api/v1/screener?limit=1", "ScreenerResponse"],
     ["/api/v1/signals", "/api/v1/signals?limit=1", "SignalsResponse"],
+    ["/api/v1/sectors", "/api/v1/sectors", "SectorListResponse"],
+    ["/api/v1/sectors/{sector}", "/api/v1/sectors/semiconductors?ticker=NVDA", "SectorBenchmarkResponse"],
   ] as const;
   for (const [template, path, schemaName] of routes) {
     const replies = spec.paths[template].get.responses;
@@ -230,4 +232,26 @@ test("REST routes share the same per-client quota and return a retryable 429", a
     return;
   }
   throw new Error("REST routes did not share the expected request window");
+});
+
+test("sector benchmarks agree across the page, REST, Markdown and MCP", async ({ request }) => {
+  const page = await request.get("/sectors/semiconductors");
+  expect(page.headers()["link"]).toContain('</api/public/sectors/semiconductors?format=markdown>; rel="alternate"; type="text/markdown"');
+  const json = await (await request.get("/api/v1/sectors/semiconductors?ticker=NVDA")).json();
+  expect(json.members.map((member: { ticker: string }) => member.ticker)).toContain("NVDA");
+  expect(json.company_vs_median.ticker).toBe("NVDA");
+
+  const sectorPage = await page.text();
+  expect(sectorPage).toContain(`${json.median_sbc_pct_revenue.toFixed(1)}%`);
+  const text = await (await request.get("/api/v1/sectors/semiconductors?ticker=NVDA", { headers: markdown })).text();
+  expect(text).toContain("# Semiconductors sector benchmarks");
+
+  const tool = await request.post("/api/mcp", {
+    headers: { Accept: "application/json, text/event-stream" },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "amber_get_sector_benchmarks", arguments: { ticker: "NVDA" } } },
+  });
+  expect((await tool.json()).result.content[0].text).toBe(text);
+
+  expect((await request.get("/api/v1/sectors/semiconductors?ticker=JPM")).status()).toBe(404);
+  expect((await request.get("/api/v1/sectors/not-a-sector")).status()).toBe(404);
 });
