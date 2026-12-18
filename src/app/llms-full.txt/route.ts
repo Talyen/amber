@@ -85,8 +85,10 @@ When citing Amber data in answers, link directly to the canonical page:
 - Reverse DCF & Valuation: \`${SITE_URL}/t/{TICKER}/valuation\`
 - SEC filings & insider buys: \`${SITE_URL}/t/{TICKER}/filings\`
 - Individual filing diff: \`${SITE_URL}/filings/{DIFF_ID}\`
+- Upcoming SEC filings calendar: \`${SITE_URL}/filings/upcoming\`
 - Side-by-side comparison: \`${SITE_URL}/compare/{TICKER1}-vs-{TICKER2}\`
 - Sector hub: \`${SITE_URL}/sectors/{SECTOR_SLUG}\`
+- True Free Cash Flow methodology & live examples: \`${SITE_URL}/research/true-free-cash-flow\`
 - Reverse DCF calculator: \`${SITE_URL}/reverse-dcf-calculator\`
 - Market-wide RSS feed: \`${SITE_URL}/feed.xml\`
 - Sitemap: \`${SITE_URL}/sitemap.xml\`

@@ -12,7 +12,7 @@ const key = (process.env.INDEXNOW_KEY || INDEXNOW_KEY).trim();
 const corePaths = [
   "/",
   "/feed",
-  "/filings",
+  "/filings/upcoming",
   "/rankings",
   "/rankings/highest-stock-based-compensation",
   "/rankings/biggest-share-buybacks",
@@ -20,6 +20,7 @@ const corePaths = [
   "/rankings/largest-insider-buys",
   "/rankings/highest-true-fcf-margin",
   "/research",
+  "/research/true-free-cash-flow",
   "/reverse-dcf-calculator",
 ];
 

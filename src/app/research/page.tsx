@@ -20,6 +20,16 @@ export const metadata: Metadata = {
 
 const stories = [
   {
+    href: "/research/true-free-cash-flow",
+    date: "Updated nightly",
+    isoDate: "2026-12-17",
+    title: "What is True Free Cash Flow (FCF minus Stock-Based Compensation)?",
+    summary:
+      "Formula, rationale, and live SEC EDGAR examples showing how deducting stock-based compensation changes headline Free Cash Flow.",
+    relatedHref: "/rankings/highest-true-fcf-margin",
+    relatedLabel: "Live True FCF ranking",
+  },
+  {
     href: "/research/hidden-dilution",
     date: "November 27, 2026",
     isoDate: "2026-11-27",

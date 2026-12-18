@@ -85,8 +85,43 @@ export default async function SectorHubPage({
     salesGrowth: median(members.flatMap((m) => m.salesGrowth !== null ? [m.salesGrowth] : [])),
   };
 
+  const sectorFaqJsonLd = benchmark
+    ? {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: `What is the median True Free Cash Flow margin for ${sectorName} stocks?`,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: `Across ${sectorEntries.length} ${sectorName} companies tracked on Amber from SEC EDGAR filings, the median True Free Cash Flow margin (FCF minus stock-based compensation) is ${formatPct(benchmark.medianTrueFcfMargin)} and the median stock-based compensation burden is ${formatPct(benchmark.medianSbcPctRevenue)} of revenue.`,
+            },
+          },
+          ...(medianImplied !== null
+            ? [
+                {
+                  "@type": "Question",
+                  name: `What 10-year revenue growth is priced into ${sectorName} stocks?`,
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: `The median Reverse DCF implied 10-year revenue growth rate for ${sectorName} stocks on Amber is ${formatPct(medianImplied, true)} per year, with a median 4-year net diluted share change of ${formatPct(medianDilution, true)} per year.`,
+                  },
+                },
+              ]
+            : []),
+        ],
+      }
+    : null;
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+      {sectorFaqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(sectorFaqJsonLd) }}
+        />
+      )}
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">

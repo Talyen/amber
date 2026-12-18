@@ -9,6 +9,7 @@ interface UpcomingFilingsPanelProps {
   items: UpcomingFilingItem[];
   watchlistOnly: boolean;
   compact?: boolean;
+  windowDays?: number;
   onViewAll?: () => void;
 }
 
@@ -22,6 +23,7 @@ export function UpcomingFilingsPanel({
   items,
   watchlistOnly,
   compact = false,
+  windowDays = 30,
   onViewAll,
 }: UpcomingFilingsPanelProps) {
   if (items.length === 0) {
@@ -31,8 +33,8 @@ export function UpcomingFilingsPanel({
         <CalendarClock className="mx-auto h-5 w-5 text-[var(--text-muted)]" aria-hidden="true" />
         <p className="mt-2 text-xs text-[var(--text-secondary)]">
           {watchlistOnly
-            ? "None of your watchlist companies are projected to file a 10-Q or 10-K within the next 30 days."
-            : "No projected SEC filings in the next 30 days."}
+            ? `None of your watchlist companies are projected to file a 10-Q or 10-K within the next ${windowDays} days.`
+            : `No projected SEC filings in the next ${windowDays} days.`}
         </p>
       </section>
     );
@@ -104,7 +106,7 @@ export function UpcomingFilingsPanel({
           </h2>
         </div>
         <span className="font-mono-num text-xs text-[var(--text-muted)]">
-          {items.length} expected in next 30 days
+          {items.length} expected in next {windowDays} days
         </span>
       </div>
 
