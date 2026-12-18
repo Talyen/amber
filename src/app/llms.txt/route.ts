@@ -28,6 +28,7 @@ const agentIndex = `# Amber
 
 ## Optional
 
+- [Full agent reference](${SITE_URL}/llms-full.txt): Complete single-file reference for methodology, MCP tools, REST endpoints, lenses, and rankings.
 - [About Amber](${SITE_URL}/about): Filing sources and financial methodology.
 - [Sitemap](${SITE_URL}/sitemap.xml): Company, filing, sector, and comparison pages to cite.
 - [Market-wide RSS](${SITE_URL}/feed.xml): Subscribe to updates by feed reader.

@@ -17,6 +17,9 @@ export function SiteFooter({ rightExtra, className = "mt-24" }: SiteFooterProps)
         <Link href="/rankings" className="transition-colors hover:text-[var(--text-primary)]">
           Rankings
         </Link>
+        <Link href="/research" className="transition-colors hover:text-[var(--text-primary)]">
+          Research
+        </Link>
         <Link href="/reverse-dcf-calculator" className="transition-colors hover:text-[var(--text-primary)]">
           Reverse DCF
         </Link>

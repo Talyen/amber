@@ -28,6 +28,10 @@ print(len(signals["signals"]))
 
 ## Publishing to PyPI
 
+Automated releases run via [`.github/workflows/publish-python-client.yml`](../../.github/workflows/publish-python-client.yml) using PyPI Trusted Publishing when pushing a `python-v*` tag or triggering the workflow manually.
+
+Manual upload:
+
 ```bash
 cd clients/python
 python3 -m build

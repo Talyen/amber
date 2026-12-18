@@ -24,6 +24,7 @@
     "valuation:delisting-notices": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-research-delisting-notices.ts",
     "sync:prices": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/sync-prices.ts",
     "send:alerts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/send-filing-alerts.ts",
+    "ping:indexnow": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/ping-indexnow.ts",
     "send:digest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/send-sunday-signal.ts",
     "analytics:report": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/report-distribution.ts",
     "db:push": "drizzle-kit push",

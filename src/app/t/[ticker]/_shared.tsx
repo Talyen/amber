@@ -117,49 +117,117 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
     (diff) => diff.accessionNumber === company.lastFiling.accessionNumber
   );
 
-  const faqJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: [
-      ...(impliedGrowth
-        ? [
-            {
-              "@type": "Question",
-              name: `What growth rate is ${company.ticker} stock pricing in?`,
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: `At $${company.price.toFixed(2)} (${formatCurrencyCompact(enterpriseValue)} Enterprise Value), ${company.name} (${company.ticker}) is pricing in ${impliedGrowth} annual revenue growth over the next 10 years under baseline Reverse DCF assumptions.`,
-              },
-            },
-          ]
-        : []),
-      ...(!sectorNative ? [{
+  const openMarketBuys = insiderTrades.filter((t) => t.transactionType === "Buy");
+  const faqEntities: { "@type": "Question"; name: string; acceptedAnswer: { "@type": "Answer"; text: string } }[] = [];
+
+  if (view === "sbc") {
+    faqEntities.push({
+      "@type": "Question",
+      name: `How much stock-based compensation does ${company.ticker} pay?`,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: `${company.name} (${company.ticker}) recorded ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue) in its latest fiscal year.${sectorNative ? "" : ` Deducting SBC reduces headline Free Cash Flow to ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin).`}`,
+      },
+    });
+    faqEntities.push({
+      "@type": "Question",
+      name: `Is ${company.ticker} diluting shareholders or shrinking its share count?`,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: `Over the past 4 years, ${company.name}'s diluted share count changed at ${formatPct(netDilutionCagr, true)} per year based on SEC EDGAR filings.`,
+      },
+    });
+  } else if (view === "valuation") {
+    if (impliedGrowth) {
+      faqEntities.push({
+        "@type": "Question",
+        name: `What growth rate is ${company.ticker} stock pricing in?`,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: `At $${company.price.toFixed(2)} (${formatCurrencyCompact(enterpriseValue)} Enterprise Value), ${company.name} (${company.ticker}) is pricing in ${impliedGrowth} annual revenue growth over the next 10 years under baseline Reverse DCF assumptions.`,
+        },
+      });
+    }
+    if (official?.status === "valued") {
+      faqEntities.push({
+        "@type": "Question",
+        name: `What is Amber's published 5-year valuation estimate for ${company.ticker}?`,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: `Amber's published ${official.method} estimate for ${company.name} (${company.ticker}) is $${official.fairValue.toFixed(2)} per share as of ${official.valuationDate}.`,
+        },
+      });
+    }
+  } else if (view === "filings") {
+    faqEntities.push({
+      "@type": "Question",
+      name: `What changed in ${company.ticker}'s latest SEC filing?`,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: latestFilingDiff
+          ? `${latestFilingDiff.headline}: ${latestFilingDiff.summary}`
+          : `${company.name} last filed a ${company.lastFiling.type} on ${company.lastFiling.date} (accession ${company.lastFiling.accessionNumber}).`,
+      },
+    });
+    faqEntities.push({
+      "@type": "Question",
+      name: `Have insiders been buying ${company.ticker} stock on the open market?`,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: openMarketBuys.length > 0
+          ? `Amber tracks ${openMarketBuys.length} recent SEC Form 4 open-market purchase${openMarketBuys.length === 1 ? "" : "s"} at ${company.name} (${company.ticker}), most recently on ${openMarketBuys[0].filingDate}.`
+          : `No recent SEC Form 4 open-market purchases are currently recorded for ${company.name} (${company.ticker}).`,
+      },
+    });
+  } else {
+    if (impliedGrowth) {
+      faqEntities.push({
+        "@type": "Question",
+        name: `What growth rate is ${company.ticker} stock pricing in?`,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: `At $${company.price.toFixed(2)} (${formatCurrencyCompact(enterpriseValue)} Enterprise Value), ${company.name} (${company.ticker}) is pricing in ${impliedGrowth} annual revenue growth over the next 10 years under baseline Reverse DCF assumptions.`,
+        },
+      });
+    }
+    if (!sectorNative) {
+      faqEntities.push({
         "@type": "Question",
         name: `What is ${company.ticker}'s True Free Cash Flow after stock-based compensation?`,
         acceptedAnswer: {
           "@type": "Answer",
           text: `${company.name} (${company.ticker}) generated ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin) after deducting ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue). Over 4 years, diluted shares changed at ${formatPct(netDilutionCagr, true)}/yr.`,
         },
-      }] : []),
-      {
-        "@type": "Question",
-        name: `What changed in ${company.ticker}'s latest SEC filing?`,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: latestFilingDiff
-            ? `${latestFilingDiff.headline}: ${latestFilingDiff.summary}`
-            : `${company.name} last filed a ${company.lastFiling.type} on ${company.lastFiling.date}. Amber’s latest available financials show ${formatCurrencyCompact(latest.revenue)} in revenue${sectorNative ? "" : ` and ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow`}.`,
-        },
+      });
+    }
+    faqEntities.push({
+      "@type": "Question",
+      name: `What changed in ${company.ticker}'s latest SEC filing?`,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: latestFilingDiff
+          ? `${latestFilingDiff.headline}: ${latestFilingDiff.summary}`
+          : `${company.name} last filed a ${company.lastFiling.type} on ${company.lastFiling.date}. Amber’s latest available financials show ${formatCurrencyCompact(latest.revenue)} in revenue${sectorNative ? "" : ` and ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow`}.`,
       },
-    ],
-  };
+    });
+  }
+
+  const faqJsonLd = faqEntities.length > 0
+    ? {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: faqEntities,
+      }
+    : null;
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      )}
       <CompanyWorkspace
         company={view === "filings" ? company : {
           ...company,

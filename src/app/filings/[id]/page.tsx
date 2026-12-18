@@ -49,8 +49,31 @@ export default async function FilingDiffPermalinkPage({
       ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-[var(--amber-border)]"
       : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] ring-[var(--border)]";
 
+  const canonicalUrl = `${SITE_URL}/filings/${encodeURIComponent(diff.id)}`;
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: `${diff.ticker} ${diff.filingType} (${diff.filingDate}): ${diff.headline}`,
+    description: diff.summary,
+    datePublished: diff.filingDate,
+    dateModified: diff.filingDate,
+    mainEntityOfPage: canonicalUrl,
+    author: { "@type": "Organization", name: "Amber", url: SITE_URL },
+    publisher: { "@type": "Organization", name: "Amber", url: SITE_URL },
+    about: {
+      "@type": "Corporation",
+      name: diff.companyName,
+      tickerSymbol: diff.ticker,
+      url: `${SITE_URL}/t/${diff.ticker}`,
+    },
+  };
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
       <TopNav activeTicker={diff.ticker} />
 
       <main className="mx-auto max-w-4xl px-4 pb-16 pt-7 sm:px-6">

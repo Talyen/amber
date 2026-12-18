@@ -1,0 +1,112 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { TopNav } from "@/components/TopNav";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SITE_URL } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Amber Research",
+  description:
+    "Data-backed stock market research built directly from SEC EDGAR filings: stock-based compensation, share buybacks, and True Free Cash Flow.",
+  alternates: { canonical: `${SITE_URL}/research` },
+  openGraph: {
+    title: "Amber Research",
+    description:
+      "Data-backed stock market research built directly from SEC EDGAR filings.",
+    url: `${SITE_URL}/research`,
+  },
+};
+
+const stories = [
+  {
+    href: "/research/hidden-dilution",
+    date: "November 27, 2026",
+    isoDate: "2026-11-27",
+    title: "What happens to free cash flow after stock comp at three software giants?",
+    summary:
+      "How stock-based compensation changes trailing free cash flow at CrowdStrike, Palo Alto Networks, and Palantir.",
+    relatedHref: "/rankings/highest-stock-based-compensation",
+    relatedLabel: "Live SBC ranking",
+  },
+  {
+    href: "/research/buyback-cannibals",
+    date: "November 27, 2026",
+    isoDate: "2026-11-27",
+    title: "The buyback cannibals shrinking their share counts fastest",
+    summary:
+      "Which cash-generative US companies are actually retiring diluted shares over four years rather than merely offsetting stock grants.",
+    relatedHref: "/rankings/biggest-share-buybacks",
+    relatedLabel: "Live buyback ranking",
+  },
+];
+
+export default function ResearchIndexPage() {
+  return (
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+      <TopNav activeRoute="index" />
+      <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
+        <header className="max-w-2xl">
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+            Research
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+            Empirical notes from SEC EDGAR filings on cash flow quality, stock-based compensation, and capital allocation.
+          </p>
+        </header>
+
+        <section className="mt-8 grid gap-4 sm:grid-cols-2">
+          {stories.map((story) => (
+            <article
+              key={story.href}
+              className="card flex flex-col justify-between p-5 transition-colors hover:border-[var(--amber-border)]"
+            >
+              <div>
+                <time dateTime={story.isoDate} className="text-xs text-[var(--text-muted)]">
+                  {story.date}
+                </time>
+                <h2 className="mt-2 text-base font-semibold leading-snug text-[var(--text-primary)]">
+                  <Link href={story.href} className="hover:text-[var(--amber)]">
+                    {story.title}
+                  </Link>
+                </h2>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {story.summary}
+                </p>
+              </div>
+              <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-xs">
+                <Link
+                  href={story.href}
+                  className="inline-flex items-center gap-1.5 font-medium text-[var(--amber)] hover:underline"
+                >
+                  Read note
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  href={story.relatedHref}
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  {story.relatedLabel}
+                </Link>
+              </div>
+            </article>
+          ))}
+        </section>
+
+        <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
+          <Link href="/rankings" className="text-[var(--amber)] hover:underline">
+            Live Fundamental Rankings →
+          </Link>
+          <Link href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
+            Reverse DCF Calculator
+          </Link>
+          <Link href="/" className="hover:text-[var(--text-primary)]">
+            Full stock screener
+          </Link>
+        </div>
+
+        <SiteFooter />
+      </main>
+    </div>
+  );
+}

@@ -14,15 +14,40 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getRecentFilingDiffs(200),
   ]);
   const tickers = entries.map((entry) => entry.ticker);
+  const entryByTicker = new Map(entries.map((entry) => [entry.ticker, entry]));
+
+  const parseDate = (value?: string | null): Date | undefined => {
+    if (!value) return undefined;
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) ? new Date(ms) : undefined;
+  };
+
+  const entryLastModified = (entry?: (typeof entries)[number]): Date | undefined => {
+    if (!entry) return undefined;
+    const priceDate = parseDate(entry.priceAsOf);
+    const filingDate = parseDate(entry.lastFilingDate);
+    if (priceDate && filingDate) return priceDate > filingDate ? priceDate : filingDate;
+    return priceDate ?? filingDate;
+  };
+
+  let latestDataMs = 0;
+  for (const entry of entries) {
+    const d = entryLastModified(entry);
+    if (d && d.getTime() > latestDataMs) latestDataMs = d.getTime();
+  }
+  const latestDataDate = latestDataMs > 0 ? new Date(latestDataMs) : undefined;
+  const freshMod = latestDataDate ? { lastModified: latestDataDate } : {};
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: SITE_URL, changeFrequency: "daily", priority: 1.0 },
-    { url: `${SITE_URL}/feed`, changeFrequency: "daily", priority: 0.95 },
-    { url: `${SITE_URL}/rankings`, changeFrequency: "daily", priority: 0.92 },
-    { url: `${SITE_URL}/reverse-dcf-calculator`, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/compare`, changeFrequency: "weekly", priority: 0.9 },
+    { url: SITE_URL, ...freshMod, changeFrequency: "daily", priority: 1.0 },
+    { url: `${SITE_URL}/feed`, ...freshMod, changeFrequency: "daily", priority: 0.95 },
+    { url: `${SITE_URL}/filings`, ...freshMod, changeFrequency: "daily", priority: 0.92 },
+    { url: `${SITE_URL}/rankings`, ...freshMod, changeFrequency: "daily", priority: 0.92 },
+    { url: `${SITE_URL}/reverse-dcf-calculator`, ...freshMod, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/compare`, ...freshMod, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/portfolio`, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/arena`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/arena`, ...freshMod, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/research`, lastModified: new Date("2026-11-27"), changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/developers`, changeFrequency: "weekly", priority: 0.75 },
     { url: `${SITE_URL}/mcp`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/docs`, changeFrequency: "weekly", priority: 0.7 },
@@ -36,12 +61,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const rankingRoutes: MetadataRoute.Sitemap = RANKING_DEFINITIONS.map((ranking) => ({
     url: `${SITE_URL}/rankings/${ranking.slug}`,
+    ...freshMod,
     changeFrequency: "daily",
     priority: 0.88,
   }));
 
   const lensRoutes: MetadataRoute.Sitemap = DISCOVERY_LENSES.map((lens) => ({
     url: `${SITE_URL}/lenses/${lens.id}`,
+    ...freshMod,
     changeFrequency: "daily",
     priority: 0.85,
   }));
@@ -72,42 +99,54 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const compareRoutes: MetadataRoute.Sitemap = [...compareSlugSet].map(
     (slug) => ({
       url: `${SITE_URL}/compare/${slug}`,
+      ...freshMod,
       changeFrequency: "weekly",
       priority: 0.8,
     })
   );
 
-  const topTickerSet = new Set(
-    [...entries]
-      .sort((a, b) => b.marketCap - a.marketCap)
-      .slice(0, 150)
-      .map((e) => e.ticker)
-  );
+  const topTickers = [...entries]
+    .sort((a, b) => b.marketCap - a.marketCap)
+    .slice(0, 150)
+    .map((e) => e.ticker);
+  const topTickerSet = new Set(topTickers);
 
-  const tickerRoutes: MetadataRoute.Sitemap = tickers.map((t) => ({
-    url: `${SITE_URL}/t/${t}`,
-    changeFrequency: topTickerSet.has(t) ? "daily" : "weekly",
-    priority: 0.75,
-  }));
-
-  // Index high-intent wedge sub-routes (/sbc, /valuation, /filings) across all covered issuers
-  const wedgeRoutes: MetadataRoute.Sitemap = tickers.flatMap((t) => [
-    {
-      url: `${SITE_URL}/t/${t}/sbc`,
-      changeFrequency: "weekly" as const,
-      priority: topTickerSet.has(t) ? 0.72 : 0.65,
-    },
-    {
-      url: `${SITE_URL}/t/${t}/valuation`,
-      changeFrequency: "weekly" as const,
-      priority: topTickerSet.has(t) ? 0.72 : 0.65,
-    },
-    {
-      url: `${SITE_URL}/t/${t}/filings`,
+  const tickerRoutes: MetadataRoute.Sitemap = tickers.map((t) => {
+    const mod = entryLastModified(entryByTicker.get(t));
+    return {
+      url: `${SITE_URL}/t/${t}`,
+      ...(mod ? { lastModified: mod } : {}),
       changeFrequency: topTickerSet.has(t) ? "daily" : "weekly",
-      priority: topTickerSet.has(t) ? 0.7 : 0.62,
-    },
-  ]);
+      priority: topTickerSet.has(t) ? 0.8 : 0.72,
+    };
+  });
+
+  // Focus sitemap crawl budget for wedge sub-routes (/sbc, /valuation, /filings) on top 150 issuers by market cap;
+  // all other issuers remain accessible and internally linked from their main ticker page.
+  const wedgeRoutes: MetadataRoute.Sitemap = topTickers.flatMap((t) => {
+    const mod = entryLastModified(entryByTicker.get(t));
+    const modField = mod ? { lastModified: mod } : {};
+    return [
+      {
+        url: `${SITE_URL}/t/${t}/sbc`,
+        ...modField,
+        changeFrequency: "weekly" as const,
+        priority: 0.72,
+      },
+      {
+        url: `${SITE_URL}/t/${t}/valuation`,
+        ...modField,
+        changeFrequency: "weekly" as const,
+        priority: 0.72,
+      },
+      {
+        url: `${SITE_URL}/t/${t}/filings`,
+        ...modField,
+        changeFrequency: "daily" as const,
+        priority: 0.7,
+      },
+    ];
+  });
 
   const filingRoutes: MetadataRoute.Sitemap = recentDiffs
     .filter((diff) => diff.materiality === "High" || diff.materiality === "Medium")
@@ -125,6 +164,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     new Set(entries.map((e) => sectorSlug(e.sector)))
   ).map((slug) => ({
     url: `${SITE_URL}/sectors/${slug}`,
+    ...freshMod,
     changeFrequency: "daily",
     priority: 0.82,
   }));

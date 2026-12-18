@@ -122,6 +122,13 @@ jobs:
             echo "Skipping ISR revalidation (REVALIDATE_SECRET or AMBER_PROD_URL not set)."
           fi
 
+      - name: Notify IndexNow of fresh filing and ranking pages
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
+        run: pnpm ping:indexnow --days=3
+
       - name: Report incomplete filing ingestion or alert delivery
         if: ${{ !cancelled() && (steps.ingest_8k.outcome == 'failure' || steps.ingest_proxy.outcome == 'failure' || steps.send_alerts.outcome == 'failure') }}
         run: exit 1

@@ -9,7 +9,21 @@ description = "Zero-dependency Python client for the free, keyless Amber SEC EDG
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
-keywords = ["sec", "edgar", "fundamentals", "stocks", "finance", "free-cash-flow", "dcf"]
+keywords = [
+  "sec",
+  "edgar",
+  "sec-filings",
+  "fundamentals",
+  "stocks",
+  "finance",
+  "financial-data",
+  "free-cash-flow",
+  "stock-based-compensation",
+  "reverse-dcf",
+  "dcf",
+  "insider-trading",
+  "valuation",
+]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

@@ -23,6 +23,7 @@ function rankingValue(slug: RankingSlug, { entry, insiderBuy }: RankedCompanyRow
     case "biggest-share-buybacks": return `${formatPct(entry.netDilutionCagr, true)}/yr`;
     case "lowest-implied-growth": return entry.impliedCagr !== null ? formatPct(entry.impliedCagr, true) : "N/A";
     case "largest-insider-buys": return insiderBuy ? formatCurrencyCompact(insiderBuy.totalBuyValue) : "N/A";
+    case "highest-true-fcf-margin": return formatPct(entry.trueFcfMargin);
   }
 }
 

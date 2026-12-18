@@ -5,7 +5,8 @@ export type RankingSlug =
   | "highest-stock-based-compensation"
   | "biggest-share-buybacks"
   | "lowest-implied-growth"
-  | "largest-insider-buys";
+  | "largest-insider-buys"
+  | "highest-true-fcf-margin";
 
 export interface RankingDefinition {
   slug: RankingSlug;
@@ -62,6 +63,17 @@ export const RANKING_DEFINITIONS: readonly RankingDefinition[] = [
     subtitle: "Recent open-market Form 4 purchases by executives and directors, ranked by total purchase value.",
     tickerSubroute: "filings",
     metricLabel: "Insider Buys",
+  },
+  {
+    slug: "highest-true-fcf-margin",
+    title: "Highest True Free Cash Flow Margin",
+    shortTitle: "Highest True FCF %",
+    seoTitle: "Highest Free Cash Flow Margin Stocks After Stock Comp (SEC Data)",
+    description:
+      "Live ranking of US public companies generating the highest True Free Cash Flow margin after deducting stock-based compensation, updated nightly from SEC EDGAR filings.",
+    subtitle: "Non-financial US companies ($500M+ revenue) ranked by True Free Cash Flow margin (FCF minus SBC).",
+    tickerSubroute: "sbc",
+    metricLabel: "True FCF %",
   },
 ] as const;
 
@@ -120,5 +132,19 @@ export function buildRankingRows(
           insiderBuy,
         }));
     }
+
+    case "highest-true-fcf-margin":
+      return entries
+        .filter(
+          (e) =>
+            !e.scenarioBasis.equityLensOnly &&
+            e.revenue >= 500 &&
+            Number.isFinite(e.trueFcfMargin) &&
+            e.trueFcfMargin > 0 &&
+            e.trueFcfMargin <= 75
+        )
+        .sort((a, b) => b.trueFcfMargin - a.trueFcfMargin)
+        .slice(0, limit)
+        .map((entry) => ({ entry }));
   }
 }
