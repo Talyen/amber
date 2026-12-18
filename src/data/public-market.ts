@@ -21,12 +21,12 @@ export async function getPublicLensContext(lens?: string): Promise<LensFilterCon
   }
 }
 
-export async function getPublicScreener(filters: AgentScreenerFilters) {
+export async function getPublicScreener(filters: AgentScreenerFilters, order: "market_cap" | "lens" = "market_cap") {
   const [{ rows, withValuation }, context] = await Promise.all([
     getSearchIndexSource(),
     getPublicLensContext(filters.lens),
   ]);
-  const result = screenCompaniesForAgent(rows, filters, context, withValuation);
+  const result = screenCompaniesForAgent(rows, filters, context, withValuation, order);
   const sector = filters.sector?.toLowerCase();
   const matchedSector = sector && rows.find(row => row.sector.toLowerCase() === sector || sectorSlug(row.sector) === sector)?.sector;
   return { result, sector: matchedSector ?? filters.sector };

@@ -22,6 +22,7 @@ const agentIndex = `# Amber
 - [MCP endpoint](${SITE_URL}/api/mcp): Send JSON-RPC requests using Streamable HTTP.
 - [Company fundamentals](${SITE_URL}/api/v1/t/NVDA): Replace NVDA with a covered ticker. Send Accept: text/markdown when you need Markdown.
 - [Stock screener](${SITE_URL}/api/v1/screener?lens=cash-machines&limit=10): Filter and rank covered companies.
+- [Screener lenses](${SITE_URL}/api/v1/lenses): Curated screens with their criteria. Fetch one at /api/v1/lenses/{lens} for its companies in the lens's own ranking.
 - [Sector benchmarks](${SITE_URL}/api/v1/sectors): List sector medians, or fetch one sector at /api/v1/sectors/{sector_slug}?ticker=NVDA.
 - [Recent signals](${SITE_URL}/api/v1/signals?type=all&limit=10): Fetch filing diffs, open-market insider buys, or both.
 

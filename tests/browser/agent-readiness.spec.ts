@@ -118,6 +118,8 @@ test("agent instructions, crawl discovery and REST contracts agree with real res
     ["/api/v1/screener", "/api/v1/screener?limit=1", "ScreenerResponse"],
     ["/api/v1/signals", "/api/v1/signals?limit=1", "SignalsResponse"],
     ["/api/v1/sectors", "/api/v1/sectors", "SectorListResponse"],
+    ["/api/v1/lenses", "/api/v1/lenses", "LensListResponse"],
+    ["/api/v1/lenses/{lens}", "/api/v1/lenses/buyback-cannibals?limit=5", "LensResponse"],
     ["/api/v1/sectors/{sector}", "/api/v1/sectors/semiconductors?ticker=NVDA", "SectorBenchmarkResponse"],
   ] as const;
   for (const [template, path, schemaName] of routes) {
@@ -254,4 +256,17 @@ test("sector benchmarks agree across the page, REST, Markdown and MCP", async ({
 
   expect((await request.get("/api/v1/sectors/semiconductors?ticker=JPM")).status()).toBe(404);
   expect((await request.get("/api/v1/sectors/not-a-sector")).status()).toBe(404);
+});
+
+test("lens endpoints keep each lens's own ranking and link from the lens page", async ({ request }) => {
+  const page = await request.get("/lenses/buyback-cannibals");
+  expect(page.headers()["link"]).toContain('</api/public/lenses/buyback-cannibals?format=markdown>; rel="alternate"; type="text/markdown"');
+  const lens = await (await request.get("/api/v1/lenses/buyback-cannibals?limit=10")).json();
+  expect(lens).toMatchObject({ lens: "buyback-cannibals", title: "Buybacks", returned: lens.companies.length });
+  const shrinkage = lens.companies.map((c: { net_dilution_4y_cagr_pct: number }) => c.net_dilution_4y_cagr_pct);
+  expect(shrinkage).toEqual([...shrinkage].sort((a, b) => a - b));
+  const text = await (await request.get("/api/v1/lenses/buyback-cannibals?limit=10", { headers: markdown })).text();
+  expect(text).toContain(`| 1 | [${lens.companies[0].ticker}]`);
+  expect((await request.get("/api/v1/lenses/not-a-lens")).status()).toBe(404);
+  expect((await request.get("/api/v1/lenses/buyback-cannibals?limit=0")).status()).toBe(400);
 });

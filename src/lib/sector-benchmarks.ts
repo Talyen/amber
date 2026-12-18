@@ -143,6 +143,7 @@ export function buildSectorDetail(rows: readonly SectorBenchmarkRow[], sector: s
 
 const pct = (value: number | null) => value === null ? "N/A" : `${value.toFixed(1)}%`;
 const signed = (value: number | null) => value === null ? "N/A" : `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
+const points = (value: number | null) => value === null ? "N/A" : `${value > 0 ? "+" : ""}${value.toFixed(1)} pts`;
 
 export function formatSectorListMarkdown(list: ReturnType<typeof buildSectorList>) {
   return [
@@ -179,7 +180,7 @@ export function formatSectorMarkdown(detail: ReturnType<typeof buildSectorDetail
     lines.push(
       `## ${v.ticker} against the median (percentage points)`,
       "",
-      `True FCF margin ${signed(v.true_fcf_margin_pts)}, SBC / revenue ${signed(v.sbc_pct_revenue_pts)}, share change ${signed(v.net_dilution_4y_cagr_pts)}, priced-in growth ${signed(v.implied_10y_revenue_cagr_pts)}.`,
+      `True FCF margin ${points(v.true_fcf_margin_pts)}, SBC / revenue ${points(v.sbc_pct_revenue_pts)}, share change ${points(v.net_dilution_4y_cagr_pts)}, priced-in growth ${points(v.implied_10y_revenue_cagr_pts)}.`,
       "",
     );
   }

@@ -24,3 +24,20 @@ const usage = await sql`
 `;
 console.log(`\nMCP and public API requests, last ${days} days`);
 console.table(usage);
+
+// Conversions come from the records each flow already keeps, so no extra writes are needed.
+// A re-confirmed subscriber counts on their latest confirmation; withdrawn Arena entries are gone.
+const conversions = await sql`
+  WITH days AS (
+    SELECT generate_series((now() at time zone 'UTC')::date - ${days - 1}::int, (now() at time zone 'UTC')::date, interval '1 day')::date AS day
+  )
+  SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+    (SELECT count(*)::int FROM "user" u WHERE (u.created_at at time zone 'UTC')::date = d.day) AS accounts,
+    (SELECT count(*)::int FROM weekly_digest_subscribers s WHERE (s.created_at at time zone 'UTC')::date = d.day) AS digest_requests,
+    (SELECT count(*)::int FROM weekly_digest_subscribers s WHERE (s.confirmed_at at time zone 'UTC')::date = d.day) AS digest_confirmations,
+    (SELECT count(*)::int FROM arena_portfolios p WHERE p.is_bot = 0 AND (p.locked_at at time zone 'UTC')::date = d.day) AS arena_entries
+  FROM days d
+  ORDER BY d.day DESC
+`;
+console.log(`\nAccount, Sunday Signal and Arena conversions, last ${days} days (divide by Vercel Analytics page views for rates)`);
+console.table(conversions);

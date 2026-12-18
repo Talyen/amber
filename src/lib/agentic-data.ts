@@ -364,6 +364,8 @@ export function screenCompaniesForAgent<T extends SearchIndexEntry>(
   filters: AgentScreenerFilters,
   lensContext?: LensFilterContext,
   withValuation?: (entry: T) => SearchIndexEntry,
+  /** "lens" ranks a lens's matches the way its page does; the default is largest company first. */
+  order: "market_cap" | "lens" = "market_cap",
 ) {
   let list: readonly T[] = entries;
 
@@ -396,23 +398,28 @@ export function screenCompaniesForAgent<T extends SearchIndexEntry>(
   }
 
   const lens = DISCOVERY_LENSES.find(({ id }) => id === filters.lens);
+  const byMarketCap = (a: SearchIndexEntry, b: SearchIndexEntry) => b.marketCap - a.marketCap;
+  const rank = lens && order === "lens"
+    ? (a: SearchIndexEntry, b: SearchIndexEntry) => lens.sort(a, b, lensContext) || byMarketCap(a, b)
+    : byMarketCap;
   // Only Underpriced needs published valuations to determine membership.
   if (lens?.id === "underpriced" && withValuation) {
     const valued = list.map(withValuation).filter(entry => lens.filter(entry, lensContext));
-    return formatScreenerMatches(valued, filters);
+    return formatScreenerMatches(valued, filters, rank);
   }
   if (lens) list = list.filter(entry => lens.filter(entry, lensContext));
-  return formatScreenerMatches(list, filters, withValuation);
+  return formatScreenerMatches(list, filters, rank, withValuation);
 }
 
 function formatScreenerMatches<T extends SearchIndexEntry>(
   list: readonly T[],
   filters: AgentScreenerFilters,
+  rank: (a: SearchIndexEntry, b: SearchIndexEntry) => number,
   withValuation?: (entry: T) => SearchIndexEntry,
 ) {
   const limit = Math.max(1, Math.min(50, Math.round(filters.limit ?? 20)));
 
-  const page = topRanked(list, limit, (a, b) => b.marketCap - a.marketCap);
+  const page = topRanked(list, limit, rank);
   const companies = withValuation ? page.map(withValuation) : page;
   return {
     total_matches: list.length,

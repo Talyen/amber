@@ -40,6 +40,9 @@ const sectorListItem = {
   prices_as_of: nullableDate, url: uri, api_url: uri,
 };
 const sectorSummary = { method: string, ...sectorListItem };
+const lensSummary = {
+  lens: string, title: string, subtitle: string, criteria: string, why_it_matters: string, url: uri, api_url: uri,
+};
 const operatingValuation = {
   type: "object",
   description: "Dated operating-company valuation. Prices and targets are in USD per share. The estimate is based on development evidence and independent long-horizon results are pending.",
@@ -174,6 +177,18 @@ const schemas = {
       description: "Present when ticker is given: the company's figure minus the sector median, in percentage points.",
     } } };
   })(),
+  LensListResponse: fields({ lenses: array(fields(lensSummary)) }),
+  LensResponse: fields({
+    ...lensSummary, total_matches: integer, returned: integer,
+    companies: array({
+      ...fields({
+        ticker: string, name: string, sector: string, market_cap_m: integer, ...companyMetrics, url: uri,
+        fair_value_usd: nullableNumber, fair_value_upside_pct: nullableNumber,
+      }),
+      description: "Matches in the lens's own ranking, the same order as its page. Valuation objects appear as in the screener response.",
+      additionalProperties: true,
+    }),
+  }),
   SignalsResponse: fields({
     filing_diffs: array(fields({ ...filingDiff, ticker: string, company_name: string })),
     insider_buys: array(fields({ ...insiderBuy, id: string, ticker: string, url: uri })),
@@ -281,6 +296,28 @@ export function GET() {
           responses: {
             ...responses("SectorBenchmarkResponse", "Unsupported API version.", true),
             "404": error("Sector is not covered, or the ticker is not in that sector."),
+          },
+        },
+      },
+      "/api/v1/lenses": {
+        get: {
+          operationId: "listLenses",
+          summary: "List curated screener lenses with their criteria",
+          parameters: [query("format", { type: "string", enum: ["json", "markdown"] }), version],
+          responses: responses("LensListResponse", "Unsupported API version.", true),
+        },
+      },
+      "/api/v1/lenses/{lens}": {
+        get: {
+          operationId: "getLens",
+          summary: "Get a lens's matches in its own ranking, with the criteria that define it",
+          parameters: [
+            { name: "lens", in: "path", required: true, schema: { type: "string", enum: DISCOVERY_LENSES.map((l) => l.id) } },
+            query("limit", limit), query("format", { type: "string", enum: ["json", "markdown"] }), version,
+          ],
+          responses: {
+            ...responses("LensResponse", "Unsupported API version or invalid limit.", true),
+            "404": error("No lens has that name."),
           },
         },
       },

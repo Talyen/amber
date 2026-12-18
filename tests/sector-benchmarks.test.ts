@@ -32,7 +32,7 @@ test("a company's gap to its sector median is given in percentage points", () =>
     ticker: "NVDA", true_fcf_margin_pts: 35, sbc_pct_revenue_pts: 0, net_dilution_4y_cagr_pts: -0.4, implied_10y_revenue_cagr_pts: 2,
   });
   assert.deepEqual(detail.members.map(m => m.ticker), ["NVDA", "AMD", "INTC"]);
-  assert.match(formatSectorMarkdown(detail), /NVDA against the median[\s\S]+True FCF margin \+35\.0%/);
+  assert.match(formatSectorMarkdown(detail), /NVDA against the median[\s\S]+True FCF margin \+35\.0 pts/);
 });
 
 test("sectors are found by name or slug and listed largest first", () => {

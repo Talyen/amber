@@ -56,6 +56,16 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Link", value: AGENT_DISCOVERY_LINKS }],
       },
       {
+        source: "/lenses/:lens([a-z0-9-]{1,40})",
+        headers: [
+          {
+            key: "Link",
+            // Next reads `?` after a param as "optional"; the second `?` is the literal query mark.
+            value: `${AGENT_DISCOVERY_LINKS}, </api/public/lenses/:lens??format=markdown>; rel="alternate"; type="text/markdown"`,
+          },
+        ],
+      },
+      {
         source: "/sectors/:slug([a-z0-9-]{1,80})",
         headers: [
           {

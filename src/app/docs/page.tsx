@@ -106,7 +106,7 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
                   GET /api/v1/sectors/{"{sector}"}
                 </div>
                 <p className="mt-1.5">
-                  Sector medians for True FCF margin, stock compensation, share change and priced-in growth, with every covered company. Add <code className="font-mono-num text-xs">ticker</code> to get that company&apos;s gap to each median. <code className="font-mono-num text-xs">/api/v1/sectors</code> lists all sectors and their slugs.
+                  Sector medians for True FCF margin, stock compensation, share change and priced-in growth, with every covered company. Add <code className="font-mono-num text-xs">ticker</code> to get that company&apos;s gap to each median. <code className="font-mono-num text-xs">/api/v1/sectors</code> lists all sectors and their slugs. For a curated screen ranked the way its page ranks it, use <code className="font-mono-num text-xs">/api/v1/lenses/{"{lens}"}</code>; <code className="font-mono-num text-xs">/api/v1/lenses</code> lists them with their criteria.
                 </p>
                 <pre className="mt-2.5 overflow-x-auto rounded-lg bg-[var(--bg)] p-2.5 font-mono-num text-xs text-[var(--text-primary)]">
 {`curl -s "${SITE_URL}/api/v1/sectors/semiconductors?ticker=NVDA"`}

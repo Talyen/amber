@@ -32,7 +32,7 @@ export function restOperation(path: string): string {
   const [, , version, resource] = path.split("/");
   if (version !== "public" && version !== "v1") return "other";
   if (resource === "t") return "company";
-  if (resource === "screener" || resource === "signals" || resource === "sectors") return resource;
+  if (resource === "screener" || resource === "signals" || resource === "sectors" || resource === "lenses") return resource;
   return "other";
 }
 
