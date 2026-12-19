@@ -267,6 +267,16 @@ test("lens endpoints keep each lens's own ranking and link from the lens page", 
   expect(shrinkage).toEqual([...shrinkage].sort((a, b) => a - b));
   const text = await (await request.get("/api/v1/lenses/buyback-cannibals?limit=10", { headers: markdown })).text();
   expect(text).toContain(`| 1 | [${lens.companies[0].ticker}]`);
+  const mcpLens = await request.post("/api/mcp", {
+    headers: { Accept: "application/json, text/event-stream" },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "amber_get_lenses", arguments: { lens: "buyback-cannibals", limit: 10 } } },
+  });
+  expect((await mcpLens.json()).result.content[0].text).toBe(text);
+  const mcpLensList = await request.post("/api/mcp", {
+    headers: { Accept: "application/json, text/event-stream" },
+    data: { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "amber_get_lenses", arguments: {} } },
+  });
+  expect((await mcpLensList.json()).result.content[0].text).toContain("buyback-cannibals");
   expect((await request.get("/api/v1/lenses/not-a-lens")).status()).toBe(404);
   expect((await request.get("/api/v1/lenses/buyback-cannibals?limit=0")).status()).toBe(400);
 });

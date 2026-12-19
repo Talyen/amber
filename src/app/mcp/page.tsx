@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 const tools = [
   ["amber_get_company", "Get cash flow, dilution, valuation and recent SEC activity for one ticker."],
   ["amber_screen_companies", "Find companies by sector, financial thresholds or a screener lens."],
+  ["amber_get_lenses", "List curated discovery lenses or fetch one lens in its own ranking."],
   ["amber_compare_companies", "Compare two to five covered companies and get a shareable link."],
   ["amber_get_sector_benchmarks", "Place a company against its sector's medians, or list every sector."],
   ["amber_get_recent_signals", "Find filing changes and open-market insider purchases."],

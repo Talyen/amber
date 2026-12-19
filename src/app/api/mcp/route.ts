@@ -14,12 +14,19 @@ function isOperatingShadowPreview() {
 }
 
 const MCP_PROTOCOL_VERSION = "2025-03-26";
+const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
 
 const TOOLS = [
   {
     name: "amber_get_company",
     description:
-      "Get SEC EDGAR-verified fundamentals for a public US company, including a dated five-year operating valuation when available, True Free Cash Flow, stock-based compensation, share dilution, Reverse DCF, balance sheet, recent filing diffs, and insider buys. Includes canonical Amber links.",
+      "Use for any single US public company lookup (e.g. NVDA, AAPL, MSFT, JPM). Returns SEC EDGAR-verified fundamentals, dated five-year official valuation when available, True Free Cash Flow (OCF minus CapEx minus SBC), stock-based compensation burden, 4-year share dilution, Reverse DCF implied growth, balance sheet, recent filing diffs, and insider buys, with canonical Amber links.",
+    annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: "object",
       properties: {
@@ -34,12 +41,13 @@ const TOOLS = [
   {
     name: "amber_screen_companies",
     description:
-      "Screen Nasdaq and NYSE companies by cash flow, stock-based compensation, share dilution, priced-in growth, sector, or curated discovery lenses. Results include dated fair-value estimates when available.",
+      "Use to filter and rank Nasdaq and NYSE companies by custom financial thresholds (True FCF margin, SBC % of revenue, 4Y share dilution, Reverse DCF implied growth, market cap, sector, or lens). Returns matching tickers with dated fair-value estimates when available.",
+    annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: "object",
       properties: {
-        lens: { type: "string", description: "Optional lens slug." },
-        sector: { type: "string", description: "Optional sector name or slug (e.g. technology, healthcare)." },
+        lens: { type: "string", description: "Optional lens slug (cash-machines, buyback-cannibals, underpriced, rule-of-40, hidden-dilution, insider-buys, material-events)." },
+        sector: { type: "string", description: "Optional sector name or slug (e.g. technology, healthcare, semiconductors)." },
         minTrueFcfMargin: { type: "number", description: "Minimum True FCF margin %." },
         maxSbcPct: { type: "number", description: "Maximum SBC % of revenue." },
         maxImpliedCagr: { type: "number", description: "Maximum priced-in 10Y revenue CAGR %." },
@@ -50,9 +58,31 @@ const TOOLS = [
     },
   },
   {
+    name: "amber_get_lenses",
+    description:
+      "Use to list Amber's curated discovery lenses (Cash Machines, Buybacks, Underpriced, Rule of 40, High SBC, Insider Buys, Material Events) or fetch one lens's companies in that lens's own ranking with criteria and canonical links. Omit lens to list all curated lenses.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: "object",
+      properties: {
+        lens: {
+          type: "string",
+          description: "Optional lens slug (e.g. cash-machines, buyback-cannibals, underpriced, rule-of-40, hidden-dilution, insider-buys, material-events).",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 50,
+          description: "Max companies to return when a lens is specified (default 15).",
+        },
+      },
+    },
+  },
+  {
     name: "amber_compare_companies",
     description:
-      "Compare 2 to 5 public companies side-by-side on Market Cap, True FCF Margin, Stock-Based Compensation %, 4Y share dilution, and Reverse DCF priced-in growth, returning a shareable Amber comparison URL.",
+      "Use to compare 2 to 5 public companies side by side on Market Cap, True FCF Margin, Stock-Based Compensation %, 4Y share dilution, and Reverse DCF priced-in growth. Returns structured metrics and a shareable Amber comparison URL.",
+    annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: "object",
       properties: {
@@ -71,7 +101,8 @@ const TOOLS = [
   {
     name: "amber_get_sector_benchmarks",
     description:
-      "Get sector medians for True FCF margin, stock-based compensation, 4Y share change, and priced-in 10Y revenue growth, with the sector's covered companies. Pass a ticker to place that company against its sector median, or omit both arguments to list every sector.",
+      "Use to compare a company against its sector medians (True FCF margin, stock-based compensation, 4Y share change, priced-in 10Y revenue growth) or inspect a sector's covered peers. Pass a ticker to place that company against its sector median, or omit both arguments to list every sector.",
+    annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: "object",
       properties: {
@@ -83,7 +114,8 @@ const TOOLS = [
   {
     name: "amber_get_recent_signals",
     description:
-      "Fetch recent high-signal SEC 10-K/10-Q filing prose diffs, Form 8-K events, and open-market Form 4 insider purchases across the market or for a specific ticker.",
+      "Use to fetch recent high-signal SEC 10-K/10-Q filing prose diffs, Form 8-K material events, and open-market Form 4 insider purchases across the market or for a specific ticker.",
+    annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: "object",
       properties: {
@@ -234,7 +266,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       capabilities: { tools: {} },
       serverInfo: {
         name: "amber-finance",
-        version: "1.0.0",
+        version: "1.1.0",
       },
     });
   }
@@ -294,6 +326,34 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       const { result } = await getPublicScreener({ limit: 15, ...filters });
       return rpcOk(id, {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+      });
+    }
+
+    if (toolName === "amber_get_lenses") {
+      const lensArg = typeof args.lens === "string" ? args.lens.trim() : "";
+      const rawLimit = args.limit === undefined ? 15 : args.limit;
+      if (typeof rawLimit !== "number" || !Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 50) {
+        return rpcError(id, -32602, "limit must be a whole number from 1 to 50.");
+      }
+      const [lenses, { getPublicScreener }] = await Promise.all([
+        import("@/lib/lens-agent"),
+        import("@/data/public-market"),
+      ]);
+      if (!lensArg) {
+        return rpcOk(id, {
+          content: [{ type: "text", text: lenses.formatLensListMarkdown(lenses.buildLensList()) }],
+        });
+      }
+      const lens = lenses.findLens(lensArg);
+      if (!lens) {
+        return rpcOk(id, {
+          isError: true,
+          content: [{ type: "text", text: `No curated lens matches "${lensArg}". Call amber_get_lenses without arguments to list all lenses.` }],
+        });
+      }
+      const { result } = await getPublicScreener({ lens: lens.id, limit: rawLimit }, "lens");
+      return rpcOk(id, {
+        content: [{ type: "text", text: lenses.formatLensMarkdown(lenses.buildLensDetail(lens, result)) }],
       });
     }
 

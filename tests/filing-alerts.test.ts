@@ -4,7 +4,31 @@ import { neon, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { dispatchFilingAlerts } from "../scripts/send-filing-alerts.ts";
 import { requestAlertConfirmation } from "../src/data/alert-subscriptions.ts";
-import { canRetryAlertDelivery, filingAlertEmailIsVerified, sendAlertEmail } from "../src/lib/alert-email.ts";
+import { canRetryAlertDelivery, filingAlertEmailIsVerified, renderFilingAlertHtml, sendAlertEmail } from "../src/lib/alert-email.ts";
+
+test("filing alert HTML includes an escaped saved thesis check when drift is provided", () => {
+  const base = {
+    companyName: "Example Corp",
+    ticker: "ABC",
+    filingType: "10-Q",
+    filingDate: "2026-12-19",
+    accession: "0000000001-26-000001",
+    companyUrl: "https://amberstocks.com/t/ABC",
+    unsubscribeUrl: "https://amberstocks.com/api/alerts/manage?action=unsubscribe&token=abc",
+  };
+  assert.doesNotMatch(renderFilingAlertHtml(base), /SAVED THESIS CHECK/);
+  const html = renderFilingAlertHtml({
+    ...base,
+    thesisDrift: {
+      status: "trailing",
+      lens: "fcf",
+      summary: "8.0% rev CAGR trails 15.0% thesis (-7.0 pts) <check>",
+    },
+  });
+  assert.match(html, /SAVED THESIS CHECK \(FCF\)/);
+  assert.match(html, /Trailing/);
+  assert.match(html, /&lt;check&gt;/);
+});
 
 test("only the signed-in account's verified email can skip filing alert confirmation", () => {
   const email = "reader@example.test";

@@ -132,7 +132,7 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
               3. Model Context Protocol (MCP) Server
             </h2>
             <p className="mt-2">
-              Connect Claude Desktop, Cursor, or any Streamable HTTP MCP client directly to <code className="font-mono-num text-xs text-[var(--text-primary)]">{SITE_URL}/api/mcp</code>. Available tools: <code className="font-mono-num text-xs">amber_get_company</code>, <code className="font-mono-num text-xs">amber_screen_companies</code>, <code className="font-mono-num text-xs">amber_compare_companies</code>, <code className="font-mono-num text-xs">amber_get_sector_benchmarks</code>, and <code className="font-mono-num text-xs">amber_get_recent_signals</code>.
+              Connect Claude Desktop, Cursor, or any Streamable HTTP MCP client directly to <code className="font-mono-num text-xs text-[var(--text-primary)]">{SITE_URL}/api/mcp</code>. Available tools: <code className="font-mono-num text-xs">amber_get_company</code>, <code className="font-mono-num text-xs">amber_screen_companies</code>, <code className="font-mono-num text-xs">amber_get_lenses</code>, <code className="font-mono-num text-xs">amber_compare_companies</code>, <code className="font-mono-num text-xs">amber_get_sector_benchmarks</code>, and <code className="font-mono-num text-xs">amber_get_recent_signals</code>.
             </p>
             <pre className="mt-3 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 font-mono-num text-xs text-[var(--text-primary)]">
 {`{

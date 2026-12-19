@@ -35,6 +35,12 @@ export interface FilingDiffHighlight {
   summary: string;
 }
 
+export interface FilingAlertThesisDrift {
+  status: "ahead" | "on_track" | "trailing";
+  lens: string;
+  summary: string;
+}
+
 export function renderFilingAlertHtml(params: {
   companyName: string;
   ticker: string;
@@ -44,6 +50,7 @@ export function renderFilingAlertHtml(params: {
   companyUrl: string;
   unsubscribeUrl: string;
   highlights?: FilingDiffHighlight[];
+  thesisDrift?: FilingAlertThesisDrift | null;
 }) {
   const ticker = escapeAlertHtml(params.ticker);
   const filingType = escapeAlertHtml(params.filingType);
@@ -74,6 +81,29 @@ export function renderFilingAlertHtml(params: {
         </div>`
       : "";
 
+  const driftStatusLabel = params.thesisDrift
+    ? params.thesisDrift.status === "trailing"
+      ? "Trailing"
+      : params.thesisDrift.status === "ahead"
+        ? "Ahead"
+        : "On track"
+    : "";
+  const driftStatusColor = params.thesisDrift
+    ? params.thesisDrift.status === "trailing"
+      ? "#B91C1C"
+      : params.thesisDrift.status === "ahead"
+        ? "#15803D"
+        : "#52525B"
+    : "#52525B";
+  const thesisDriftBlock = params.thesisDrift
+    ? `
+        <div style="margin:16px 0;padding:14px 16px;background:#FAF8F5;border:1px solid #E7E2D8;border-radius:8px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#B45309;margin-bottom:6px;">SAVED THESIS CHECK (${escapeAlertHtml(params.thesisDrift.lens.toUpperCase())})</div>
+          <div style="font-size:12px;font-weight:600;color:${driftStatusColor};margin-bottom:4px;">${driftStatusLabel}</div>
+          <div style="font-size:12px;color:#52525B;">${escapeAlertHtml(params.thesisDrift.summary)}</div>
+        </div>`
+    : "";
+
   return `
     <div style="font-family:Inter,system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#151517;">
       <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:#B45309;">AMBER / SEC FILING ALERT</div>
@@ -82,6 +112,7 @@ export function renderFilingAlertHtml(params: {
         A new <strong>${filingType}</strong> was filed on ${filingDate} (EDGAR ${accession}).
       </p>
       ${highlightsBlock}
+      ${thesisDriftBlock}
       <a href="${companyUrl}" style="display:inline-block;padding:10px 16px;background:#B45309;color:#fff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600;">
         Open ${ticker} in Amber →
       </a>

@@ -25,6 +25,7 @@ import {
   renderFilingAlertHtml,
   renderWatchlistDigestHtml,
   sendAlertEmail,
+  type FilingAlertThesisDrift,
   type WatchlistDigestItem,
 } from "../src/lib/alert-email.ts";
 import {
@@ -133,6 +134,99 @@ export async function dispatchFilingAlerts({
         highlights = [];
       }
 
+      // Best-effort check against the subscriber's saved thesis for this ticker (verified accounts only)
+      let thesisDrift: FilingAlertThesisDrift | null = null;
+      try {
+        const [savedPreset] = await db
+          .select({
+            ticker: userValuationPresets.ticker,
+            lens: userValuationPresets.lens,
+            revGrowth: userValuationPresets.revGrowth,
+            targetMargin: userValuationPresets.targetMargin,
+            exitMultiple: userValuationPresets.exitMultiple,
+            thesisNote: userValuationPresets.thesisNote,
+            updatedAt: userValuationPresets.updatedAt,
+          })
+          .from(userValuationPresets)
+          .innerJoin(user, eq(userValuationPresets.userId, user.id))
+          .where(and(
+            eq(userValuationPresets.ticker, item.ticker),
+            eq(user.emailVerified, true),
+            sql`lower(${user.email}) = ${item.email.trim().toLowerCase()}`,
+          ))
+          .limit(1);
+
+        if (savedPreset) {
+          const [companyRows, annualRows] = await db.batch([
+            db.select({
+              ticker: companies.ticker,
+              cik: companies.cik,
+              marketCap: companies.marketCap,
+              lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
+              price: companies.price,
+              priceAsOf: companies.priceAsOf,
+              lastFilingDate: companies.lastFilingDate,
+              sector: companies.sector,
+              businessFacts: companies.businessFacts,
+              cashAndEquiv: companies.cashAndEquiv,
+              totalDebt: companies.totalDebt,
+            })
+            .from(companies)
+            .where(eq(companies.ticker, item.ticker))
+            .limit(1),
+            db.select({
+              ticker: annualFinancials.ticker,
+              fiscalYear: annualFinancials.fiscalYear,
+              dilutedShares: annualFinancials.dilutedShares,
+              revenue: annualFinancials.revenue,
+              operatingCashFlow: annualFinancials.operatingCashFlow,
+              capex: annualFinancials.capex,
+              sbc: annualFinancials.sbc,
+              buybacks: annualFinancials.buybacks,
+              operatingIncome: annualFinancials.operatingIncome,
+              netIncome: annualFinancials.netIncome,
+              periodEndDate: annualFinancials.periodEndDate,
+              cashAndEquiv: annualFinancials.cashAndEquiv,
+              totalDebt: annualFinancials.totalDebt,
+              stockholdersEquity: annualFinancials.stockholdersEquity,
+              dividendsPaid: annualFinancials.dividendsPaid,
+            })
+            .from(annualFinancials)
+            .where(eq(annualFinancials.ticker, item.ticker))
+            .orderBy(asc(annualFinancials.sortOrder)),
+          ]);
+          const company = companyRows[0];
+          if (company && annualRows.length > 0 && isFreshPriceDate(company.priceAsOf, valuationAsOf)) {
+            const snapshot = resolveLiveValuationInput({
+              ...company,
+              annuals: annualRows,
+              lastFiling: { date: company.lastFilingDate, periodEnd: company.lastFilingPeriodEnd },
+            });
+            const drift = computeThesisDrift(
+              {
+                ticker: savedPreset.ticker,
+                lens: isScenarioLens(savedPreset.lens) ? savedPreset.lens : "fcf",
+                revGrowth: savedPreset.revGrowth,
+                targetMargin: savedPreset.targetMargin,
+                exitMultiple: savedPreset.exitMultiple,
+                thesisNote: savedPreset.thesisNote,
+                updatedAt: savedPreset.updatedAt.toISOString(),
+              },
+              {
+                ticker: company.ticker,
+                revenueCagr: computeRevenueCagr(snapshot.annuals),
+                scenarioBasis: buildScenarioBasis(snapshot, valuationAsOf),
+              },
+            );
+            if (drift) {
+              thesisDrift = { status: drift.status, lens: drift.lens, summary: drift.summary };
+            }
+          }
+        }
+      } catch {
+        thesisDrift = null;
+      }
+
       const unsubscribe = alertActionUrl(siteUrl, "unsubscribe", item.token);
       const companyUrl = new URL(`/t/${encodeURIComponent(item.ticker)}`, siteUrl).href;
       await sendAlertEmail(resendKey, `filing-alert/${item.token}/${item.accession}`, {
@@ -148,6 +242,7 @@ export async function dispatchFilingAlerts({
           companyUrl,
           unsubscribeUrl: unsubscribe,
           highlights,
+          thesisDrift,
         }),
       }, wait);
 

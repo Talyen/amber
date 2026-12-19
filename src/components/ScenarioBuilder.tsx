@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, Copy, Link2, Sparkles } from "lucide-react";
 import {
   type CompanySnapshot,
+  computeRevenueCagr,
   evaluateValuationSnapshot,
   computeScenarioProjection,
   computeScenarioReturn,
@@ -21,6 +22,7 @@ import {
 import { REVERSE_DCF_PARAMS, SCENARIO_PARAMS } from "@/lib/valuation-link";
 import {
   SCENARIO_INPUT_RANGES,
+  computeThesisDrift,
   isMeaningfulThesisChange,
   mergeThesisHistory,
   readLocalThesisHistory,
@@ -33,6 +35,7 @@ import {
   type SavedValuationPreset,
   type ThesisHistoryEntry,
 } from "@/lib/valuation-presets";
+import { openAuthDialog } from "@/components/AuthButton";
 import { ThesisHistoryPanel } from "@/components/ThesisHistoryPanel";
 import { UpsidePill } from "@/components/UpsidePill";
 import { authClient } from "@/lib/auth-client";
@@ -408,6 +411,27 @@ function ScenarioSession({
     item, projection: computeScenarioReturn(basis, item),
   })), [basis, communityTheses]);
 
+  const savedDrift = useMemo(() => {
+    const latest = thesisHistory[0];
+    if (!latest) return null;
+    return computeThesisDrift(
+      {
+        ticker: latest.ticker,
+        lens: latest.lens,
+        revGrowth: latest.revGrowth,
+        targetMargin: latest.targetMargin,
+        exitMultiple: latest.exitMultiple,
+        thesisNote: latest.thesisNote ?? null,
+        updatedAt: latest.createdAt,
+      },
+      {
+        ticker: company.ticker,
+        revenueCagr: computeRevenueCagr(company.annuals),
+        scenarioBasis: basis,
+      }
+    );
+  }, [thesisHistory, company.ticker, company.annuals, basis]);
+
   const showBaseIssue = activePreset === "base" && base.issue !== null;
   const isDefault = activePreset === "base" && lens === defaultLens;
   const verdict = projection.equityValueBeforeFloor <= 0
@@ -519,6 +543,19 @@ function ScenarioSession({
               className="mt-2 block w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2" />
             <button type="button" className="mt-2" onClick={() => setManualLink("")}>Done</button>
           </div>
+        )}
+        {!userId && thesisHistory.length > 0 && saveStatus !== "failed" && (
+          <p role="status" className="mt-2 text-xs text-[var(--text-secondary)]">
+            Saved on this device.{" "}
+            <button
+              type="button"
+              onClick={openAuthDialog}
+              className="font-medium text-[var(--amber)] hover:underline cursor-pointer"
+            >
+              Sign in to sync and get filing drift alerts
+            </button>
+            .
+          </p>
         )}
         {showingSavedDraft && (saveStatus === "local" || saveStatus === "failed") && (
           <p role="status" className="mt-2 text-xs text-[var(--text-secondary)]">
@@ -867,6 +904,29 @@ function ScenarioSession({
             </div>
           </div>
         </div>
+        {savedDrift && (
+          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs">
+            <span className="font-medium text-[var(--text-primary)]">
+              Saved thesis vs. actuals:{" "}
+              <span
+                className={
+                  savedDrift.status === "trailing"
+                    ? "text-[var(--negative)]"
+                    : savedDrift.status === "ahead"
+                      ? "text-[var(--positive)]"
+                      : "text-[var(--text-secondary)]"
+                }
+              >
+                {savedDrift.status === "trailing"
+                  ? "Trailing"
+                  : savedDrift.status === "ahead"
+                    ? "Ahead"
+                    : "On track"}
+              </span>
+            </span>
+            <span className="text-[var(--text-secondary)]">{savedDrift.summary}</span>
+          </div>
+        )}
       </section>
       )}
     </div>

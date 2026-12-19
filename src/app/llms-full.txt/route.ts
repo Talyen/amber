@@ -38,9 +38,10 @@ export function GET() {
 
 1. \`amber_get_company\`: Look up a single ticker for True FCF, SBC burden, 4-year share dilution, Reverse DCF implied growth, \`officialValuation\`, and recent filing/insider activity.
 2. \`amber_screen_companies\`: Filter and rank covered companies by sector, lens, minimum True FCF margin, maximum SBC % of revenue, or maximum dilution.
-3. \`amber_compare_companies\`: Compare 2 to 5 tickers side by side on cash flow, dilution, and valuation, returning a shareable \`/compare/...\` link.
-4. \`amber_get_sector_benchmarks\`: Fetch sector medians for a ticker or sector slug and compare the company's gap to each median in percentage points.
-5. \`amber_get_recent_signals\`: Fetch recent 10-K/10-Q prose diffs, Form 8-K material events, and Form 4 open-market insider buys.
+3. \`amber_get_lenses\`: List all curated discovery lenses with their criteria, or fetch one lens's companies in that lens's own ranking.
+4. \`amber_compare_companies\`: Compare 2 to 5 tickers side by side on cash flow, dilution, and valuation, returning a shareable \`/compare/...\` link.
+5. \`amber_get_sector_benchmarks\`: Fetch sector medians for a ticker or sector slug and compare the company's gap to each median in percentage points.
+6. \`amber_get_recent_signals\`: Fetch recent 10-K/10-Q prose diffs, Form 8-K material events, and Form 4 open-market insider buys.
 
 ## Read-Only REST API v1 (Keyless)
 

@@ -27,6 +27,7 @@ import type { PortfolioEntry } from "@/data/search-index";
 import { authClient } from "@/lib/auth-client";
 import { useWatchlist } from "@/lib/watchlist";
 import { useSavedValuationPresets } from "@/lib/use-saved-valuation-presets";
+import { openAuthDialog } from "@/components/AuthButton";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MetricHint } from "@/components/MetricHint";
@@ -820,6 +821,15 @@ function PortfolioSession({
       </button>
       {portfolioSaveError && <span role="alert" className="text-xs text-[var(--negative)]">{portfolioSaveError}</span>}
     </>
+  ) : holdings.length > 0 ? (
+    <button
+      type="button"
+      onClick={openAuthDialog}
+      className="btn-pill"
+    >
+      <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+      Sign in to save
+    </button>
   ) : null;
 
   return (
