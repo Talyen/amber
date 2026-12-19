@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { buildTickerMetadata, renderTickerView } from "../_shared";
+import { buildTickerMetadata, getTopWedgeStaticParams, renderTickerView } from "../_shared";
 
 export const revalidate = 604800;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
-  return [];
+  return getTopWedgeStaticParams();
 }
 
 export async function generateMetadata({

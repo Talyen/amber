@@ -517,8 +517,11 @@ export function getFundamentalsIndex(
   return getCurrentIndex(options?.forSocialImage ?? false);
 }
 
-export const getSearchIndexSource = cache(async () => {
-  const [rows, lookups] = await Promise.all([getCurrentIndex(), getValuationLookups()]);
+export const getSearchIndexSource = cache(async (forSocialImage = false) => {
+  const [rows, lookups] = await Promise.all([
+    getCurrentIndex(forSocialImage),
+    getValuationLookups({ forSocialImage }),
+  ]);
   function withValuation(row: SearchIndexEntryWithBaseScenario) {
     const { official, operating } = lookups.company(row.ticker, row.sourceCik);
     return applyOfficialCompanyValuation(toSearchIndexEntry(row), official, operating);
@@ -526,8 +529,8 @@ export const getSearchIndexSource = cache(async () => {
   return { rows, withValuation };
 });
 
-export const getSearchIndex = cache(async (): Promise<SearchIndexEntry[]> => {
-  const { rows, withValuation } = await getSearchIndexSource();
+export const getSearchIndex = cache(async (options?: { forSocialImage?: boolean }): Promise<SearchIndexEntry[]> => {
+  const { rows, withValuation } = await getSearchIndexSource(options?.forSocialImage ?? false);
   return rows.map(withValuation);
 });
 

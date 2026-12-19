@@ -15,7 +15,10 @@ export async function GET(request: Request) {
   ].slice(0, MAX_COMPARE_TICKERS);
 
   if (tickers.length === 0) {
-    return NextResponse.json({ series: [] });
+    return NextResponse.json(
+      { series: [] },
+      { headers: { "Cache-Control": "public, s-maxage=3600" } }
+    );
   }
 
   const series = await getCompareHistory(tickers);

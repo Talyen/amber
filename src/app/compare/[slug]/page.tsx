@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { getCompareHistory, getFundamentalsIndex, getComparisonEntries } from "@/data/repository";
+import { getAllTickers, getCompareHistory, getComparisonEntries } from "@/data/repository";
 import { CompareStudio } from "@/components/CompareStudio";
 import { canonicalComparisonSlug, POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 import { SITE_URL } from "@/lib/site";
@@ -10,15 +10,13 @@ export const revalidate = 604800;
 export const dynamicParams = true;
 
 const getComparisonTickers = cache(async (slug: string) => {
-  const entries = await getFundamentalsIndex();
-  const tickers = resolveComparisonTickers(slug, new Set(entries.map((entry) => entry.ticker)));
+  const tickers = resolveComparisonTickers(slug, new Set(await getAllTickers()));
   if (tickers.length === 0) notFound();
   return tickers;
 });
 
 export async function generateStaticParams() {
-  const entries = await getFundamentalsIndex();
-  const available = new Set(entries.map((entry) => entry.ticker));
+  const available = new Set(await getAllTickers());
   return POPULAR_COMPARE_SLUGS
     .filter((slug) => resolveComparisonTickers(slug, available).length > 0)
     .map((slug) => ({ slug }));

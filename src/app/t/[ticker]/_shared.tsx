@@ -4,6 +4,7 @@ import { topRanked } from "@/lib/top-ranked";
 import { notFound } from "next/navigation";
 import {
   getCompanySnapshot,
+  getFundamentalsIndex,
   getInsiderTrades,
   getRelatedComparisonsForTicker,
   getTickerSectorContext,
@@ -22,6 +23,17 @@ import { getValuationLookups } from "@/lib/official-valuation-reader";
 import { sectorSlug } from "@/lib/agentic-data";
 
 export type TickerWedgeView = "overview" | "sbc" | "valuation" | "filings";
+
+const TOP_WEDGE_PREBUILD_LIMIT = 150;
+
+/** Prebuild the top 150 issuers by market cap (matching sitemap.ts) so wedge pages start warm after deploy. */
+export async function getTopWedgeStaticParams() {
+  const index = await getFundamentalsIndex();
+  return [...index]
+    .sort((a, b) => b.marketCap - a.marketCap)
+    .slice(0, TOP_WEDGE_PREBUILD_LIMIT)
+    .map((entry) => ({ ticker: entry.ticker }));
+}
 
 const getCompanyValuation = cache(computeCompanyValuation);
 

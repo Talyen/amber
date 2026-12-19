@@ -18,7 +18,9 @@ export default async function LensOgImage({
   const { slug } = await params;
   const lens = DISCOVERY_LENSES.find((l) => l.id === slug);
   const [entries, ctx] = lens ? await Promise.all([
-    lens.id === "underpriced" ? getSearchIndex() : getFundamentalsIndex(),
+    lens.id === "underpriced"
+      ? getSearchIndex({ forSocialImage: true })
+      : getFundamentalsIndex({ forSocialImage: true }),
     getPublicLensContext(lens.id),
   ]) : [[], undefined];
   const matches = lens ? entries.filter((e) => lens.filter(e, ctx)).sort((a, b) => lens.sort(a, b, ctx)) : [];

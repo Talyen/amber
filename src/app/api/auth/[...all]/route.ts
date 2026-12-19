@@ -1,5 +1,10 @@
-import { toNextJsHandler } from "better-auth/next-js";
-import { getAuth } from "@/lib/auth";
+async function getAuthHandler() {
+  const [{ toNextJsHandler }, { getAuth }] = await Promise.all([
+    import("better-auth/next-js"),
+    import("@/lib/auth"),
+  ]);
+  return toNextJsHandler(getAuth());
+}
 
 const SESSION_TOKEN_COOKIE_RE = /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=/;
 const SESSION_SET_COOKIE_RE = /^(?:__Secure-)?better-auth\.session_token=([^;]+)/;
@@ -56,7 +61,7 @@ export async function GET(request: Request) {
         })
       : authUnavailable();
   }
-  const handler = toNextJsHandler(getAuth());
+  const handler = await getAuthHandler();
   const response = await handler.GET(request);
   if (setsActiveSessionCookie(response)) {
     return withHintCookie(request, response, "1");
@@ -81,7 +86,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (!process.env.DATABASE_URL) return authUnavailable();
   const pathname = new URL(request.url).pathname;
-  const handler = toNextJsHandler(getAuth());
+  const handler = await getAuthHandler();
   const response = await handler.POST(request);
   if (pathname === "/api/auth/sign-out") {
     return withHintCookie(request, response, "0");
