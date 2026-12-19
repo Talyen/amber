@@ -15,7 +15,7 @@ import { reconcileFilingInputs } from "@/data/filing-supplements";
 import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import { withValuationBusinessFacts } from "@/data/valuation-business-facts";
 import { applyOfficialCompanyValuation, buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, toSectorPeer, type SearchIndexEntryWithBaseScenario, type SectorPeer } from "@/data/search-index";
-import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers, toComparisonEntry } from "@/lib/compare";
+import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers, toComparisonEntry, toComparisonValuation, type ComparisonEntry } from "@/lib/compare";
 import { buildCompareCompanyHistory, COMPARE_HISTORY_YEARS, type CompareCompanyHistory } from "@/lib/compare-history";
 import { normalizeCompanyName } from "@/lib/company-name";
 import { exchangeDate } from "@/lib/market-price";
@@ -534,9 +534,28 @@ export const getSearchIndex = cache(async (options?: { forSocialImage?: boolean 
   return rows.map(withValuation);
 });
 
+type CachedComparisonCatalogRow = ComparisonEntry & { sourceCik: string | null };
+
+async function getComparisonCatalog(forSocialImage = false): Promise<CachedComparisonCatalogRow[]> {
+  const build = async (): Promise<CachedComparisonCatalogRow[]> => {
+    const rows = await getCurrentIndex(forSocialImage);
+    return rows.map((row) => ({ ...toComparisonEntry(row), sourceCik: row.sourceCik ?? null }));
+  };
+
+  if (!isDbAvailable()) return build();
+
+  return unstable_cache(
+    build,
+    [forSocialImage ? "amber-comparison-catalog-og-v1" : "amber-comparison-catalog-v1"],
+    forSocialImage
+      ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
+      : { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
+  )();
+}
+
 export async function getComparisonEntries(slug?: string, options?: { forSocialImage?: boolean }) {
   const [rows, lookups] = await Promise.all([
-    getCurrentIndex(options?.forSocialImage ?? false),
+    getComparisonCatalog(options?.forSocialImage ?? false),
     getValuationLookups(options),
   ]);
   let selected = rows;
@@ -544,8 +563,9 @@ export async function getComparisonEntries(slug?: string, options?: { forSocialI
     const byTicker = new Map(rows.map(row => [row.ticker, row]));
     selected = resolveComparisonTickers(slug, byTicker).map(ticker => byTicker.get(ticker)!);
   }
-  return selected.map(row => toComparisonEntry({
-    ...row, officialValuation: lookups.official(row.ticker, row.sourceCik),
+  return selected.map(({ sourceCik, ...entry }) => ({
+    ...entry,
+    officialValuation: toComparisonValuation(lookups.official(entry.ticker, sourceCik)),
   }));
 }
 
@@ -938,9 +958,8 @@ const getFilingDiffByIdCached = cache(async (
         return row ? toMarketFilingDiff(row) : null;
       },
       [forSocialImage ? "amber-filing-diff-og-v1" : "amber-filing-diff-by-id-v1", id],
-      forSocialImage
-        ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
-        : { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
+      // Filing diff permalinks are immutable once published, so do not purge them on nightly runs.
+      { revalidate: DAILY_DATA_REVALIDATE_SECONDS },
     );
     try {
       const row = await cachedFetch();

@@ -5,7 +5,7 @@ type ComparisonValuation =
   | { status: "unavailable"; reason: string }
   | { status: "valued"; fairValue: number; fiveYearTarget: number; valuationDate: string; price?: number; upside?: number };
 
-function toComparisonValuation(value: NonNullable<SearchIndexEntry["officialValuation"]>): ComparisonValuation {
+export function toComparisonValuation(value: NonNullable<SearchIndexEntry["officialValuation"]>): ComparisonValuation {
   if (value.status === "unavailable") return { status: value.status, reason: value.reason };
   const { status, fairValue, fiveYearTarget, valuationDate, comparison } = value;
   return { status, fairValue, fiveYearTarget, valuationDate, price: comparison.price, upside: comparison.upside };
@@ -73,4 +73,31 @@ export function resolveComparisonTickers(
     return [];
   }
   return tickers.every((ticker) => available.has(ticker)) ? tickers : [];
+}
+
+/** Deterministic list of popular + same-sector peer comparisons shared by sitemap and prebuild. */
+export function buildSitemapCompareSlugs(
+  entries: readonly { ticker: string; sector: string; marketCap: number }[]
+): string[] {
+  const available = new Set(entries.map((entry) => entry.ticker));
+  const compareSlugSet = new Set<string>(
+    POPULAR_COMPARE_SLUGS.filter((slug) => resolveComparisonTickers(slug, available).length > 0)
+  );
+  const bySector = new Map<string, { ticker: string; marketCap: number }[]>();
+  for (const e of entries) {
+    const list = bySector.get(e.sector) ?? [];
+    list.push(e);
+    bySector.set(e.sector, list);
+  }
+  for (const [, sectorList] of bySector) {
+    const top = [...sectorList]
+      .sort((a, b) => b.marketCap - a.marketCap)
+      .slice(0, 12);
+    for (let i = 0; i < top.length; i++) {
+      for (let j = i + 1; j < Math.min(top.length, i + 4); j++) {
+        compareSlugSet.add(canonicalComparisonSlug([top[i].ticker, top[j].ticker]));
+      }
+    }
+  }
+  return [...compareSlugSet];
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, FileDiff } from "lucide-react";
-import { getFilingDiffById } from "@/data/repository";
+import { getFilingDiffById, getRecentFilingDiffs } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SITE_URL } from "@/lib/site";
@@ -10,8 +10,9 @@ import { SITE_URL } from "@/lib/site";
 export const revalidate = 604800;
 export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return [];
+export async function generateStaticParams() {
+  const recentDiffs = await getRecentFilingDiffs(200);
+  return recentDiffs.map((diff) => ({ id: diff.id }));
 }
 
 export async function generateMetadata({

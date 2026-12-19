@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getFundamentalsIndex, getRecentFilingDiffs } from "@/data/repository";
-import { canonicalComparisonSlug, POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
+import { buildSitemapCompareSlugs } from "@/lib/compare";
 import { sectorSlug } from "@/lib/agentic-data";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { RANKING_DEFINITIONS } from "@/lib/rankings";
@@ -75,29 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // Programmatically generate 250+ high-intent same-sector peer comparison URLs
-  const available = new Set(tickers);
-  const compareSlugSet = new Set<string>(
-    POPULAR_COMPARE_SLUGS.filter((slug) => resolveComparisonTickers(slug, available).length > 0)
-  );
-  const bySector = new Map<string, (typeof entries)[number][]>();
-  for (const e of entries) {
-    const list = bySector.get(e.sector) ?? [];
-    list.push(e);
-    bySector.set(e.sector, list);
-  }
-  for (const [, sectorList] of bySector) {
-    const top = [...sectorList]
-      .sort((a, b) => b.marketCap - a.marketCap)
-      .slice(0, 12);
-    for (let i = 0; i < top.length; i++) {
-      for (let j = i + 1; j < Math.min(top.length, i + 4); j++) {
-        const slug = canonicalComparisonSlug([top[i].ticker, top[j].ticker]);
-        compareSlugSet.add(slug);
-      }
-    }
-  }
-
-  const compareRoutes: MetadataRoute.Sitemap = [...compareSlugSet].map(
+  const compareRoutes: MetadataRoute.Sitemap = buildSitemapCompareSlugs(entries).map(
     (slug) => ({
       url: `${SITE_URL}/compare/${slug}`,
       ...freshMod,

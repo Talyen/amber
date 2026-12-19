@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { getAllTickers, getCompareHistory, getComparisonEntries } from "@/data/repository";
+import { getAllTickers, getCompareHistory, getComparisonEntries, getFundamentalsIndex } from "@/data/repository";
 import { CompareStudio } from "@/components/CompareStudio";
-import { canonicalComparisonSlug, POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
+import { buildSitemapCompareSlugs, canonicalComparisonSlug, resolveComparisonTickers } from "@/lib/compare";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 604800;
@@ -16,10 +16,8 @@ const getComparisonTickers = cache(async (slug: string) => {
 });
 
 export async function generateStaticParams() {
-  const available = new Set(await getAllTickers());
-  return POPULAR_COMPARE_SLUGS
-    .filter((slug) => resolveComparisonTickers(slug, available).length > 0)
-    .map((slug) => ({ slug }));
+  const entries = await getFundamentalsIndex();
+  return buildSitemapCompareSlugs(entries).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
