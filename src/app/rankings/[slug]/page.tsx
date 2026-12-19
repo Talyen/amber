@@ -150,6 +150,7 @@ export default async function RankingDetailPage({
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
         <Link
+          prefetch={false}
           href="/rankings"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
@@ -232,6 +233,7 @@ export default async function RankingDetailPage({
                     </td>
                     <td className="px-4 py-2.5">
                       <Link
+                        prefetch={false}
                         href={`/t/${entry.ticker}/${def.tickerSubroute}`}
                         className="group inline-flex items-baseline gap-2"
                       >
@@ -348,6 +350,7 @@ export default async function RankingDetailPage({
         <nav aria-label="Other rankings" className="mt-8 flex flex-wrap gap-2">
           {RANKING_DEFINITIONS.filter((r) => r.slug !== def.slug).map((other) => (
             <Link
+              prefetch={false}
               key={other.slug}
               href={`/rankings/${other.slug}`}
               className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--text-primary)]"
@@ -356,6 +359,7 @@ export default async function RankingDetailPage({
             </Link>
           ))}
           <Link
+            prefetch={false}
             href="/reverse-dcf-calculator"
             className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--amber)] transition-colors hover:border-[var(--amber-border)]"
           >

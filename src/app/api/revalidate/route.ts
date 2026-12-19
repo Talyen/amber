@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   }
 
   if (scope === "universe") {
-    revalidateTag("companies");
+    revalidateTag("company-universe");
     revalidatePath("/api/search-index/compact");
     return NextResponse.json({ revalidated: true, scope });
   }
@@ -50,6 +50,7 @@ export async function POST(request: Request) {
     revalidatePath("/portfolio");
     revalidatePath("/api/search-index");
     revalidatePath("/api/search-index/compare");
+    revalidatePath("/api/search-index/portfolio");
   }
 
   if (scope !== "valuations") {
@@ -76,6 +77,7 @@ export async function POST(request: Request) {
     revalidatePath("/api/search-index");
     revalidatePath("/api/search-index/compact");
     revalidatePath("/api/search-index/compare");
+    revalidatePath("/api/search-index/portfolio");
     revalidatePath("/api/compare-history");
   }
 

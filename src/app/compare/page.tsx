@@ -23,9 +23,11 @@ export default async function ComparePage() {
   const popularComparisons = POPULAR_COMPARE_SLUGS
     .filter((slug) => resolveComparisonTickers(slug, available).length > 0)
     .slice(0, 6);
+  const defaultSet = new Set<string>(DEFAULT_COMPARE_TICKERS);
+  const defaultEntries = entries.filter(({ ticker }) => defaultSet.has(ticker));
 
   return (
-    <CompareStudio entries={entries} initialHistory={initialHistory}>
+    <CompareStudio entries={defaultEntries} partialCatalog initialHistory={initialHistory}>
       {popularComparisons.length > 0 && (
         <section className="mt-8 border-t border-[var(--border)] pt-5">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">Popular comparisons</h2>

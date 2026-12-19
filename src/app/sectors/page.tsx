@@ -94,6 +94,7 @@ export default async function SectorsIndexPage() {
         <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {summaries.map((item) => (
             <Link
+              prefetch={false}
               key={item.slug}
               href={`/sectors/${item.slug}`}
               className="card group flex flex-col justify-between p-5 transition-colors hover:border-[var(--amber-border)]"
@@ -160,16 +161,16 @@ export default async function SectorsIndexPage() {
         </section>
 
         <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
-          <Link href="/rankings" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/rankings" className="text-[var(--amber)] hover:underline">
             Live Fundamental Rankings →
           </Link>
-          <Link href="/compare" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/compare" className="hover:text-[var(--text-primary)]">
             Compare companies
           </Link>
-          <Link href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
             Reverse DCF Calculator
           </Link>
-          <Link href="/" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/" className="hover:text-[var(--text-primary)]">
             Full stock screener
           </Link>
         </div>

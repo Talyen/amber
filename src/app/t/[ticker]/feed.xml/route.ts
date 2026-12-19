@@ -24,7 +24,7 @@ export async function GET(
   { params }: { params: Promise<{ ticker: string }> }
 ) {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
+  const company = await getCompanySnapshot(ticker, { includeExcerpts: false, omitGlobalCompaniesTag: true });
   if (!company) {
     return new Response("Ticker not found", { status: 404 });
   }

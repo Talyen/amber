@@ -1,3 +1,4 @@
+export const STARTER_PORTFOLIO_TICKERS = ["AAPL", "MSFT", "NVDA", "COST", "META"] as const;
 export const MAX_PORTFOLIO_HOLDINGS = 40;
 export const PORTFOLIO_HOLDING_LIMIT_MESSAGE = `A portfolio can contain up to ${MAX_PORTFOLIO_HOLDINGS} holdings.`;
 

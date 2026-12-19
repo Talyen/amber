@@ -50,22 +50,22 @@ function HomepageAboutDisclosure() {
         </h2>
         <p>
           Amber is a free stock screener for fundamental research on US-listed companies using official SEC EDGAR financial statements and disclosures. Compare companies on{" "}
-          <Link href="/research/true-free-cash-flow" className={linkClass}>True Free Cash Flow</Link>{" "}
+          <Link prefetch={false} href="/research/true-free-cash-flow" className={linkClass}>True Free Cash Flow</Link>{" "}
           (operating cash flow minus capital expenditures and stock-based compensation), four-year diluted share changes, and{" "}
-          <Link href="/reverse-dcf-calculator" className={linkClass}>Reverse DCF implied growth</Link>, or put up to five tickers side by side in{" "}
-          <Link href="/compare" className={linkClass}>company comparison</Link>.
+          <Link prefetch={false} href="/reverse-dcf-calculator" className={linkClass}>Reverse DCF implied growth</Link>, or put up to five tickers side by side in{" "}
+          <Link prefetch={false} href="/compare" className={linkClass}>company comparison</Link>.
         </p>
         <p>
           Banks and insurers switch to{" "}
-          <Link href="/research/bank-valuation-rotce" className={linkClass}>tangible book value and ROTCE</Link>, while REITs switch to{" "}
-          <Link href="/research/reit-ffo-valuation" className={linkClass}>Funds From Operations</Link>. Browse live{" "}
-          <Link href="/rankings" className={linkClass}>fundamental rankings</Link>,{" "}
-          <Link href="/sectors" className={linkClass}>sector benchmarks</Link>,{" "}
-          <Link href="/research/weekly" className={linkClass}>weekly SEC recaps</Link>, the{" "}
-          <Link href="/filings/upcoming" className={linkClass}>upcoming filings calendar</Link>,{" "}
-          <Link href="/feed" className={linkClass}>filing diffs and insider buys</Link>, or query the keyless{" "}
-          <Link href="/docs" className={linkClass}>REST API</Link> and{" "}
-          <Link href="/mcp" className={linkClass}>MCP server</Link>.
+          <Link prefetch={false} href="/research/bank-valuation-rotce" className={linkClass}>tangible book value and ROTCE</Link>, while REITs switch to{" "}
+          <Link prefetch={false} href="/research/reit-ffo-valuation" className={linkClass}>Funds From Operations</Link>. Browse live{" "}
+          <Link prefetch={false} href="/rankings" className={linkClass}>fundamental rankings</Link>,{" "}
+          <Link prefetch={false} href="/sectors" className={linkClass}>sector benchmarks</Link>,{" "}
+          <Link prefetch={false} href="/research/weekly" className={linkClass}>weekly SEC recaps</Link>, the{" "}
+          <Link prefetch={false} href="/filings/upcoming" className={linkClass}>upcoming filings calendar</Link>,{" "}
+          <Link prefetch={false} href="/feed" className={linkClass}>filing diffs and insider buys</Link>, or query the keyless{" "}
+          <Link prefetch={false} href="/docs" className={linkClass}>REST API</Link> and{" "}
+          <Link prefetch={false} href="/mcp" className={linkClass}>MCP server</Link>.
         </p>
       </div>
     </section>

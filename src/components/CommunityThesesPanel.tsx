@@ -41,6 +41,7 @@ export function CommunityThesesPanel() {
           </h2>
         </div>
         <Link
+          prefetch={false}
           href="/"
           className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:underline"
         >

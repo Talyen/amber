@@ -160,6 +160,7 @@ export function ArenaLeaderboard({
           </div>
 
           <Link
+            prefetch={false}
             href="/portfolio"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 self-start rounded-lg bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)] sm:self-auto"
           >
@@ -290,6 +291,7 @@ export function ArenaLeaderboard({
                 Be the first to enter a 3–10 stock portfolio from the Portfolio builder.
               </p>
               <Link
+                prefetch={false}
                 href="/portfolio"
                 className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)]"
               >

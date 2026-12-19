@@ -126,6 +126,7 @@ export function SectorPeersTable({
           </h3>
         </div>
         <Link
+          prefetch={false}
           href={`/compare?t=${compareTickers.join(",")}`}
           rel="nofollow"
           className="btn-pill"

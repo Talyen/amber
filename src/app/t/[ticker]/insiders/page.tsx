@@ -33,7 +33,7 @@ export async function generateMetadata({
   params,
 }: TickerInsidersProps): Promise<Metadata> {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
+  const company = await getCompanySnapshot(ticker, { includeExcerpts: false, omitGlobalCompaniesTag: true });
   if (!company) return { title: "Ticker Not Found" };
 
   const trades = await getInsiderTrades(company.ticker);
@@ -62,7 +62,7 @@ export async function generateMetadata({
 
 export default async function TickerInsidersPage({ params }: TickerInsidersProps) {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
+  const company = await getCompanySnapshot(ticker, { includeExcerpts: false, omitGlobalCompaniesTag: true });
   if (!company) notFound();
 
   const trades = await getInsiderTrades(company.ticker);
@@ -133,6 +133,7 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-7 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <Link
+            prefetch={false}
             href={`/t/${company.ticker}`}
             className="inline-flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--amber)]"
           >
@@ -140,13 +141,13 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
             {company.ticker} Overview
           </Link>
           <div className="flex flex-wrap items-center gap-3 text-[var(--text-muted)]">
-            <Link href={`/t/${company.ticker}/filings`} className="hover:text-[var(--amber)]">
+            <Link prefetch={false} href={`/t/${company.ticker}/filings`} className="hover:text-[var(--amber)]">
               SEC Filings
             </Link>
-            <Link href={`/t/${company.ticker}/sbc`} className="hover:text-[var(--amber)]">
+            <Link prefetch={false} href={`/t/${company.ticker}/sbc`} className="hover:text-[var(--amber)]">
               SBC &amp; True FCF
             </Link>
-            <Link href={`/t/${company.ticker}/valuation`} className="hover:text-[var(--amber)]">
+            <Link prefetch={false} href={`/t/${company.ticker}/valuation`} className="hover:text-[var(--amber)]">
               Reverse DCF
             </Link>
           </div>
@@ -262,14 +263,15 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-5 text-xs">
           <div className="flex flex-wrap items-center gap-4 text-[var(--text-muted)]">
-            <Link href="/rankings/largest-insider-buys" className="text-[var(--amber)] hover:underline">
+            <Link prefetch={false} href="/rankings/largest-insider-buys" className="text-[var(--amber)] hover:underline">
               Largest Open-Market Insider Buys →
             </Link>
-            <Link href="/feed" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/feed" className="hover:text-[var(--text-primary)]">
               Market Signal Feed →
             </Link>
           </div>
           <Link
+            prefetch={false}
             href={`/t/${company.ticker}`}
             className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-3.5 font-semibold text-[var(--cta-fg)] hover:bg-[var(--cta-bg-hover)]"
           >

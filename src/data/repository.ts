@@ -18,6 +18,7 @@ import { applyOfficialCompanyValuation, buildSearchIndexEntry, toPortfolioEntry,
 import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers, toComparisonEntry, toComparisonValuation, type ComparisonEntry } from "@/lib/compare";
 import { buildCompareCompanyHistory, COMPARE_HISTORY_YEARS, type CompareCompanyHistory } from "@/lib/compare-history";
 import { normalizeCompanyName } from "@/lib/company-name";
+import { toCommandSearchEntry, type CommandSearchEntry } from "@/lib/company-search";
 import { exchangeDate } from "@/lib/market-price";
 import { topRanked } from "@/lib/top-ranked";
 import { queryInsiderBuySummaries, queryMaterialEventSummaries } from "@/data/filing-summaries";
@@ -185,17 +186,18 @@ async function queryCompanyFromDb(
 
 export async function getCompanySnapshot(
   rawTicker: string,
-  options?: { includeExcerpts?: boolean; forSocialImage?: boolean }
+  options?: { includeExcerpts?: boolean; forSocialImage?: boolean; omitGlobalCompaniesTag?: boolean }
 ) {
   const ticker = rawTicker.trim().toUpperCase();
   const forSocialImage = options?.forSocialImage ?? false;
+  const omitGlobalCompaniesTag = options?.omitGlobalCompaniesTag ?? false;
   if (!(options?.includeExcerpts ?? true) || forSocialImage || !isDbAvailable()) {
-    return getCompanyByTicker(ticker, options?.includeExcerpts ?? true, forSocialImage);
+    return getCompanyByTicker(ticker, options?.includeExcerpts ?? true, forSocialImage, omitGlobalCompaniesTag);
   }
   // Every tab reads the quote and financials from the one summary entry, so the
   // Filing diffs tab can never show a different close from the Overview tab.
   const [company, diffs] = await Promise.all([
-    getCompanyByTicker(ticker, false, false),
+    getCompanyByTicker(ticker, false, false, omitGlobalCompaniesTag),
     getCompanyFilingDiffs(ticker),
   ]);
   return company && diffs ? { ...company, filingDiffs: diffs } : company;
@@ -204,7 +206,8 @@ export async function getCompanySnapshot(
 const getCompanyByTicker = cache(async (
   ticker: string,
   includeExcerpts: boolean,
-  forSocialImage: boolean
+  forSocialImage: boolean,
+  omitGlobalCompaniesTag: boolean
 ): Promise<CompanySnapshot | undefined> => {
   if (!isDbAvailable()) {
     return (await import("@/data/universe")).getCompany(ticker);
@@ -222,16 +225,18 @@ const getCompanyByTicker = cache(async (
     [
       forSocialImage
         ? "amber-company-og-v1"
-        : includeExcerpts
-          ? "amber-company-v8"
-          : "amber-company-summary-v1",
+        : omitGlobalCompaniesTag
+          ? "amber-company-ticker-tag-v1"
+          : includeExcerpts
+            ? "amber-company-v8"
+            : "amber-company-summary-v1",
       ticker,
     ],
     forSocialImage
       ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
       : {
           revalidate: DAILY_DATA_REVALIDATE_SECONDS,
-          tags: ["companies", `ticker-${ticker}`],
+          tags: omitGlobalCompaniesTag ? [`ticker-${ticker}`] : ["companies", `ticker-${ticker}`],
         }
   );
 
@@ -517,6 +522,40 @@ export function getFundamentalsIndex(
 ): Promise<readonly FundamentalsEntry[]> {
   return getCurrentIndex(options?.forSocialImage ?? false);
 }
+
+/**
+ * Compact ticker universe for Cmd+K and valuation-refresh universe capture.
+ * Tagged with "company-universe" separately from "companies" so scope:"universe"
+ * revalidation refreshes the ticker list without purging all ticker/compare ISR pages.
+ */
+export const getCompactSearchIndex = cache(async (): Promise<CommandSearchEntry[]> => {
+  const now = Date.now();
+  if (!isDbAvailable()) {
+    return (await import("@/data/universe")).getStaticSearchIndex(now).map(toCommandSearchEntry);
+  }
+
+  const cachedFetch = unstable_cache(
+    async () => {
+      const res = await querySearchIndexFromDb(now);
+      if (!res || res.length === 0) {
+        throw new Error("Compact search index unavailable from DB");
+      }
+      return res.map(toCommandSearchEntry);
+    },
+    [`amber-compact-search-index-${SEARCH_INDEX_SNAPSHOT_KEY}`],
+    {
+      revalidate: DAILY_DATA_REVALIDATE_SECONDS,
+      tags: ["company-universe", "companies"],
+    }
+  );
+
+  try {
+    return await cachedFetch();
+  } catch (err) {
+    recordDbError(err);
+    return (await import("@/data/universe")).getStaticSearchIndex(now).map(toCommandSearchEntry);
+  }
+});
 
 export const getSearchIndexSource = cache(async (forSocialImage = false) => {
   const [rows, lookups] = await Promise.all([

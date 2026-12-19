@@ -46,6 +46,7 @@ const PortfolioStressPanel = dynamic(
 import {
   MAX_PORTFOLIO_HOLDINGS,
   PORTFOLIO_HOLDING_LIMIT_MESSAGE,
+  STARTER_PORTFOLIO_TICKERS,
   parsePortfolioDraft,
   parsePortfolioHoldings,
   portfolioDraftKey,
@@ -57,27 +58,67 @@ import {
   computePortfolioThesisSummary,
 } from "@/lib/valuation-presets";
 
-const STARTER_TICKERS = ["AAPL", "MSFT", "NVDA", "COST", "META"];
+const STARTER_TICKERS: string[] = [...STARTER_PORTFOLIO_TICKERS];
 
 interface PortfolioAnalyzerProps {
   entries: PortfolioEntry[];
   valuationAsOf: number;
+  partialCatalog?: boolean;
 }
 
-export function PortfolioAnalyzer({ entries, valuationAsOf }: PortfolioAnalyzerProps) {
+export function PortfolioAnalyzer({ entries, valuationAsOf, partialCatalog = false }: PortfolioAnalyzerProps) {
   const { data: session } = authClient.useSession();
   const sessionUserId = session?.user?.id ?? null;
   return (
-    <PortfolioSession key={sessionUserId ? `account:${sessionUserId}` : "guest"} entries={entries} valuationAsOf={valuationAsOf} sessionUserId={sessionUserId} />
+    <PortfolioSession
+      key={sessionUserId ? `account:${sessionUserId}` : "guest"}
+      entries={entries}
+      valuationAsOf={valuationAsOf}
+      partialCatalog={partialCatalog}
+      sessionUserId={sessionUserId}
+    />
   );
 }
 
-function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAnalyzerProps & { sessionUserId: string | null }) {
+function PortfolioSession({
+  entries: initialEntries,
+  valuationAsOf,
+  partialCatalog = false,
+  sessionUserId,
+}: PortfolioAnalyzerProps & { sessionUserId: string | null }) {
   const watchlist = useWatchlist();
+  const [entries, setEntries] = useState<PortfolioEntry[]>(initialEntries);
+  const [catalogLoaded, setCatalogLoaded] = useState(!partialCatalog);
+  const catalogPromiseRef = useRef<Promise<Map<string, PortfolioEntry>> | null>(null);
   const byTicker = useMemo(
     () => new Map(entries.map((e) => [e.ticker, e])),
     [entries]
   );
+  const byTickerRef = useRef(byTicker);
+  const catalogLoadedRef = useRef(catalogLoaded);
+
+  const ensureFullCatalog = useCallback((): Promise<Map<string, PortfolioEntry>> => {
+    if (catalogLoadedRef.current) return Promise.resolve(byTickerRef.current);
+    if (!catalogPromiseRef.current) {
+      catalogPromiseRef.current = fetch("/api/search-index/portfolio")
+        .then((res) => (res.ok ? (res.json() as Promise<{ entries?: PortfolioEntry[] }>) : null))
+        .then((data) => {
+          const rows = data?.entries;
+          if (!Array.isArray(rows) || rows.length === 0) return byTickerRef.current;
+          const fullMap = new Map(rows.map((e) => [e.ticker, e]));
+          byTickerRef.current = fullMap;
+          catalogLoadedRef.current = true;
+          setEntries(rows);
+          setCatalogLoaded(true);
+          return fullMap;
+        })
+        .catch(() => {
+          catalogPromiseRef.current = null;
+          return byTickerRef.current;
+        });
+    }
+    return catalogPromiseRef.current;
+  }, []);
 
   const [addQuery, setAddQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
@@ -86,6 +127,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
   const [importOpen, setImportOpen] = useState(false);
   const pasteField = useRef<HTMLTextAreaElement>(null);
   function openImport() {
+    void ensureFullCatalog();
     setImportOpen(true);
     requestAnimationFrame(() => {
       pasteField.current?.focus({ preventScroll: true });
@@ -172,43 +214,86 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
 
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => {
+    const finish = (
+      catalog: Map<string, PortfolioEntry>,
+      raw: string | null,
+      rawDraft: string | null,
+      addTicker: string | undefined,
+      draftKey: string,
+    ) => {
       if (!active) return;
-      const params = new URLSearchParams(window.location.search);
-      const raw = params.get("h");
-      const draftKey = portfolioDraftKey(sessionUserId, params);
-      let draft: PortfolioDraft | null = null;
-      try {
-        draft = parsePortfolioDraft(window.sessionStorage.getItem(draftKey), byTicker);
-      } catch {
-        // The portfolio still works when browser storage is unavailable.
-      }
+      const draft = rawDraft ? parsePortfolioDraft(rawDraft, catalog) : null;
       if (editedVersion.current === 0) {
         if (draft) {
           editedVersion.current++;
           applyPortfolio(draft);
         } else if (raw !== null) {
-          const parsed = parsePortfolioHoldings(raw, byTicker);
+          const parsed = parsePortfolioHoldings(raw, catalog);
           applyPortfolio({
             inputMode: "weight",
             holdings: [...parsed].map(([ticker, value]) => ({ ticker, value })),
           });
           const unavailable = [...new Set(raw.split(",").map(pair => pair.split(":")[0].trim().toUpperCase())
-            .filter(ticker => ticker && !byTicker.has(ticker)))];
+            .filter(ticker => ticker && !catalog.has(ticker)))];
           if (unavailable.length) setHoldingsMessage(`Unavailable shared holdings: ${unavailable.join(", ")}.`);
         }
       }
 
-      const addTicker = params.get("add")?.trim().toUpperCase();
       setInitialLocation({
-        addTicker: raw === null && addTicker && byTicker.has(addTicker) ? addTicker : undefined,
+        addTicker: raw === null && addTicker && catalog.has(addTicker) ? addTicker : undefined,
         hasDraft: draft !== null,
         hasSharedLink: raw !== null,
         draftKey,
       });
+    };
+
+    queueMicrotask(() => {
+      if (!active) return;
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get("h");
+      const addTicker = params.get("add")?.trim().toUpperCase();
+      const draftKey = portfolioDraftKey(sessionUserId, params);
+      let rawDraft: string | null = null;
+      try {
+        rawDraft = window.sessionStorage.getItem(draftKey);
+      } catch {
+        // The portfolio still works when browser storage is unavailable.
+      }
+      const catalog = byTickerRef.current;
+      let missingTicker = Boolean(addTicker && !catalog.has(addTicker));
+      if (!missingTicker && raw) {
+        missingTicker = raw
+          .split(",")
+          .map((pair) => pair.split(":")[0].trim().toUpperCase())
+          .some((ticker) => Boolean(ticker) && !catalog.has(ticker));
+      }
+      if (!missingTicker && rawDraft) {
+        try {
+          const parsedDraft = JSON.parse(rawDraft) as { holdings?: Array<{ ticker?: string }> };
+          if (Array.isArray(parsedDraft?.holdings)) {
+            missingTicker = parsedDraft.holdings.some(
+              (item) => typeof item?.ticker === "string" && !catalog.has(item.ticker.trim().toUpperCase())
+            );
+          }
+        } catch {
+          // Malformed draft will be ignored by parsePortfolioDraft.
+        }
+      }
+
+      if (!catalogLoadedRef.current && missingTicker) {
+        void ensureFullCatalog().then((fullMap) => finish(fullMap, raw, rawDraft, addTicker, draftKey));
+      } else {
+        finish(catalog, raw, rawDraft, addTicker, draftKey);
+      }
     });
     return () => { active = false; };
-  }, [applyPortfolio, byTicker, sessionUserId]);
+  }, [applyPortfolio, ensureFullCatalog, sessionUserId]);
+
+  useEffect(() => {
+    if (!catalogLoaded && watchlist.tickers.some((t) => !byTicker.has(t))) {
+      void ensureFullCatalog();
+    }
+  }, [catalogLoaded, watchlist.tickers, byTicker, ensureFullCatalog]);
 
   useEffect(() => {
     if (!sessionUserId || !initialLocation || initialLocation.hasSharedLink || initialLocation.hasDraft ||
@@ -219,14 +304,19 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         if (!res.ok) throw new Error("Could not load your portfolio.");
         return res.json() as Promise<{ authenticated?: boolean; portfolio?: PortfolioDraft | null }>;
       })
-      .then((data) => {
+      .then(async (data) => {
         if (controller.signal.aborted) return;
         if (!data?.authenticated || data.portfolio === undefined) throw new Error("Could not load your portfolio.");
         if (!data.portfolio) {
           setAccountLoad("ready");
           return;
         }
-        const valid = data.portfolio.holdings.filter((item) => byTicker.has(item.ticker));
+        let catalog = byTickerRef.current;
+        if (!catalogLoadedRef.current && data.portfolio.holdings.some((item) => !catalog.has(item.ticker))) {
+          catalog = await ensureFullCatalog();
+          if (controller.signal.aborted) return;
+        }
+        const valid = data.portfolio.holdings.filter((item) => catalog.has(item.ticker));
         const { addTicker } = initialLocation;
         if (addTicker && !valid.some(({ ticker }) => ticker === addTicker)) {
           if (valid.length < MAX_PORTFOLIO_HOLDINGS) {
@@ -242,7 +332,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
         if (!controller.signal.aborted) setAccountLoad("failed");
       });
     return () => controller.abort();
-  }, [applyPortfolio, sessionUserId, initialLocation, byTicker, accountLoadAttempt]);
+  }, [applyPortfolio, ensureFullCatalog, sessionUserId, initialLocation, accountLoadAttempt]);
 
   const addTicker = initialLocation?.addTicker;
   const activeTickers = useMemo(() => {
@@ -558,8 +648,9 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     setInputMode(next);
   }
 
-  function applyQuickPaste(e: React.FormEvent) {
+  async function applyQuickPaste(e: React.FormEvent) {
     e.preventDefault();
+    const catalog = catalogLoadedRef.current ? byTickerRef.current : await ensureFullCatalog();
     const tokens = pasteInput
       .split(/[,\n;]+/)
       .map((s) => s.trim())
@@ -571,7 +662,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     for (const token of tokens) {
       // Matches "NVDA 30%", "NVDA:30", or "NVDA"
       const m = token.match(/^([A-Za-z0-9.-]{1,10})(?:[\s:=]+(\d+(?:\.\d+)?|\.\d+)\s*%?)?$/);
-      if (!m || !byTicker.has(m[1].toUpperCase())) {
+      if (!m || !catalog.has(m[1].toUpperCase())) {
         invalid.push(token);
         continue;
       }
@@ -616,15 +707,18 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
     const attempt = ++importAttempt.current;
     const startedAtVersion = editedVersion.current;
     try {
-      const text = await file.text();
+      const [text, catalog] = await Promise.all([
+        file.text(),
+        catalogLoadedRef.current ? Promise.resolve(byTickerRef.current) : ensureFullCatalog(),
+      ]);
       if (attempt !== importAttempt.current) return;
       if (startedAtVersion !== editedVersion.current) {
         setHoldingsMessage("The portfolio changed while the file was loading. Select the file again to replace your holdings.");
         return;
       }
-      const known = new Set(entries.map((item) => item.ticker));
+      const known = new Set(catalog.keys());
       const priceMap = new Map<string, number>();
-      for (const item of entries) {
+      for (const item of catalog.values()) {
         if (item.scenarioBasis.price > 0) {
           priceMap.set(item.ticker, item.scenarioBasis.price);
         }
@@ -1003,13 +1097,27 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                     ref={tickerInput}
                     aria-describedby={suggestions.length ? "active-holding" : undefined}
                     value={addQuery}
+                    onFocus={() => {
+                      void ensureFullCatalog();
+                    }}
                     onChange={(e) => {
+                      void ensureFullCatalog();
                       setAddQuery(e.target.value);
                       setHighlight(0);
                     }}
                     onKeyDown={(e) => {
                       if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                       if (e.key === "Escape") setAddQuery("");
+                      if (e.key === "Enter" && !catalogLoadedRef.current && addQuery.trim() && !byTicker.has(addQuery.trim().toUpperCase())) {
+                        e.preventDefault();
+                        const query = addQuery.trim();
+                        void ensureFullCatalog().then((fullMap) => {
+                          const fullSearch = createCompanySearch([...fullMap.values()], { includeSector: false });
+                          const match = fullSearch(query, 10).find((c) => !activeTickers.includes(c.ticker));
+                          if (match) addToPortfolio(match.ticker);
+                        });
+                        return;
+                      }
                       if (!suggestions.length) return;
                       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                         e.preventDefault();
@@ -1379,6 +1487,7 @@ function PortfolioSession({ entries, valuationAsOf, sessionUserId }: PortfolioAn
                 </h2>
               </div>
               <Link
+                prefetch={false}
                 href="/feed"
                 className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:underline"
               >

@@ -64,6 +64,7 @@ export default async function RankingsHubPage() {
             const top = buildRankingRows(ranking.slug, entries, insiderBuySummaries, 3);
             return (
               <Link
+                prefetch={false}
                 key={ranking.slug}
                 href={`/rankings/${ranking.slug}`}
                 className="card group flex flex-col justify-between p-5 transition-colors hover:border-[var(--amber-border)]"
@@ -95,13 +96,13 @@ export default async function RankingsHubPage() {
         </div>
 
         <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
-          <Link href="/reverse-dcf-calculator" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/reverse-dcf-calculator" className="text-[var(--amber)] hover:underline">
             Reverse DCF Calculator →
           </Link>
-          <Link href="/compare" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/compare" className="hover:text-[var(--text-primary)]">
             Compare companies
           </Link>
-          <Link href="/" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/" className="hover:text-[var(--text-primary)]">
             Full stock screener
           </Link>
         </div>

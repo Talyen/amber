@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
 import { getPortfolioEntries } from "@/data/repository";
 import { PortfolioAnalyzer } from "@/components/PortfolioAnalyzer";
+import { STARTER_PORTFOLIO_TICKERS } from "@/lib/portfolio-link";
 
 export const revalidate = 86400;
 
@@ -14,5 +15,7 @@ export const metadata: Metadata = {
 
 export default async function PortfolioPage() {
   const { entries, valuationAsOf } = await getPortfolioEntries();
-  return <PortfolioAnalyzer entries={entries} valuationAsOf={valuationAsOf} />;
+  const starterSet = new Set<string>(STARTER_PORTFOLIO_TICKERS);
+  const starterEntries = entries.filter((entry) => starterSet.has(entry.ticker));
+  return <PortfolioAnalyzer entries={starterEntries} valuationAsOf={valuationAsOf} partialCatalog />;
 }

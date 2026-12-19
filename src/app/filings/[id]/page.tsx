@@ -93,6 +93,7 @@ export default async function FilingDiffPermalinkPage({
       <main className="mx-auto max-w-4xl px-4 pb-16 pt-7 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <Link
+            prefetch={false}
             href={`/t/${diff.ticker}/filings`}
             className="inline-flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--amber)]"
           >
@@ -100,6 +101,7 @@ export default async function FilingDiffPermalinkPage({
             All {diff.ticker} Filings &amp; Insiders
           </Link>
           <Link
+            prefetch={false}
             href="/feed"
             className="text-[var(--text-muted)] hover:text-[var(--amber)]"
           >
@@ -114,6 +116,7 @@ export default async function FilingDiffPermalinkPage({
               {diff.filingType}
             </span>
             <Link
+              prefetch={false}
               href={`/t/${diff.ticker}`}
               className="font-mono-num font-bold text-[var(--amber)] hover:underline"
             >
@@ -189,18 +192,21 @@ export default async function FilingDiffPermalinkPage({
                 ].join("\n")}
               />
               <Link
+                prefetch={false}
                 href={`/t/${diff.ticker}/insiders`}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-medium text-[var(--text-secondary)] hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
               >
                 Insider Trades
               </Link>
               <Link
+                prefetch={false}
                 href={`/t/${diff.ticker}/valuation`}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-medium text-[var(--text-secondary)] hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
               >
                 Reverse DCF Model
               </Link>
               <Link
+                prefetch={false}
                 href={`/t/${diff.ticker}`}
                 className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-3 font-semibold text-[var(--cta-fg)] hover:bg-[var(--cta-bg-hover)]"
               >

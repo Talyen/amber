@@ -146,6 +146,7 @@ export default async function SectorHubPage({
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
         <Link
+          prefetch={false}
           href="/sectors"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >

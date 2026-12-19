@@ -387,9 +387,19 @@ export function CompareStudio({
                       } else if (e.key === "ArrowUp" && suggestions.length > 0) {
                         e.preventDefault();
                         setActiveSuggestionIdx((prev) => (prev - 1 + suggestions.length) % suggestions.length);
-                      } else if (e.key === "Enter" && suggestions[activeSuggestionIdx]) {
-                        e.preventDefault();
-                        addTicker(suggestions[activeSuggestionIdx].ticker);
+                      } else if (e.key === "Enter") {
+                        const query = addQuery.trim();
+                        if (!catalogLoaded && query && !byTicker.has(query.toUpperCase())) {
+                          e.preventDefault();
+                          void ensureFullCatalog().then((fullMap) => {
+                            const fullSearch = createCompanySearch([...fullMap.values()], { includeSector: false });
+                            const match = fullSearch(query, 10).find((c) => !selectedTickers.includes(c.ticker));
+                            if (match) addTicker(match.ticker);
+                          });
+                        } else if (suggestions[activeSuggestionIdx]) {
+                          e.preventDefault();
+                          addTicker(suggestions[activeSuggestionIdx].ticker);
+                        }
                       } else if (e.key === "Escape") {
                         setAddQuery("");
                       }

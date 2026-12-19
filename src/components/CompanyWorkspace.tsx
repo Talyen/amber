@@ -401,7 +401,7 @@ export function CompanyWorkspace({
               <span className="font-ticker font-semibold text-[var(--amber)]">{company.ticker}</span>
               <span className="font-ticker">{company.exchange}</span>
               {sectorPath ? (
-                <Link href={sectorPath} className="hover:text-[var(--text-primary)]">
+                <Link prefetch={false} href={sectorPath} className="hover:text-[var(--text-primary)]">
                   {company.sector}
                 </Link>
               ) : (
@@ -457,6 +457,7 @@ export function CompanyWorkspace({
                     className="absolute right-0 z-40 mt-1.5 w-56 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-xl"
                   >
                     <Link
+                      prefetch={false}
                       role="menuitem"
                       href={compareHref}
                       rel="nofollow"
@@ -466,6 +467,7 @@ export function CompanyWorkspace({
                       Compare with peers
                     </Link>
                     <Link
+                      prefetch={false}
                       role="menuitem"
                       href={`/portfolio?add=${company.ticker}`}
                       rel="nofollow"

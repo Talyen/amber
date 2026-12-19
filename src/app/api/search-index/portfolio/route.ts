@@ -1,0 +1,17 @@
+import { NextResponse } from "next/server";
+import { getPortfolioEntries } from "@/data/repository";
+
+export const revalidate = 86400;
+
+/**
+ * Edge-cached portfolio catalog for PortfolioAnalyzer so /portfolio only embeds
+ * starter holdings in SSR HTML and loads the full universe on demand.
+ */
+export async function GET() {
+  const data = await getPortfolioEntries();
+  return NextResponse.json(data, {
+    headers: {
+      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+    },
+  });
+}

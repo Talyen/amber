@@ -408,6 +408,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-muted)]">
             <Link
+              prefetch={false}
               href={`/t/${company.ticker}/insiders`}
               className="text-[var(--amber)] hover:underline"
             >
@@ -416,18 +417,21 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
             {!sectorNative && (
               <>
                 <Link
+                  prefetch={false}
                   href={`/reverse-dcf-calculator?ticker=${company.ticker}`}
                   className="hover:text-[var(--text-primary)]"
                 >
                   Open {company.ticker} in Reverse DCF Calculator →
                 </Link>
                 <Link
+                  prefetch={false}
                   href={`/sbc-dilution-calculator?ticker=${company.ticker}`}
                   className="hover:text-[var(--text-primary)]"
                 >
                   Open {company.ticker} in SBC Dilution Calculator →
                 </Link>
                 <Link
+                  prefetch={false}
                   href={`/fcf-yield-calculator?ticker=${company.ticker}`}
                   className="hover:text-[var(--text-primary)]"
                 >
@@ -436,6 +440,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
               </>
             )}
             <Link
+              prefetch={false}
               href={sectorNative ? "/research/bank-valuation-rotce" : "/research/true-free-cash-flow"}
               className="hover:text-[var(--text-primary)]"
             >
