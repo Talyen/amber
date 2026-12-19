@@ -3,7 +3,7 @@ import type { OfficialValuation } from "@/lib/official-valuation";
 import { shortDate } from "@/lib/display-date";
 import { formatPct } from "@/lib/finance";
 import type { SensitivityEffect } from "@/lib/operating-valuation/sensitivities";
-import { largestEffect, valuationRange } from "@/lib/valuation-explanation";
+import { fundamentalRange, impliedFiveYearIrr, largestEffect, valuationRange } from "@/lib/valuation-explanation";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const pct = (n: number) => formatPct(n * 100);
@@ -23,6 +23,8 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
     </section>;
   }
   const range = valuationRange(value);
+  const businessRange = fundamentalRange(value, effects);
+  const impliedIrr = impliedFiveYearIrr(value);
   const effect = largestEffect(effects);
   const { bank, comparison, fairValue, fiveYearTarget, hurdleRate } = value;
   const breakEven = comparison.price * (1 + hurdleRate) ** 5;
@@ -63,6 +65,15 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
               )}
             </dd>
           </div>
+
+          {impliedIrr !== null && (
+            <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
+              <dt className="font-medium text-[var(--text-muted)]">Implied 5-yr IRR</dt>
+              <dd className="tabular-nums text-[var(--text-primary)]">
+                {impliedIrr < 0 ? "−" : ""}{pct(Math.abs(impliedIrr))}/yr at {usd.format(comparison.price)} close (vs. {pct(hurdleRate)} hurdle)
+              </dd>
+            </div>
+          )}
 
           {effect && (
             <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
@@ -127,6 +138,27 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
             </div>
           ))}
         </div>
+        {businessRange && (
+          <div className="mt-5 border-t border-[var(--border)] pt-4">
+            <h4 className="text-xs font-semibold text-[var(--text-primary)]" title="Spread derived from sales, operating margin, and share-count sensitivity shocks">
+              Fundamental range
+            </h4>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">Sales, margin, and dilution dispersion</p>
+            <div className="mt-2.5 flex items-baseline justify-between text-xs tabular-nums">
+              <span className="text-[var(--text-secondary)]">Low <strong className="text-[var(--text-primary)]">{usd.format(businessRange.low)}</strong></span>
+              <span className="text-[var(--text-secondary)]">High <strong className="text-[var(--text-primary)]">{usd.format(businessRange.high)}</strong></span>
+            </div>
+            <div className="relative mt-1.5 h-2 rounded bg-[var(--border)]">
+              <div
+                className="absolute inset-y-0 rounded bg-[var(--amber)]/70"
+                style={{
+                  left: `${(businessRange.low / businessRange.high) * 100}%`,
+                  width: `${Math.max(4, ((businessRange.high - businessRange.low) / businessRange.high) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
       </div>}
     </section>
   );

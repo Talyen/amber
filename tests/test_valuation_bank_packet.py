@@ -118,6 +118,18 @@ class BankTangibleEquityTest(unittest.TestCase):
         self.assertEqual(evidence["intangibles"]["value"], 55_331)
         self.assertEqual(value, 362_438 - 20_045 - 55_331)
 
+    def test_accepts_goodwill_plus_finite_intangibles_when_indefinite_absent(self):
+        tags = {
+            "StockholdersEquity": usd_fact(180_000),
+            "PreferredStockCarryingValue": usd_fact(18_000),
+            "Goodwill": usd_fact(25_000),
+            "FiniteLivedIntangibleAssetsNet": usd_fact(1_200),
+        }
+        value, evidence = bp.tangible_equity(tags, "0001-26-000001", "2026-09-30")
+        self.assertEqual(evidence["preferred"]["tag"], "PreferredStockCarryingValue")
+        self.assertEqual(evidence["intangibles"]["value"], 26_200)
+        self.assertEqual(value, 180_000 - 18_000 - 26_200)
+
 
 if __name__ == "__main__":
     unittest.main()

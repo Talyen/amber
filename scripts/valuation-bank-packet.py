@@ -10,7 +10,9 @@ from pathlib import Path
 EQUITY = ["StockholdersEquity"]
 PREFERRED = ["PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount",
              "PreferredStockIncludingAdditionalPaidInCapital",
-             "PreferredStockValueOutstanding", "PreferredStockValue"]
+             "PreferredStockValueOutstanding", "PreferredStockValue",
+             "PreferredStockCarryingValue",
+             "RedeemablePreferredStockCarryingAmount"]
 COMMON_COMBINED = ["CommonStocksIncludingAdditionalPaidInCapital"]
 COMMON_PAR = ["CommonStockValue"]
 COMMON_APIC = ["AdditionalPaidInCapitalCommonStock", "AdditionalPaidInCapital"]
@@ -46,6 +48,7 @@ FINITE_INTANGIBLES = ["FiniteLivedIntangibleAssetsNet"]
 INDEFINITE_INTANGIBLES = ["IndefiniteLivedIntangibleAssetsExcludingGoodwill"]
 EARNINGS = ["NetIncomeLossAvailableToCommonStockholdersBasic"]
 COMMON_DIVIDENDS = ["PaymentsOfDividendsCommonStock"]
+COMMON_BUYBACKS = ["PaymentsForRepurchaseOfCommonStock"]
 DEFAULT_PAYOUT_RATIO = 0.45
 
 
@@ -145,6 +148,11 @@ def tangible_equity(tags, accession, end):
                 intangible = {
                     "value": goodwill["value"] + finite["value"] + indefinite["value"],
                     "tags": [goodwill["tag"], finite["tag"], indefinite["tag"]],
+                }
+            elif finite is not None and not has_any_fact(tags, INDEFINITE_INTANGIBLES, "USD", accession, end):
+                intangible = {
+                    "value": goodwill["value"] + finite["value"],
+                    "tags": [goodwill["tag"], finite["tag"]],
                 }
     if equity is None or preferred is None or intangible is None:
         raise Unavailable("Complete preferred stock and intangible balances are unavailable in the filing.")
@@ -274,8 +282,10 @@ def bank_inputs(roster, facts, chart_response, session, cutoff, catalog):
         if income is None:
             raise Unavailable("Annual earnings attributable to common stockholders are unavailable.")
         dividend = fact(tags, COMMON_DIVIDENDS, "USD", filing["accession"], filing["period"], start)
+        buyback = fact(tags, COMMON_BUYBACKS, "USD", filing["accession"], filing["period"], start)
         payout_periods.append({"accession": filing["accession"], "periodEnd": filing["period"],
                                "commonDividendsPaidUsd": dividend["value"] if dividend else None,
+                               "commonBuybacksUsd": buyback["value"] if buyback else None,
                                "commonEarningsUsd": income["value"]})
         returns.append(income["value"] / ((equity_history[index] + equity_history[index + 1]) / 2))
     payout, payout_source = historical_payout(payout_periods)

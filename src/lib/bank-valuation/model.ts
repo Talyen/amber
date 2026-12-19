@@ -7,6 +7,14 @@ export type BankValuationInput = {
   normalizedReturnOnTangibleEquity: number;
   payoutRatio: number;
   minimumCapitalGrowth?: number;
+  /** Fraction of normalized ROTCE spread over the 11% baseline that persists at year 5 (0 to 1, default 0). */
+  franchiseRotcePersistence?: number;
+  /** Through-the-cycle credit provision adjustment to starting ROTCE (-0.10 to 0.10, default 0). */
+  creditProvisionAdjustment?: number;
+  /** Share of total payout executed via share repurchases rather than cash dividends (0 to 1, default 0). */
+  buybackShareOfPayout?: number;
+  /** Starting market price per share used to model buyback accretion or dilution relative to TBV. */
+  currentPricePerShare?: number;
 };
 
 export type BankValuationEstimate = {
@@ -27,18 +35,45 @@ export type BankValuationEstimate = {
 
 const hurdleRate = 0.10;
 const terminalGrowth = 0.03;
-const terminalReturnOnTangibleEquity = 0.11;
+const baseTerminalReturnOnTangibleEquity = 0.11;
+const minTerminalReturnOnTangibleEquity = 0.06;
+const maxTerminalReturnOnTangibleEquity = 0.18;
 
 export function valueBank(input: BankValuationInput): BankValuationEstimate | null {
-  const { tangibleBookPerShare, normalizedReturnOnTangibleEquity, payoutRatio, minimumCapitalGrowth = 0.03 } = input;
+  const {
+    tangibleBookPerShare,
+    normalizedReturnOnTangibleEquity,
+    payoutRatio,
+    minimumCapitalGrowth = 0.03,
+    franchiseRotcePersistence = 0,
+    creditProvisionAdjustment = 0,
+    buybackShareOfPayout = 0,
+    currentPricePerShare,
+  } = input;
   if (!Number.isFinite(tangibleBookPerShare) || tangibleBookPerShare <= 0 ||
       !Number.isFinite(normalizedReturnOnTangibleEquity) ||
       !Number.isFinite(payoutRatio) || payoutRatio < 0 || payoutRatio > 1 ||
-      !Number.isFinite(minimumCapitalGrowth) || minimumCapitalGrowth < 0 || minimumCapitalGrowth > 0.2) {
+      !Number.isFinite(minimumCapitalGrowth) || minimumCapitalGrowth < 0 || minimumCapitalGrowth > 0.2 ||
+      !Number.isFinite(franchiseRotcePersistence) || franchiseRotcePersistence < 0 || franchiseRotcePersistence > 1 ||
+      !Number.isFinite(creditProvisionAdjustment) || creditProvisionAdjustment < -0.1 || creditProvisionAdjustment > 0.1 ||
+      !Number.isFinite(buybackShareOfPayout) || buybackShareOfPayout < 0 || buybackShareOfPayout > 1 ||
+      (currentPricePerShare !== undefined && (!Number.isFinite(currentPricePerShare) || currentPricePerShare <= 0))) {
     return null;
   }
   // Bound the forecast to reduce dependence on one unusually strong or weak cycle.
-  const startingReturn = Math.min(0.25, Math.max(0, normalizedReturnOnTangibleEquity));
+  const startingReturn = Math.min(0.25, Math.max(0, normalizedReturnOnTangibleEquity + creditProvisionAdjustment));
+  const terminalReturnOnTangibleEquity = franchiseRotcePersistence > 0
+    ? Math.min(
+        maxTerminalReturnOnTangibleEquity,
+        Math.max(
+          minTerminalReturnOnTangibleEquity,
+          baseTerminalReturnOnTangibleEquity + franchiseRotcePersistence * (startingReturn - baseTerminalReturnOnTangibleEquity),
+        ),
+      )
+    : baseTerminalReturnOnTangibleEquity;
+  const terminalMultiple = (terminalReturnOnTangibleEquity - terminalGrowth) / (hurdleRate - terminalGrowth);
+  const startMultiple = currentPricePerShare !== undefined ? currentPricePerShare / tangibleBookPerShare : null;
+
   let book = tangibleBookPerShare;
   let presentValueOfDistributions = 0;
   const projectedDistributionsPerShare: number[] = [];
@@ -46,12 +81,24 @@ export function valueBank(input: BankValuationInput): BankValuationEstimate | nu
     const returnOnEquity = startingReturn + (terminalReturnOnTangibleEquity - startingReturn) * (year - 1) / 5;
     const earnings = book * returnOnEquity;
     // Retain enough earnings to fund the capital growth target when possible.
-    const distribution = Math.max(0, Math.min(earnings * payoutRatio, earnings - book * minimumCapitalGrowth));
-    projectedDistributionsPerShare.push(distribution);
-    presentValueOfDistributions += distribution / (1 + hurdleRate) ** year;
-    book += earnings - distribution;
+    const totalPayout = Math.max(0, Math.min(earnings * payoutRatio, earnings - book * minimumCapitalGrowth));
+    const cashDividend = startMultiple !== null && buybackShareOfPayout > 0
+      ? totalPayout * (1 - buybackShareOfPayout)
+      : totalPayout;
+    const buybackDollars = totalPayout - cashDividend;
+    projectedDistributionsPerShare.push(cashDividend);
+    presentValueOfDistributions += cashDividend / (1 + hurdleRate) ** year;
+    const retainedBook = book + earnings - totalPayout;
+    if (startMultiple !== null && buybackDollars > 0) {
+      // Interpolate repurchase P/TBV smoothly from starting multiple toward terminal multiple.
+      const buybackMultiple = Math.max(0.4, startMultiple + (terminalMultiple - startMultiple) * (year / 5));
+      const executionPrice = book * buybackMultiple;
+      const shareReduction = Math.min(0.15, buybackDollars / executionPrice);
+      book = retainedBook / (1 - shareReduction);
+    } else {
+      book = retainedBook;
+    }
   }
-  const terminalMultiple = (terminalReturnOnTangibleEquity - terminalGrowth) / (hurdleRate - terminalGrowth);
   const fiveYearTarget = book * terminalMultiple;
   const presentValueOfTerminalPrice = fiveYearTarget / (1 + hurdleRate) ** 5;
   const fairValue = presentValueOfTerminalPrice + presentValueOfDistributions;

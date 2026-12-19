@@ -29,6 +29,52 @@ test("bank fair value includes discounted distributions and terminal stock price
   assert.ok(higherCapital.projectedTangibleBookPerShare > result.projectedTangibleBookPerShare);
 });
 
+test("bank model supports franchise ROTCE persistence, credit normalization, and buyback accretion/dilution", () => {
+  const base = valueBank({
+    tangibleBookPerShare: 50,
+    normalizedReturnOnTangibleEquity: 0.17,
+    payoutRatio: 0.5,
+  });
+  const franchise = valueBank({
+    tangibleBookPerShare: 50,
+    normalizedReturnOnTangibleEquity: 0.17,
+    payoutRatio: 0.5,
+    franchiseRotcePersistence: 0.5,
+  });
+  assert.ok(base && franchise);
+  assert.equal(base.terminalReturnOnTangibleEquity, 0.11);
+  assert.ok(Math.abs(franchise.terminalReturnOnTangibleEquity - 0.14) < 1e-10);
+  assert.ok(franchise.fairValue > base.fairValue);
+
+  const creditNormalized = valueBank({
+    tangibleBookPerShare: 50,
+    normalizedReturnOnTangibleEquity: 0.17,
+    payoutRatio: 0.5,
+    creditProvisionAdjustment: -0.02,
+  });
+  assert.ok(creditNormalized);
+  assert.ok(Math.abs(creditNormalized.normalizedReturnOnTangibleEquity - 0.15) < 1e-10);
+  assert.ok(creditNormalized.fairValue < base.fairValue);
+
+  const cheapBuyback = valueBank({
+    tangibleBookPerShare: 50,
+    normalizedReturnOnTangibleEquity: 0.14,
+    payoutRatio: 0.5,
+    buybackShareOfPayout: 0.5,
+    currentPricePerShare: 35,
+  });
+  const expensiveBuyback = valueBank({
+    tangibleBookPerShare: 50,
+    normalizedReturnOnTangibleEquity: 0.14,
+    payoutRatio: 0.5,
+    buybackShareOfPayout: 0.5,
+    currentPricePerShare: 110,
+  });
+  assert.ok(cheapBuyback && expensiveBuyback);
+  assert.ok(cheapBuyback.projectedTangibleBookPerShare > expensiveBuyback.projectedTangibleBookPerShare);
+  assert.ok(cheapBuyback.fairValue > expensiveBuyback.fairValue);
+});
+
 test("published bank valuation requires both ticker and matching issuer", () => {
   const bank = getPublishedBankValuation("zion", "109380");
   assert.equal(bank?.status, "valued");
