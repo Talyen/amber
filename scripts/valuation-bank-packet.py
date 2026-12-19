@@ -11,8 +11,39 @@ EQUITY = ["StockholdersEquity"]
 PREFERRED = ["PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount",
              "PreferredStockIncludingAdditionalPaidInCapital",
              "PreferredStockValueOutstanding", "PreferredStockValue"]
+COMMON_COMBINED = ["CommonStocksIncludingAdditionalPaidInCapital"]
+COMMON_PAR = ["CommonStockValue"]
+COMMON_APIC = ["AdditionalPaidInCapitalCommonStock", "AdditionalPaidInCapital"]
+RETAINED_EARNINGS = ["RetainedEarningsAccumulatedDeficit"]
+AOCI = ["AccumulatedOtherComprehensiveIncomeLossNetOfTax"]
+TREASURY_STOCK = ["TreasuryStockCommonValue", "TreasuryStockValue"]
+DISQUALIFYING_EQUITY_TAGS = [
+    "OtherStockholdersEquity",
+    "StockholdersEquityOther",
+    "UnearnedESOPShares",
+    "DeferredCompensationEquity",
+    "CommonStockHeldInTrust",
+    "AdditionalPaidInCapitalPreferredStock",
+    "PreferredStockDiscountOnShares",
+    "StockholdersEquityNoteSubscriptionsReceivable",
+    "TreasuryStockPreferredValue",
+]
+PREFERRED_CORROBORATION_TAGS = [
+    *PREFERRED,
+    "DividendsPreferredStock",
+    "DividendsPreferredStockCash",
+    "PreferredStockDividendsAndOtherAdjustments",
+    "PreferredStockDividendsIncomeStatementImpact",
+    "PaymentsOfDividendsPreferredStockAndPreferenceStock",
+    "PreferredStockLiquidationPreferenceValue",
+    "PreferredStockRedemptionAmount",
+    "PaymentsForRepurchaseOfPreferredStockAndPreferenceStock",
+    "PaymentsForRepurchaseOfRedeemablePreferredStock",
+]
 INTANGIBLE_TOTAL = ["IntangibleAssetsNetIncludingGoodwill"]
 OTHER_INTANGIBLES = ["IntangibleAssetsNetExcludingGoodwill"]
+FINITE_INTANGIBLES = ["FiniteLivedIntangibleAssetsNet"]
+INDEFINITE_INTANGIBLES = ["IndefiniteLivedIntangibleAssetsExcludingGoodwill"]
 EARNINGS = ["NetIncomeLossAvailableToCommonStockholdersBasic"]
 COMMON_DIVIDENDS = ["PaymentsOfDividendsCommonStock"]
 DEFAULT_PAYOUT_RATIO = 0.45
@@ -34,15 +65,87 @@ def fact(tags, names, unit, accession, end, start=None):
     return None
 
 
+def has_any_fact(tags, names, unit, accession, end):
+    for name in names:
+        for row in tags.get(name, {}).get("units", {}).get(unit, []):
+            if row.get("accn") == accession and row.get("end") == end and row.get("start") is None:
+                return True
+    return False
+
+
+def has_preferred_corroboration(tags):
+    for name in PREFERRED_CORROBORATION_TAGS:
+        for row in tags.get(name, {}).get("units", {}).get("USD", []):
+            val = row.get("val")
+            if type(val) in (int, float) and math.isfinite(val) and val > 0:
+                return True
+    return False
+
+
+def reconcile_preferred_equity(tags, equity, accession, end):
+    """Derive preferred stock from StockholdersEquity minus common equity components when unambiguous."""
+    if has_any_fact(tags, DISQUALIFYING_EQUITY_TAGS, "USD", accession, end):
+        return None
+    retained = fact(tags, RETAINED_EARNINGS, "USD", accession, end)
+    aoci = fact(tags, AOCI, "USD", accession, end)
+    if retained is None or aoci is None:
+        return None
+    combined_common = fact(tags, COMMON_COMBINED, "USD", accession, end)
+    component_tags = []
+    if combined_common is not None:
+        if has_any_fact(tags, COMMON_PAR + COMMON_APIC, "USD", accession, end):
+            return None
+        common_total = combined_common["value"]
+        component_tags.append(combined_common["tag"])
+    else:
+        common_par = fact(tags, COMMON_PAR, "USD", accession, end)
+        common_apic = fact(tags, COMMON_APIC, "USD", accession, end)
+        if common_par is None or common_apic is None:
+            return None
+        common_total = common_par["value"] + common_apic["value"]
+        component_tags.extend([common_par["tag"], common_apic["tag"]])
+    treasury = fact(tags, TREASURY_STOCK, "USD", accession, end)
+    treasury_value = 0
+    if treasury is not None:
+        if treasury["value"] < 0:
+            return None
+        treasury_value = treasury["value"]
+        component_tags.append(treasury["tag"])
+    elif has_any_fact(tags, TREASURY_STOCK, "USD", accession, end):
+        return None
+    common_equity = common_total + retained["value"] + aoci["value"] - treasury_value
+    residual = equity["value"] - common_equity
+    if residual < 0 or residual >= equity["value"]:
+        return None
+    if residual > 0 and not has_preferred_corroboration(tags):
+        return None
+    component_tags.extend([retained["tag"], aoci["tag"]])
+    return {
+        "value": residual,
+        "derivedFrom": "stockholders-equity-minus-common-components",
+        "tags": [equity["tag"], *component_tags],
+    }
+
+
 def tangible_equity(tags, accession, end):
     equity = fact(tags, EQUITY, "USD", accession, end)
     preferred = fact(tags, PREFERRED, "USD", accession, end)
+    if preferred is None and equity is not None:
+        preferred = reconcile_preferred_equity(tags, equity, accession, end)
     intangible = fact(tags, INTANGIBLE_TOTAL, "USD", accession, end)
     if intangible is None:
         goodwill = fact(tags, ["Goodwill"], "USD", accession, end)
         other = fact(tags, OTHER_INTANGIBLES, "USD", accession, end)
         if goodwill is not None and other is not None:
             intangible = {"value": goodwill["value"] + other["value"], "tags": [goodwill["tag"], other["tag"]]}
+        elif goodwill is not None:
+            finite = fact(tags, FINITE_INTANGIBLES, "USD", accession, end)
+            indefinite = fact(tags, INDEFINITE_INTANGIBLES, "USD", accession, end)
+            if finite is not None and indefinite is not None:
+                intangible = {
+                    "value": goodwill["value"] + finite["value"] + indefinite["value"],
+                    "tags": [goodwill["tag"], finite["tag"], indefinite["tag"]],
+                }
     if equity is None or preferred is None or intangible is None:
         raise Unavailable("Complete preferred stock and intangible balances are unavailable in the filing.")
     value = equity["value"] - preferred["value"] - intangible["value"]

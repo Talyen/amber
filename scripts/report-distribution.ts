@@ -25,6 +25,22 @@ const usage = await sql`
 console.log(`\nMCP and public API requests, last ${days} days`);
 console.table(usage);
 
+const mcpFunnel = await sql`
+  SELECT
+    client_group AS client,
+    sum(CASE WHEN operation = 'initialize' AND outcome = 'ok' THEN count ELSE 0 END)::int AS initialize,
+    sum(CASE WHEN operation = 'tools/list' AND outcome = 'ok' THEN count ELSE 0 END)::int AS tools_list,
+    sum(CASE WHEN operation LIKE 'amber_%' AND outcome = 'ok' THEN count ELSE 0 END)::int AS tool_calls,
+    sum(CASE WHEN outcome <> 'ok' THEN count ELSE 0 END)::int AS errors
+  FROM api_usage_counts
+  WHERE surface = 'mcp'
+    AND day >= (now() at time zone 'UTC')::date - ${days - 1}::int
+  GROUP BY client_group
+  ORDER BY tool_calls DESC, initialize DESC
+`;
+console.log(`\nMCP funnel by client, last ${days} days`);
+console.table(mcpFunnel);
+
 // Conversions come from the records each flow already keeps, so no extra writes are needed.
 // A re-confirmed subscriber counts on their latest confirmation; withdrawn Arena entries are gone.
 const conversions = await sql`

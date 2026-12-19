@@ -61,6 +61,60 @@ class AmberClientTest(unittest.TestCase):
         self.assertIn("minTrueFcfMargin=20", captured["url"])
         self.assertIn("limit=5", captured["url"])
 
+    def test_screen_companies_csv_returns_text(self):
+        client = AmberClient()
+        captured = {}
+
+        def fake_urlopen(req, timeout=None):
+            captured["url"] = req.full_url
+            captured["accept"] = req.headers.get("Accept")
+            return _FakeResponse(b"ticker,true_fcf_margin_pct\nNVDA,42.1\n")
+
+        with patch("amber_finance.urlopen", side_effect=fake_urlopen):
+            csv_text = client.screen_companies(lens="cash-machines", format="csv", limit=5)
+
+        self.assertIn("NVDA,42.1", csv_text)
+        self.assertIn("format=csv", captured["url"])
+        self.assertEqual(captured["accept"], "text/csv")
+
+    def test_get_lenses_lists_and_fetches_single_lens(self):
+        client = AmberClient()
+        urls = []
+
+        def fake_urlopen(req, timeout=None):
+            urls.append((req.full_url, req.headers.get("Accept")))
+            if req.headers.get("Accept") == "text/markdown":
+                return _FakeResponse(b"# Cash Machines\n")
+            return _FakeResponse(json.dumps({"lenses": []}).encode("utf-8"))
+
+        with patch("amber_finance.urlopen", side_effect=fake_urlopen):
+            all_lenses = client.get_lenses()
+            md = client.get_lenses("cash-machines", limit=10, format="markdown")
+
+        self.assertEqual(all_lenses["lenses"], [])
+        self.assertIn("Cash Machines", md)
+        self.assertEqual(urls[0], ("https://amberstocks.com/api/v1/lenses", "application/json"))
+        self.assertEqual(
+            urls[1],
+            ("https://amberstocks.com/api/v1/lenses/cash-machines?limit=10&format=markdown", "text/markdown"),
+        )
+
+    def test_get_sectors_fetches_benchmarks_with_ticker(self):
+        client = AmberClient()
+        captured = {}
+
+        def fake_urlopen(req, timeout=None):
+            captured["url"] = req.full_url
+            captured["accept"] = req.headers.get("Accept")
+            return _FakeResponse(json.dumps({"sector_slug": "semiconductors"}).encode("utf-8"))
+
+        with patch("amber_finance.urlopen", side_effect=fake_urlopen):
+            res = client.get_sectors("semiconductors", ticker="nvda")
+
+        self.assertEqual(res["sector_slug"], "semiconductors")
+        self.assertEqual(captured["url"], "https://amberstocks.com/api/v1/sectors/semiconductors?ticker=NVDA")
+        self.assertEqual(captured["accept"], "application/json")
+
 
 if __name__ == "__main__":
     unittest.main()

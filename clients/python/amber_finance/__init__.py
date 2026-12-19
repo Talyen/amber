@@ -8,7 +8,8 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 DEFAULT_BASE_URL = "https://amberstocks.com"
-DEFAULT_USER_AGENT = "amber-finance-python/0.1.0 (+https://amberstocks.com/docs)"
+__version__ = "0.2.0"
+DEFAULT_USER_AGENT = f"amber-finance-python/{__version__} (+https://amberstocks.com/docs)"
 
 
 class AmberApiError(RuntimeError):
@@ -97,21 +98,61 @@ class AmberClient:
         max_dilution: Optional[float] = None,
         min_market_cap_b: Optional[float] = None,
         limit: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        format: str = "json",
+    ) -> Any:
         """Screen 700+ US-listed companies on SEC-verified fundamentals."""
-        return self._get(
-            "/api/v1/screener",
-            params={
-                "lens": lens,
-                "sector": sector,
-                "minTrueFcfMargin": min_true_fcf_margin,
-                "maxSbcPct": max_sbc_pct,
-                "maxImpliedCagr": max_implied_cagr,
-                "maxDilution": max_dilution,
-                "minMarketCapB": min_market_cap_b,
-                "limit": limit,
-            },
-        )
+        params: Dict[str, Any] = {
+            "lens": lens,
+            "sector": sector,
+            "minTrueFcfMargin": min_true_fcf_margin,
+            "maxSbcPct": max_sbc_pct,
+            "maxImpliedCagr": max_implied_cagr,
+            "maxDilution": max_dilution,
+            "minMarketCapB": min_market_cap_b,
+            "limit": limit,
+        }
+        if format != "json":
+            params["format"] = format
+        accept = "text/csv" if format == "csv" else "application/json"
+        return self._get("/api/v1/screener", params=params, accept=accept)
+
+    def get_lenses(
+        self,
+        lens: Optional[str] = None,
+        *,
+        limit: Optional[int] = None,
+        format: str = "json",
+    ) -> Any:
+        """List curated discovery lenses or fetch one lens in its own ranking."""
+        params: Dict[str, Any] = {}
+        if lens is not None and limit is not None:
+            params["limit"] = limit
+        if format != "json":
+            params["format"] = format
+        accept = "text/markdown" if format == "markdown" else "application/json"
+        if lens is None:
+            return self._get("/api/v1/lenses", params=params, accept=accept)
+        clean = quote(lens.strip(), safe="")
+        return self._get(f"/api/v1/lenses/{clean}", params=params, accept=accept)
+
+    def get_sectors(
+        self,
+        sector: Optional[str] = None,
+        *,
+        ticker: Optional[str] = None,
+        format: str = "json",
+    ) -> Any:
+        """List sector medians or fetch one sector's benchmarks (optionally comparing a ticker)."""
+        params: Dict[str, Any] = {}
+        if sector is not None and ticker is not None:
+            params["ticker"] = ticker.strip().upper()
+        if format != "json":
+            params["format"] = format
+        accept = "text/markdown" if format == "markdown" else "application/json"
+        if sector is None:
+            return self._get("/api/v1/sectors", params=params, accept=accept)
+        clean = quote(sector.strip(), safe="")
+        return self._get(f"/api/v1/sectors/{clean}", params=params, accept=accept)
 
     def get_signals(
         self,
@@ -138,8 +179,16 @@ def get_company(ticker: str, *, format: str = "json", field: Optional[str] = Non
     return _default_client.get_company(ticker, format=format, field=field)
 
 
-def screen_companies(**kwargs: Any) -> Dict[str, Any]:
+def screen_companies(**kwargs: Any) -> Any:
     return _default_client.screen_companies(**kwargs)
+
+
+def get_lenses(lens: Optional[str] = None, *, limit: Optional[int] = None, format: str = "json") -> Any:
+    return _default_client.get_lenses(lens, limit=limit, format=format)
+
+
+def get_sectors(sector: Optional[str] = None, *, ticker: Optional[str] = None, format: str = "json") -> Any:
+    return _default_client.get_sectors(sector, ticker=ticker, format=format)
 
 
 def get_signals(**kwargs: Any) -> Dict[str, Any]:
@@ -147,9 +196,12 @@ def get_signals(**kwargs: Any) -> Dict[str, Any]:
 
 
 __all__ = [
+    "__version__",
     "AmberApiError",
     "AmberClient",
     "get_company",
+    "get_lenses",
+    "get_sectors",
     "screen_companies",
     "get_signals",
 ]

@@ -139,6 +139,19 @@ test("MCP uses an empty notification response and refuses an unsupported SSE str
     id: 2,
     result: { tools: expect.arrayContaining([expect.objectContaining({ name: "amber_get_recent_signals" })]) },
   })]);
+  const discovery = await request.post(path, {
+    headers,
+    data: [
+      { jsonrpc: "2.0", method: "resources/list", id: 3 },
+      { jsonrpc: "2.0", method: "resources/templates/list", id: 4 },
+      { jsonrpc: "2.0", method: "prompts/list", id: 5 },
+    ],
+  });
+  expect(await discovery.json()).toEqual([
+    expect.objectContaining({ id: 3, result: { resources: [] } }),
+    expect.objectContaining({ id: 4, result: { resourceTemplates: [] } }),
+    expect.objectContaining({ id: 5, result: { prompts: [] } }),
+  ]);
   expect((await request.post(path, { ...options, headers: { ...headers, Origin: "https://other.example" } })).status())
     .toBe(403);
 });

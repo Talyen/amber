@@ -223,7 +223,13 @@ export async function POST(request: Request) {
     const reply = answered[index];
     if (!reply || !isRecord(message) || typeof message.method !== "string") return [];
     if (message.method === "ping") return [];
-    if (isLivenessProber && (message.method === "initialize" || message.method === "tools/list")) return [];
+    if (isLivenessProber && (
+      message.method === "initialize" ||
+      message.method === "tools/list" ||
+      message.method === "resources/list" ||
+      message.method === "resources/templates/list" ||
+      message.method === "prompts/list"
+    )) return [];
     const params = isRecord(message.params) ? message.params : undefined;
     const outcome: ApiOutcome = "error" in reply ? (reply.error.code === -32603 ? "server_error" : "client_error") : "ok";
     return [{ operation: mcpOperation(message.method, typeof params?.name === "string" ? params.name : undefined), outcome }];
@@ -277,6 +283,18 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
 
   if (method === "tools/list") {
     return rpcOk(id, { tools: TOOLS });
+  }
+
+  if (method === "resources/list") {
+    return rpcOk(id, { resources: [] });
+  }
+
+  if (method === "resources/templates/list") {
+    return rpcOk(id, { resourceTemplates: [] });
+  }
+
+  if (method === "prompts/list") {
+    return rpcOk(id, { prompts: [] });
   }
 
   if (method === "tools/call") {
