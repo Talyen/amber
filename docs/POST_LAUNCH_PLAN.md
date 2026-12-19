@@ -30,7 +30,7 @@ A sequenced, high-leverage checklist for taking Amber from domain purchase throu
   - Run `npx is-agentic amberstocks.com` after deploy to get a 0–100 agent-readiness score and fix any remaining `essential` or `recommended` issues.
   - Verify `curl 'https://amberstocks.com/api/public/t/NVDA?format=markdown'` returns Markdown with canonical Amber links and that the ticker page advertises this URL as an alternate.
 - [ ] **Register Amber's public MCP server (`/api/mcp`)**
-  - [x] Version 1.0.0 is listed as `com.amberstocks/amber-finance` in the [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=com.amberstocks%2Famber-finance).
+  - [x] Version 1.1.0 is listed as `com.amberstocks/amber-finance` in the [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=com.amberstocks%2Famber-finance).
   - [x] [Glama lists Amber Finance](https://glama.ai/mcp/connectors/com.amberstocks/amber-finance) with the correct production endpoint.
   - [ ] Smithery search showed no listing. Smithery retired its self-service publishing tools. A listing request was sent to Arcade developer support on November 27, 2026. [Smithery update](https://www.smithery.ai/future)
   - [ ] PulseMCP search showed no listing. PulseMCP has paused submissions and says it will pick up Official MCP Registry entries when ingestion resumes. [PulseMCP submission status](https://www.pulsemcp.com/submit)
