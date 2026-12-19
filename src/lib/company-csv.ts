@@ -81,3 +81,42 @@ export function getCompanyCsvField(
   const raw = record[field as CompanyCsvField];
   return { ok: true, value: `${raw}\n` };
 }
+
+export interface ScreenerCsvRow {
+  ticker: string;
+  name: string;
+  sector: string;
+  market_cap_m: number;
+  true_fcf_m: number | null;
+  true_fcf_margin_pct: number | null;
+  sbc_pct_revenue: number;
+  net_dilution_4y_cagr_pct: number;
+  implied_10y_revenue_cagr_pct: number | null;
+  fair_value_usd: number | null;
+  url: string;
+}
+
+const SCREENER_CSV_COLUMNS = [
+  "ticker",
+  "name",
+  "sector",
+  "market_cap_m",
+  "true_fcf_m",
+  "true_fcf_margin_pct",
+  "sbc_pct_revenue",
+  "net_dilution_4y_cagr_pct",
+  "implied_10y_revenue_cagr_pct",
+  "fair_value_usd",
+  "url",
+] as const satisfies readonly (keyof ScreenerCsvRow)[];
+
+export function formatScreenerCsv(companies: readonly ScreenerCsvRow[]): string {
+  const header = SCREENER_CSV_COLUMNS.join(",");
+  const rows = companies.map((company) =>
+    SCREENER_CSV_COLUMNS.map((col) => {
+      const value = company[col];
+      return value === null || value === undefined ? "" : csvEscape(value);
+    }).join(",")
+  );
+  return `${header}\n${rows.join("\n")}${rows.length > 0 ? "\n" : ""}`;
+}

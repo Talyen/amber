@@ -1,8 +1,8 @@
 # Amber
 
-High-signal fundamental analysis for long-term investors. Built for visual clarity, deterministic batch SEC EDGAR pipelines, and near-zero maintenance.
+Free SEC EDGAR stock screener, stock-based compensation (SBC) analyzer, Reverse DCF calculator, keyless fundamental REST API, and finance MCP server for long-term investors. Live at [amberstocks.com](https://amberstocks.com).
 
-See [Designing Amber](docs/DESIGN.md) for how we organize research, interactions and progressive disclosure.
+See [Designing Amber](docs/DESIGN.md) for how we organize research, interactions and progressive disclosure, and [Weekly SEC Fundamental Snapshot](docs/WEEKLY_SNAPSHOT.md) for an auto-updated weekly table of top SBC burdens, share-count shrinkers, True FCF margins, and open-market Form 4 buys.
 
 ## Capabilities
 
@@ -16,8 +16,8 @@ See [Designing Amber](docs/DESIGN.md) for how we organize research, interactions
 - **Compare Studio (`/compare`):** Side-by-side multi-company fundamental comparisons with indexed 5-year history charts and shareable URLs.
 - **Portfolio Analyzer (`/portfolio`):** Weight- or dollar-based portfolio analysis showing aggregate priced-in growth, True FCF quality, SBC drag, sector concentration, and weighted expected returns from your Saved Theses.
 - **Lenses, Sectors, Rankings & Research (`/lenses/[slug]`, `/sectors`, `/sectors/[slug]`, `/rankings`, `/rankings/[slug]`, `/research`, `/research/weekly`):** Shareable lens reports, sector benchmark hub and maps, nightly-updated rankings (SBC, buybacks, True FCF margin and yield, Rule of 40, Bank P/TBV, REIT P/FFO, insider buys), auto-generated weekly SEC and insider recaps, and data-backed research stories with exportable charts.
-- **Calculators & Embeddable Widgets (`/reverse-dcf-calculator`, `/sbc-dilution-calculator`, `/fcf-yield-calculator`, `/rule-of-40-calculator`, `/widgets`):** Standalone interactive calculators pre-loaded with live SEC EDGAR data plus a live iframe widget builder for embedding Revenue Sankeys, True FCF bridges, and Reverse DCF cards.
-- **Public API & MCP (`/docs`, `/developers`, `/mcp`, `examples/`):** Read-only JSON and Markdown endpoints under `/api/public/*` for companies, the screener, lenses, sector benchmarks and signals (company data also as `?format=csv`), an OpenAPI spec, `/llms.txt` and `/llms-full.txt`, a no-sign-in MCP server at `/api/mcp`, runnable [API examples](examples/README.md), and a [Python client](clients/python/README.md). See [MCP distribution](docs/MCP_DISTRIBUTION.md) and the [Amber Finance skill](skills/amber-finance/SKILL.md).
+- **Calculators & Embeddable Widgets (`/reverse-dcf-calculator`, `/sbc-dilution-calculator`, `/fcf-yield-calculator`, `/rule-of-40-calculator`, `/widgets`):** Standalone interactive calculators pre-loaded with live SEC EDGAR data (supporting `?ticker=NVDA` deep links) plus a live iframe widget builder and dynamic SVG badges (`/api/badge/[ticker]`) for GitHub READMEs and blogs.
+- **Public API & MCP (`/docs`, `/developers`, `/mcp`, `examples/`):** Read-only JSON, Markdown, and CSV endpoints under `/api/v1/*` and `/api/public/*` for companies, the screener (`?format=csv` works directly with Google Sheets `=IMPORTDATA(...)`), lenses, sector benchmarks and signals, an OpenAPI spec, `/llms.txt` and `/llms-full.txt`, a no-sign-in MCP server at `/api/mcp`, runnable [API examples](examples/README.md), and a [Python client](clients/python/README.md). See [MCP distribution](docs/MCP_DISTRIBUTION.md) and the [Amber Finance skill](skills/amber-finance/SKILL.md).
 - **Arena & Profiles (`/arena`, `/u/[handle]`):** Time-weighted monthly and yearly paper-portfolio leaderboards with server-locked entry prices, rebalance history, and strategy benchmark bots, plus public investor profiles.
 
 ## Stack

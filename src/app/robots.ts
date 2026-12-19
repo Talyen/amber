@@ -33,8 +33,8 @@ export default function robots(): MetadataRoute.Robots {
       },
       {
         userAgent: "*",
-        allow: ["/", "/api/v1/", "/api/public/", "/api/mcp"],
-        disallow: ["/api/", "/settings", "/embed/", "/*/opengraph-image"],
+        allow: ["/", "/api/v1/", "/api/public/", "/api/mcp", "/api/badge/"],
+        disallow: ["/api/", "/settings", "/embed/"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

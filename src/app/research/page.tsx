@@ -40,6 +40,46 @@ const stories = [
     relatedLabel: "Live True FCF ranking",
   },
   {
+    href: "/research/reverse-dcf",
+    date: "Updated nightly",
+    isoDate: "2026-12-18",
+    title: "How Reverse DCF Works (With Live Mega-Cap Examples)",
+    summary:
+      "Solve backward from today's Enterprise Value for the 10-year revenue growth rate already priced into major US companies.",
+    relatedHref: "/reverse-dcf-calculator",
+    relatedLabel: "Reverse DCF calculator",
+  },
+  {
+    href: "/research/sbc-dilution",
+    date: "Updated nightly",
+    isoDate: "2026-12-18",
+    title: "Stock-Based Compensation Dilution Explained (With Live SEC Data)",
+    summary:
+      "Measure 4-year net diluted share trends against buybacks to separate true share shrinkers from heavy diluters.",
+    relatedHref: "/sbc-dilution-calculator",
+    relatedLabel: "SBC dilution calculator",
+  },
+  {
+    href: "/research/bank-valuation-rotce",
+    date: "Updated nightly",
+    isoDate: "2026-12-18",
+    title: "Tangible Book Value (P/TBV) and ROTCE for Bank Stocks",
+    summary:
+      "Why Free Cash Flow breaks down for banks and insurers, and how to compare P/TBV against ROTCE using SEC filings.",
+    relatedHref: "/rankings/cheapest-banks-by-ptbv",
+    relatedLabel: "Bank P/TBV ranking",
+  },
+  {
+    href: "/research/reit-ffo-valuation",
+    date: "Updated nightly",
+    isoDate: "2026-12-18",
+    title: "FFO vs. Free Cash Flow for REITs (With Live SEC Data)",
+    summary:
+      "Why real estate depreciation distorts GAAP earnings and how Amber evaluates REITs on Price to Funds From Operations (P/FFO).",
+    relatedHref: "/rankings/cheapest-reits-by-pffo",
+    relatedLabel: "REIT P/FFO ranking",
+  },
+  {
     href: "/research/hidden-dilution",
     date: "November 27, 2026",
     isoDate: "2026-11-27",

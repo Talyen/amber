@@ -12,6 +12,14 @@ export interface WidgetTickerOption {
 
 type WidgetChart = "sankey" | "true-fcf" | "reverse-dcf" | "valuation";
 type WidgetTheme = "auto" | "light" | "dark";
+type BadgeMetric = "true-fcf" | "sbc" | "implied-growth" | "dilution";
+
+const BADGE_OPTIONS: { id: BadgeMetric; label: string }[] = [
+  { id: "true-fcf", label: "True FCF" },
+  { id: "sbc", label: "SBC % Rev" },
+  { id: "implied-growth", label: "Implied 10Y Growth" },
+  { id: "dilution", label: "4Y Share Trend" },
+];
 
 const CHART_OPTIONS: { id: WidgetChart; label: string; height: number; summary: string }[] = [
   {
@@ -47,7 +55,9 @@ export function WidgetBuilder({ options }: { options: WidgetTickerOption[] }) {
   const [query, setQuery] = useState("");
   const [chart, setChart] = useState<WidgetChart>("sankey");
   const [theme, setTheme] = useState<WidgetTheme>("auto");
+  const [badgeMetric, setBadgeMetric] = useState<BadgeMetric>("true-fcf");
   const [copied, setCopied] = useState(false);
+  const [copiedBadge, setCopiedBadge] = useState(false);
 
   const selectedChart = CHART_OPTIONS.find((c) => c.id === chart) ?? CHART_OPTIONS[0];
 
@@ -66,12 +76,24 @@ export function WidgetBuilder({ options }: { options: WidgetTickerOption[] }) {
   }, [ticker, chart, theme]);
 
   const iframeCode = `<iframe src="${SITE_URL}${embedPath}" width="100%" height="${selectedChart.height}" style="border:0;border-radius:12px;overflow:hidden;" loading="lazy" title="${ticker} ${selectedChart.label} by Amber"></iframe>`;
+  const badgePath = `/api/badge/${encodeURIComponent(ticker)}?metric=${badgeMetric}`;
+  const badgeMarkdown = `[![${ticker} ${BADGE_OPTIONS.find((b) => b.id === badgeMetric)?.label ?? "True FCF"} on Amber](${SITE_URL}${badgePath})](${SITE_URL}/t/${encodeURIComponent(ticker)})`;
 
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(iframeCode);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable in restricted contexts.
+    }
+  }
+
+  async function copyBadgeMarkdown() {
+    try {
+      await navigator.clipboard.writeText(badgeMarkdown);
+      setCopiedBadge(true);
+      window.setTimeout(() => setCopiedBadge(false), 2000);
     } catch {
       // Clipboard API unavailable in restricted contexts.
     }
@@ -195,6 +217,54 @@ export function WidgetBuilder({ options }: { options: WidgetTickerOption[] }) {
         <div className="border-t border-[var(--border)] bg-[var(--surface-subtle)] p-4">
           <pre className="overflow-x-auto font-mono text-2xs leading-relaxed text-[var(--text-secondary)]">
             <code>{iframeCode}</code>
+          </pre>
+        </div>
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
+          <div>
+            <span className="text-xs font-medium text-[var(--text-primary)]">
+              Live SVG Badge for GitHub READMEs &amp; Markdown
+            </span>
+            <p className="mt-0.5 text-2xs text-[var(--text-muted)]">
+              Works anywhere iframes are blocked. Updates automatically from SEC EDGAR filings.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={copyBadgeMarkdown}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-medium text-[var(--amber)] transition-colors hover:brightness-105"
+          >
+            {copiedBadge ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedBadge ? "Copied Markdown" : "Copy Markdown badge"}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 p-4">
+          <div className="flex flex-wrap gap-1.5">
+            {BADGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setBadgeMetric(opt.id)}
+                className={`rounded-lg border px-2.5 py-1.5 text-2xs font-medium transition-colors ${
+                  badgeMetric === opt.id
+                    ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
+                    : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={badgePath} alt={`${ticker} live Amber metric badge`} height={22} />
+        </div>
+
+        <div className="border-t border-[var(--border)] bg-[var(--surface-subtle)] p-4">
+          <pre className="overflow-x-auto font-mono text-2xs leading-relaxed text-[var(--text-secondary)]">
+            <code>{badgeMarkdown}</code>
           </pre>
         </div>
       </div>

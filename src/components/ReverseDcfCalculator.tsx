@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { formatCurrencyCompact, formatPct, solveReverseDcf } from "@/lib/finance";
@@ -73,6 +73,17 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
     setWaccPct(10);
     setTerminalMultiple(20);
   }
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("ticker")?.trim().toUpperCase();
+    if (!requested) return;
+    const match = presets.find((p) => p.ticker === requested);
+    if (!match || match.ticker === selectedTicker) return;
+    const frame = window.requestAnimationFrame(() => applyPreset(match));
+    return () => window.cancelAnimationFrame(frame);
+    // Run once on mount for ?ticker= deep links.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function resetToCustom() {
     setSelectedTicker(null);

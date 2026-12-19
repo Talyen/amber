@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight, FileDiff } from "lucide-react";
 import { getFilingDiffById, getRecentFilingDiffs } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -25,8 +26,9 @@ export async function generateMetadata({
   const diff = await getFilingDiffById(id);
   if (!diff) return { title: "Filing Diff Not Found" };
 
-  const title = `${diff.ticker} ${diff.filingType} (${diff.filingDate}): ${diff.headline}`;
-  const description = `${diff.companyName} (${diff.ticker}) ${diff.section} change: ${diff.summary}`;
+  const filingYear = diff.filingDate.slice(0, 4);
+  const title = `${diff.ticker} ${diff.filingType} (${filingYear}) ${diff.section} Changes: ${diff.headline}`;
+  const description = `${diff.companyName} (${diff.ticker}) SEC ${diff.filingType} filed ${diff.filingDate} (${diff.section}): ${diff.summary}`;
   const canonicalUrl = `${SITE_URL}/filings/${encodeURIComponent(diff.id)}`;
 
   return {
@@ -175,6 +177,23 @@ export default async function FilingDiffPermalinkPage({
               SEC Accession {diff.accessionNumber}, {diff.section}
             </span>
             <div className="flex flex-wrap items-center gap-2">
+              <CopyMarkdownButton
+                label="Copy Markdown"
+                markdown={[
+                  `### ${diff.companyName} (${diff.ticker}) ${diff.filingType} (${diff.filingDate}): ${diff.headline}`,
+                  "",
+                  diff.summary,
+                  ...(diff.signalNote ? ["", `**Why it matters:** ${diff.signalNote}`] : []),
+                  "",
+                  `Source: [Amber SEC Filing Diff](${canonicalUrl}) (Accession ${diff.accessionNumber})`,
+                ].join("\n")}
+              />
+              <Link
+                href={`/t/${diff.ticker}/insiders`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-medium text-[var(--text-secondary)] hover:border-[var(--amber-border)] hover:text-[var(--amber)]"
+              >
+                Insider Trades
+              </Link>
               <Link
                 href={`/t/${diff.ticker}/valuation`}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-medium text-[var(--text-secondary)] hover:border-[var(--amber-border)] hover:text-[var(--amber)]"

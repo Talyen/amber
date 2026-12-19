@@ -57,6 +57,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/research`, ...freshMod, changeFrequency: "weekly", priority: 0.85 },
     { url: `${SITE_URL}/research/weekly`, ...freshMod, changeFrequency: "weekly", priority: 0.85 },
     { url: `${SITE_URL}/research/true-free-cash-flow`, ...freshMod, changeFrequency: "daily", priority: 0.85 },
+    { url: `${SITE_URL}/research/reverse-dcf`, ...freshMod, changeFrequency: "daily", priority: 0.85 },
+    { url: `${SITE_URL}/research/sbc-dilution`, ...freshMod, changeFrequency: "daily", priority: 0.85 },
+    { url: `${SITE_URL}/research/bank-valuation-rotce`, ...freshMod, changeFrequency: "daily", priority: 0.84 },
+    { url: `${SITE_URL}/research/reit-ffo-valuation`, ...freshMod, changeFrequency: "daily", priority: 0.84 },
     { url: `${SITE_URL}/developers`, changeFrequency: "weekly", priority: 0.75 },
     { url: `${SITE_URL}/mcp`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/docs`, changeFrequency: "weekly", priority: 0.7 },
@@ -128,6 +132,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       },
       {
         url: `${SITE_URL}/t/${t}/filings`,
+        ...modField,
+        changeFrequency: "daily" as const,
+        priority: 0.7,
+      },
+      {
+        url: `${SITE_URL}/t/${t}/insiders`,
         ...modField,
         changeFrequency: "daily" as const,
         priority: 0.7,

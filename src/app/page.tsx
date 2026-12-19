@@ -40,23 +40,34 @@ export default async function HomePage() {
 function HomepageAboutDisclosure() {
   const linkClass = "underline decoration-[var(--border-strong)] underline-offset-2 hover:text-[var(--text-primary)]";
   return (
-    <details className="mt-16 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-secondary)]">
-      <summary className="cursor-pointer select-none font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]">
-        About Amber
-      </summary>
-      <div className="mt-3 max-w-3xl space-y-2 leading-relaxed">
+    <section
+      aria-label="About Amber and research hubs"
+      className="mt-16 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-secondary)]"
+    >
+      <div className="max-w-3xl space-y-2 leading-relaxed">
+        <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+          Fundamental research built from SEC EDGAR filings
+        </h2>
         <p>
-          Amber is a free stock screener for fundamental research on US-listed companies using official SEC EDGAR financial statements and disclosures. Compare companies on True Free Cash Flow (operating cash flow minus capital expenditures and stock-based compensation), four-year diluted share changes, and Reverse DCF implied growth, or put up to five tickers side by side in{" "}
+          Amber is a free stock screener for fundamental research on US-listed companies using official SEC EDGAR financial statements and disclosures. Compare companies on{" "}
+          <Link href="/research/true-free-cash-flow" className={linkClass}>True Free Cash Flow</Link>{" "}
+          (operating cash flow minus capital expenditures and stock-based compensation), four-year diluted share changes, and{" "}
+          <Link href="/reverse-dcf-calculator" className={linkClass}>Reverse DCF implied growth</Link>, or put up to five tickers side by side in{" "}
           <Link href="/compare" className={linkClass}>company comparison</Link>.
         </p>
         <p>
-          Banks and insurers switch to tangible book value and ROTCE, while REITs switch to FFO. Browse filing risk-factor diffs and Form 4 insider buys in the{" "}
-          <Link href="/feed" className={linkClass}>signal feed</Link>, read the full methodology on{" "}
-          <Link href="/about" className={linkClass}>About</Link>, or query the keyless{" "}
+          Banks and insurers switch to{" "}
+          <Link href="/research/bank-valuation-rotce" className={linkClass}>tangible book value and ROTCE</Link>, while REITs switch to{" "}
+          <Link href="/research/reit-ffo-valuation" className={linkClass}>Funds From Operations</Link>. Browse live{" "}
+          <Link href="/rankings" className={linkClass}>fundamental rankings</Link>,{" "}
+          <Link href="/sectors" className={linkClass}>sector benchmarks</Link>,{" "}
+          <Link href="/research/weekly" className={linkClass}>weekly SEC recaps</Link>, the{" "}
+          <Link href="/filings/upcoming" className={linkClass}>upcoming filings calendar</Link>,{" "}
+          <Link href="/feed" className={linkClass}>filing diffs and insider buys</Link>, or query the keyless{" "}
           <Link href="/docs" className={linkClass}>REST API</Link> and{" "}
           <Link href="/mcp" className={linkClass}>MCP server</Link>.
         </p>
       </div>
-    </details>
+    </section>
   );
 }

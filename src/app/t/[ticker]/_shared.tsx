@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cache } from "react";
 import { topRanked } from "@/lib/top-ranked";
 import { notFound } from "next/navigation";
@@ -10,6 +11,7 @@ import {
   getTickerSectorContext,
 } from "@/data/repository";
 import { CompanyWorkspace } from "@/components/CompanyWorkspace";
+import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
 import {
   computeCompanyValuation,
   formatCurrencyCompact,
@@ -253,6 +255,40 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
     ],
   };
 
+  const annualRows = [...company.annuals].slice(-5).reverse();
+  const ssrSummarySentence = sectorNative
+    ? `As of its ${company.lastFiling.type} filed ${company.lastFiling.date} (period ended ${company.lastFiling.periodEnd}), ${company.name} (${company.ticker}) reported ${formatCurrencyCompact(latest.revenue)} in revenue, ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue), and a ${formatPct(netDilutionCagr, true)}/yr 4-year diluted share count trend.`
+    : `As of its ${company.lastFiling.type} filed ${company.lastFiling.date} (period ended ${company.lastFiling.periodEnd}), ${company.name} (${company.ticker}) reported ${formatCurrencyCompact(latest.revenue)} in revenue, ${formatCurrencyCompact(latest.reportedFcf)} in headline Free Cash Flow, ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue), and ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin).`;
+
+  const markdownHistory = sectorNative
+    ? [
+        `### ${company.name} (${company.ticker}) SEC Financial History`,
+        "",
+        "| Fiscal Year | Revenue | Net Income | Stock-Based Comp | SBC % Rev | Diluted Shares |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        ...annualRows.map((row) => {
+          const sbcPct = row.revenue > 0 ? (row.sbc / row.revenue) * 100 : 0;
+          const netInc = typeof row.netIncome === "number" ? formatCurrencyCompact(row.netIncome) : "N/A";
+          return `| ${row.fiscalYear} | ${formatCurrencyCompact(row.revenue)} | ${netInc} | ${formatCurrencyCompact(row.sbc)} | ${formatPct(sbcPct)} | ${row.dilutedShares.toFixed(1)}M |`;
+        }),
+        "",
+        `Source: [Amber (${company.ticker})](${SITE_URL}/t/${company.ticker}) from SEC EDGAR filings`,
+      ].join("\n")
+    : [
+        `### ${company.name} (${company.ticker}) SEC Cash Flow & SBC History`,
+        "",
+        "| Fiscal Year | Revenue | Reported FCF | Stock-Based Comp | SBC % Rev | True FCF | Diluted Shares |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ...annualRows.map((row) => {
+          const reportedFcf = row.operatingCashFlow - row.capex;
+          const trueFcf = reportedFcf - row.sbc;
+          const sbcPct = row.revenue > 0 ? (row.sbc / row.revenue) * 100 : 0;
+          return `| ${row.fiscalYear} | ${formatCurrencyCompact(row.revenue)} | ${formatCurrencyCompact(reportedFcf)} | ${formatCurrencyCompact(row.sbc)} | ${formatPct(sbcPct)} | ${formatCurrencyCompact(trueFcf)} | ${row.dilutedShares.toFixed(1)}M |`;
+        }),
+        "",
+        `Source: [Amber (${company.ticker})](${SITE_URL}/t/${company.ticker}) from SEC EDGAR filings`,
+      ].join("\n");
+
   return (
     <>
       <script
@@ -274,16 +310,91 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         operatingPreview={operatingPreview}
         officialValuation={official}
       />
-      {faqEntities.length > 0 && (
-        <section
-          aria-label={`${company.ticker} key fundamental facts`}
-          className="mx-auto max-w-6xl px-4 pb-12 sm:px-6"
-        >
-          <div className="border-t border-[var(--border)] pt-6">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
-              {company.name} ({company.ticker}) Key SEC Facts
-            </h2>
-            <dl className="mt-3 grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+      <section
+        aria-label={`${company.ticker} SEC financial summary and facts`}
+        className="mx-auto max-w-6xl px-4 pb-12 sm:px-6"
+      >
+        <div className="border-t border-[var(--border)] pt-6 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="max-w-3xl">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                {company.name} ({company.ticker}) SEC Financial History &amp; Facts
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                {ssrSummarySentence}
+              </p>
+            </div>
+            {annualRows.length > 0 && (
+              <CopyMarkdownButton markdown={markdownHistory} label="Copy Markdown table" />
+            )}
+          </div>
+
+          {annualRows.length > 0 && (
+            <div className="overflow-x-auto card">
+              <table className="w-full min-w-[580px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-2xs font-medium text-[var(--text-muted)]">
+                    <th className="px-4 py-2">Fiscal Year</th>
+                    <th className="px-3 py-2 text-right">Revenue</th>
+                    {sectorNative ? (
+                      <th className="px-3 py-2 text-right">Net Income</th>
+                    ) : (
+                      <th className="px-3 py-2 text-right">Reported FCF</th>
+                    )}
+                    <th className="px-3 py-2 text-right">Stock-Based Comp</th>
+                    <th className="px-3 py-2 text-right">SBC % Rev</th>
+                    {!sectorNative && (
+                      <th className="px-3 py-2 text-right">True FCF</th>
+                    )}
+                    <th className="px-4 py-2 text-right">Diluted Shares</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {annualRows.map((row) => {
+                    const reportedFcf = row.operatingCashFlow - row.capex;
+                    const trueFcf = reportedFcf - row.sbc;
+                    const sbcPct = row.revenue > 0 ? (row.sbc / row.revenue) * 100 : 0;
+                    return (
+                      <tr key={row.fiscalYear} className="hover:bg-[var(--surface-subtle)]">
+                        <td className="font-mono-num px-4 py-2 font-medium text-[var(--text-primary)]">
+                          {row.fiscalYear}
+                        </td>
+                        <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                          {formatCurrencyCompact(row.revenue)}
+                        </td>
+                        {sectorNative ? (
+                          <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                            {typeof row.netIncome === "number" ? formatCurrencyCompact(row.netIncome) : "N/A"}
+                          </td>
+                        ) : (
+                          <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                            {formatCurrencyCompact(reportedFcf)}
+                          </td>
+                        )}
+                        <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                          {formatCurrencyCompact(row.sbc)}
+                        </td>
+                        <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                          {formatPct(sbcPct)}
+                        </td>
+                        {!sectorNative && (
+                          <td className="font-mono-num px-3 py-2 text-right font-medium text-[var(--text-primary)]">
+                            {formatCurrencyCompact(trueFcf)}
+                          </td>
+                        )}
+                        <td className="font-mono-num px-4 py-2 text-right text-[var(--text-secondary)]">
+                          {row.dilutedShares.toFixed(1)}M
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {faqEntities.length > 0 && (
+            <dl className="grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
               {faqEntities.map((item) => (
                 <div key={item.name} className="space-y-1">
                   <dt className="font-medium text-[var(--text-primary)]">{item.name}</dt>
@@ -293,9 +404,46 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
                 </div>
               ))}
             </dl>
+          )}
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-muted)]">
+            <Link
+              href={`/t/${company.ticker}/insiders`}
+              className="text-[var(--amber)] hover:underline"
+            >
+              {company.ticker} Insider Buying →
+            </Link>
+            {!sectorNative && (
+              <>
+                <Link
+                  href={`/reverse-dcf-calculator?ticker=${company.ticker}`}
+                  className="hover:text-[var(--text-primary)]"
+                >
+                  Open {company.ticker} in Reverse DCF Calculator →
+                </Link>
+                <Link
+                  href={`/sbc-dilution-calculator?ticker=${company.ticker}`}
+                  className="hover:text-[var(--text-primary)]"
+                >
+                  Open {company.ticker} in SBC Dilution Calculator →
+                </Link>
+                <Link
+                  href={`/fcf-yield-calculator?ticker=${company.ticker}`}
+                  className="hover:text-[var(--text-primary)]"
+                >
+                  Open {company.ticker} in FCF Yield Calculator →
+                </Link>
+              </>
+            )}
+            <Link
+              href={sectorNative ? "/research/bank-valuation-rotce" : "/research/true-free-cash-flow"}
+              className="hover:text-[var(--text-primary)]"
+            >
+              {sectorNative ? "Bank & REIT Valuation Methodology →" : "How True FCF is calculated →"}
+            </Link>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
     </>
   );
 }

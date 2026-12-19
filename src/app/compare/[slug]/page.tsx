@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getAllTickers, getCompareHistory, getComparisonEntries, getFundamentalsIndex } from "@/data/repository";
 import { CompareStudio } from "@/components/CompareStudio";
+import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
 import { buildSitemapCompareSlugs, canonicalComparisonSlug, resolveComparisonTickers } from "@/lib/compare";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
@@ -92,6 +93,19 @@ export default async function HeadToHeadComparePage({
     ],
   };
 
+  const compareMarkdown = [
+    `### ${selected.map((c) => c.ticker).join(" vs. ")} SEC Fundamental Comparison`,
+    "",
+    "| Company | Market Cap | Revenue | True FCF Margin | SBC % Rev | 4Y Share Trend | Priced-In 10Y Growth |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...selected.map(
+      (c) =>
+        `| [${c.ticker}](${SITE_URL}/t/${c.ticker}) (${c.name}) | ${formatCurrencyCompact(c.marketCap)} | ${formatCurrencyCompact(c.revenue)} | ${c.trueFcfMargin !== null ? formatPct(c.trueFcfMargin) : "N/A"} | ${c.sbcPctRevenue !== null ? formatPct(c.sbcPctRevenue) : "N/A"} | ${formatPct(c.netDilutionCagr, true)}/yr | ${c.impliedCagr !== null ? `${formatPct(c.impliedCagr, true)}/yr` : "N/A"} |`
+    ),
+    "",
+    `Source: [Amber (${selected.map((c) => c.ticker).join(" vs. ")})](${SITE_URL}/compare/${canonicalSlug}) from SEC EDGAR filings`,
+  ].join("\n");
+
   return (
     <>
       <script
@@ -106,9 +120,12 @@ export default async function HeadToHeadComparePage({
       >
         {selected.length >= 2 && (
           <section className="mt-10 border-t border-[var(--border)] pt-6 text-xs leading-relaxed text-[var(--text-secondary)]">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              {selected.map((c) => c.ticker).join(" vs. ")} SEC Fundamental Summary
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                {selected.map((c) => c.ticker).join(" vs. ")} SEC Fundamental Summary
+              </h2>
+              <CopyMarkdownButton markdown={compareMarkdown} label="Copy Markdown table" />
+            </div>
             <p className="mt-2 max-w-3xl">
               {selected
                 .map(

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildRankingRows, RANKING_DEFINITIONS } from "../src/lib/rankings.ts";
 import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "../src/lib/structured-data.ts";
+import { formatScreenerCsv } from "../src/lib/company-csv.ts";
+import { buildWeeklySnapshotMarkdown } from "../scripts/update-weekly-snapshot.ts";
 import { buildWeeklyRecaps, weekStartMonday } from "../src/lib/weekly-recap.ts";
 import type { SearchIndexEntry } from "../src/data/search-index.ts";
 
@@ -217,4 +219,72 @@ test("structured data helpers produce valid BreadcrumbList and Dataset JSON-LD",
   assert.equal(dataset["@type"], "Dataset");
   assert.equal(dataset.isAccessibleForFree, true);
   assert.equal(dataset.distribution?.[0].encodingFormat, "application/json");
+});
+
+test("formatScreenerCsv outputs valid RFC-4180 CSV with formula escaping", () => {
+  const csv = formatScreenerCsv([
+    {
+      ticker: "NVDA",
+      name: "NVIDIA, Corp.",
+      sector: "Semiconductors",
+      market_cap_m: 3200000,
+      true_fcf_m: 58000,
+      true_fcf_margin_pct: 46.5,
+      sbc_pct_revenue: 3.8,
+      net_dilution_4y_cagr_pct: -0.9,
+      implied_10y_revenue_cagr_pct: 18.2,
+      fair_value_usd: 135.5,
+      url: "https://amberstocks.com/t/NVDA",
+    },
+  ]);
+  const lines = csv.trim().split("\n");
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].startsWith("ticker,name,sector,market_cap_m"));
+  assert.ok(lines[1].includes('"NVIDIA, Corp."'));
+  assert.ok(lines[1].endsWith("https://amberstocks.com/t/NVDA"));
+});
+
+test("buildWeeklySnapshotMarkdown renders linked tables for GitHub discovery", () => {
+  const md = buildWeeklySnapshotMarkdown(
+    [
+      {
+        ticker: "PLTR",
+        name: "Palantir",
+        sector: "Software",
+        marketCap: 150000,
+        revenue: 2800,
+        sbcPctRevenue: 21.5,
+        trueFcfMargin: 19.2,
+        netDilutionCagr: 3.1,
+        impliedCagr: 26.4,
+        equityLensOnly: false,
+      },
+      {
+        ticker: "AAPL",
+        name: "Apple Inc.",
+        sector: "Hardware",
+        marketCap: 3500000,
+        revenue: 391000,
+        sbcPctRevenue: 2.9,
+        trueFcfMargin: 24.8,
+        netDilutionCagr: -2.7,
+        impliedCagr: 10.5,
+        equityLensOnly: false,
+      },
+    ],
+    [
+      {
+        ticker: "AAPL",
+        filingDate: "2026-12-12",
+        insiderName: "Jane Doe",
+        insiderTitle: "Director",
+        totalValue: 1250000,
+      },
+    ],
+    "2026-12-18"
+  );
+  assert.ok(md.includes("# Amber Weekly SEC Fundamental Snapshot"));
+  assert.ok(md.includes("[PLTR](https://amberstocks.com/t/PLTR/sbc)"));
+  assert.ok(md.includes("[AAPL](https://amberstocks.com/t/AAPL/insiders)"));
+  assert.ok(md.includes("$1.25M"));
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { formatPct } from "@/lib/finance";
@@ -66,6 +66,17 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
     setSbcB(Number((preset.sbc / 1000).toFixed(2)));
     setAnnualDilutionPct(Number(preset.netDilutionCagr.toFixed(1)));
   }
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("ticker")?.trim().toUpperCase();
+    if (!requested) return;
+    const match = presets.find((p) => p.ticker === requested);
+    if (!match || match.ticker === selectedTicker) return;
+    const frame = window.requestAnimationFrame(() => applyPreset(match));
+    return () => window.cancelAnimationFrame(frame);
+    // Run once on mount for ?ticker= deep links.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function resetToCustom() {
     setSelectedTicker(null);

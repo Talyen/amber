@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { getFundamentalsIndex, getInsiderBuySummaries } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
 import {
   buildRankingRows,
   getRankingDefinition,
@@ -95,6 +96,50 @@ export default async function RankingDetailPage({
     ],
   };
 
+  const formatRankingMarkdownCell = (row: (typeof rows)[number]) => {
+    const { entry, insiderBuy } = row;
+    if (isInsiderRanking && insiderBuy) {
+      return `$${(insiderBuy.totalBuyValue / 1e6).toFixed(2)}M`;
+    }
+    if (isBankRanking) {
+      return typeof entry.priceToTbv === "number" ? `${entry.priceToTbv.toFixed(2)}x` : "N/A";
+    }
+    if (isReitRanking) {
+      return typeof entry.priceToFfo === "number" ? `${entry.priceToFfo.toFixed(1)}x` : "N/A";
+    }
+    if (isRuleOf40) {
+      const score = (entry.revenueCagr ?? 0) + entry.trueFcfMargin;
+      return `${score.toFixed(1)}%`;
+    }
+    if (isFcfYield) {
+      const yieldPct = entry.marketCap > 0 ? (entry.trueFcf / entry.marketCap) * 100 : 0;
+      return formatPct(yieldPct);
+    }
+    if (def.slug === "highest-stock-based-compensation" || def.slug === "most-diluted-tech-stocks") {
+      return `${formatPct(entry.sbcPctRevenue)} (${formatPct(entry.netDilutionCagr, true)}/yr)`;
+    }
+    if (def.slug === "biggest-share-buybacks") {
+      return `${formatPct(entry.netDilutionCagr, true)}/yr`;
+    }
+    if (def.slug === "lowest-implied-growth") {
+      return entry.impliedCagr !== null ? `${formatPct(entry.impliedCagr, true)}/yr` : "N/A";
+    }
+    return formatPct(entry.trueFcfMargin);
+  };
+
+  const markdownTable = [
+    `### ${def.title}`,
+    "",
+    `| # | Company | Sector | Mkt Cap | ${def.metricLabel} |`,
+    "| ---: | --- | --- | ---: | ---: |",
+    ...rows.slice(0, 20).map(
+      (row, idx) =>
+        `| ${idx + 1} | [${row.entry.ticker}](${SITE_URL}/t/${row.entry.ticker}/${def.tickerSubroute}) (${row.entry.name}) | ${row.entry.sector} | ${formatCurrencyCompact(row.entry.marketCap)} | ${formatRankingMarkdownCell(row)} |`
+    ),
+    "",
+    `Source: [Amber ${def.title}](${SITE_URL}/rankings/${def.slug}) from SEC EDGAR filings`,
+  ].join("\n");
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <script
@@ -112,13 +157,18 @@ export default async function RankingDetailPage({
           Rankings
         </Link>
 
-        <section className="mt-3 pb-6">
-          <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-            {def.title}
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm text-[var(--text-secondary)]">
-            {def.subtitle}
-          </p>
+        <section className="mt-3 flex flex-wrap items-start justify-between gap-4 pb-6">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+              {def.title}
+            </h1>
+            <p className="mt-2 max-w-3xl text-sm text-[var(--text-secondary)]">
+              {def.subtitle}
+            </p>
+          </div>
+          {rows.length > 0 && (
+            <CopyMarkdownButton markdown={markdownTable} label="Copy Markdown table" />
+          )}
         </section>
 
         <section className="card overflow-hidden">

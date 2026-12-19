@@ -1,6 +1,7 @@
 import { apiError, servePublicApi } from "@/lib/public-api";
 import { getPublicScreener } from "@/data/public-market";
 import { parseAgentScreenerFilters } from "@/lib/agentic-data";
+import { formatScreenerCsv } from "@/lib/company-csv";
 import { SITE_URL } from "@/lib/site";
 
 export async function GET(request: Request) {
@@ -12,6 +13,15 @@ export async function GET(request: Request) {
     }
     const { filters } = parsed;
     const { result, sector } = await getPublicScreener(filters);
+
+    if (searchParams.get("format") === "csv") {
+      return new Response(formatScreenerCsv(result.companies), {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          Link: `<${SITE_URL}/>; rel="canonical"`,
+        },
+      });
+    }
 
     const explore = new URL(SITE_URL);
     if (filters.lens) explore.searchParams.set("lens", filters.lens);
