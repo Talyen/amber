@@ -6,7 +6,12 @@ export type RankingSlug =
   | "biggest-share-buybacks"
   | "lowest-implied-growth"
   | "largest-insider-buys"
-  | "highest-true-fcf-margin";
+  | "highest-true-fcf-margin"
+  | "highest-rule-of-40"
+  | "highest-true-fcf-yield"
+  | "cheapest-banks-by-ptbv"
+  | "cheapest-reits-by-pffo"
+  | "most-diluted-tech-stocks";
 
 export interface RankingDefinition {
   slug: RankingSlug;
@@ -74,6 +79,61 @@ export const RANKING_DEFINITIONS: readonly RankingDefinition[] = [
     subtitle: "Non-financial US companies ($500M+ revenue) ranked by True Free Cash Flow margin (FCF minus SBC).",
     tickerSubroute: "sbc",
     metricLabel: "True FCF %",
+  },
+  {
+    slug: "highest-rule-of-40",
+    title: "Highest Rule of 40 Stocks (True FCF)",
+    shortTitle: "Rule of 40",
+    seoTitle: "Highest Rule of 40 Stocks Using True Free Cash Flow (Live SEC Data)",
+    description:
+      "Live ranking of US public companies by Rule of 40 score (3-year revenue CAGR plus SBC-adjusted True Free Cash Flow margin), updated nightly from SEC EDGAR filings.",
+    subtitle: "Non-financial US companies ($500M+ revenue) ranked by revenue CAGR plus True FCF margin.",
+    tickerSubroute: "sbc",
+    metricLabel: "Rule of 40",
+  },
+  {
+    slug: "highest-true-fcf-yield",
+    title: "Highest True Free Cash Flow Yield",
+    shortTitle: "True FCF Yield",
+    seoTitle: "Highest Free Cash Flow Yield Stocks After Stock Comp (SEC Data)",
+    description:
+      "Live ranking of US public companies trading at the highest True Free Cash Flow yield (True FCF divided by market cap) after deducting stock-based compensation.",
+    subtitle: "Non-financial US companies ($500M+ revenue) ranked by SBC-adjusted True Free Cash Flow yield.",
+    tickerSubroute: "valuation",
+    metricLabel: "True FCF Yield",
+  },
+  {
+    slug: "cheapest-banks-by-ptbv",
+    title: "Lowest Price to Tangible Book Value Banks",
+    shortTitle: "Bank P/TBV",
+    seoTitle: "Cheapest Bank Stocks by Price to Tangible Book Value (P/TBV & ROTCE)",
+    description:
+      "Live ranking of US banks and insurers sorted by lowest Price to Tangible Book Value (P/TBV) alongside Return on Tangible Common Equity (ROTCE) from SEC filings.",
+    subtitle: "US banks and insurers with positive tangible equity ranked by lowest Price to Tangible Book Value.",
+    tickerSubroute: "valuation",
+    metricLabel: "P/TBV",
+  },
+  {
+    slug: "cheapest-reits-by-pffo",
+    title: "Lowest Price to FFO REITs",
+    shortTitle: "REIT P/FFO",
+    seoTitle: "Cheapest REIT Stocks by Price to FFO (Live SEC EDGAR Data)",
+    description:
+      "Live ranking of US Real Estate Investment Trusts (REITs) sorted by lowest Price to Funds From Operations (P/FFO) verified from SEC EDGAR filings.",
+    subtitle: "US REITs with positive Funds From Operations ranked by lowest Price to FFO multiple.",
+    tickerSubroute: "valuation",
+    metricLabel: "Price/FFO",
+  },
+  {
+    slug: "most-diluted-tech-stocks",
+    title: "Most Diluted Tech Stocks (4-Year Share Growth)",
+    shortTitle: "Most Diluted Tech",
+    seoTitle: "Most Diluted Tech Stocks: Fastest Diluted Share Count Expansion",
+    description:
+      "Live ranking of US technology, software, and semiconductor companies expanding diluted share count fastest over the past four years from stock-based compensation and issuances.",
+    subtitle: "US technology and software companies ($500M+ revenue) ranked by highest 4-year net diluted share growth.",
+    tickerSubroute: "sbc",
+    metricLabel: "4Y Share Chg",
   },
 ] as const;
 
@@ -144,6 +204,76 @@ export function buildRankingRows(
             e.trueFcfMargin <= 75
         )
         .sort((a, b) => b.trueFcfMargin - a.trueFcfMargin)
+        .slice(0, limit)
+        .map((entry) => ({ entry }));
+
+    case "highest-rule-of-40":
+      return entries
+        .filter(
+          (e) =>
+            !e.scenarioBasis.equityLensOnly &&
+            e.revenue >= 500 &&
+            typeof e.revenueCagr === "number" &&
+            Number.isFinite(e.revenueCagr) &&
+            Number.isFinite(e.trueFcfMargin) &&
+            e.revenueCagr + e.trueFcfMargin >= 20
+        )
+        .sort((a, b) => (b.revenueCagr! + b.trueFcfMargin) - (a.revenueCagr! + a.trueFcfMargin))
+        .slice(0, limit)
+        .map((entry) => ({ entry }));
+
+    case "highest-true-fcf-yield":
+      return entries
+        .filter(
+          (e) =>
+            !e.scenarioBasis.equityLensOnly &&
+            e.revenue >= 500 &&
+            e.marketCap > 0 &&
+            e.trueFcf > 0 &&
+            Number.isFinite(e.trueFcf / e.marketCap) &&
+            (e.trueFcf / e.marketCap) * 100 <= 35
+        )
+        .sort((a, b) => b.trueFcf / b.marketCap - a.trueFcf / a.marketCap)
+        .slice(0, limit)
+        .map((entry) => ({ entry }));
+
+    case "cheapest-banks-by-ptbv":
+      return entries
+        .filter(
+          (e) =>
+            typeof e.priceToTbv === "number" &&
+            Number.isFinite(e.priceToTbv) &&
+            e.priceToTbv > 0.2 &&
+            e.priceToTbv < 15
+        )
+        .sort((a, b) => (a.priceToTbv ?? Infinity) - (b.priceToTbv ?? Infinity))
+        .slice(0, limit)
+        .map((entry) => ({ entry }));
+
+    case "cheapest-reits-by-pffo":
+      return entries
+        .filter(
+          (e) =>
+            typeof e.priceToFfo === "number" &&
+            Number.isFinite(e.priceToFfo) &&
+            e.priceToFfo > 1 &&
+            e.priceToFfo < 60
+        )
+        .sort((a, b) => (a.priceToFfo ?? Infinity) - (b.priceToFfo ?? Infinity))
+        .slice(0, limit)
+        .map((entry) => ({ entry }));
+
+    case "most-diluted-tech-stocks":
+      return entries
+        .filter(
+          (e) =>
+            !e.scenarioBasis.equityLensOnly &&
+            e.revenue >= 500 &&
+            /tech|software|semiconductor|cloud|internet/i.test(e.sector) &&
+            Number.isFinite(e.netDilutionCagr) &&
+            e.netDilutionCagr > 0.5
+        )
+        .sort((a, b) => b.netDilutionCagr - a.netDilutionCagr)
         .slice(0, limit)
         .map((entry) => ({ entry }));
   }

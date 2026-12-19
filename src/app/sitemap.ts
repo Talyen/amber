@@ -1,17 +1,19 @@
 import type { MetadataRoute } from "next";
-import { getFundamentalsIndex, getRecentFilingDiffs } from "@/data/repository";
+import { getFundamentalsIndex, getRecentFilingDiffs, getRecentMarketInsiders } from "@/data/repository";
 import { buildSitemapCompareSlugs } from "@/lib/compare";
 import { sectorSlug } from "@/lib/agentic-data";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { RANKING_DEFINITIONS } from "@/lib/rankings";
+import { buildWeeklyRecaps } from "@/lib/weekly-recap";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 86400;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [entries, recentDiffs] = await Promise.all([
+  const [entries, recentDiffs, recentInsiders] = await Promise.all([
     getFundamentalsIndex(),
     getRecentFilingDiffs(200),
+    getRecentMarketInsiders(),
   ]);
   const tickers = entries.map((entry) => entry.ticker);
   const entryByTicker = new Map(entries.map((entry) => [entry.ticker, entry]));
@@ -43,11 +45,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/feed`, ...freshMod, changeFrequency: "daily", priority: 0.95 },
     { url: `${SITE_URL}/filings/upcoming`, ...freshMod, changeFrequency: "daily", priority: 0.92 },
     { url: `${SITE_URL}/rankings`, ...freshMod, changeFrequency: "daily", priority: 0.92 },
+    { url: `${SITE_URL}/sectors`, ...freshMod, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/reverse-dcf-calculator`, ...freshMod, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/sbc-dilution-calculator`, ...freshMod, changeFrequency: "weekly", priority: 0.88 },
+    { url: `${SITE_URL}/fcf-yield-calculator`, ...freshMod, changeFrequency: "weekly", priority: 0.88 },
+    { url: `${SITE_URL}/rule-of-40-calculator`, ...freshMod, changeFrequency: "weekly", priority: 0.88 },
+    { url: `${SITE_URL}/widgets`, ...freshMod, changeFrequency: "weekly", priority: 0.85 },
     { url: `${SITE_URL}/compare`, ...freshMod, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/portfolio`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/arena`, ...freshMod, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/research`, ...freshMod, changeFrequency: "weekly", priority: 0.85 },
+    { url: `${SITE_URL}/research/weekly`, ...freshMod, changeFrequency: "weekly", priority: 0.85 },
     { url: `${SITE_URL}/research/true-free-cash-flow`, ...freshMod, changeFrequency: "daily", priority: 0.85 },
     { url: `${SITE_URL}/developers`, changeFrequency: "weekly", priority: 0.75 },
     { url: `${SITE_URL}/mcp`, changeFrequency: "weekly", priority: 0.7 },
@@ -148,11 +156,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.82,
   }));
 
+  const weeklyRoutes: MetadataRoute.Sitemap = buildWeeklyRecaps(recentDiffs, recentInsiders, 12).map(
+    (recap) => ({
+      url: `${SITE_URL}/research/weekly/${recap.weekStart}`,
+      lastModified: new Date(recap.weekEnd),
+      changeFrequency: "weekly",
+      priority: 0.78,
+    })
+  );
+
   return [
     ...staticRoutes,
     ...rankingRoutes,
     ...lensRoutes,
     ...sectorRoutes,
+    ...weeklyRoutes,
     ...compareRoutes,
     ...filingRoutes,
     ...tickerRoutes,

@@ -6,6 +6,7 @@ import { getFilingDiffById, getRecentFilingDiffs } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
 export const revalidate = 604800;
 export const dynamicParams = true;
@@ -53,20 +54,30 @@ export default async function FilingDiffPermalinkPage({
   const canonicalUrl = `${SITE_URL}/filings/${encodeURIComponent(diff.id)}`;
   const articleJsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: `${diff.ticker} ${diff.filingType} (${diff.filingDate}): ${diff.headline}`,
-    description: diff.summary,
-    datePublished: diff.filingDate,
-    dateModified: diff.filingDate,
-    mainEntityOfPage: canonicalUrl,
-    author: { "@type": "Organization", name: "Amber", url: SITE_URL },
-    publisher: { "@type": "Organization", name: "Amber", url: SITE_URL },
-    about: {
-      "@type": "Corporation",
-      name: diff.companyName,
-      tickerSymbol: diff.ticker,
-      url: `${SITE_URL}/t/${diff.ticker}`,
-    },
+    "@graph": [
+      buildBreadcrumbJsonLd([
+        { name: "Amber", path: "/" },
+        { name: diff.ticker, path: `/t/${diff.ticker}` },
+        { name: "SEC Filings", path: `/t/${diff.ticker}/filings` },
+        { name: `${diff.filingType} (${diff.filingDate})`, path: canonicalUrl },
+      ]),
+      {
+        "@type": "Article",
+        headline: `${diff.ticker} ${diff.filingType} (${diff.filingDate}): ${diff.headline}`,
+        description: diff.summary,
+        datePublished: diff.filingDate,
+        dateModified: diff.filingDate,
+        mainEntityOfPage: canonicalUrl,
+        author: { "@type": "Organization", name: "Amber", url: SITE_URL },
+        publisher: { "@type": "Organization", name: "Amber", url: SITE_URL },
+        about: {
+          "@type": "Corporation",
+          name: diff.companyName,
+          tickerSymbol: diff.ticker,
+          url: `${SITE_URL}/t/${diff.ticker}`,
+        },
+      },
+    ],
   };
 
   return (

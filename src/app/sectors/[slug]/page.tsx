@@ -11,6 +11,7 @@ import { SectorTable } from "@/components/SectorTable";
 import { median, sectorSlug, summarizeSector } from "@/lib/sector-benchmarks";
 import { formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -85,52 +86,71 @@ export default async function SectorHubPage({
     salesGrowth: median(members.flatMap((m) => m.salesGrowth !== null ? [m.salesGrowth] : [])),
   };
 
-  const sectorFaqJsonLd = benchmark
-    ? {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: [
-          {
-            "@type": "Question",
-            name: `What is the median True Free Cash Flow margin for ${sectorName} stocks?`,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: `Across ${sectorEntries.length} ${sectorName} companies tracked on Amber from SEC EDGAR filings, the median True Free Cash Flow margin (FCF minus stock-based compensation) is ${formatPct(benchmark.medianTrueFcfMargin)} and the median stock-based compensation burden is ${formatPct(benchmark.medianSbcPctRevenue)} of revenue.`,
-            },
-          },
-          ...(medianImplied !== null
-            ? [
+  const sectorJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbJsonLd([
+        { name: "Amber", path: "/" },
+        { name: "Sectors", path: "/sectors" },
+        { name: sectorName, path: `/sectors/${slug}` },
+      ]),
+      buildDatasetJsonLd({
+        name: `${sectorName} Stocks Fundamental Benchmarks (SEC EDGAR)`,
+        description: `SEC-verified True Free Cash Flow, stock-based compensation, share dilution, and Reverse DCF implied growth for ${sectorEntries.length} ${sectorName} companies.`,
+        url: `/sectors/${slug}`,
+        keywords: [sectorName, "True Free Cash Flow", "stock-based compensation", "Reverse DCF"],
+        distributions: [
+          { encodingFormat: "application/json", contentUrl: `/api/public/sectors/${slug}` },
+          { encodingFormat: "text/markdown", contentUrl: `/api/public/sectors/${slug}?format=markdown` },
+        ],
+      }),
+      ...(benchmark
+        ? [
+            {
+              "@type": "FAQPage",
+              mainEntity: [
                 {
                   "@type": "Question",
-                  name: `What 10-year revenue growth is priced into ${sectorName} stocks?`,
+                  name: `What is the median True Free Cash Flow margin for ${sectorName} stocks?`,
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: `The median Reverse DCF implied 10-year revenue growth rate for ${sectorName} stocks on Amber is ${formatPct(medianImplied, true)} per year, with a median 4-year net diluted share change of ${formatPct(medianDilution, true)} per year.`,
+                    text: `Across ${sectorEntries.length} ${sectorName} companies tracked on Amber from SEC EDGAR filings, the median True Free Cash Flow margin (FCF minus stock-based compensation) is ${formatPct(benchmark.medianTrueFcfMargin)} and the median stock-based compensation burden is ${formatPct(benchmark.medianSbcPctRevenue)} of revenue.`,
                   },
                 },
-              ]
-            : []),
-        ],
-      }
-    : null;
+                ...(medianImplied !== null
+                  ? [
+                      {
+                        "@type": "Question",
+                        name: `What 10-year revenue growth is priced into ${sectorName} stocks?`,
+                        acceptedAnswer: {
+                          "@type": "Answer",
+                          text: `The median Reverse DCF implied 10-year revenue growth rate for ${sectorName} stocks on Amber is ${formatPct(medianImplied, true)} per year, with a median 4-year net diluted share change of ${formatPct(medianDilution, true)} per year.`,
+                        },
+                      },
+                    ]
+                  : []),
+              ],
+            },
+          ]
+        : []),
+    ],
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
-      {sectorFaqJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(sectorFaqJsonLd) }}
-        />
-      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(sectorJsonLd) }}
+      />
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
         <Link
-          href="/"
+          href="/sectors"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          All Companies
+          All Sectors
         </Link>
 
         <section className="mt-3 pb-6">

@@ -32,6 +32,11 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_TAGLINE,
+  alternates: {
+    types: {
+      "application/rss+xml": `${SITE_URL}/feed.xml`,
+    },
+  },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -59,6 +64,17 @@ const structuredDataNodes = [
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
+    },
+  },
+  {
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: SITE_URL,
+    description: SITE_TAGLINE,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${SITE_URL}/?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
     },
   },
   {

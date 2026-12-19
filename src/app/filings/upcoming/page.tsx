@@ -6,6 +6,7 @@ import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { UpcomingFilingsPanel } from "@/components/UpcomingFilingsPanel";
 import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
 
 export const revalidate = 86400;
 
@@ -48,25 +49,44 @@ export default async function UpcomingFilingsCalendarPage() {
   const imminentCount = upcoming.filter((item) => item.daysUntil <= 7).length;
   const twoWeekCount = upcoming.filter((item) => item.daysUntil <= 14).length;
 
-  const faqJsonLd = {
+  const calendarJsonLd = {
     "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: [
+    "@graph": [
+      buildBreadcrumbJsonLd([
+        { name: "Amber", path: "/" },
+        { name: "Upcoming SEC Filings", path: "/filings/upcoming" },
+      ]),
+      buildDatasetJsonLd({
+        name: "Upcoming US SEC 10-K & 10-Q Filings Calendar",
+        description:
+          "Projected next-45-day SEC 10-K and 10-Q filing schedule for US public companies based on verified SEC EDGAR reporting cadences.",
+        url: "/filings/upcoming",
+        keywords: ["SEC filings calendar", "10-K calendar", "10-Q schedule", "SEC EDGAR"],
+        distributions: [
+          { encodingFormat: "application/json", contentUrl: "/api/public/signals" },
+          { encodingFormat: "text/markdown", contentUrl: "/api/public/signals?format=markdown" },
+        ],
+      }),
       {
-        "@type": "Question",
-        name: "How does Amber estimate upcoming SEC 10-K and 10-Q filing dates?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Amber projects each company's next quarterly or annual filing window from its most recent verified SEC EDGAR 10-Q or 10-K filing date using a 91-day reporting cadence. Actual filing dates can vary by several days, especially around annual 10-K deadlines.",
-        },
-      },
-      {
-        "@type": "Question",
-        name: "What happens on Amber after a company files its 10-K or 10-Q?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Amber's nightly SEC EDGAR pipeline updates XBRL financials, recalculates True Free Cash Flow and Reverse DCF implied growth, and extracts material prose diffs in Risk Factors and Management's Discussion and Analysis.",
-        },
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "How does Amber estimate upcoming SEC 10-K and 10-Q filing dates?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Amber projects each company's next quarterly or annual filing window from its most recent verified SEC EDGAR 10-Q or 10-K filing date using a 91-day reporting cadence. Actual filing dates can vary by several days, especially around annual 10-K deadlines.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "What happens on Amber after a company files its 10-K or 10-Q?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Amber's nightly SEC EDGAR pipeline updates XBRL financials, recalculates True Free Cash Flow and Reverse DCF implied growth, and extracts material prose diffs in Risk Factors and Management's Discussion and Analysis.",
+            },
+          },
+        ],
       },
     ],
   };
@@ -75,7 +95,7 @@ export default async function UpcomingFilingsCalendarPage() {
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(calendarJsonLd) }}
       />
       <TopNav activeRoute="feed" />
 

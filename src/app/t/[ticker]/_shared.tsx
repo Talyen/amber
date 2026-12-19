@@ -21,6 +21,7 @@ import { SITE_URL } from "@/lib/site";
 import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { getValuationLookups } from "@/lib/official-valuation-reader";
 import { sectorSlug } from "@/lib/agentic-data";
+import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
 export type TickerWedgeView = "overview" | "sbc" | "valuation" | "filings";
 
@@ -87,6 +88,9 @@ export async function buildTickerMetadata(
     description,
     alternates: {
       canonical: canonicalUrl,
+      types: {
+        "application/rss+xml": `${SITE_URL}/t/${company.ticker}/feed.xml`,
+      },
     },
     openGraph: {
       title,
@@ -219,22 +223,42 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
     });
   }
 
-  const faqJsonLd = faqEntities.length > 0
-    ? {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: faqEntities,
-      }
-    : null;
+  const viewLabel: Record<TickerWedgeView, string> = {
+    overview: company.ticker,
+    sbc: "SBC & Dilution",
+    valuation: "Valuation",
+    filings: "SEC Filings & Insiders",
+  };
+  const breadcrumbItems = [
+    { name: "Amber", path: "/" },
+    ...(sectorPath ? [{ name: company.sector, path: sectorPath }] : []),
+    { name: company.ticker, path: `/t/${company.ticker}` },
+    ...(view !== "overview"
+      ? [{ name: viewLabel[view], path: `/t/${company.ticker}/${view}` }]
+      : []),
+  ];
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbJsonLd(breadcrumbItems),
+      ...(faqEntities.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              mainEntity: faqEntities,
+            },
+          ]
+        : []),
+    ],
+  };
 
   return (
     <>
-      {faqJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-        />
-      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <CompanyWorkspace
         company={view === "filings" ? company : {
           ...company,
@@ -250,6 +274,28 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         operatingPreview={operatingPreview}
         officialValuation={official}
       />
+      {faqEntities.length > 0 && (
+        <section
+          aria-label={`${company.ticker} key fundamental facts`}
+          className="mx-auto max-w-6xl px-4 pb-12 sm:px-6"
+        >
+          <div className="border-t border-[var(--border)] pt-6">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              {company.name} ({company.ticker}) Key SEC Facts
+            </h2>
+            <dl className="mt-3 grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+              {faqEntities.map((item) => (
+                <div key={item.name} className="space-y-1">
+                  <dt className="font-medium text-[var(--text-primary)]">{item.name}</dt>
+                  <dd className="leading-relaxed text-[var(--text-secondary)]">
+                    {item.acceptedAnswer.text}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      )}
     </>
   );
 }

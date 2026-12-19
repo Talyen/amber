@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getAllTickers, getCompareHistory, getComparisonEntries, getFundamentalsIndex } from "@/data/repository";
 import { CompareStudio } from "@/components/CompareStudio";
 import { buildSitemapCompareSlugs, canonicalComparisonSlug, resolveComparisonTickers } from "@/lib/compare";
+import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
 export const revalidate = 604800;
 export const dynamicParams = true;
@@ -51,12 +54,98 @@ export default async function HeadToHeadComparePage({
     getCompareHistory(initialTickers),
   ]);
 
+  const byTicker = new Map(entries.map((e) => [e.ticker, e]));
+  const selected = initialTickers
+    .map((t) => byTicker.get(t))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const canonicalSlug = canonicalComparisonSlug(initialTickers);
+
+  const fcfLeader = [...selected]
+    .filter((c) => typeof c.trueFcfMargin === "number")
+    .sort((a, b) => (b.trueFcfMargin ?? -Infinity) - (a.trueFcfMargin ?? -Infinity))[0];
+  const lowerSbc = [...selected]
+    .filter((c) => typeof c.sbcPctRevenue === "number")
+    .sort((a, b) => (a.sbcPctRevenue ?? Infinity) - (b.sbcPctRevenue ?? Infinity))[0];
+  const lowerImplied = [...selected]
+    .filter((c) => typeof c.impliedCagr === "number")
+    .sort((a, b) => (a.impliedCagr ?? Infinity) - (b.impliedCagr ?? Infinity))[0];
+
+  const compareJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbJsonLd([
+        { name: "Amber", path: "/" },
+        { name: "Compare", path: "/compare" },
+        { name: initialTickers.join(" vs. "), path: `/compare/${canonicalSlug}` },
+      ]),
+      {
+        "@type": "ItemList",
+        name: `${initialTickers.join(" vs. ")} Fundamental Comparison`,
+        numberOfItems: selected.length,
+        itemListElement: selected.map((company, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: `${company.ticker} (${company.name})`,
+          url: `${SITE_URL}/t/${company.ticker}`,
+        })),
+      },
+    ],
+  };
+
   return (
-    <CompareStudio
-      entries={entries}
-      partialCatalog
-      initialTickers={initialTickers}
-      initialHistory={initialHistory}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(compareJsonLd) }}
+      />
+      <CompareStudio
+        entries={entries}
+        partialCatalog
+        initialTickers={initialTickers}
+        initialHistory={initialHistory}
+      >
+        {selected.length >= 2 && (
+          <section className="mt-10 border-t border-[var(--border)] pt-6 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              {selected.map((c) => c.ticker).join(" vs. ")} SEC Fundamental Summary
+            </h2>
+            <p className="mt-2 max-w-3xl">
+              {selected
+                .map(
+                  (c) =>
+                    `${c.name} (${c.ticker}, ${formatCurrencyCompact(c.marketCap)} market cap)` +
+                    (c.trueFcfMargin !== null
+                      ? ` posts a ${formatPct(c.trueFcfMargin)} True Free Cash Flow margin with ${formatPct(c.sbcPctRevenue)} SBC of revenue`
+                      : ` records ${formatPct(c.sbcPctRevenue)} SBC of revenue`) +
+                    ` and ${formatPct(c.netDilutionCagr, true)}/yr 4-year diluted share change.`
+                )
+                .join(" ")}
+            </p>
+            <p className="mt-2 max-w-3xl">
+              {fcfLeader && fcfLeader.trueFcfMargin !== null
+                ? `${fcfLeader.ticker} leads this group on SBC-adjusted True FCF margin (${formatPct(fcfLeader.trueFcfMargin)}). `
+                : ""}
+              {lowerSbc && lowerSbc.sbcPctRevenue !== null
+                ? `${lowerSbc.ticker} carries the lighter stock-based compensation burden (${formatPct(lowerSbc.sbcPctRevenue)} of revenue). `
+                : ""}
+              {lowerImplied && lowerImplied.impliedCagr !== null
+                ? `On Reverse DCF expectations, ${lowerImplied.ticker} prices in the lower 10-year revenue growth bar at ${formatPct(lowerImplied.impliedCagr, true)}/yr.`
+                : ""}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-3 text-xs">
+              {selected.map((c) => (
+                <Link
+                  key={c.ticker}
+                  href={`/t/${c.ticker}`}
+                  className="text-[var(--amber)] hover:underline"
+                >
+                  {c.ticker} full analysis →
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </CompareStudio>
+    </>
   );
 }

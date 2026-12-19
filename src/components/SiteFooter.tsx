@@ -17,6 +17,9 @@ export function SiteFooter({ rightExtra, className = "mt-24" }: SiteFooterProps)
         <Link href="/rankings" className="transition-colors hover:text-[var(--text-primary)]">
           Rankings
         </Link>
+        <Link href="/sectors" className="transition-colors hover:text-[var(--text-primary)]">
+          Sectors
+        </Link>
         <Link href="/filings/upcoming" className="transition-colors hover:text-[var(--text-primary)]">
           Filings Calendar
         </Link>
@@ -25,6 +28,18 @@ export function SiteFooter({ rightExtra, className = "mt-24" }: SiteFooterProps)
         </Link>
         <Link href="/reverse-dcf-calculator" className="transition-colors hover:text-[var(--text-primary)]">
           Reverse DCF
+        </Link>
+        <Link href="/sbc-dilution-calculator" className="transition-colors hover:text-[var(--text-primary)]">
+          SBC Calculator
+        </Link>
+        <Link href="/fcf-yield-calculator" className="transition-colors hover:text-[var(--text-primary)]">
+          FCF Yield
+        </Link>
+        <Link href="/rule-of-40-calculator" className="transition-colors hover:text-[var(--text-primary)]">
+          Rule of 40
+        </Link>
+        <Link href="/widgets" className="transition-colors hover:text-[var(--text-primary)]">
+          Widgets
         </Link>
         <Link href="/about" className="transition-colors hover:text-[var(--text-primary)]">
           About

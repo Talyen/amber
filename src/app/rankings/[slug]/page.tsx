@@ -13,6 +13,7 @@ import {
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { shortDate } from "@/lib/display-date";
+import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -57,9 +58,49 @@ export default async function RankingDetailPage({
   ]);
   const rows = buildRankingRows(def.slug, entries, insiderBuySummaries, 40);
   const isInsiderRanking = def.slug === "largest-insider-buys";
+  const isBankRanking = def.slug === "cheapest-banks-by-ptbv";
+  const isReitRanking = def.slug === "cheapest-reits-by-pffo";
+  const isRuleOf40 = def.slug === "highest-rule-of-40";
+  const isFcfYield = def.slug === "highest-true-fcf-yield";
+
+  const rankingJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbJsonLd([
+        { name: "Amber", path: "/" },
+        { name: "Rankings", path: "/rankings" },
+        { name: def.title, path: `/rankings/${def.slug}` },
+      ]),
+      buildDatasetJsonLd({
+        name: def.seoTitle,
+        description: def.description,
+        url: `/rankings/${def.slug}`,
+        keywords: [def.title, def.metricLabel, "SEC EDGAR", "stock ranking"],
+        distributions: [
+          { encodingFormat: "application/json", contentUrl: "/api/public/screener" },
+          { encodingFormat: "text/markdown", contentUrl: "/api/public/screener?format=markdown" },
+        ],
+      }),
+      {
+        "@type": "ItemList",
+        name: def.seoTitle,
+        numberOfItems: rows.length,
+        itemListElement: rows.slice(0, 20).map((row, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: `${row.entry.ticker} (${row.entry.name})`,
+          url: `${SITE_URL}/t/${row.entry.ticker}/${def.tickerSubroute}`,
+        })),
+      },
+    ],
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(rankingJsonLd) }}
+      />
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
@@ -72,9 +113,12 @@ export default async function RankingDetailPage({
         </Link>
 
         <section className="mt-3 pb-6">
-          <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl" title={def.subtitle}>
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
             {def.title}
           </h1>
+          <p className="mt-2 max-w-3xl text-sm text-[var(--text-secondary)]">
+            {def.subtitle}
+          </p>
         </section>
 
         <section className="card overflow-hidden">
@@ -91,6 +135,34 @@ export default async function RankingDetailPage({
                       <th className="px-4 py-2.5 text-right font-medium">Total Bought</th>
                       <th className="hidden px-4 py-2.5 font-medium md:table-cell">Latest Buyer</th>
                       <th className="px-4 py-2.5 text-right font-medium">Filed</th>
+                    </>
+                  ) : isBankRanking ? (
+                    <>
+                      <th className="px-4 py-2.5 text-right font-medium">P/TBV</th>
+                      <th className="px-4 py-2.5 text-right font-medium">ROTCE</th>
+                      <th className="px-4 py-2.5 text-right font-medium">4Y Share Chg</th>
+                      <th className="px-4 py-2.5 text-right font-medium">SBC % Rev</th>
+                    </>
+                  ) : isReitRanking ? (
+                    <>
+                      <th className="px-4 py-2.5 text-right font-medium">Price/FFO</th>
+                      <th className="px-4 py-2.5 text-right font-medium">4Y Share Chg</th>
+                      <th className="px-4 py-2.5 text-right font-medium">SBC % Rev</th>
+                      <th className="px-4 py-2.5 text-right font-medium">Div Yield</th>
+                    </>
+                  ) : isRuleOf40 ? (
+                    <>
+                      <th className="px-4 py-2.5 text-right font-medium">Rule of 40</th>
+                      <th className="px-4 py-2.5 text-right font-medium">Rev CAGR</th>
+                      <th className="px-4 py-2.5 text-right font-medium">True FCF %</th>
+                      <th className="px-4 py-2.5 text-right font-medium">SBC % Rev</th>
+                    </>
+                  ) : isFcfYield ? (
+                    <>
+                      <th className="px-4 py-2.5 text-right font-medium">True FCF Yield</th>
+                      <th className="px-4 py-2.5 text-right font-medium">True FCF %</th>
+                      <th className="px-4 py-2.5 text-right font-medium">SBC % Rev</th>
+                      <th className="px-4 py-2.5 text-right font-medium">4Y Share Chg</th>
                     </>
                   ) : (
                     <>
@@ -138,6 +210,66 @@ export default async function RankingDetailPage({
                         </td>
                         <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-muted)]">
                           {shortDate(insiderBuy.latestDate)}
+                        </td>
+                      </>
+                    ) : isBankRanking ? (
+                      <>
+                        <td className="font-mono-num px-4 py-2.5 text-right font-semibold text-[var(--amber)]">
+                          {typeof entry.priceToTbv === "number" ? `${entry.priceToTbv.toFixed(2)}x` : "N/A"}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-primary)]">
+                          {typeof entry.rotcePct === "number" ? formatPct(entry.rotcePct) : "N/A"}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-secondary)]">
+                          {formatPct(entry.netDilutionCagr, true)}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--sbc)]">
+                          {formatPct(entry.sbcPctRevenue)}
+                        </td>
+                      </>
+                    ) : isReitRanking ? (
+                      <>
+                        <td className="font-mono-num px-4 py-2.5 text-right font-semibold text-[var(--amber)]">
+                          {typeof entry.priceToFfo === "number" ? `${entry.priceToFfo.toFixed(1)}x` : "N/A"}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-secondary)]">
+                          {formatPct(entry.netDilutionCagr, true)}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--sbc)]">
+                          {formatPct(entry.sbcPctRevenue)}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-primary)]">
+                          {typeof entry.dividendYieldPct === "number" ? formatPct(entry.dividendYieldPct) : "N/A"}
+                        </td>
+                      </>
+                    ) : isRuleOf40 ? (
+                      <>
+                        <td className="font-mono-num px-4 py-2.5 text-right font-semibold text-[var(--amber)]">
+                          {typeof entry.revenueCagr === "number" ? formatPct(entry.revenueCagr + entry.trueFcfMargin) : "N/A"}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-primary)]">
+                          {typeof entry.revenueCagr === "number" ? formatPct(entry.revenueCagr, true) : "N/A"}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-primary)]">
+                          {formatPct(entry.trueFcfMargin)}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--sbc)]">
+                          {formatPct(entry.sbcPctRevenue)}
+                        </td>
+                      </>
+                    ) : isFcfYield ? (
+                      <>
+                        <td className="font-mono-num px-4 py-2.5 text-right font-semibold text-[var(--amber)]">
+                          {entry.marketCap > 0 ? formatPct((entry.trueFcf / entry.marketCap) * 100) : "N/A"}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-primary)]">
+                          {formatPct(entry.trueFcfMargin)}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--sbc)]">
+                          {formatPct(entry.sbcPctRevenue)}
+                        </td>
+                        <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-secondary)]">
+                          {formatPct(entry.netDilutionCagr, true)}
                         </td>
                       </>
                     ) : (

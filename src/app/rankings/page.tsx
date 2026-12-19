@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { buildRankingRows, RANKING_DEFINITIONS, type RankedCompanyRow, type RankingSlug } from "@/lib/rankings";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
 export const revalidate = 86400;
 
@@ -24,6 +25,11 @@ function rankingValue(slug: RankingSlug, { entry, insiderBuy }: RankedCompanyRow
     case "lowest-implied-growth": return entry.impliedCagr !== null ? formatPct(entry.impliedCagr, true) : "N/A";
     case "largest-insider-buys": return insiderBuy ? formatCurrencyCompact(insiderBuy.totalBuyValue) : "N/A";
     case "highest-true-fcf-margin": return formatPct(entry.trueFcfMargin);
+    case "highest-rule-of-40": return typeof entry.revenueCagr === "number" ? formatPct(entry.revenueCagr + entry.trueFcfMargin) : "N/A";
+    case "highest-true-fcf-yield": return entry.marketCap > 0 ? formatPct((entry.trueFcf / entry.marketCap) * 100) : "N/A";
+    case "cheapest-banks-by-ptbv": return typeof entry.priceToTbv === "number" ? `${entry.priceToTbv.toFixed(2)}x` : "N/A";
+    case "cheapest-reits-by-pffo": return typeof entry.priceToFfo === "number" ? `${entry.priceToFfo.toFixed(1)}x` : "N/A";
+    case "most-diluted-tech-stocks": return `${formatPct(entry.netDilutionCagr, true)}/yr`;
   }
 }
 
@@ -33,8 +39,20 @@ export default async function RankingsHubPage() {
     getInsiderBuySummaries(),
   ]);
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    ...buildBreadcrumbJsonLd([
+      { name: "Amber", path: "/" },
+      { name: "Rankings", path: "/rankings" },
+    ]),
+  };
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <TopNav activeRoute="index" />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
         <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl" title="Updated nightly from SEC XBRL filings and Form 4 disclosures">

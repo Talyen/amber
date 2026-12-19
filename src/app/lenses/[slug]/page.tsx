@@ -10,6 +10,7 @@ import { toExploreEntry } from "@/data/search-index";
 import { LensReportHeader } from "@/components/LensReportHeader";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
 
 export const revalidate = 86400;
 
@@ -63,23 +64,49 @@ export default async function LensPage({
     .filter((entry) => lens.filter(entry, lensContext))
     .sort((a, b) => lens.sort(a, b, lensContext));
 
+  const lensJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbJsonLd([
+        { name: "Amber", path: "/" },
+        { name: lens.title, path: `/lenses/${lens.id}` },
+      ]),
+      buildDatasetJsonLd({
+        name: `${lens.title}: ${lens.subtitle}`,
+        description: `${lens.whyItMatters} Live SEC EDGAR XBRL screen updated nightly on Amber.`,
+        url: `/lenses/${lens.id}`,
+        keywords: [lens.title, "SEC EDGAR stock screener", "True Free Cash Flow"],
+        distributions: [
+          { encodingFormat: "application/json", contentUrl: `/api/public/lenses/${lens.id}` },
+          { encodingFormat: "text/markdown", contentUrl: `/api/public/lenses/${lens.id}?format=markdown` },
+        ],
+      }),
+    ],
+  };
+
   return (
-    <SignalIndex
-      entries={exploreEntries}
-      initialLensId={lens.id}
-      lensHeader={
-        <LensReportHeader
-          key={lens.id}
-          lensId={lens.id}
-          title={lens.title}
-          subtitle={lens.subtitle}
-          whyItMatters={lens.whyItMatters}
-          totalUniverse={entries.length}
-          matches={matchedEntries}
-        />
-      }
-      insiderBuySummaries={insiderBuySummaries}
-      materialEventSummaries={materialEventSummaries}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(lensJsonLd) }}
+      />
+      <SignalIndex
+        entries={exploreEntries}
+        initialLensId={lens.id}
+        lensHeader={
+          <LensReportHeader
+            key={lens.id}
+            lensId={lens.id}
+            title={lens.title}
+            subtitle={lens.subtitle}
+            whyItMatters={lens.whyItMatters}
+            totalUniverse={entries.length}
+            matches={matchedEntries}
+          />
+        }
+        insiderBuySummaries={insiderBuySummaries}
+        materialEventSummaries={materialEventSummaries}
+      />
+    </>
   );
 }

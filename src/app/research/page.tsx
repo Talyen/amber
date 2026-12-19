@@ -20,6 +20,16 @@ export const metadata: Metadata = {
 
 const stories = [
   {
+    href: "/research/weekly",
+    date: "Updated weekly",
+    isoDate: "2026-12-18",
+    title: "Weekly SEC Filings & Open-Market Insider Buys Archive",
+    summary:
+      "Automated weekly recaps of high-materiality 10-K/10-Q disclosure changes and executive Form 4 stock purchases across tracked US companies.",
+    relatedHref: "/feed",
+    relatedLabel: "Live signal feed",
+  },
+  {
     href: "/research/true-free-cash-flow",
     date: "Updated nightly",
     isoDate: "2026-12-17",

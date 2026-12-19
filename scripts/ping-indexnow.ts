@@ -12,6 +12,8 @@ const key = (process.env.INDEXNOW_KEY || INDEXNOW_KEY).trim();
 const corePaths = [
   "/",
   "/feed",
+  "/sectors",
+  "/widgets",
   "/filings/upcoming",
   "/rankings",
   "/rankings/highest-stock-based-compensation",
@@ -19,9 +21,18 @@ const corePaths = [
   "/rankings/lowest-implied-growth",
   "/rankings/largest-insider-buys",
   "/rankings/highest-true-fcf-margin",
+  "/rankings/highest-rule-of-40",
+  "/rankings/highest-true-fcf-yield",
+  "/rankings/cheapest-banks-by-ptbv",
+  "/rankings/cheapest-reits-by-pffo",
+  "/rankings/most-diluted-tech-stocks",
   "/research",
+  "/research/weekly",
   "/research/true-free-cash-flow",
   "/reverse-dcf-calculator",
+  "/sbc-dilution-calculator",
+  "/fcf-yield-calculator",
+  "/rule-of-40-calculator",
 ];
 
 async function collectFreshPaths(): Promise<string[]> {
