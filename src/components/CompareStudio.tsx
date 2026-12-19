@@ -9,8 +9,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, Download, FileSpreadsheet, Link2, Plus, Share2, X } from "lucide-react";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
-import { DEFAULT_COMPARE_TICKERS, MAX_COMPARE_TICKERS, toComparisonEntry, type ComparisonEntry } from "@/lib/compare";
-import type { SearchIndexEntry } from "@/data/search-index";
+import { DEFAULT_COMPARE_TICKERS, MAX_COMPARE_TICKERS, type ComparisonEntry } from "@/lib/compare";
 import type { CompareCompanyHistory } from "@/lib/compare-history";
 import { formatCurrencyCompact, formatPct, formatSharePrice } from "@/lib/finance";
 import { exportComparisonCsv } from "@/lib/export-csv";
@@ -46,14 +45,13 @@ export function CompareStudio({
   function ensureFullCatalog(): Promise<Map<string, ComparisonEntry>> {
     if (catalogLoaded) return Promise.resolve(byTicker);
     if (!catalogPromiseRef.current) {
-      catalogPromiseRef.current = fetch("/api/search-index")
-        .then((res) => (res.ok ? (res.json() as Promise<SearchIndexEntry[]>) : null))
+      catalogPromiseRef.current = fetch("/api/search-index/compare")
+        .then((res) => (res.ok ? (res.json() as Promise<ComparisonEntry[]>) : null))
         .then((rows) => {
           if (!Array.isArray(rows) || rows.length === 0) return byTicker;
-          const mapped = rows.map(toComparisonEntry);
-          setEntries(mapped);
+          setEntries(rows);
           setCatalogLoaded(true);
-          return new Map(mapped.map((e) => [e.ticker, e]));
+          return new Map(rows.map((e) => [e.ticker, e]));
         })
         .catch(() => {
           catalogPromiseRef.current = null;

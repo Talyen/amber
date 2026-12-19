@@ -108,7 +108,9 @@ export function toExploreEntry({
 }: SearchIndexEntry) {
   return {
     ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, salesGrowth, earningsGrowth, roic, highlights, trueFcf, trueFcfMargin,
-    sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
+    sbcPctRevenue, netDilutionCagr, impliedCagr,
+    scenarioBasis: { equityLensOnly: scenarioBasis.equityLensOnly },
+    fairValue, fairValueUpsidePct, fairValueIssue,
     shareholderYieldPct, priceToTbv, rotcePct, priceToFfo,
     ...(officialValuation ? { officialValuation: toExploreValuation(officialValuation) } : {}),
   };

@@ -23,6 +23,7 @@ import { authClient } from "@/lib/auth-client";
 import {
   computePresetExpectedReturn,
   computeThesisDrift,
+  type PresetValuationEntry,
 } from "@/lib/valuation-presets";
 import {
   MAX_SAVED_SCREENS,
@@ -30,6 +31,7 @@ import {
   writeLocalSavedScreens,
   type SavedScreen,
 } from "@/lib/saved-screens";
+import { LensReportHeader } from "@/components/LensReportHeader";
 import { TopNav } from "@/components/TopNav";
 import { normalizeCompanySearchText } from "@/lib/company-search";
 import { CommandSearch } from "@/components/CommandSearch";
@@ -144,10 +146,41 @@ function sortableKeys(lensId: string | null) {
   return getSortColumns(lensId).flatMap(({ key }) => key ? [key] : []);
 }
 
+let cachedPresetEntries: Map<string, PresetValuationEntry> | null = null;
+let inFlightPresetEntries: Promise<Map<string, PresetValuationEntry> | null> | null = null;
+
+function loadPresetEntries(): Promise<Map<string, PresetValuationEntry> | null> {
+  if (cachedPresetEntries) return Promise.resolve(cachedPresetEntries);
+  if (!inFlightPresetEntries) {
+    inFlightPresetEntries = fetch("/api/search-index")
+      .then((res) => (res.ok ? (res.json() as Promise<PresetValuationEntry[]>) : null))
+      .then((rows) => {
+        if (!Array.isArray(rows) || rows.length === 0) return null;
+        cachedPresetEntries = new Map(rows.map((row) => [row.ticker, row]));
+        return cachedPresetEntries;
+      })
+      .catch(() => null)
+      .finally(() => {
+        inFlightPresetEntries = null;
+      });
+  }
+  return inFlightPresetEntries;
+}
+
+export interface LensReportConfig {
+  lensId: string;
+  title: string;
+  subtitle: string;
+  whyItMatters: string;
+  totalUniverse: number;
+  matchTickers: string[];
+}
+
 export function SignalIndex({
   entries,
   initialLensId = null,
   lensHeader = null,
+  lensReport = null,
   footerDisclosure = null,
   insiderBuySummaries = {},
   materialEventSummaries = {},
@@ -155,6 +188,7 @@ export function SignalIndex({
   entries: ExploreEntry[];
   initialLensId?: string | null;
   lensHeader?: React.ReactNode;
+  lensReport?: LensReportConfig | null;
   footerDisclosure?: React.ReactNode;
   insiderBuySummaries?: Record<string, InsiderBuySummary>;
   materialEventSummaries?: Record<string, MaterialEventSummary>;
@@ -199,11 +233,34 @@ export function SignalIndex({
   const [savedScreens, setSavedScreens] = useState<SavedScreen[]>([]);
   const [visibleLimit, setVisibleLimit] = useState(30);
   const heroSearchRef = useRef<HTMLDivElement>(null);
-  const [heroSearchVisible, setHeroSearchVisible] = useState(lensHeader === null);
+  const hasLensHeader = lensHeader !== null || lensReport !== null;
+  const [heroSearchVisible, setHeroSearchVisible] = useState(!hasLensHeader);
+  const lensReportMatches = useMemo(() => {
+    if (!lensReport) return [];
+    const byTicker = new Map(entries.map((entry) => [entry.ticker, entry]));
+    return lensReport.matchTickers
+      .map((ticker) => byTicker.get(ticker))
+      .filter((entry): entry is ExploreEntry => Boolean(entry));
+  }, [entries, lensReport]);
   const watchlist = useWatchlist();
   const { data: session } = authClient.useSession();
   const sessionUserId = session?.user?.id ?? null;
   const savedTheses = useSavedValuationPresets(sessionUserId);
+  const hasSavedTheses = Object.keys(savedTheses).length > 0;
+  const [presetEntriesByTicker, setPresetEntriesByTicker] = useState<Map<string, PresetValuationEntry>>(
+    () => cachedPresetEntries ?? new Map()
+  );
+
+  useEffect(() => {
+    if (!hasSavedTheses || presetEntriesByTicker.size > 0) return;
+    let active = true;
+    loadPresetEntries().then((loaded) => {
+      if (active && loaded) setPresetEntriesByTicker(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, [hasSavedTheses, presetEntriesByTicker.size]);
 
   const screenLibrary = useRef<{
     userId: string | null;
@@ -475,7 +532,8 @@ export function SignalIndex({
       if (minIrrVal !== null && Number.isFinite(minIrrVal)) {
         const preset = savedTheses[c.ticker];
         if (!preset) return false;
-        const proj = computePresetExpectedReturn(preset, c);
+        const presetEntry = presetEntriesByTicker.get(c.ticker);
+        const proj = presetEntry ? computePresetExpectedReturn(preset, presetEntry) : null;
         if (!proj || proj.irrPct < minIrrVal) return false;
       }
       return true;
@@ -499,6 +557,7 @@ export function SignalIndex({
     maxPffo,
     minThesisIrr,
     savedTheses,
+    presetEntriesByTicker,
   ]);
 
   const rows = useMemo(() => {
@@ -630,7 +689,8 @@ export function SignalIndex({
             </Link>
             {watchlistOnly && savedTheses[c.ticker] && (() => {
               const preset = savedTheses[c.ticker];
-              const drift = computeThesisDrift(preset, c);
+              const presetEntry = presetEntriesByTicker.get(c.ticker);
+              const drift = presetEntry ? computeThesisDrift(preset, presetEntry) : null;
               const badgeClass =
                 drift?.status === "trailing"
                   ? "border-[var(--negative)]/40 bg-[var(--negative)]/10 text-[var(--negative)]"
@@ -831,7 +891,7 @@ export function SignalIndex({
       <TopNav hideNavSearch={heroSearchVisible} />
 
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
-        {lensHeader === null && (
+        {!hasLensHeader && (
           <section className="pb-1 pt-2 sm:pt-4">
             <div className="grid items-center gap-3 lg:grid-cols-12">
               <div className="lg:col-span-7">
@@ -848,7 +908,17 @@ export function SignalIndex({
         )}
 
         {/* Living Lens Report Header (on /lenses/[slug]) */}
-        {lensHeader}
+        {lensHeader ?? (lensReport ? (
+          <LensReportHeader
+            key={lensReport.lensId}
+            lensId={lensReport.lensId}
+            title={lensReport.title}
+            subtitle={lensReport.subtitle}
+            whyItMatters={lensReport.whyItMatters}
+            totalUniverse={lensReport.totalUniverse}
+            matches={lensReportMatches}
+          />
+        ) : null)}
 
         {/* Companies Table + Integrated Lens Filters */}
         <section className="mt-5 @container/explore">

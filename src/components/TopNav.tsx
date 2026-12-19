@@ -53,6 +53,7 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
         <div className="flex items-center gap-6 min-w-0">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex h-8 shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--amber)] rounded-lg"
             aria-label="Amber Home"
           >
@@ -69,6 +70,7 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   aria-current={isActive ? "page" : undefined}
                   className={navLinkClass(isActive)}
                 >
@@ -113,6 +115,7 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               aria-current={isActive ? "page" : undefined}
               className={navLinkClass(isActive)}
             >

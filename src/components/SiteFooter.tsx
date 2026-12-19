@@ -14,52 +14,52 @@ export function SiteFooter({ rightExtra, className = "mt-24" }: SiteFooterProps)
     <footer className={`${className} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[var(--border)] pt-5 text-2xs text-[var(--text-muted)]`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <span>© {new Date().getFullYear()} Amber</span>
-        <Link href="/rankings" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/rankings" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Rankings
         </Link>
-        <Link href="/sectors" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/sectors" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Sectors
         </Link>
-        <Link href="/filings/upcoming" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/filings/upcoming" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Filings Calendar
         </Link>
-        <Link href="/research" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/research" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Research
         </Link>
-        <Link href="/reverse-dcf-calculator" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/reverse-dcf-calculator" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Reverse DCF
         </Link>
-        <Link href="/sbc-dilution-calculator" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/sbc-dilution-calculator" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           SBC Calculator
         </Link>
-        <Link href="/fcf-yield-calculator" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/fcf-yield-calculator" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           FCF Yield
         </Link>
-        <Link href="/rule-of-40-calculator" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/rule-of-40-calculator" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Rule of 40
         </Link>
-        <Link href="/widgets" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/widgets" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Widgets
         </Link>
-        <Link href="/about" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/about" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           About
         </Link>
-        <Link href="/docs" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/docs" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           API Docs
         </Link>
-        <Link href="/developers" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/developers" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Developers
         </Link>
-        <Link href="/mcp" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/mcp" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           MCP
         </Link>
-        <Link href="/contact" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/contact" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Contact
         </Link>
-        <Link href="/privacy" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/privacy" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Privacy
         </Link>
-        <Link href="/terms" className="transition-colors hover:text-[var(--text-primary)]">
+        <Link href="/terms" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Terms
         </Link>
         <a

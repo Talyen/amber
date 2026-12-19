@@ -7,7 +7,6 @@ import {
 } from "@/data/repository";
 import { SignalIndex } from "@/components/SignalIndex";
 import { toExploreEntry } from "@/data/search-index";
-import { LensReportHeader } from "@/components/LensReportHeader";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
@@ -93,17 +92,14 @@ export default async function LensPage({
       <SignalIndex
         entries={exploreEntries}
         initialLensId={lens.id}
-        lensHeader={
-          <LensReportHeader
-            key={lens.id}
-            lensId={lens.id}
-            title={lens.title}
-            subtitle={lens.subtitle}
-            whyItMatters={lens.whyItMatters}
-            totalUniverse={entries.length}
-            matches={matchedEntries}
-          />
-        }
+        lensReport={{
+          lensId: lens.id,
+          title: lens.title,
+          subtitle: lens.subtitle,
+          whyItMatters: lens.whyItMatters,
+          totalUniverse: entries.length,
+          matchTickers: matchedEntries.map((entry) => entry.ticker),
+        }}
         insiderBuySummaries={insiderBuySummaries}
         materialEventSummaries={materialEventSummaries}
       />

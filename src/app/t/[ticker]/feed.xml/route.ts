@@ -3,7 +3,12 @@ import { formatCurrencyCompact } from "@/lib/finance";
 import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 function escapeXml(str: string): string {
   return str
@@ -67,7 +72,7 @@ export async function GET(
     <atom:link href="${escapeXml(`${SITE_URL}/t/${company.ticker}/feed.xml`)}" rel="self" type="application/rss+xml" />
     <description>Automated SEC 10-K/10-Q prose diffs, Form 8-K events, and Form 4 insider transactions for ${escapeXml(company.name)} (${escapeXml(company.ticker)}).</description>
     <language>en-us</language>
-    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <lastBuildDate>${items[0]?.pubDate ?? new Date().toUTCString()}</lastBuildDate>
 ${items
   .map(
     (item) => `    <item>
@@ -85,7 +90,7 @@ ${items
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+      "Cache-Control": "public, max-age=3600, s-maxage=604800, stale-while-revalidate=604800",
     },
   });
 }
