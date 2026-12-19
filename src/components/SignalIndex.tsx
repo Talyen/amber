@@ -152,7 +152,7 @@ let inFlightPresetEntries: Promise<Map<string, PresetValuationEntry> | null> | n
 function loadPresetEntries(): Promise<Map<string, PresetValuationEntry> | null> {
   if (cachedPresetEntries) return Promise.resolve(cachedPresetEntries);
   if (!inFlightPresetEntries) {
-    inFlightPresetEntries = fetch("/api/search-index")
+    inFlightPresetEntries = fetch("/api/search-index/presets")
       .then((res) => (res.ok ? (res.json() as Promise<PresetValuationEntry[]>) : null))
       .then((rows) => {
         if (!Array.isArray(rows) || rows.length === 0) return null;

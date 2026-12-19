@@ -1,5 +1,6 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { clearValuationSnapshotMemoryCache } from "@/lib/valuation-snapshot";
 
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET;
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
   // The snapshot tag reaches all consumers, including the ticker routes.
   // Valuation publication does not change quote or SEC caches.
   if (scope !== "filings") {
+    clearValuationSnapshotMemoryCache();
     revalidateTag("valuation-snapshot");
     revalidatePath("/portfolio");
     revalidatePath("/api/search-index");
@@ -78,6 +80,7 @@ export async function POST(request: Request) {
     revalidatePath("/api/search-index/compact");
     revalidatePath("/api/search-index/compare");
     revalidatePath("/api/search-index/portfolio");
+    revalidatePath("/api/search-index/presets");
     revalidatePath("/api/compare-history");
   }
 

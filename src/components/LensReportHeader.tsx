@@ -205,7 +205,7 @@ export function LensReportHeader({
               {subtitle}
             </p>
             {research && (
-              <Link href={research.href} className="mt-2 inline-block text-sm font-medium text-[var(--amber)] underline-offset-4 hover:underline">
+              <Link prefetch={false} href={research.href} className="mt-2 inline-block text-sm font-medium text-[var(--amber)] underline-offset-4 hover:underline">
                 {research.label}
               </Link>
             )}

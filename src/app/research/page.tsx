@@ -127,7 +127,7 @@ export default function ResearchIndexPage() {
                   {story.date}
                 </time>
                 <h2 className="mt-2 text-base font-semibold leading-snug text-[var(--text-primary)]">
-                  <Link href={story.href} className="hover:text-[var(--amber)]">
+                  <Link prefetch={false} href={story.href} className="hover:text-[var(--amber)]">
                     {story.title}
                   </Link>
                 </h2>
@@ -136,14 +136,14 @@ export default function ResearchIndexPage() {
                 </p>
               </div>
               <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-xs">
-                <Link
+                <Link prefetch={false}
                   href={story.href}
                   className="inline-flex items-center gap-1.5 font-medium text-[var(--amber)] hover:underline"
                 >
                   Read note
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href={story.relatedHref}
                   className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
@@ -155,13 +155,13 @@ export default function ResearchIndexPage() {
         </section>
 
         <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
-          <Link href="/rankings" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/rankings" className="text-[var(--amber)] hover:underline">
             Live Fundamental Rankings →
           </Link>
-          <Link href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
             Reverse DCF Calculator
           </Link>
-          <Link href="/" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/" className="hover:text-[var(--text-primary)]">
             Full stock screener
           </Link>
         </div>

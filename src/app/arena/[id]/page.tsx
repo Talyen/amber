@@ -59,7 +59,7 @@ export default async function ArenaDetailPage({
       <TopNav activeRoute="arena" />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <Link
+        <Link prefetch={false}
           href="/arena"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
@@ -129,7 +129,7 @@ export default async function ArenaDetailPage({
                 spyReturnPct={spyReturn}
               />
               {!portfolio.positions.every((p) => p.ticker === "SPY") && (
-                <Link
+                <Link prefetch={false}
                   href={arenaPortfolioAnalysisHref(portfolio.positions)}
                   className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--amber-soft)] px-3 text-xs font-semibold text-[var(--amber)] transition-colors hover:bg-[var(--cta-bg)] hover:text-[var(--cta-fg)]"
                 >

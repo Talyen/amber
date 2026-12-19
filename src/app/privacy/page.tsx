@@ -62,7 +62,7 @@ export default function PrivacyPage() {
             </h2>
             <p className="mt-2">
               You may permanently delete your Amber account, watchlist, filing alert subscriptions, and Arena portfolio at any time from{" "}
-              <Link href="/settings" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/settings" className="text-[var(--amber)] hover:underline">
                 Settings
               </Link>
               , and revoke OAuth access in your Google or GitHub account settings.
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
         </div>
 
         <div className="mt-10 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)]">
-          <Link href="/" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/" className="text-[var(--amber)] hover:underline">
             Back to Amber
           </Link>
         </div>

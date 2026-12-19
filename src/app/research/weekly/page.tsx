@@ -57,7 +57,7 @@ export default async function WeeklyRecapsIndexPage() {
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <Link
+        <Link prefetch={false}
           href="/research"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
@@ -84,7 +84,7 @@ export default async function WeeklyRecapsIndexPage() {
             ).slice(0, 6);
 
             return (
-              <Link
+              <Link prefetch={false}
                 key={week.weekStart}
                 href={`/research/weekly/${week.weekStart}`}
                 className="card group flex flex-col justify-between gap-3 p-5 transition-colors hover:border-[var(--amber-border)] sm:flex-row sm:items-center"

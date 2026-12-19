@@ -86,11 +86,11 @@ export default async function WidgetsPage() {
             <h2 className="font-semibold text-[var(--text-primary)]">Need raw JSON or CSV?</h2>
             <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
               Query the same underlying numbers programmatically through Amber&apos;s keyless{" "}
-              <Link href="/docs" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/docs" className="text-[var(--amber)] hover:underline">
                 public REST API
               </Link>{" "}
               or{" "}
-              <Link href="/mcp" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/mcp" className="text-[var(--amber)] hover:underline">
                 MCP server
               </Link>
               .

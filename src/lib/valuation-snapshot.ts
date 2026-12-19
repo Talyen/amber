@@ -33,9 +33,16 @@ function getBundledOperatingBaseline() {
   return bundledOperatingBaseline;
 }
 
+const SNAPSHOT_MEMORY_TTL_MS = 5 * 60 * 1000;
+const SNAPSHOT_FAILURE_BACKOFF_MS = 5 * 60 * 1000;
+
 let lastVerified: ValuationPublication | undefined;
 let nextAttempt = 0;
 let pending: Promise<ValuationPublication | null> | undefined;
+
+export function clearValuationSnapshotMemoryCache() {
+  nextAttempt = 0;
+}
 
 /** Validate the complete snapshot before any product surface can use it. */
 export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
@@ -123,10 +130,11 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
 /** All surfaces use the same atomic hosted snapshot, with bundled recovery data. */
 export async function getRefreshedValuationPublication(options?: {
   forSocialImage?: boolean;
+  forceCheck?: boolean;
 }): Promise<ValuationPublication | null> {
   // Keep static pages and dynamic API responses on the same bundled test publication.
   if (process.env.NODE_ENV !== "production" || process.env.AMBER_OFFLINE_BROWSER_BUILD === "1") return null;
-  if (Date.now() < nextAttempt) return lastVerified ?? null;
+  if (!options?.forceCheck && Date.now() < nextAttempt) return lastVerified ?? null;
   if (pending) return pending;
   const forSocialImage = options?.forSocialImage === true;
   pending = (async () => {
@@ -153,7 +161,7 @@ export async function getRefreshedValuationPublication(options?: {
     };
     try {
       lastVerified = await read(snapshotUrl);
-      nextAttempt = 0;
+      nextAttempt = Date.now() + SNAPSHOT_MEMORY_TTL_MS;
     } catch (error) {
       console.error("Unable to refresh the valuation snapshot", error);
       if (!lastVerified) {
@@ -163,7 +171,7 @@ export async function getRefreshedValuationPublication(options?: {
           console.error("Unable to read the previous valuation snapshot", previousError);
         }
       }
-      nextAttempt = Date.now() + 5 * 60 * 1000;
+      nextAttempt = Date.now() + SNAPSHOT_FAILURE_BACKOFF_MS;
     }
     return lastVerified ?? null;
   })();
@@ -176,6 +184,7 @@ export async function getRefreshedValuationPublication(options?: {
 
 export async function getRefreshedValuationSnapshot(options?: {
   forSocialImage?: boolean;
+  forceCheck?: boolean;
 }): Promise<ValuationSnapshot | null> {
   return (await getRefreshedValuationPublication(options))?.snapshot ?? null;
 }

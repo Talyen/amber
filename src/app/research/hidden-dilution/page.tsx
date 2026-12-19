@@ -92,7 +92,7 @@ export default function HiddenDilutionStory() {
                 {observations.map(({ ticker, name, before, sbc, after, share, margin }) => (
                   <tr key={ticker} className="border-b border-[var(--border)]">
                     <th scope="row" className="py-3 pr-2 text-left font-medium">
-                      <Link className={researchLink} href={`/t/${ticker}/sbc`}>{name}</Link>
+                      <Link prefetch={false} className={researchLink} href={`/t/${ticker}/sbc`}>{name}</Link>
                       <span className="mt-1 block text-xs font-normal leading-snug text-[var(--text-muted)] sm:hidden">
                         {before} FCF before SBC<br />{sbc} SBC
                       </span>
@@ -116,12 +116,12 @@ export default function HiddenDilutionStory() {
               The after-SBC margin and the change in diluted shares answer different questions about the economics for each share.
             </p>
             <p>
-              <Link className={researchLink} href="/compare/CRWD-vs-PANW-vs-PLTR">Compare the three companies in Amber</Link>
+              <Link prefetch={false} className={researchLink} href="/compare/CRWD-vs-PANW-vs-PLTR">Compare the three companies in Amber</Link>
             </p>
             <h2 className="pt-3 text-xl font-semibold tracking-tight text-[var(--text-primary)]">How we measured it</h2>
             <p>
               The November 27 snapshot covers all three matches in Amber’s{" "}
-              <Link className={researchLink} href="/lenses/hidden-dilution">Hidden Dilution screen</Link> worth at least $200 billion
+              <Link prefetch={false} className={researchLink} href="/lenses/hidden-dilution">Hidden Dilution screen</Link> worth at least $200 billion
               at the November 25 close. The screen uses SBC as a share of revenue. The table ranks the matches by SBC as
               a share of free cash flow. Figures cover the latest trailing twelve months available for each company.
             </p>

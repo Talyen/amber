@@ -60,7 +60,7 @@ export default function TermsPage() {
         </div>
 
         <div className="mt-10 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)]">
-          <Link href="/" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/" className="text-[var(--amber)] hover:underline">
             Back to Amber
           </Link>
         </div>

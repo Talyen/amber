@@ -276,7 +276,7 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
 
         <div className="mt-5 space-y-2">
           {activePreset && (
-            <Link
+            <Link prefetch={false}
               href={`/t/${activePreset.ticker}/valuation?model=reverse`}
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--cta-bg)] px-4 py-2.5 text-xs font-semibold text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-bg-hover)]"
             >
@@ -284,7 +284,7 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           )}
-          <Link
+          <Link prefetch={false}
             href="/rankings/lowest-implied-growth"
             className="inline-flex w-full items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--text-primary)]"
           >

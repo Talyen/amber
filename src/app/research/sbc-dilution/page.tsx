@@ -103,7 +103,7 @@ export default async function SbcDilutionGuidePage() {
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <Link
+        <Link prefetch={false}
           href="/research"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
@@ -160,7 +160,7 @@ export default async function SbcDilutionGuidePage() {
                   {fastestDiluters.map((entry) => (
                     <tr key={entry.ticker} className="hover:bg-[var(--surface-subtle)]">
                       <td className="px-4 py-2.5">
-                        <Link
+                        <Link prefetch={false}
                           href={`/t/${entry.ticker}/sbc`}
                           className="font-mono-num font-semibold text-[var(--amber)] hover:underline"
                         >
@@ -193,7 +193,7 @@ export default async function SbcDilutionGuidePage() {
                 <h2 className="text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                   Net share shrinkers retiring diluted shares
                 </h2>
-                <Link
+                <Link prefetch={false}
                   href="/rankings/biggest-share-buybacks"
                   className="text-xs font-medium text-[var(--amber)] hover:underline"
                 >
@@ -214,7 +214,7 @@ export default async function SbcDilutionGuidePage() {
                     {strongestShrinkers.map((entry) => (
                       <tr key={entry.ticker} className="hover:bg-[var(--surface-subtle)]">
                         <td className="px-4 py-2.5">
-                          <Link
+                          <Link prefetch={false}
                             href={`/t/${entry.ticker}/sbc`}
                             className="font-mono-num font-semibold text-[var(--amber)] hover:underline"
                           >
@@ -240,13 +240,13 @@ export default async function SbcDilutionGuidePage() {
           )}
 
           <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)]">
-            <Link href="/sbc-dilution-calculator" className="text-[var(--amber)] hover:underline">
+            <Link prefetch={false} href="/sbc-dilution-calculator" className="text-[var(--amber)] hover:underline">
               Interactive SBC Dilution Calculator →
             </Link>
-            <Link href="/research/true-free-cash-flow" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/research/true-free-cash-flow" className="hover:text-[var(--text-primary)]">
               What is True Free Cash Flow →
             </Link>
-            <Link href="/rankings/most-diluted-tech-stocks" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/rankings/most-diluted-tech-stocks" className="hover:text-[var(--text-primary)]">
               Most Diluted Tech Stocks →
             </Link>
           </div>

@@ -158,7 +158,7 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
               </li>
               <li>
                 <strong className="text-[var(--text-primary)]">Usage:</strong> Public REST endpoints, the MCP server, and client libraries are free for personal, educational, and non-commercial use. Commercial use requires written permission; see the{" "}
-                <Link href="/terms" className="text-[var(--amber)] hover:underline">
+                <Link prefetch={false} href="/terms" className="text-[var(--amber)] hover:underline">
                   Terms of Service
                 </Link>
                 .
@@ -171,13 +171,13 @@ curl -s -H "Accept: text/markdown" "${SITE_URL}/api/v1/t/NVDA"`}
         </div>
 
         <div className="mt-10 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)]">
-          <Link href="/developers" className="mr-4 text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/developers" className="mr-4 text-[var(--amber)] hover:underline">
             Developer portal
           </Link>
-          <Link href="/mcp" className="mr-4 text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/mcp" className="mr-4 text-[var(--amber)] hover:underline">
             MCP server setup
           </Link>
-          <Link href="/" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/" className="text-[var(--amber)] hover:underline">
             Back to Amber
           </Link>
         </div>

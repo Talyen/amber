@@ -216,7 +216,7 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
 
         {selectedTicker && (
           <div className="mt-6 border-t border-[var(--border)] pt-4">
-            <Link
+            <Link prefetch={false}
               href={`/t/${selectedTicker}/valuation`}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--amber)] hover:underline"
             >

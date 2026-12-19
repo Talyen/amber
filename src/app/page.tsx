@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AMBER_HOME_TITLE, AMBER_PRODUCT_TERMS } from "@/lib/agent-readiness";
 import { SignalIndex } from "@/components/SignalIndex";
-import { SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import {
   getInsiderBuySummaries,
   getMaterialEventSummaries,
@@ -20,6 +20,52 @@ export const metadata: Metadata = {
   },
 };
 
+// One object with a shared @context and an @graph: readers that expect a single JSON-LD object
+// (some browser extensions) throw on a top-level array.
+const homeStructuredDataJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      applicationCategory: "FinanceApplication",
+      operatingSystem: "Web",
+      url: SITE_URL,
+      description: SITE_TAGLINE,
+      keywords: AMBER_PRODUCT_TERMS,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+    },
+    {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: SITE_URL,
+      description: SITE_TAGLINE,
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${SITE_URL}/?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+      description: SITE_TAGLINE,
+      sameAs: ["https://github.com/Talyen/amber"],
+      contactPoint: {
+        "@type": "ContactPoint",
+        email: "research@amberstocks.com",
+        contactType: "customer support",
+        url: `${SITE_URL}/contact`,
+      },
+    },
+  ],
+};
+
 export default async function HomePage() {
   const [entries, insiderBuySummaries, materialEventSummaries] = await Promise.all([
     getSearchIndex(),
@@ -28,12 +74,18 @@ export default async function HomePage() {
   ]);
 
   return (
-    <SignalIndex
-      footerDisclosure={<HomepageAboutDisclosure />}
-      entries={entries.map(toExploreEntry)}
-      insiderBuySummaries={insiderBuySummaries}
-      materialEventSummaries={materialEventSummaries}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredDataJsonLd) }}
+      />
+      <SignalIndex
+        footerDisclosure={<HomepageAboutDisclosure />}
+        entries={entries.map(toExploreEntry)}
+        insiderBuySummaries={insiderBuySummaries}
+        materialEventSummaries={materialEventSummaries}
+      />
+    </>
   );
 }
 

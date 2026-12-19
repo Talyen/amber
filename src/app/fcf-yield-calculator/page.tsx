@@ -94,7 +94,7 @@ export default async function FcfYieldCalculatorPage() {
             <h2 className="font-semibold text-[var(--text-primary)]">Live market ranking</h2>
             <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
               Browse the highest-yielding cash generators across the US market in{" "}
-              <Link href="/rankings/highest-true-fcf-yield" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/rankings/highest-true-fcf-yield" className="text-[var(--amber)] hover:underline">
                 Highest True FCF Yield
               </Link>
               .
@@ -103,16 +103,16 @@ export default async function FcfYieldCalculatorPage() {
         </section>
 
         <div className="mt-8 flex flex-wrap gap-4 text-xs text-[var(--text-muted)]">
-          <Link href="/sbc-dilution-calculator" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/sbc-dilution-calculator" className="text-[var(--amber)] hover:underline">
             SBC &amp; Dilution Calculator
           </Link>
-          <Link href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
             Reverse DCF Calculator
           </Link>
-          <Link href="/rule-of-40-calculator" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/rule-of-40-calculator" className="hover:text-[var(--text-primary)]">
             Rule of 40 Calculator
           </Link>
-          <Link href="/rankings" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/rankings" className="hover:text-[var(--text-primary)]">
             All Live Rankings
           </Link>
         </div>

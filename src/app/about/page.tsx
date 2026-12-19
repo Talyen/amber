@@ -31,7 +31,7 @@ export default function AboutPage() {
             </h2>
             <p className="mt-2">
               Headline Free Cash Flow often overstates owner earnings at modern public companies by treating Stock-Based Compensation (SBC) as a non-cash add-back. Amber isolates SBC directly from reported cash flow statements to surface True Free Cash Flow (Operating Cash Flow minus Capital Expenditures minus SBC) alongside 4-year net diluted share count changes. Reverse DCF estimates the revenue growth implied by the current valuation under the model&apos;s assumptions, and you can use{" "}
-              <Link href="/compare" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/compare" className="text-[var(--amber)] hover:underline">
                 company comparison
               </Link>{" "}
               to put up to five tickers side by side.
@@ -44,7 +44,7 @@ export default function AboutPage() {
             </h2>
             <p className="mt-2">
               Every night, Amber ingests official SEC EDGAR XBRL company facts, Form 4 open-market insider purchases, Form 8-K material events, DEF 14A proxy disclosures, and structured 10-K/10-Q Risk Factor and MD&amp;A prose diffs across 700+ Nasdaq and NYSE companies. See the results in the{" "}
-              <Link href="/feed" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/feed" className="text-[var(--amber)] hover:underline">
                 signal feed
               </Link>
               . Banks and insurers automatically switch to Price / Tangible Book Value (P/TBV) and ROTCE, while REITs switch to Price / FFO so valuation guardrails stay sector-accurate.
@@ -60,15 +60,15 @@ export default function AboutPage() {
             </h2>
             <p className="mt-2">
               Every visual on Amber, from Revenue Sankeys to Reverse DCF sensitivity grids and Sector 2×2 quadrants, supports 1-click PNG export and live embeds with automatic SEC filing attribution. For researchers and AI workflows, Amber also publishes a free read-only REST API documented at{" "}
-              <Link href="/docs" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/docs" className="text-[var(--amber)] hover:underline">
                 {SITE_URL}/docs
               </Link>
               , a quickstart{" "}
-              <Link href="/developers" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/developers" className="text-[var(--amber)] hover:underline">
                 developer portal
               </Link>
               , and a Streamable HTTP{" "}
-              <Link href="/mcp" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/mcp" className="text-[var(--amber)] hover:underline">
                 MCP server
               </Link>
               .
@@ -77,19 +77,19 @@ export default function AboutPage() {
         </div>
 
         <div className="mt-10 flex flex-wrap gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)]">
-          <Link href="/" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/" className="text-[var(--amber)] hover:underline">
             Back to Amber
           </Link>
-          <Link href="/docs" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/docs" className="hover:text-[var(--text-primary)]">
             API Docs
           </Link>
-          <Link href="/developers" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/developers" className="hover:text-[var(--text-primary)]">
             Developers
           </Link>
-          <Link href="/mcp" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/mcp" className="hover:text-[var(--text-primary)]">
             MCP
           </Link>
-          <Link href="/contact" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/contact" className="hover:text-[var(--text-primary)]">
             Contact
           </Link>
         </div>

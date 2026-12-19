@@ -97,7 +97,7 @@ export default async function WeeklyRecapDetailPage({
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <Link
+        <Link prefetch={false}
           href="/research/weekly"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
@@ -136,7 +136,7 @@ export default async function WeeklyRecapDetailPage({
                     {recap.insiderBuys.slice(0, 20).map((buy, i) => (
                       <tr key={`${buy.ticker}-${buy.filingDate}-${i}`} className="hover:bg-[var(--surface-subtle)]">
                         <td className="px-4 py-2.5">
-                          <Link
+                          <Link prefetch={false}
                             href={`/t/${buy.ticker}/filings`}
                             className="font-ticker font-semibold text-[var(--text-primary)] hover:text-[var(--amber)]"
                           >
@@ -175,7 +175,7 @@ export default async function WeeklyRecapDetailPage({
                       <FileDiff className="h-3.5 w-3.5" />
                       {diff.filingType}
                     </span>
-                    <Link
+                    <Link prefetch={false}
                       href={`/t/${diff.ticker}/filings`}
                       className="font-ticker font-semibold text-[var(--text-primary)] hover:text-[var(--amber)]"
                     >
@@ -187,7 +187,7 @@ export default async function WeeklyRecapDetailPage({
                     </span>
                   </div>
                   <h3 className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
-                    <Link href={`/filings/${encodeURIComponent(diff.id)}`} className="hover:text-[var(--amber)]">
+                    <Link prefetch={false} href={`/filings/${encodeURIComponent(diff.id)}`} className="hover:text-[var(--amber)]">
                       {diff.headline}
                     </Link>
                   </h3>
@@ -203,14 +203,14 @@ export default async function WeeklyRecapDetailPage({
         <nav className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-6 text-xs">
           <div>
             {older && (
-              <Link href={`/research/weekly/${older.weekStart}`} className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href={`/research/weekly/${older.weekStart}`} className="text-[var(--amber)] hover:underline">
                 ← {older.label}
               </Link>
             )}
           </div>
           <div>
             {newer && (
-              <Link href={`/research/weekly/${newer.weekStart}`} className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href={`/research/weekly/${newer.weekStart}`} className="text-[var(--amber)] hover:underline">
                 {newer.label} →
               </Link>
             )}

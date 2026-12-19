@@ -97,7 +97,7 @@ export default async function TrueFreeCashFlowExplainerPage() {
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <Link
+        <Link prefetch={false}
           href="/research"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
@@ -131,7 +131,7 @@ export default async function TrueFreeCashFlowExplainerPage() {
               <h2 className="text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                 Where stock comp eats the largest share of reported FCF
               </h2>
-              <Link
+              <Link prefetch={false}
                 href="/rankings/highest-stock-based-compensation"
                 className="text-xs font-medium text-[var(--amber)] hover:underline"
               >
@@ -158,7 +158,7 @@ export default async function TrueFreeCashFlowExplainerPage() {
                   {largestGaps.map((c) => (
                     <tr key={c.ticker} className="transition-colors hover:bg-[var(--surface-subtle)]">
                       <td className="px-4 py-2.5">
-                        <Link href={`/t/${c.ticker}/sbc`} className="group inline-flex items-baseline gap-2">
+                        <Link prefetch={false} href={`/t/${c.ticker}/sbc`} className="group inline-flex items-baseline gap-2">
                           <span className="font-ticker font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                             {c.ticker}
                           </span>
@@ -192,7 +192,7 @@ export default async function TrueFreeCashFlowExplainerPage() {
               <h2 className="text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                 High True FCF margins with low stock comp
               </h2>
-              <Link
+              <Link prefetch={false}
                 href="/rankings/highest-true-fcf-margin"
                 className="text-xs font-medium text-[var(--amber)] hover:underline"
               >
@@ -218,7 +218,7 @@ export default async function TrueFreeCashFlowExplainerPage() {
                   {cleanCashMachines.map((c) => (
                     <tr key={c.ticker} className="transition-colors hover:bg-[var(--surface-subtle)]">
                       <td className="px-4 py-2.5">
-                        <Link href={`/t/${c.ticker}/sbc`} className="group inline-flex items-baseline gap-2">
+                        <Link prefetch={false} href={`/t/${c.ticker}/sbc`} className="group inline-flex items-baseline gap-2">
                           <span className="font-ticker font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
                             {c.ticker}
                           </span>
@@ -264,16 +264,16 @@ export default async function TrueFreeCashFlowExplainerPage() {
           </section>
 
           <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
-            <Link href="/reverse-dcf-calculator" className="text-[var(--amber)] hover:underline">
+            <Link prefetch={false} href="/reverse-dcf-calculator" className="text-[var(--amber)] hover:underline">
               Reverse DCF Calculator →
             </Link>
-            <Link href="/rankings/highest-true-fcf-margin" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/rankings/highest-true-fcf-margin" className="hover:text-[var(--text-primary)]">
               Highest True FCF Margin ranking
             </Link>
-            <Link href="/filings/upcoming" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/filings/upcoming" className="hover:text-[var(--text-primary)]">
               Upcoming SEC Filings Calendar
             </Link>
-            <Link href="/" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/" className="hover:text-[var(--text-primary)]">
               Full stock screener
             </Link>
           </div>

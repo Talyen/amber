@@ -29,7 +29,7 @@ export default function DevelopersPage() {
         <section className="mt-8">
           <h2 className="text-base font-semibold">Run your first request</h2>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            Try the <Link href="/api/v1/t/NVDA" className="text-[var(--amber)] hover:underline">NVDA fundamentals example</Link> in your browser or run the request in a terminal. The example reads public data and has no side effects.
+            Try the <Link prefetch={false} href="/api/v1/t/NVDA" className="text-[var(--amber)] hover:underline">NVDA fundamentals example</Link> in your browser or run the request in a terminal. The example reads public data and has no side effects.
           </p>
           <pre className="mt-3 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 font-mono-num text-xs">
             <code>{`curl -fsS "${SITE_URL}/api/v1/t/NVDA"`}</code>
@@ -51,7 +51,7 @@ export default function DevelopersPage() {
         <section className="mt-8">
           <h2 className="text-base font-semibold">Live SVG Badges for READMEs &amp; Markdown</h2>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            Embed live SEC metrics in GitHub READMEs or blogs using <code className="font-mono-num text-xs">/api/badge/[ticker]</code> (metrics: <code className="font-mono-num text-xs">true-fcf</code>, <code className="font-mono-num text-xs">sbc</code>, <code className="font-mono-num text-xs">implied-growth</code>, <code className="font-mono-num text-xs">dilution</code>), or build one visually on <Link href="/widgets" className="text-[var(--amber)] hover:underline">/widgets</Link>:
+            Embed live SEC metrics in GitHub READMEs or blogs using <code className="font-mono-num text-xs">/api/badge/[ticker]</code> (metrics: <code className="font-mono-num text-xs">true-fcf</code>, <code className="font-mono-num text-xs">sbc</code>, <code className="font-mono-num text-xs">implied-growth</code>, <code className="font-mono-num text-xs">dilution</code>), or build one visually on <Link prefetch={false} href="/widgets" className="text-[var(--amber)] hover:underline">/widgets</Link>:
           </p>
           <pre className="mt-3 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 font-mono-num text-xs">
             <code>{`[![NVDA True FCF on Amber](${SITE_URL}/api/badge/NVDA?metric=true-fcf)](${SITE_URL}/t/NVDA)`}</code>
@@ -67,7 +67,7 @@ export default function DevelopersPage() {
           ))}
         </ul>
         <p className="mt-6 border-t border-[var(--border)] pt-6 text-sm text-[var(--text-secondary)]">
-          For integration questions, <Link href="/contact" className="text-[var(--amber)] hover:underline">contact Amber</Link> or visit <a href="https://github.com/Talyen/amber" className="text-[var(--amber)] hover:underline">Amber on GitHub</a>.
+          For integration questions, <Link prefetch={false} href="/contact" className="text-[var(--amber)] hover:underline">contact Amber</Link> or visit <a href="https://github.com/Talyen/amber" className="text-[var(--amber)] hover:underline">Amber on GitHub</a>.
         </p>
       </main>
     </div>

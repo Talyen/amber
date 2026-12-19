@@ -117,7 +117,7 @@ export default async function ReverseDcfGuidePage() {
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <Link
+        <Link prefetch={false}
           href="/research"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
@@ -174,7 +174,7 @@ export default async function ReverseDcfGuidePage() {
                   {megaCaps.map((entry) => (
                     <tr key={entry.ticker} className="hover:bg-[var(--surface-subtle)]">
                       <td className="px-4 py-2.5">
-                        <Link
+                        <Link prefetch={false}
                           href={`/t/${entry.ticker}/valuation`}
                           className="font-mono-num font-semibold text-[var(--amber)] hover:underline"
                         >
@@ -192,7 +192,7 @@ export default async function ReverseDcfGuidePage() {
                         {formatPct(entry.impliedCagr ?? 0, true)}/yr
                       </td>
                       <td className="px-4 py-2.5 text-right">
-                        <Link
+                        <Link prefetch={false}
                           href={`/reverse-dcf-calculator?ticker=${entry.ticker}`}
                           className="text-2xs font-medium text-[var(--amber)] hover:underline"
                         >
@@ -212,7 +212,7 @@ export default async function ReverseDcfGuidePage() {
                 <h2 className="text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                   High-margin cash generators with modest priced-in growth
                 </h2>
-                <Link
+                <Link prefetch={false}
                   href="/rankings/lowest-implied-growth"
                   className="text-xs font-medium text-[var(--amber)] hover:underline"
                 >
@@ -237,7 +237,7 @@ export default async function ReverseDcfGuidePage() {
                     {lowestExpectations.map((entry) => (
                       <tr key={entry.ticker} className="hover:bg-[var(--surface-subtle)]">
                         <td className="px-4 py-2.5">
-                          <Link
+                          <Link prefetch={false}
                             href={`/t/${entry.ticker}/valuation`}
                             className="font-mono-num font-semibold text-[var(--amber)] hover:underline"
                           >
@@ -263,13 +263,13 @@ export default async function ReverseDcfGuidePage() {
           )}
 
           <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)]">
-            <Link href="/reverse-dcf-calculator" className="text-[var(--amber)] hover:underline">
+            <Link prefetch={false} href="/reverse-dcf-calculator" className="text-[var(--amber)] hover:underline">
               Interactive Reverse DCF Calculator →
             </Link>
-            <Link href="/research/true-free-cash-flow" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/research/true-free-cash-flow" className="hover:text-[var(--text-primary)]">
               What is True Free Cash Flow →
             </Link>
-            <Link href="/rankings/lowest-implied-growth" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/rankings/lowest-implied-growth" className="hover:text-[var(--text-primary)]">
               Lowest Implied Growth Ranking →
             </Link>
           </div>

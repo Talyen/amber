@@ -104,7 +104,7 @@ export default async function ReitFfoValuationGuidePage() {
       <TopNav activeRoute="index" />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <Link
+        <Link prefetch={false}
           href="/research"
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >
@@ -162,7 +162,7 @@ export default async function ReitFfoValuationGuidePage() {
                     {reits.map((entry) => (
                       <tr key={entry.ticker} className="hover:bg-[var(--surface-subtle)]">
                         <td className="px-4 py-2.5">
-                          <Link
+                          <Link prefetch={false}
                             href={`/t/${entry.ticker}`}
                             className="font-mono-num font-semibold text-[var(--amber)] hover:underline"
                           >
@@ -191,13 +191,13 @@ export default async function ReitFfoValuationGuidePage() {
           )}
 
           <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)]">
-            <Link href="/rankings/cheapest-reits-by-pffo" className="text-[var(--amber)] hover:underline">
+            <Link prefetch={false} href="/rankings/cheapest-reits-by-pffo" className="text-[var(--amber)] hover:underline">
               Cheapest REITs by P/FFO Ranking →
             </Link>
-            <Link href="/research/bank-valuation-rotce" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/research/bank-valuation-rotce" className="hover:text-[var(--text-primary)]">
               Bank Valuation (P/TBV &amp; ROTCE) →
             </Link>
-            <Link href="/sectors" className="hover:text-[var(--text-primary)]">
+            <Link prefetch={false} href="/sectors" className="hover:text-[var(--text-primary)]">
               All Sector Benchmarks →
             </Link>
           </div>

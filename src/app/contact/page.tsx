@@ -44,7 +44,7 @@ export default function ContactPage() {
                 alerts@amberstocks.com
               </span>
               . You can manage or cancel alerts at any time from{" "}
-              <Link href="/settings" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/settings" className="text-[var(--amber)] hover:underline">
                 Settings
               </Link>
               .
@@ -71,16 +71,16 @@ export default function ContactPage() {
         </div>
 
         <div className="mt-10 flex flex-wrap gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)]">
-          <Link href="/" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/" className="text-[var(--amber)] hover:underline">
             Back to Amber
           </Link>
-          <Link href="/about" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/about" className="hover:text-[var(--text-primary)]">
             About
           </Link>
-          <Link href="/docs" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/docs" className="hover:text-[var(--text-primary)]">
             API &amp; MCP Docs
           </Link>
-          <Link href="/privacy" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/privacy" className="hover:text-[var(--text-primary)]">
             Privacy
           </Link>
         </div>

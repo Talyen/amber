@@ -50,15 +50,24 @@ test("identical hosted bytes reuse the verified snapshot and same-date correctio
     else env.NODE_ENV = previousEnv;
   });
   let body = JSON.stringify(snapshot);
-  t.mock.method(globalThis, "fetch", async () => new Response(body));
-  const original = await getRefreshedValuationSnapshot();
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls += 1;
+    return new Response(body);
+  });
+  const original = await getRefreshedValuationSnapshot({ forceCheck: true });
   assert.ok(original);
+  // Warm in-memory TTL serves cached snapshot without a Data Cache fetch.
   assert.equal(await getRefreshedValuationSnapshot(), original);
+  assert.equal(calls, 1);
+  // Forced check with identical bytes still reuses the verified object.
+  assert.equal(await getRefreshedValuationSnapshot({ forceCheck: true }), original);
+  assert.equal(calls, 2);
 
   const corrected = structuredClone(snapshot);
   corrected.bank.unavailable[0].reason += " Updated filing review.";
   body = JSON.stringify(corrected);
-  const refreshed = await getRefreshedValuationSnapshot();
+  const refreshed = await getRefreshedValuationSnapshot({ forceCheck: true });
   assert.equal(refreshed?.bank.unavailable[0].reason, corrected.bank.unavailable[0].reason);
 });
 
@@ -83,9 +92,9 @@ test("matching hosted ETag reuses verified snapshot without reading response bod
     };
     return response;
   });
-  const first = await getRefreshedValuationSnapshot();
+  const first = await getRefreshedValuationSnapshot({ forceCheck: true });
   assert.ok(first);
-  const second = await getRefreshedValuationSnapshot();
+  const second = await getRefreshedValuationSnapshot({ forceCheck: true });
   assert.equal(second, first);
   assert.equal(calls, 2);
   assert.equal(bodyReads, 1);

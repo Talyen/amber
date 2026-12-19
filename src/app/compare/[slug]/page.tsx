@@ -151,7 +151,7 @@ export default async function HeadToHeadComparePage({
             </p>
             <div className="mt-3 flex flex-wrap gap-3 text-xs">
               {selected.map((c) => (
-                <Link
+                <Link prefetch={false}
                   key={c.ticker}
                   href={`/t/${c.ticker}`}
                   className="text-[var(--amber)] hover:underline"

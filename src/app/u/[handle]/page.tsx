@@ -152,7 +152,7 @@ export default async function InvestorProfilePage({
       <TopNav activeRoute="arena" />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <Link
+        <Link prefetch={false}
           href={primary ? "/arena" : "/"}
           className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--amber)]"
         >

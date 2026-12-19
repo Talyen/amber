@@ -106,7 +106,7 @@ export default function BuybackCannibalsStory() {
                 {observations.map(({ ticker, name, start, end, annual, total }) => (
                   <tr key={ticker} className="border-b border-[var(--border)]">
                     <th scope="row" className="py-3 pr-2 text-left font-medium">
-                      <Link className={researchLink} href={`/t/${ticker}/sbc`}>{name}</Link>{" "}
+                      <Link prefetch={false} className={researchLink} href={`/t/${ticker}/sbc`}>{name}</Link>{" "}
                       <span className="text-xs font-normal text-[var(--text-muted)]">{ticker}</span>
                       <span className="mt-1 block text-xs font-normal leading-snug text-[var(--text-muted)] sm:hidden">
                         <span className="whitespace-nowrap">FY2021 {start}</span>{" → "}
@@ -133,7 +133,7 @@ export default function BuybackCannibalsStory() {
             </p>
             <h2 className="pt-3 text-xl font-semibold tracking-tight text-[var(--text-primary)]">How we measured it</h2>
             <p>
-              Amber’s live <Link className={researchLink} href="/lenses/buyback-cannibals">Buyback Cannibals screen</Link>{" "}
+              Amber’s live <Link prefetch={false} className={researchLink} href="/lenses/buyback-cannibals">Buyback Cannibals screen</Link>{" "}
               returned 194 matches on November 27, 2026. It requires at least $500 million in revenue, positive free cash
               flow after stock-based compensation, and an annualized diluted share-count decline of at least 1.5%.
               It excludes financial institutions and REITs.

@@ -350,7 +350,7 @@ export function SettingsWorkspace({
                   </p>
                 </div>
                 {publicHandle && (
-                  <Link
+                  <Link prefetch={false}
                     href={`/u/${encodeURIComponent(publicHandle)}`}
                     className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:underline"
                   >
@@ -506,7 +506,7 @@ export function SettingsWorkspace({
                       key={t}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs"
                     >
-                      <Link
+                      <Link prefetch={false}
                         href={`/t/${t}`}
                         className="font-mono-num font-semibold text-[var(--amber)] hover:underline"
                       >

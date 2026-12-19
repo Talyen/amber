@@ -176,7 +176,7 @@ export function WidgetBuilder({ options }: { options: WidgetTickerOption[] }) {
               ))}
             </div>
             <div className="mt-4 flex items-center gap-3 text-xs">
-              <Link
+              <Link prefetch={false}
                 href={`/t/${ticker}`}
                 className="inline-flex items-center gap-1 text-[var(--amber)] hover:underline"
               >

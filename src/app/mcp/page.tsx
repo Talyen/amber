@@ -50,7 +50,7 @@ export default function McpPage() {
           </dl>
         </section>
         <p className="mt-8 border-t border-[var(--border)] pt-6 text-sm text-[var(--text-secondary)]">
-          For direct HTTP requests, see the <Link href="/docs" className="text-[var(--amber)] hover:underline">Amber REST API documentation</Link>.
+          For direct HTTP requests, see the <Link prefetch={false} href="/docs" className="text-[var(--amber)] hover:underline">Amber REST API documentation</Link>.
         </p>
       </main>
     </div>

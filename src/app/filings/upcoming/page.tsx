@@ -139,16 +139,16 @@ export default async function UpcomingFilingsCalendarPage() {
         />
 
         <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
-          <Link href="/feed" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/feed" className="text-[var(--amber)] hover:underline">
             Live Filing Diffs &amp; Insider Feed →
           </Link>
-          <Link href="/rankings" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/rankings" className="hover:text-[var(--text-primary)]">
             Live Fundamental Rankings
           </Link>
-          <Link href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
             Reverse DCF Calculator
           </Link>
-          <Link href="/" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/" className="hover:text-[var(--text-primary)]">
             Full stock screener
           </Link>
         </div>

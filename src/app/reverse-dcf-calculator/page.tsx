@@ -122,7 +122,7 @@ export default async function ReverseDcfCalculatorPage() {
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
               Test whether the implied 10-year CAGR is realistic against the company&apos;s historical revenue growth and addressable market. You can also browse{" "}
-              <Link href="/rankings/lowest-implied-growth" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/rankings/lowest-implied-growth" className="text-[var(--amber)] hover:underline">
                 stocks with the lowest implied growth
               </Link>
               .
@@ -131,16 +131,16 @@ export default async function ReverseDcfCalculatorPage() {
         </section>
 
         <div className="mt-8 flex flex-wrap gap-4 text-xs text-[var(--text-muted)]">
-          <Link href="/rankings" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/rankings" className="text-[var(--amber)] hover:underline">
             Live Fundamental Rankings
           </Link>
-          <Link href="/research" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/research" className="hover:text-[var(--text-primary)]">
             Amber Research
           </Link>
-          <Link href="/compare" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/compare" className="hover:text-[var(--text-primary)]">
             Compare up to 5 companies
           </Link>
-          <Link href="/" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/" className="hover:text-[var(--text-primary)]">
             Back to Stock Screener
           </Link>
         </div>

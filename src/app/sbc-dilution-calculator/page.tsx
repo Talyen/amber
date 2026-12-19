@@ -94,11 +94,11 @@ export default async function SbcDilutionCalculatorPage() {
             <h2 className="font-semibold text-[var(--text-primary)]">Compare across the market</h2>
             <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
               See which public companies carry the heaviest equity comp burden in{" "}
-              <Link href="/rankings/highest-stock-based-compensation" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/rankings/highest-stock-based-compensation" className="text-[var(--amber)] hover:underline">
                 Highest SBC %
               </Link>{" "}
               or which companies retire shares fastest in{" "}
-              <Link href="/rankings/biggest-share-buybacks" className="text-[var(--amber)] hover:underline">
+              <Link prefetch={false} href="/rankings/biggest-share-buybacks" className="text-[var(--amber)] hover:underline">
                 Biggest Share Buybacks
               </Link>
               .
@@ -107,16 +107,16 @@ export default async function SbcDilutionCalculatorPage() {
         </section>
 
         <div className="mt-8 flex flex-wrap gap-4 text-xs text-[var(--text-muted)]">
-          <Link href="/fcf-yield-calculator" className="text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/fcf-yield-calculator" className="text-[var(--amber)] hover:underline">
             True FCF Yield Calculator
           </Link>
-          <Link href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/reverse-dcf-calculator" className="hover:text-[var(--text-primary)]">
             Reverse DCF Calculator
           </Link>
-          <Link href="/rule-of-40-calculator" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/rule-of-40-calculator" className="hover:text-[var(--text-primary)]">
             Rule of 40 Calculator
           </Link>
-          <Link href="/research/true-free-cash-flow" className="hover:text-[var(--text-primary)]">
+          <Link prefetch={false} href="/research/true-free-cash-flow" className="hover:text-[var(--text-primary)]">
             What is True Free Cash Flow?
           </Link>
         </div>

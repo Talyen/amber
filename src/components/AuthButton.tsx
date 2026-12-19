@@ -318,7 +318,7 @@ export function AuthButton() {
 
             <div className="py-1">
               {userHandle && (
-                <Link
+                <Link prefetch={false}
                   href={`/u/${encodeURIComponent(userHandle)}`}
                   role="menuitem"
                   onClick={() => setMenuOpen(false)}
@@ -328,7 +328,7 @@ export function AuthButton() {
                   Public Profile
                 </Link>
               )}
-              <Link
+              <Link prefetch={false}
                 href="/settings"
                 role="menuitem"
                 onClick={() => setMenuOpen(false)}
@@ -488,11 +488,11 @@ export function AuthButton() {
 
         <p className="mt-4 border-t border-[var(--border)] pt-3 text-center text-2xs text-[var(--text-muted)]">
           By signing in you agree to Amber&apos;s{" "}
-          <Link href="/terms" onClick={closeModal} className="text-[var(--text-secondary)] hover:text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/terms" onClick={closeModal} className="text-[var(--text-secondary)] hover:text-[var(--amber)] hover:underline">
             Terms
           </Link>{" "}
           and{" "}
-          <Link href="/privacy" onClick={closeModal} className="text-[var(--text-secondary)] hover:text-[var(--amber)] hover:underline">
+          <Link prefetch={false} href="/privacy" onClick={closeModal} className="text-[var(--text-secondary)] hover:text-[var(--amber)] hover:underline">
             Privacy Policy
           </Link>
           .
