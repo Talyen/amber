@@ -4,9 +4,17 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import type { SensitivityEffect } from "./sensitivities.ts";
 import type PublishedBook from "../../data/generated/operating-valuation.json";
-import universeBook from "../../data/generated/operating-valuation-universe.json" with { type: "json" };
+import type UniverseBook from "../../data/generated/operating-valuation-universe.json";
 import { loadOperatingValuationPreview } from "./operating-preview.ts";
 import type { ValuationSnapshot } from "../valuation-snapshot.ts";
+
+let cachedUniverseBook: typeof UniverseBook | undefined;
+function getBundledUniverseBook(): typeof UniverseBook {
+  cachedUniverseBook ??= JSON.parse(
+    readFileSync(join(process.cwd(), "src/data/generated/operating-valuation-universe.json"), "utf8"),
+  ) as typeof UniverseBook;
+  return cachedUniverseBook;
+}
 
 type Preview = ReturnType<typeof loadOperatingValuationPreview>;
 type Dated = Pick<Preview, "formationSession" | "cutoffUtc" | "benchmarkRate" | "minimumDiscount">;
@@ -82,12 +90,13 @@ function publishedLookup(): Lookup {
 /** Resolve a complete refreshed book, retaining earlier verified values for gaps. */
 export function getRefreshedOperatingCompanyShadowLookup(snapshot?: ValuationSnapshot | null): Lookup {
   if (isOperatingShadowEnabled()) return getOperatingCompanyShadowLookup();
-  const book = snapshot?.operating ?? universeBook;
+  const book = snapshot?.operating ?? getBundledUniverseBook();
   const current = lookupForBook(book as unknown as Parameters<typeof lookupForBook>[0]);
-  const previous = getOperatingCompanyShadowLookup();
+  let previous: Lookup | undefined;
   return (ticker, issuer) => {
     const result = current(ticker, issuer);
     if (result?.status === "valued") return result;
+    previous ??= getOperatingCompanyShadowLookup();
     return previous(ticker, issuer) ?? result;
   };
 }

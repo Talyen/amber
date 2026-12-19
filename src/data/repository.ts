@@ -14,8 +14,8 @@ import type { SearchIndexEntry } from "@/data/search-index";
 import { reconcileFilingInputs } from "@/data/filing-supplements";
 import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import { withValuationBusinessFacts } from "@/data/valuation-business-facts";
-import { applyOfficialCompanyValuation, buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, type SearchIndexEntryWithBaseScenario } from "@/data/search-index";
-import { resolveComparisonTickers, toComparisonEntry } from "@/lib/compare";
+import { applyOfficialCompanyValuation, buildSearchIndexEntry, toPortfolioEntry, toSearchIndexEntry, toSectorPeer, type SearchIndexEntryWithBaseScenario, type SectorPeer } from "@/data/search-index";
+import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers, toComparisonEntry } from "@/lib/compare";
 import { buildCompareCompanyHistory, COMPARE_HISTORY_YEARS, type CompareCompanyHistory } from "@/lib/compare-history";
 import { normalizeCompanyName } from "@/lib/company-name";
 import { exchangeDate } from "@/lib/market-price";
@@ -653,6 +653,59 @@ export function getSectorBenchmark(
     medianTrueFcfMargin: operatingMargins.length >= 3 ? Number(medianInPlace(operatingMargins).toFixed(1)) : null,
     medianSbcPctRevenue: Number(medianInPlace(sbcRatios).toFixed(1)),
   };
+}
+
+export interface TickerSectorContext {
+  benchmark: SectorBenchmark | null;
+  peers: SectorPeer[];
+}
+
+export async function getTickerSectorContext(sector: string): Promise<TickerSectorContext> {
+  const build = async (): Promise<TickerSectorContext> => {
+    const entries = await getCurrentIndex(false);
+    const sectorCompanies = entries.filter((c) => c.sector === sector);
+    return {
+      benchmark: getSectorBenchmark(sector, sectorCompanies),
+      peers: sectorCompanies.map(toSectorPeer),
+    };
+  };
+
+  if (!isDbAvailable()) return build();
+
+  const cachedFetch = unstable_cache(
+    build,
+    ["amber-ticker-sector-context-v1", sector],
+    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
+  );
+  return cachedFetch();
+}
+
+export async function getRelatedComparisonsForTicker(
+  ticker: string
+): Promise<{ slug: string; label: string }[]> {
+  const build = async (): Promise<Record<string, { slug: string; label: string }[]>> => {
+    const entries = await getCurrentIndex(false);
+    const available = new Set(entries.map((entry) => entry.ticker));
+    const byTicker: Record<string, { slug: string; label: string }[]> = {};
+    for (const slug of POPULAR_COMPARE_SLUGS) {
+      const tickers = resolveComparisonTickers(slug, available);
+      if (tickers.length === 0) continue;
+      const item = { slug, label: tickers.join(" vs. ") };
+      for (const member of tickers) {
+        (byTicker[member] ??= []).push(item);
+      }
+    }
+    return byTicker;
+  };
+
+  const map = isDbAvailable()
+    ? await unstable_cache(
+        build,
+        ["amber-popular-comparisons-v1"],
+        { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
+      )()
+    : await build();
+  return map[ticker] ?? [];
 }
 
 export interface MarketInsiderFeedItem extends InsiderTradeItem {

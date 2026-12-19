@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { toSectorPeer } from "@/data/search-index";
 import { topRanked } from "@/lib/top-ranked";
 import { notFound } from "next/navigation";
 import {
   getCompanySnapshot,
   getInsiderTrades,
-  getFundamentalsIndex,
-  getSectorBenchmark,
+  getRelatedComparisonsForTicker,
+  getTickerSectorContext,
 } from "@/data/repository";
 import { CompanyWorkspace } from "@/components/CompanyWorkspace";
 import {
@@ -21,7 +20,6 @@ import { SITE_URL } from "@/lib/site";
 import { formatReverseDcfGrowth } from "@/lib/reverse-dcf-display";
 import { getValuationLookups } from "@/lib/official-valuation-reader";
 import { sectorSlug } from "@/lib/agentic-data";
-import { POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 
 export type TickerWedgeView = "overview" | "sbc" | "valuation" | "filings";
 
@@ -90,22 +88,19 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   const company = await getCompanySnapshot(ticker, { includeExcerpts: view === "filings" });
   if (!company) notFound();
 
-  const [insiderTrades, searchIndex, operatingLookup] = await Promise.all([
+  const [insiderTrades, sectorContext, relatedComparisons, operatingLookup] = await Promise.all([
     getInsiderTrades(company.ticker),
-    getFundamentalsIndex(),
+    getTickerSectorContext(company.sector),
+    view === "overview" ? getRelatedComparisonsForTicker(company.ticker) : Promise.resolve([]),
     getValuationLookups(),
   ]);
 
-  const sectorCompanies = searchIndex.filter(c => c.sector === company.sector);
-  const sectorPath = sectorCompanies.length ? `/sectors/${sectorSlug(company.sector)}` : null;
-  const relatedComparisons = view === "overview"
-    ? getRelatedComparisons(company.ticker, searchIndex)
-    : [];
-  const sectorBenchmark = getSectorBenchmark(company.sector, sectorCompanies);
+  const sectorPath = sectorContext.peers.length ? `/sectors/${sectorSlug(company.sector)}` : null;
+  const sectorBenchmark = sectorContext.benchmark;
   const sectorPeers = topRanked(
-    sectorCompanies.filter(c => c.ticker !== company.ticker), 5,
+    sectorContext.peers.filter(c => c.ticker !== company.ticker), 5,
     (a, b) => Math.abs(a.marketCap - company.marketCap) - Math.abs(b.marketCap - company.marketCap),
-  ).map(toSectorPeer);
+  );
 
   const { latest, enterpriseValue, netDilutionCagr, reverseDcf } =
     getCompanyValuation(company);
@@ -245,12 +240,4 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
       />
     </>
   );
-}
-
-function getRelatedComparisons(ticker: string, entries: readonly { ticker: string }[]) {
-  const available = new Set(entries.map((entry) => entry.ticker));
-  return POPULAR_COMPARE_SLUGS.flatMap((slug) => {
-    const tickers = resolveComparisonTickers(slug, available);
-    return tickers.includes(ticker) ? [{ slug, label: tickers.join(" vs. ") }] : [];
-  });
 }

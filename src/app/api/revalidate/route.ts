@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Expected a JSON request body." }, { status: 400 });
   }
-  if (scope !== "valuations" && scope !== "filings" && scope !== "legacy") {
+  if (scope !== "valuations" && scope !== "filings" && scope !== "all" && scope !== "legacy") {
     return NextResponse.json({ error: "Unknown revalidation scope." }, { status: 400 });
   }
 

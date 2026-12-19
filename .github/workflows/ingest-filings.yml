@@ -2,9 +2,8 @@ name: Batch SEC EDGAR & Filing Diff Pipeline
 
 on:
   schedule:
-    # Run Tue-Sat at 01:15 UTC (after US market close and right before the 01:45 UTC
-    # valuation refresh so both daily cache updates fall in one overnight window
-    # instead of purging ISR twice, with buffer for GitHub Actions cron lag).
+    # Run Tue-Sat at 01:15 UTC (after US market close). Scheduled runs hand off to
+    # valuation-refresh.yml via workflow_run so both pipelines share one ISR purge.
     - cron: "15 1 * * 2-6"
   workflow_dispatch:
 
@@ -108,7 +107,8 @@ jobs:
           fi
           pnpm send:alerts --require-config
 
-      - name: Trigger Vercel On-Demand ISR Revalidation (when configured)
+      - name: Trigger Vercel On-Demand ISR Revalidation (manual runs)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
           AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}

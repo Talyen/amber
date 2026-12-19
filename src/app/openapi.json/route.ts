@@ -2,7 +2,7 @@ import { DISCOVERY_LENSES } from "@/lib/insights";
 import { API_VERSION, REST_LIMIT, REST_WINDOW } from "@/lib/public-api";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const dynamic = "force-static";
 
 const string = { type: "string" };
 const number = { type: "number" };

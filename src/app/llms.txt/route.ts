@@ -1,6 +1,8 @@
 import { AGENT_DISCOVERY_LINKS } from "@/lib/agent-readiness";
 import { SITE_URL } from "@/lib/site";
 
+export const dynamic = "force-static";
+
 const agentIndex = `# Amber
 
 > Amber is a free stock screener and fundamental research site for US-listed companies. It publishes SEC filing analysis, cash flow, dilution, valuation, and filing and insider signals through a keyless, read-only API and MCP server.

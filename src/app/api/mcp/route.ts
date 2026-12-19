@@ -1,18 +1,13 @@
 import { NextResponse } from "next/server";
-import { canonicalComparisonSlug, MAX_COMPARE_TICKERS, toComparisonEntry } from "@/lib/compare";
 import { mediaTypeQuality } from "@/lib/http-accept";
-import {
-  buildPublicCompanyPayload,
-  formatCompanyMarkdown,
-  parseAgentScreenerFilters,
-} from "@/lib/agentic-data";
-import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import { consumeQuota } from "@/lib/public-api";
 import { mcpOperation, recordApiUsage, type ApiOutcome } from "@/lib/api-usage";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
+const MAX_COMPARE_TICKERS = 5;
 const MAX_MCP_BATCH_SIZE = 10;
 const MCP_RATE_LIMIT = 60;
+const MCP_LIVENESS_PROBER_RE = /mcpbeat|SentinelOracle|HostedMCPBot|contextdogbot|alalanet-prober|MCPWatch|Glama\/|ainet-probe|RankSharkBot/i;
 
 function isOperatingShadowPreview() {
   return process.env.NODE_ENV === "development" && Boolean(process.env.AMBER_OPERATING_PREVIEW_DIR);
@@ -140,7 +135,10 @@ export function OPTIONS(request: Request) {
 export function GET(request: Request) {
   if (!isAllowedOrigin(request)) return new Response(null, { status: 403, headers: HTTP_HEADERS });
   if (mediaTypeQuality(request.headers.get("accept"), "text/event-stream") > 0) {
-    return new Response(null, { status: 405, headers: { ...HTTP_HEADERS, Allow: "POST, OPTIONS" } });
+    return new Response(null, {
+      status: 405,
+      headers: { ...HTTP_HEADERS, Allow: "POST, OPTIONS", "Cache-Control": "public, s-maxage=86400" },
+    });
   }
   return NextResponse.json(
     {
@@ -188,13 +186,19 @@ export async function POST(request: Request) {
   }
   const messages = Array.isArray(body) ? body : [body];
   const answered = await Promise.all(messages.map(handleMessage));
-  recordApiUsage(request, "mcp", messages.flatMap((message, index) => {
+  const isLivenessProber = MCP_LIVENESS_PROBER_RE.test(request.headers.get("user-agent") ?? "");
+  const usageOps = messages.flatMap((message, index) => {
     const reply = answered[index];
     if (!reply || !isRecord(message) || typeof message.method !== "string") return [];
+    if (message.method === "ping") return [];
+    if (isLivenessProber && (message.method === "initialize" || message.method === "tools/list")) return [];
     const params = isRecord(message.params) ? message.params : undefined;
     const outcome: ApiOutcome = "error" in reply ? (reply.error.code === -32603 ? "server_error" : "client_error") : "ok";
     return [{ operation: mcpOperation(message.method, typeof params?.name === "string" ? params.name : undefined), outcome }];
-  }));
+  });
+  if (usageOps.length > 0) {
+    recordApiUsage(request, "mcp", usageOps);
+  }
   const replies = answered.filter((reply) => reply !== undefined);
   return replies.length
     ? NextResponse.json(Array.isArray(body) ? replies : replies[0], { headers: {
@@ -252,9 +256,14 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       if (!ticker) {
         return rpcError(id, -32602, "Missing required argument: ticker");
       }
-      const [{ getCompanySnapshot, getInsiderTradesForTickers }, { getValuationLookups }] = await Promise.all([
+      const [
+        { getCompanySnapshot, getInsiderTradesForTickers },
+        { getValuationLookups },
+        { buildPublicCompanyPayload, formatCompanyMarkdown },
+      ] = await Promise.all([
         import("@/data/repository"),
         import("@/lib/official-valuation-reader"),
+        import("@/lib/agentic-data"),
       ]);
       const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
       if (!company) {
@@ -275,10 +284,13 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
     }
 
     if (toolName === "amber_screen_companies") {
+      const [{ parseAgentScreenerFilters }, { getPublicScreener }] = await Promise.all([
+        import("@/lib/agentic-data"),
+        import("@/data/public-market"),
+      ]);
       const parsed = parseAgentScreenerFilters((key) => args[key], "json");
       if ("error" in parsed) return rpcError(id, -32602, parsed.error);
       const { filters } = parsed;
-      const { getPublicScreener } = await import("@/data/public-market");
       const { result } = await getPublicScreener({ limit: 15, ...filters });
       return rpcOk(id, {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -317,7 +329,10 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       }
       const tickers = rawTickers.map((ticker: string) => ticker.trim().toUpperCase());
       if (new Set(tickers).size !== tickers.length) return rpcError(id, -32602, "Provide distinct tickers.");
-      const { getFundamentalsIndex } = await import("@/data/repository");
+      const [{ getFundamentalsIndex }, { canonicalComparisonSlug, toComparisonEntry }] = await Promise.all([
+        import("@/data/repository"),
+        import("@/lib/compare"),
+      ]);
       const entries = await getFundamentalsIndex();
       const byTicker = new Map(entries.map((entry) => [entry.ticker, entry]));
       const missing = tickers.filter((ticker) => !byTicker.has(ticker));
@@ -356,7 +371,10 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       const ticker = typeof args.ticker === "string" ? args.ticker.trim().toUpperCase() : undefined;
       const type = args.type ?? "all";
       const limit = args.limit ?? 10;
-      const { getPublicSignals, isPublicSignalType } = await import("@/data/public-market");
+      const [{ getPublicSignals, isPublicSignalType }, { formatInsiderName, formatInsiderTitle }] = await Promise.all([
+        import("@/data/public-market"),
+        import("@/lib/insider-format"),
+      ]);
       if (!isPublicSignalType(type) || typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 25) {
         return rpcError(id, -32602, "Select all, diffs, or insiders and a whole-number limit between 1 and 25.");
       }

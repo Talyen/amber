@@ -1,10 +1,11 @@
 name: Refresh Amber valuations
 
 on:
-  schedule:
-    # Run Tue-Sat at 01:45 UTC (aligned with the 01:15 UTC filing ingestion window
-    # to avoid two separate daily full-site ISR cache purges, with buffer for cron lag).
-    - cron: "45 1 * * 2-6"
+  workflow_run:
+    # Run immediately after nightly filing ingestion so both pipelines share a single
+    # full-site ISR cache revalidation instead of purging all pages twice.
+    workflows: ["Batch SEC EDGAR & Filing Diff Pipeline"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,7 @@ concurrency:
 
 jobs:
   refresh:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -88,18 +90,25 @@ jobs:
           CONTENT_CHANGED: ${{ steps.publish.outputs.content_changed }}
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
           AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           test -n "$REVALIDATE_SECRET" && test -n "$AMBER_PROD_URL"
           verify_publication() {
             curl -fsS --max-time 30 "${AMBER_PROD_URL%/}/api/search-index" -o "$RUNNER_TEMP/published-index.json" &&
               node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-verify-publication.ts "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/published-index.json" "$AMBER_PROD_URL"
           }
-          if [ "$CONTENT_CHANGED" = false ] && verify_publication; then
-            exit 0
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
+              -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
+              -d '{"scope":"all"}' > /dev/null
+          else
+            if [ "$CONTENT_CHANGED" = false ] && verify_publication; then
+              exit 0
+            fi
+            curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
+              -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
+              -d '{"scope":"valuations"}' > /dev/null
           fi
-          curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
-            -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
-            -d '{"scope":"valuations"}' > /dev/null
           expected=$(sha256sum "$RUNNER_TEMP/latest.json" | cut -d' ' -f1)
           for attempt in {1..30}; do
             if curl -fsS --max-time 10 "${AMBER_PROD_URL%/}/api/search-index/revision" -o "$RUNNER_TEMP/public-revision.json" &&
@@ -111,3 +120,15 @@ jobs:
           done
           echo 'The public index did not converge to the published valuation snapshot.' >&2
           exit 1
+
+      - name: Fallback filing cache revalidation on valuation failure
+        if: ${{ failure() && github.event_name == 'workflow_run' }}
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
+        run: |
+          if [ -n "$REVALIDATE_SECRET" ] && [ -n "$AMBER_PROD_URL" ]; then
+            curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
+              -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
+              -d '{"scope":"filings"}' > /dev/null
+          fi

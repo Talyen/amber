@@ -62,6 +62,35 @@ test("identical hosted bytes reuse the verified snapshot and same-date correctio
   assert.equal(refreshed?.bank.unavailable[0].reason, corrected.bank.unavailable[0].reason);
 });
 
+test("matching hosted ETag reuses verified snapshot without reading response body", async t => {
+  const env = process.env as Record<string, string | undefined>;
+  const previousEnv = env.NODE_ENV;
+  env.NODE_ENV = "production";
+  t.after(() => {
+    if (previousEnv === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = previousEnv;
+  });
+  const body = JSON.stringify(snapshot);
+  let calls = 0;
+  let bodyReads = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls += 1;
+    const response = new Response(body, { headers: { etag: '"test-etag-v1"' } });
+    const origText = response.text.bind(response);
+    response.text = () => {
+      bodyReads += 1;
+      return origText();
+    };
+    return response;
+  });
+  const first = await getRefreshedValuationSnapshot();
+  assert.ok(first);
+  const second = await getRefreshedValuationSnapshot();
+  assert.equal(second, first);
+  assert.equal(calls, 2);
+  assert.equal(bodyReads, 1);
+});
+
 test("rejects duplicate, nonfinite and out-of-order operating effects before publication", () => {
   const copy = structuredClone(validateValuationSnapshot(snapshot));
   const row = copy.operating.valued[0];

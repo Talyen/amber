@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
-import bundledOperating from "../data/generated/operating-valuation-universe.json" with { type: "json" };
-import bundledBanks from "../data/generated/bank-valuations.json" with { type: "json" };
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type bundledOperatingJson from "../data/generated/operating-valuation-universe.json";
+import type bundledBanksJson from "../data/generated/bank-valuations.json";
 import { valueBank } from "./bank-valuation/model.ts";
 
 import { shocks, type SensitivityEffect } from "./operating-valuation/sensitivities.ts";
@@ -9,13 +11,27 @@ const snapshotUrl = "https://raw.githubusercontent.com/Talyen/amber/valuation-da
 
 export type ValuationSnapshot = {
   schemaVersion: 1;
-  operating: Omit<typeof bundledOperating, "valued"> & {
-    valued: (typeof bundledOperating.valued[number] & { sensitivityEffects?: SensitivityEffect[] })[];
+  operating: Omit<typeof bundledOperatingJson, "valued"> & {
+    valued: (typeof bundledOperatingJson.valued[number] & { sensitivityEffects?: SensitivityEffect[] })[];
   };
-  bank: typeof bundledBanks;
+  bank: typeof bundledBanksJson;
 };
 
-type ValuationPublication = { digest: string; snapshot: ValuationSnapshot };
+type ValuationPublication = { digest: string; etag: string | null; snapshot: ValuationSnapshot };
+
+let bundledOperatingBaseline: { formationSession: string; minValuedCount: number } | undefined;
+function getBundledOperatingBaseline() {
+  if (!bundledOperatingBaseline) {
+    const parsed = JSON.parse(
+      readFileSync(join(process.cwd(), "src/data/generated/operating-valuation-universe.json"), "utf8"),
+    ) as Pick<typeof bundledOperatingJson, "formationSession" | "valued">;
+    bundledOperatingBaseline = {
+      formationSession: parsed.formationSession,
+      minValuedCount: Math.floor(parsed.valued.length * 0.75),
+    };
+  }
+  return bundledOperatingBaseline;
+}
 
 let lastVerified: ValuationPublication | undefined;
 let nextAttempt = 0;
@@ -29,10 +45,11 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
     throw new Error("Unsupported valuation snapshot.");
   }
   const book = snapshot.operating;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(book.formationSession) || book.formationSession < bundledOperating.formationSession ||
+  const baseline = getBundledOperatingBaseline();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(book.formationSession) || book.formationSession < baseline.formationSession ||
       !book.cutoffUtc.startsWith(book.formationSession) || !Number.isFinite(Date.parse(book.cutoffUtc)) ||
       Date.parse(book.cutoffUtc) > Date.now() || !Array.isArray(book.valued) || !Array.isArray(book.withheld) ||
-      book.valued.length < Math.floor(bundledOperating.valued.length * 0.75) ||
+      book.valued.length < baseline.minValuedCount ||
       ![book.inputSha256, book.snapshotSha256].every((item) => /^[a-f0-9]{64}$/.test(item)) ||
       !(book.benchmarkRate > -1 && book.minimumDiscount > 0 && book.minimumDiscount < 1)) {
     throw new Error("Invalid or incomplete operating valuation snapshot.");
@@ -123,11 +140,16 @@ export async function getRefreshedValuationPublication(options?: {
           : { revalidate: 604800, tags: ["valuation-snapshot"] },
       });
       if (!response.ok) throw new Error(`Valuation snapshot request failed (${response.status}).`);
+      const etag = response.headers.get("etag");
+      if (etag && lastVerified?.etag === etag) {
+        void response.body?.cancel();
+        return lastVerified;
+      }
       const body = await response.text();
       if (body.length > 1_500_000) throw new Error("Valuation snapshot exceeds its size limit.");
       const digest = createHash("sha256").update(body).digest("hex");
-      if (lastVerified?.digest === digest) return lastVerified;
-      return { digest, snapshot: validateValuationSnapshot(JSON.parse(body)) };
+      if (lastVerified?.digest === digest) return etag && lastVerified.etag !== etag ? { ...lastVerified, etag } : lastVerified;
+      return { digest, etag, snapshot: validateValuationSnapshot(JSON.parse(body)) };
     };
     try {
       lastVerified = await read(snapshotUrl);

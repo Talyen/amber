@@ -3,7 +3,7 @@ import { DISCOVERY_LENSES } from "@/lib/insights";
 import { RANKING_DEFINITIONS } from "@/lib/rankings";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const dynamic = "force-static";
 
 export function GET() {
   const lensList = DISCOVERY_LENSES.map(
