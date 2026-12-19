@@ -1414,7 +1414,14 @@ function PortfolioSession({
                       <td data-label="Upside" className="font-mono-num"
                         title={h.officialValuation?.status === "valued" ? `${formatSharePrice(h.officialValuation.fairValue)} fair value, valued ${h.officialValuation.valuationDate}` : undefined}>
                         {h.officialValuation?.status === "valued" ? (
-                          <UpsidePill pct={h.officialValuation.comparison.upside * 100} />
+                          <div className="inline-flex flex-col items-end">
+                            <UpsidePill pct={h.officialValuation.comparison.upside * 100} />
+                            {h.officialValuation.comparison.upside > -1 && (
+                              <span className="mt-0.5 text-2xs font-normal text-[var(--text-secondary)]">
+                                {formatPct((((1 + h.officialValuation.comparison.upside) ** 0.2) * 1.1 - 1) * 100)}/yr IRR
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <span title={h.officialValuation?.reason ?? "Estimate unavailable"}>Unavailable</span>
                         )}

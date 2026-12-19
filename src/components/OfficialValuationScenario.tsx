@@ -2,8 +2,9 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { shortDate } from "@/lib/display-date";
-import { formatSharePrice } from "@/lib/finance";
+import { formatPct, formatSharePrice } from "@/lib/finance";
 import { valueBank } from "@/lib/bank-valuation/model";
+import { solveFiveYearIrr } from "@/lib/operating-valuation/nuanced-operating-model";
 import type { OfficialValuation } from "@/lib/official-valuation";
 import { UpsidePill } from "@/components/UpsidePill";
 
@@ -84,11 +85,13 @@ function AssumptionField({
 function ScenarioResult({
   valuation,
   value,
+  impliedIrr,
   changed,
   onReset,
 }: {
   valuation: Valued;
   value: number | null;
+  impliedIrr?: number | null;
   changed: boolean;
   onReset: () => void;
 }) {
@@ -99,6 +102,11 @@ function ScenarioResult({
         <strong className="font-mono-num text-xl font-semibold text-[var(--text-primary)]">
           {value === null ? "Unavailable" : `${formatSharePrice(value)} per share`}
         </strong>
+        {impliedIrr != null && Number.isFinite(impliedIrr) && (
+          <span className="font-mono-num text-xs text-[var(--text-secondary)]">
+            Implied 5-yr IRR {impliedIrr < 0 ? "−" : ""}{formatPct(Math.abs(impliedIrr) * 100)}/yr
+          </span>
+        )}
         {changed && value !== null && (
           <span className="inline-flex items-center gap-1.5 text-xs">
             <UpsidePill pct={(value / valuation.fairValue - 1) * 100} /> vs estimate
@@ -154,6 +162,9 @@ function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued;
   const calculated = target / (1 + hurdleValue / 100) ** 5;
   const value = valid && Number.isFinite(calculated) && calculated > 0
     ? changed ? calculated : valuation.fairValue : null;
+  const impliedIrr = value !== null && target > 0
+    ? solveFiveYearIrr(valuation.comparison.price, [], target)
+    : null;
 
   return (
     <ScenarioCard
@@ -168,7 +179,7 @@ function OperatingEarningsScenario({ valuation, earnings }: { valuation: Valued;
         <AssumptionField label="Annual hurdle (%)" shortLabel="Hurdle rate" text={hurdle} onChange={setHurdle}
           min={4} max={20} step={0.5} suffix="%" />
       </div>
-      <ScenarioResult valuation={valuation} value={value} changed={changed}
+      <ScenarioResult valuation={valuation} value={value} impliedIrr={impliedIrr} changed={changed}
         onReset={() => { setGrowth("0"); setMultiple(String(Number(defaultMultiple.toFixed(2)))); setHurdle(String(Number((valuation.hurdleRate * 100).toFixed(2)))); }} />
     </ScenarioCard>
   );
@@ -190,6 +201,9 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
     (referenceGrowth === undefined ? target.trim() : growth.trim() && margin.trim() && growthValue > -100 && marginValue > 0);
   const value = valid && Number.isFinite(targetValue) && targetValue > 0
     ? targetValue / (1 + hurdleValue / 100) ** 5 : null;
+  const impliedIrr = value !== null && targetValue > 0
+    ? solveFiveYearIrr(valuation.comparison.price, [], targetValue)
+    : null;
   const roundedText = (n: number) => String(Number(n.toFixed(2)));
 
   return (
@@ -214,7 +228,7 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
         <AssumptionField label="Annual hurdle (%)" shortLabel="Hurdle rate" text={hurdle} onChange={setHurdle}
           min={4} max={20} step={0.5} suffix="%" />
       </div>
-      <ScenarioResult valuation={valuation} value={value} changed={changed}
+      <ScenarioResult valuation={valuation} value={value} impliedIrr={impliedIrr} changed={changed}
         onReset={() => { setGrowth(roundedText((referenceGrowth ?? 0) * 100)); setMargin("100"); setTarget(roundedText(valuation.fiveYearTarget)); setHurdle(roundedText(valuation.hurdleRate * 100)); }} />
     </ScenarioCard>
   );
@@ -223,15 +237,29 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
 function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullable<Valued["bank"]> }) {
   const [roe, setRoe, returnPct] = useExactInput(bank.normalizedReturnOnTangibleEquity * 100);
   const [capital, setCapital, capitalValue] = useExactInput(bank.minimumCapitalGrowth * 100);
+  const [persistence, setPersistence] = useState("0");
+  const [buybackShare, setBuybackShare] = useState("0");
+  const persistenceValue = Number(persistence);
+  const buybackShareValue = Number(buybackShare);
   const validReturn = roe.trim() !== "" && returnPct >= 0 && returnPct <= 25;
-  const estimate = validReturn && capital.trim() ? valueBank({
+  const validExtras = persistence.trim() !== "" && Number.isFinite(persistenceValue) && persistenceValue >= 0 && persistenceValue <= 100 &&
+    buybackShare.trim() !== "" && Number.isFinite(buybackShareValue) && buybackShareValue >= 0 && buybackShareValue <= 100;
+  const estimate = validReturn && capital.trim() && validExtras ? valueBank({
     tangibleBookPerShare: bank.tangibleBookPerShare,
     normalizedReturnOnTangibleEquity: returnPct / 100,
     payoutRatio: bank.payoutRatio,
     minimumCapitalGrowth: capitalValue / 100,
+    franchiseRotcePersistence: persistenceValue / 100,
+    buybackShareOfPayout: buybackShareValue / 100,
+    currentPricePerShare: valuation.comparison.price,
   }) : null;
+  const impliedIrr = estimate
+    ? solveFiveYearIrr(valuation.comparison.price, estimate.projectedDistributionsPerShare, estimate.fiveYearTarget)
+    : null;
   const changed = returnPct !== bank.normalizedReturnOnTangibleEquity * 100 ||
-    capitalValue !== bank.minimumCapitalGrowth * 100;
+    capitalValue !== bank.minimumCapitalGrowth * 100 ||
+    persistenceValue !== 0 ||
+    buybackShareValue !== 0;
   const roundedText = (n: number) => String(Number(n.toFixed(2)));
 
   return (
@@ -244,10 +272,19 @@ function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullabl
           min={0} max={25} step={0.25} suffix="%" invalid={!validReturn} />
         <AssumptionField label="Minimum annual capital growth (%)" shortLabel="Capital growth / yr" text={capital} onChange={setCapital}
           min={0} max={20} step={0.25} suffix="%" />
+        <AssumptionField label="Franchise ROTCE persistence (%)" shortLabel="Franchise ROTCE persistence" text={persistence} onChange={setPersistence}
+          min={0} max={100} step={5} suffix="%" />
+        <AssumptionField label="Buyback share of payout (%)" shortLabel="Buyback share of payout" text={buybackShare} onChange={setBuybackShare}
+          min={0} max={100} step={5} suffix="%" />
       </div>
       {!validReturn && <p role="status" className="mt-3 text-sm text-[var(--negative)]">Enter a return on tangible equity between 0% and 25%.</p>}
-      <ScenarioResult valuation={valuation} value={estimate ? estimate.fairValue : null} changed={changed}
-        onReset={() => { setRoe(roundedText(bank.normalizedReturnOnTangibleEquity * 100)); setCapital(roundedText(bank.minimumCapitalGrowth * 100)); }} />
+      <ScenarioResult valuation={valuation} value={estimate ? estimate.fairValue : null} impliedIrr={impliedIrr} changed={changed}
+        onReset={() => {
+          setRoe(roundedText(bank.normalizedReturnOnTangibleEquity * 100));
+          setCapital(roundedText(bank.minimumCapitalGrowth * 100));
+          setPersistence("0");
+          setBuybackShare("0");
+        }} />
     </ScenarioCard>
   );
 }

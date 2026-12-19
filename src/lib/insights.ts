@@ -322,6 +322,7 @@ export type IndexSortKey =
   | "sbcPctRevenue"
   | "netDilutionCagr"
   | "impliedCagr"
+  | "impliedFiveYearIrr"
   | "fairValueUpsidePct"
   | "revenueCagr"
   | "ruleOf40"

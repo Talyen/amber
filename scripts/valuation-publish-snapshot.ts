@@ -3,10 +3,22 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
 import { valuationContentChanged } from "./valuation-verify-publication.ts";
 
-const [operatingFile, bankFile, outputFile, previousFile, universeFile] = process.argv.slice(2);
-assert.ok(operatingFile && bankFile && outputFile, "Usage: valuation-publish-snapshot <operating.json> <banks.json> <output.json> [previous.json] [universe.json]");
+const args = process.argv.slice(2);
+const reitFlagIndex = args.indexOf("--reit");
+let reitFile: string | undefined;
+if (reitFlagIndex >= 0) {
+  reitFile = args[reitFlagIndex + 1];
+  args.splice(reitFlagIndex, 2);
+}
+const [operatingFile, bankFile, outputFile, previousFile, universeFile] = args;
+assert.ok(operatingFile && bankFile && outputFile, "Usage: valuation-publish-snapshot <operating.json> <banks.json> <output.json> [previous.json] [universe.json] [--reit <reits.json>]");
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
-const snapshot = validateValuationSnapshot({ schemaVersion: 1, operating: read(operatingFile), bank: read(bankFile) });
+const snapshot = validateValuationSnapshot({
+  schemaVersion: 1,
+  operating: read(operatingFile),
+  bank: read(bankFile),
+  ...(reitFile ? { reit: read(reitFile) } : {}),
+});
 const operating = snapshot.operating;
 assert.ok(operating.valued.length + operating.withheld.length >= 650, "The captured universe is incomplete.");
 let universe: Set<string> | undefined;

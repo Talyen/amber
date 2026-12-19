@@ -2,6 +2,7 @@ import { operatingWithheldReason } from "./operating-valuation/withheld-reason.t
 import type { SensitivityEffect } from "./operating-valuation/sensitivities.ts";
 import type { OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
 import type { BankValuationEstimate } from "./bank-valuation/model.ts";
+import type { ReitValuationEstimate } from "./valuation-models/reit-model.ts";
 
 type Identity = { ticker: string; issuerId: string | null; securityId: string | null };
 export type OfficialValuation = Identity & (
@@ -27,6 +28,7 @@ export type OfficialValuation = Identity & (
       healthStatus?: string;
       operating?: { referenceRevenueGrowth?: number; annualizedOperatingEarningsPerShare?: number };
       bank?: BankValuationEstimate & { tangibleBookPerShare: number };
+      reit?: ReitValuationEstimate & { ffoPerShare: number; ffoGrowthRate: number; dividendPayoutRatio: number };
     }
 );
 

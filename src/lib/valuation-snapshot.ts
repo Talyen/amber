@@ -4,6 +4,8 @@ import { join } from "node:path";
 import type bundledOperatingJson from "../data/generated/operating-valuation-universe.json";
 import type bundledBanksJson from "../data/generated/bank-valuations.json";
 import { valueBank } from "./bank-valuation/model.ts";
+import { valueReit } from "./valuation-models/reit-model.ts";
+import type { OfficialValuation } from "./official-valuation.ts";
 
 import { shocks, type SensitivityEffect } from "./operating-valuation/sensitivities.ts";
 
@@ -15,6 +17,12 @@ export type ValuationSnapshot = {
     valued: (typeof bundledOperatingJson.valued[number] & { sensitivityEffects?: SensitivityEffect[] })[];
   };
   bank: typeof bundledBanksJson;
+  reit?: {
+    schemaVersion: 1;
+    sourceSha256: string;
+    valuations: OfficialValuation[];
+    unavailable: OfficialValuation[];
+  };
 };
 
 type ValuationPublication = { digest: string; etag: string | null; snapshot: ValuationSnapshot };
@@ -122,6 +130,33 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
       }
     } else if (row.status !== "unavailable" || typeof row.reason !== "string" || !row.reason) {
       throw new Error("Missing bank valuation explanation.");
+    }
+  }
+  if (snapshot.reit !== undefined) {
+    if (snapshot.reit.schemaVersion !== 1 || !Array.isArray(snapshot.reit.valuations) || !Array.isArray(snapshot.reit.unavailable)) {
+      throw new Error("Invalid REIT valuation snapshot.");
+    }
+    const reitIds = new Set<string>();
+    for (const row of [...snapshot.reit.valuations, ...snapshot.reit.unavailable]) {
+      const id = `${row.ticker}/${row.issuerId}`;
+      if (!/^[A-Z0-9.\-]+$/.test(row.ticker) || !row.issuerId || !/^\d{10}$/.test(row.issuerId) || reitIds.has(id)) {
+        throw new Error("Invalid REIT valuation identity.");
+      }
+      reitIds.add(id);
+      if (row.status === "valued") {
+        const estimate = row.reit ? valueReit({
+          ffoPerShare: row.reit.ffoPerShare,
+          ffoGrowthRate: row.reit.ffoGrowthRate,
+          dividendPayoutRatio: row.reit.dividendPayoutRatio,
+          hurdleRate: row.reit.hurdleRate,
+          currentPricePerShare: row.comparison.price,
+        }) : null;
+        if (!estimate || !close(row.fairValue, estimate.fairValue) || !close(row.fiveYearTarget, estimate.fiveYearTarget)) {
+          throw new Error("Invalid REIT valuation output.");
+        }
+      } else if (typeof row.reason !== "string" || !row.reason) {
+        throw new Error("Missing REIT valuation explanation.");
+      }
     }
   }
   return snapshot;

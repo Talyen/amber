@@ -91,10 +91,18 @@ const defaultColumns: readonly ScreenerColumn[] = [
   stockComp,
   { key: "netDilutionCagr", label: "Share Chg (4Y)", tip: "Annualized change in diluted share count" },
   trueFcf, impliedCagr,
+  { key: "impliedFiveYearIrr", label: "Implied 5Y IRR", tip: "Annualized five-year return implied by the valuation close, projected distributions, and five-year target" },
   { key: "fairValueUpsidePct", label: "Upside", tip: "Estimated fair value versus the published closing price" },
 ];
 const initialMetrics = ["salesGrowth", "earningsGrowth", "trueFcfMargin", "roic"];
 const columnStorage = "amber-explore-columns-v1";
+
+function entryImpliedIrrPct(c: ExploreEntry): number | null {
+  if (c.officialValuation?.status !== "valued") return null;
+  const upside = c.officialValuation.comparison.upside;
+  if (!Number.isFinite(upside) || upside <= -1) return null;
+  return (((1 + upside) ** 0.2) * 1.1 - 1) * 100;
+}
 
 function metricLabel(c: ExploreEntry, key: SortKey) {
   switch (key) {
@@ -106,6 +114,7 @@ function metricLabel(c: ExploreEntry, key: SortKey) {
     case "sbcPctRevenue": return formatPct(c.revenue > 0 ? c.sbcPctRevenue : null);
     case "netDilutionCagr": return formatPct(c.netDilutionCagr, true);
     case "impliedCagr": return formatPct(c.impliedCagr);
+    case "impliedFiveYearIrr": return formatPct(entryImpliedIrrPct(c));
   }
 }
 
@@ -571,11 +580,12 @@ export function SignalIndex({
         diff = -compareInsiderBuyDates(a, b, lensCtx);
       } else if (sortKey === "eventDate") {
         diff = -compareMaterialEventDates(a, b, lensCtx);
-      } else if (sortKey === "salesGrowth" || sortKey === "earningsGrowth" || sortKey === "roic" || sortKey === "sbcPctRevenue" || sortKey === "fairValueUpsidePct" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
+      } else if (sortKey === "salesGrowth" || sortKey === "earningsGrowth" || sortKey === "roic" || sortKey === "sbcPctRevenue" || sortKey === "fairValueUpsidePct" || sortKey === "impliedFiveYearIrr" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
         const metric = (row: ExploreEntry) => {
           if ((sortKey === "trueFcfMargin" || sortKey === "trueFcf") && row.scenarioBasis.equityLensOnly) return null;
           if ((sortKey === "trueFcfMargin" || sortKey === "sbcPctRevenue") && row.revenue <= 0) return null;
           if (sortKey === "fairValueUpsidePct") return underpricedUpside(row) ?? null;
+          if (sortKey === "impliedFiveYearIrr") return entryImpliedIrrPct(row);
           return row[sortKey];
         };
         const first = metric(a);
@@ -822,6 +832,11 @@ export function SignalIndex({
               {typeof underpricedUpside(c) === "number"
                 ? formatPct(underpricedUpside(c)!, true)
                 : "N/A"}
+              {entryImpliedIrrPct(c) !== null && (
+                <span className="block text-xs font-normal text-[var(--text-secondary)]">
+                  {formatPct(entryImpliedIrrPct(c))}/yr IRR
+                </span>
+              )}
             </td>
             <td data-label="True FCF %" data-sorted={sortKey === "trueFcfMargin"} className="font-mono-num">
               <Quiet>{formatPct(c.scenarioBasis.equityLensOnly ? null : c.trueFcfMargin)}</Quiet>

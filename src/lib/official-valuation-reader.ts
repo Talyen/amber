@@ -4,20 +4,32 @@ import { getRefreshedBankValuationLookup } from "./bank-valuation/published.ts";
 import { getRefreshedValuationSnapshot } from "./valuation-snapshot.ts";
 import type { ValuationSnapshot } from "./valuation-snapshot.ts";
 
-/** Resolve both methods from the same complete snapshot. */
+/** Resolve all published methods from the same complete snapshot. */
 export function valuationLookupsForSnapshot(snapshot: ValuationSnapshot | null) {
   const operating = getRefreshedOperatingCompanyShadowLookup(snapshot);
   const bank = getRefreshedBankValuationLookup(snapshot);
+  const reitMap = new Map<string, ReturnType<typeof officialValuation>>();
+  if (snapshot?.reit) {
+    for (const row of [...snapshot.reit.valuations, ...snapshot.reit.unavailable]) {
+      reitMap.set(`${row.ticker.toUpperCase()}/${row.issuerId}`, row);
+    }
+  }
+  const reit = (ticker: string, issuer: string | number | null | undefined) => {
+    if (!reitMap.size) return undefined;
+    const digits = String(issuer ?? "").trim();
+    if (!/^\d{1,10}$/.test(digits)) return undefined;
+    return reitMap.get(`${ticker.toUpperCase()}/${digits.padStart(10, "0")}`);
+  };
   return {
     company: (ticker: string, issuer: string | number | null | undefined) => {
-      const bankValuation = bank(ticker, issuer);
-      const shadow = bankValuation ? undefined : operating(ticker, issuer);
-      return { operating: shadow, official: bankValuation ?? officialValuation(ticker, issuer, shadow) };
+      const specialized = bank(ticker, issuer) ?? reit(ticker, issuer);
+      const shadow = specialized ? undefined : operating(ticker, issuer);
+      return { operating: shadow, official: specialized ?? officialValuation(ticker, issuer, shadow) };
     },
     operating: (ticker: string, issuer: string | number | null | undefined) =>
-      bank(ticker, issuer) ? undefined : operating(ticker, issuer),
+      (bank(ticker, issuer) ?? reit(ticker, issuer)) ? undefined : operating(ticker, issuer),
     official: (ticker: string, issuer: string | number | null | undefined) =>
-      bank(ticker, issuer) ?? officialValuation(ticker, issuer, operating(ticker, issuer)),
+      bank(ticker, issuer) ?? reit(ticker, issuer) ?? officialValuation(ticker, issuer, operating(ticker, issuer)),
   };
 }
 
