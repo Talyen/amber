@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getRecentFilingDiffs, getRecentMarketInsiders } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RssFeedBanner } from "@/components/RssFeedBanner";
 import { buildWeeklyRecaps } from "@/lib/weekly-recap";
 import { formatCurrencyCompact } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
@@ -114,6 +115,8 @@ export default async function WeeklyRecapsIndexPage() {
             );
           })}
         </section>
+
+        <RssFeedBanner />
 
         <SiteFooter />
       </main>

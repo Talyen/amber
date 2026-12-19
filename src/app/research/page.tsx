@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RssFeedBanner } from "@/components/RssFeedBanner";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -164,6 +165,8 @@ export default function ResearchIndexPage() {
             Full stock screener
           </Link>
         </div>
+
+        <RssFeedBanner />
 
         <SiteFooter />
       </main>

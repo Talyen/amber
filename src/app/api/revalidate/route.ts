@@ -33,8 +33,14 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Expected a JSON request body." }, { status: 400 });
   }
-  if (scope !== "valuations" && scope !== "filings" && scope !== "all" && scope !== "legacy") {
+  if (scope !== "valuations" && scope !== "filings" && scope !== "all" && scope !== "legacy" && scope !== "universe") {
     return NextResponse.json({ error: "Unknown revalidation scope." }, { status: 400 });
+  }
+
+  if (scope === "universe") {
+    revalidateTag("companies");
+    revalidatePath("/api/search-index/compact");
+    return NextResponse.json({ revalidated: true, scope });
   }
 
   // The snapshot tag reaches all consumers, including the ticker routes.
@@ -43,6 +49,7 @@ export async function POST(request: Request) {
     revalidateTag("valuation-snapshot");
     revalidatePath("/portfolio");
     revalidatePath("/api/search-index");
+    revalidatePath("/api/search-index/compare");
   }
 
   if (scope !== "valuations") {
@@ -68,6 +75,7 @@ export async function POST(request: Request) {
     revalidatePath("/compare");
     revalidatePath("/api/search-index");
     revalidatePath("/api/search-index/compact");
+    revalidatePath("/api/search-index/compare");
     revalidatePath("/api/compare-history");
   }
 

@@ -315,15 +315,16 @@ export async function getAllTickers(): Promise<string[]> {
   const cachedFetch = unstable_cache(
     async () => {
       const rows = await db
-        .select({ ticker: companies.ticker })
+        .selectDistinct({ ticker: companies.ticker })
         .from(companies)
+        .innerJoin(annualFinancials, eq(annualFinancials.ticker, companies.ticker))
         .where(eq(companies.isActive, true));
       if (rows.length === 0) {
         throw new Error("Tickers unavailable from DB");
       }
       return rows.map((r) => r.ticker);
     },
-    ["amber-all-tickers-v1"],
+    ["amber-all-tickers-v2"],
     { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
   );
 

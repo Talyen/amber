@@ -5,6 +5,7 @@ import { ArrowLeft, FileDiff } from "lucide-react";
 import { getRecentFilingDiffs, getRecentMarketInsiders } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RssFeedBanner } from "@/components/RssFeedBanner";
 import { buildWeeklyRecaps } from "@/lib/weekly-recap";
 import { formatCurrencyCompact } from "@/lib/finance";
 import { shortDate } from "@/lib/display-date";
@@ -215,6 +216,8 @@ export default async function WeeklyRecapDetailPage({
             )}
           </div>
         </nav>
+
+        <RssFeedBanner />
 
         <SiteFooter />
       </main>

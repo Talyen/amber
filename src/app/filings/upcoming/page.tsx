@@ -4,6 +4,7 @@ import { getFundamentalsIndex } from "@/data/repository";
 import { computeUpcomingFilings } from "@/lib/filing-calendar";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { RssFeedBanner } from "@/components/RssFeedBanner";
 import { UpcomingFilingsPanel } from "@/components/UpcomingFilingsPanel";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
@@ -151,6 +152,8 @@ export default async function UpcomingFilingsCalendarPage() {
             Full stock screener
           </Link>
         </div>
+
+        <RssFeedBanner />
 
         <SiteFooter />
       </main>

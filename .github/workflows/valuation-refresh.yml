@@ -33,8 +33,19 @@ jobs:
       - name: Verify filing and listed-share parsers
         run: python -B -m unittest discover -s tests -p 'test_valuation_*.py'
       - name: Capture the current company universe
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          curl -fsSL --retry 3 --max-time 60 https://amberstocks.com/api/search-index/compact -o "$RUNNER_TEMP/universe.json"
+          if [ "$EVENT_NAME" = "workflow_run" ] && [ -n "$REVALIDATE_SECRET" ] && [ -n "$AMBER_PROD_URL" ]; then
+            curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
+              -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
+              -d '{"scope":"universe"}' > /dev/null
+            sleep 5
+          fi
+          base_url="${AMBER_PROD_URL:-https://amberstocks.com}"
+          curl -fsSL --retry 3 --max-time 60 "${base_url%/}/api/search-index/compact" -o "$RUNNER_TEMP/universe.json"
           python -c 'import json,sys; rows=json.load(open(sys.argv[1])); assert isinstance(rows,list) and len(rows)>=650' "$RUNNER_TEMP/universe.json"
           python -B scripts/valuation-universe-public.py "$RUNNER_TEMP/packet" --live-index "$RUNNER_TEMP/universe.json"
           python -B scripts/valuation-universe-covers.py "$RUNNER_TEMP/packet"
@@ -98,9 +109,13 @@ jobs:
               node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-verify-publication.ts "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/published-index.json" "$AMBER_PROD_URL"
           }
           if [ "$EVENT_NAME" = "workflow_run" ]; then
+            reval_scope="all"
+            if [ "$CONTENT_CHANGED" = false ]; then
+              reval_scope="filings"
+            fi
             curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
               -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
-              -d '{"scope":"all"}' > /dev/null
+              -d "{\"scope\":\"${reval_scope}\"}" > /dev/null
           else
             if [ "$CONTENT_CHANGED" = false ] && verify_publication; then
               exit 0
