@@ -81,6 +81,26 @@ const stories = [
     relatedLabel: "REIT P/FFO ranking",
   },
   {
+    href: "/research/big-tech-reverse-dcf",
+    date: "December 19, 2026",
+    isoDate: "2026-12-19",
+    title: "What 10-year revenue growth is actually priced into Big Tech right now?",
+    summary:
+      "Reverse DCF implied 10-year growth runs from 4.2%/yr at NVIDIA to 14.8%/yr at Alphabet once capex and stock-based compensation are deducted.",
+    relatedHref: "/compare/NVDA-vs-MSFT-vs-AAPL-vs-GOOGL-vs-META",
+    relatedLabel: "Live Big Tech comparison",
+  },
+  {
+    href: "/research/semiconductors-2x2",
+    date: "December 19, 2026",
+    isoDate: "2026-12-19",
+    title: "Semiconductors 2x2 map: True FCF margin vs. priced-in growth",
+    summary:
+      "Comparing True FCF margin, SBC burden, and priced-in 10-year revenue growth across 47 US-listed semiconductor companies.",
+    relatedHref: "/sectors/semiconductors",
+    relatedLabel: "Semiconductors hub",
+  },
+  {
     href: "/research/hidden-dilution",
     date: "November 27, 2026",
     isoDate: "2026-11-27",

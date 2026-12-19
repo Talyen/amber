@@ -64,6 +64,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/developers`, changeFrequency: "weekly", priority: 0.75 },
     { url: `${SITE_URL}/mcp`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/docs`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE_URL}/research/big-tech-reverse-dcf`, lastModified: new Date("2026-12-19"), changeFrequency: "yearly", priority: 0.7 },
+    { url: `${SITE_URL}/research/semiconductors-2x2`, lastModified: new Date("2026-12-19"), changeFrequency: "yearly", priority: 0.7 },
     { url: `${SITE_URL}/research/hidden-dilution`, lastModified: new Date("2026-11-27"), changeFrequency: "yearly", priority: 0.65 },
     { url: `${SITE_URL}/research/buyback-cannibals`, lastModified: new Date("2026-11-27"), changeFrequency: "yearly", priority: 0.65 },
     { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.5 },

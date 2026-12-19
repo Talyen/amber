@@ -12,6 +12,7 @@ import {
 } from "@/data/repository";
 import { CompanyWorkspace } from "@/components/CompanyWorkspace";
 import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
+import { TickerAlertBanner } from "@/components/TickerAlertBanner";
 import {
   computeCompanyValuation,
   formatCurrencyCompact,
@@ -315,6 +316,8 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         className="mx-auto max-w-6xl px-4 pb-12 sm:px-6"
       >
         <div className="border-t border-[var(--border)] pt-6 space-y-6">
+          <TickerAlertBanner ticker={company.ticker} companyName={company.name} />
+
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="max-w-3xl">
               <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">

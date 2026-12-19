@@ -7,6 +7,7 @@ import { getTopWedgeStaticParams } from "../_shared";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
+import { TickerAlertBanner } from "@/components/TickerAlertBanner";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -278,6 +279,10 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
             Open {company.ticker} Workspace
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
+        </div>
+
+        <div className="mt-8">
+          <TickerAlertBanner ticker={company.ticker} companyName={company.name} />
         </div>
 
         <SiteFooter />
