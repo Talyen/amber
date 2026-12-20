@@ -1,6 +1,6 @@
 # Amber Weekly SEC Fundamental Snapshot
 
-Updated 2026-12-19 directly from SEC EDGAR filings via [Amber](https://amberstocks.com). Explore interactive charts, full rankings, and keyless CSV/JSON/MCP endpoints at [https://amberstocks.com](https://amberstocks.com).
+Updated 2026-12-20 directly from SEC EDGAR filings via [Amber](https://amberstocks.com). Explore interactive charts, full rankings, and keyless CSV/JSON/MCP endpoints at [https://amberstocks.com](https://amberstocks.com).
 
 ## Highest Stock-Based Compensation (% of Revenue)
 
