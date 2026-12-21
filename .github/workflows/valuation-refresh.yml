@@ -115,7 +115,7 @@ jobs:
             fi
             curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
               -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
-              -d "{\"scope\":\"${reval_scope}\"}" > /dev/null
+              -d "{\"scope\":\"${reval_scope}\",\"skipUniverse\":true}" > /dev/null
           else
             if [ "$CONTENT_CHANGED" = false ] && verify_publication; then
               exit 0

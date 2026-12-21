@@ -95,7 +95,17 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
   const rawMin = Math.min(0, Math.min(...allVals));
   const rawMax = Math.max(20, Math.max(...allVals));
   const rawSpan = rawMax - rawMin;
-  const tickStep = rawSpan > 90 ? 30 : rawSpan > 45 ? 20 : 10;
+  // Choose a clean 1/2/5 step yielding ~4-6 ticks so extreme negative margins
+  // (e.g. pre-revenue biotechs) never emit hundreds of overlapping gridlines.
+  const tickStep = (() => {
+    if (rawSpan <= 45) return 10;
+    if (rawSpan <= 90) return 20;
+    const rough = rawSpan / 5;
+    const magnitude = 10 ** Math.floor(Math.log10(rough));
+    const residual = rough / magnitude;
+    const nice = residual <= 1 ? 1 : residual <= 2 ? 2 : residual <= 5 ? 5 : 10;
+    return Math.max(30, nice * magnitude);
+  })();
   const minVal = Math.floor(rawMin / tickStep) * tickStep;
   const maxVal = Math.ceil((rawMax + 2) / tickStep) * tickStep;
   const span = Math.max(tickStep, maxVal - minVal);
@@ -141,7 +151,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
             aria-label={`${company.ticker} multi-year gross margin, operating margin, and ROIC trend`}
           >
             {yTicks.map((val) => {
-              const y = yFor(val);
+              const y = Number(yFor(val).toFixed(1));
               return (
                 <g key={val}>
                   <line
@@ -154,7 +164,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
                   />
                   <text
                     x={pad.left - 8}
-                    y={y + 3.5}
+                    y={Number((y + 3.5).toFixed(1))}
                     textAnchor="end"
                     fontSize="11"
                     fill="var(--text-muted)"
@@ -199,13 +209,13 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
             )}
 
             {trendPoints.map((p, i) => {
-              const cx = xFor(i);
+              const cx = Number(xFor(i).toFixed(1));
               return (
                 <g key={p.fiscalYear}>
                   {p.grossMargin !== null && (
                     <circle
                       cx={cx}
-                      cy={yFor(p.grossMargin)}
+                      cy={Number(yFor(p.grossMargin).toFixed(1))}
                       r="3"
                       fill="var(--amber)"
                     />
@@ -213,7 +223,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
                   {p.opMargin !== null && (
                     <circle
                       cx={cx}
-                      cy={yFor(p.opMargin)}
+                      cy={Number(yFor(p.opMargin).toFixed(1))}
                       r="3"
                       fill="var(--text-primary)"
                     />
@@ -221,7 +231,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
                   {p.roic !== null && (
                     <circle
                       cx={cx}
-                      cy={yFor(p.roic)}
+                      cy={Number(yFor(p.roic).toFixed(1))}
                       r="3"
                       fill="var(--positive)"
                     />

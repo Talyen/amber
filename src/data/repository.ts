@@ -555,7 +555,7 @@ export const getCompactSearchIndex = cache(async (): Promise<CommandSearchEntry[
     [`amber-compact-search-index-${SEARCH_INDEX_SNAPSHOT_KEY}`],
     {
       revalidate: DAILY_DATA_REVALIDATE_SECONDS,
-      tags: ["company-universe", "companies"],
+      tags: ["company-universe"],
     }
   );
 
@@ -659,11 +659,9 @@ function newestInsiderTradesFirst(
 }
 
 export async function getInsiderTrades(
-  rawTicker: string,
-  options?: { omitGlobalInsidersTag?: boolean }
+  rawTicker: string
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
-  const omitGlobalInsidersTag = options?.omitGlobalInsidersTag ?? false;
   const db = isDbAvailable() ? getDb() : null;
   const getStaticTrades = async () =>
     ((await getStaticInsiderTrades())[ticker] ?? [])
@@ -672,6 +670,8 @@ export async function getInsiderTrades(
 
   if (!db) return getStaticTrades();
 
+  // Per-ticker Form 4 data is busted via ticker-<T> in /api/revalidate whenever
+  // a ticker has new Form 4 activity, so it does not need the global "insiders" tag.
   const cachedFetch = unstable_cache(
     async () => {
       const rows = await db
@@ -682,10 +682,10 @@ export async function getInsiderTrades(
         .limit(COMPANY_INSIDER_LIMIT);
       return rows.map(toInsiderTradeItem);
     },
-    [omitGlobalInsidersTag ? "amber-insider-trades-ticker-tag-v1" : "amber-insider-trades-v3", ticker],
+    ["amber-insider-trades-ticker-tag-v1", ticker],
     {
       revalidate: DAILY_DATA_REVALIDATE_SECONDS,
-      tags: omitGlobalInsidersTag ? [`ticker-${ticker}`] : ["insiders", `ticker-${ticker}`],
+      tags: [`ticker-${ticker}`],
     }
   );
 
@@ -738,9 +738,13 @@ export interface TickerSectorContext {
   peers: SectorPeer[];
 }
 
-export async function getTickerSectorContext(sector: string): Promise<TickerSectorContext> {
+export async function getTickerSectorContext(
+  sector: string,
+  options?: { omitGlobalCompaniesTag?: boolean }
+): Promise<TickerSectorContext> {
+  const omitGlobalCompaniesTag = options?.omitGlobalCompaniesTag ?? false;
   const build = async (): Promise<TickerSectorContext> => {
-    const entries = await getCurrentIndex(false);
+    const entries = await getCurrentIndex(omitGlobalCompaniesTag);
     const sectorCompanies = entries.filter((c) => c.sector === sector);
     return {
       benchmark: getSectorBenchmark(sector, sectorCompanies),
@@ -752,8 +756,10 @@ export async function getTickerSectorContext(sector: string): Promise<TickerSect
 
   const cachedFetch = unstable_cache(
     build,
-    ["amber-ticker-sector-context-v1", sector],
-    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
+    [omitGlobalCompaniesTag ? "amber-ticker-sector-context-decoupled-v1" : "amber-ticker-sector-context-v1", sector],
+    omitGlobalCompaniesTag
+      ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
+      : { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
   );
   return cachedFetch();
 }
@@ -816,9 +822,12 @@ async function getStaticMarketInsiders(): Promise<MarketInsiderFeedItem[]> {
   return staticMarketInsiders.map((trade) => ({ ...trade }));
 }
 
-export async function getRecentMarketInsiders(): Promise<
+export async function getRecentMarketInsiders(
+  options?: { omitGlobalTags?: boolean }
+): Promise<
   MarketInsiderFeedItem[]
 > {
+  const omitGlobalTags = options?.omitGlobalTags ?? false;
   const db = isDbAvailable() ? getDb() : null;
   if (!db) return getStaticMarketInsiders();
 
@@ -845,8 +854,10 @@ export async function getRecentMarketInsiders(): Promise<
         ticker: row.ticker,
       }));
     },
-    ["amber-market-insiders-v3"],
-    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["insiders"] }
+    [omitGlobalTags ? "amber-market-insiders-decoupled-v1" : "amber-market-insiders-v3"],
+    omitGlobalTags
+      ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
+      : { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["insiders"] }
   );
 
   try {
@@ -952,13 +963,14 @@ const filingDiffOrder = [
   asc(filingDiffs.id),
 ];
 
-const RECENT_FILING_DIFFS_CANONICAL_LIMIT = 160;
+const RECENT_FILING_DIFFS_CANONICAL_LIMIT = 200;
 
 export async function getRecentFilingDiffs(
   limit = RECENT_FILING_DIFFS_CANONICAL_LIMIT,
-  options?: { includeExcerpts?: boolean }
+  options?: { includeExcerpts?: boolean; omitGlobalTags?: boolean }
 ): Promise<MarketFilingDiffItem[]> {
   const includeExcerpts = options?.includeExcerpts ?? false;
+  const omitGlobalTags = options?.omitGlobalTags ?? false;
   if (isDbAvailable()) {
     const fetchLimit = limit <= RECENT_FILING_DIFFS_CANONICAL_LIMIT
       ? RECENT_FILING_DIFFS_CANONICAL_LIMIT
@@ -974,10 +986,14 @@ export async function getRecentFilingDiffs(
         return rows.map(toMarketFilingDiff);
       },
       [
-        includeExcerpts ? "amber-recent-filing-diffs-v3" : "amber-recent-filing-diffs-summary-v1",
+        omitGlobalTags
+          ? (includeExcerpts ? "amber-recent-filing-diffs-decoupled-v1" : "amber-recent-filing-diffs-summary-decoupled-v1")
+          : (includeExcerpts ? "amber-recent-filing-diffs-v3" : "amber-recent-filing-diffs-summary-v1"),
         String(fetchLimit),
       ],
-      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
+      omitGlobalTags
+        ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
+        : { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
     );
     try {
       const items = await cachedFetch();
@@ -1056,30 +1072,16 @@ export async function getFilingDiffsForTickers(
   const includeExcerpts = options?.includeExcerpts ?? false;
 
   if (isDbAvailable()) {
-    const fetchLimit = limit <= TICKER_FILING_DIFFS_CANONICAL_LIMIT
-      ? TICKER_FILING_DIFFS_CANONICAL_LIMIT
-      : limit;
-    const cachedFetch = unstable_cache(
-      async () => {
-        const db = getDb();
-        if (!db) throw new Error("DB unavailable");
-        const rows = await selectMarketFilingDiffs(db, includeExcerpts)
-          .where(inArray(filingDiffs.ticker, normalized))
-          .orderBy(...filingDiffOrder)
-          .limit(fetchLimit);
-        if (rows.length === 0) throw new Error("No ticker filing diffs returned from DB");
-        return rows.map(toMarketFilingDiff);
-      },
-      [
-        includeExcerpts ? "amber-ticker-filing-diffs-v3" : "amber-ticker-filing-diffs-summary-v1",
-        normalized.join(","),
-        String(fetchLimit),
-      ],
-      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings"] },
-    );
+    // Callers (/api/portfolio/signals, /api/public/signals) already cache on the CDN
+    // for 24h; querying Neon directly avoids unbounded per-portfolio ISR Data Cache writes.
     try {
-      const items = await cachedFetch();
-      return items.slice(0, limit);
+      const db = getDb();
+      if (!db) throw new Error("DB unavailable");
+      const rows = await selectMarketFilingDiffs(db, includeExcerpts)
+        .where(inArray(filingDiffs.ticker, normalized))
+        .orderBy(...filingDiffOrder)
+        .limit(limit);
+      if (rows.length > 0) return rows.map(toMarketFilingDiff);
     } catch (err) {
       recordDbError(err);
       // Use the bundled filings for these tickers when the live feed is unavailable.
@@ -1144,7 +1146,7 @@ export async function getCompanyFilingDiffs(rawTicker: string): Promise<FilingDi
         }));
       },
       ["amber-company-filing-diffs-v1", ticker],
-      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings", `ticker-${ticker}`] },
+      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: [`ticker-${ticker}`] },
     );
     try {
       const diffs = await cachedFetch();
@@ -1179,36 +1181,30 @@ export async function getInsiderTradesForTickers(
       .slice(0, limit);
   };
 
+  if (normalized.length === 1) {
+    const ticker = normalized[0];
+    const trades = await getInsiderTrades(ticker);
+    const filtered = onlyBuys ? trades.filter((trade) => trade.transactionType === "Buy") : trades;
+    return filtered.slice(0, limit).map((trade) => ({ ...trade, ticker }));
+  }
+
   if (!isDbAvailable()) return fallback();
 
-  const key = [...normalized].sort().join(",");
-  const fetchLimit = limit <= TICKER_INSIDERS_CANONICAL_LIMIT
-    ? TICKER_INSIDERS_CANONICAL_LIMIT
-    : limit;
-  const cachedFetch = unstable_cache(
-    async () => {
-      const db = getDb();
-      if (!db) return [];
-
-      const rows = await db
-        .select()
-        .from(insiderTrades)
-        .where(and(
-          inArray(insiderTrades.ticker, normalized),
-          onlyBuys ? eq(insiderTrades.transactionType, "Buy") : undefined,
-        ))
-        .orderBy(desc(insiderTrades.filingDate), desc(insiderTrades.totalValue), asc(insiderTrades.id))
-        .limit(fetchLimit);
-
-      return rows.map((row) => ({ ...toInsiderTradeItem(row), ticker: row.ticker }));
-    },
-    ["amber-ticker-insiders-v3", key, String(fetchLimit), String(onlyBuys)],
-    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["insiders"] }
-  );
-
+  // Multi-ticker callers (/api/portfolio/signals) already cache on the CDN for 24h;
+  // querying Neon directly avoids unbounded per-portfolio ISR Data Cache writes.
   try {
-    const items = await cachedFetch();
-    return items.slice(0, limit);
+    const db = getDb();
+    if (!db) return [];
+    const rows = await db
+      .select()
+      .from(insiderTrades)
+      .where(and(
+        inArray(insiderTrades.ticker, normalized),
+        onlyBuys ? eq(insiderTrades.transactionType, "Buy") : undefined,
+      ))
+      .orderBy(desc(insiderTrades.filingDate), desc(insiderTrades.totalValue), asc(insiderTrades.id))
+      .limit(limit);
+    return rows.map((row) => ({ ...toInsiderTradeItem(row), ticker: row.ticker }));
   } catch (err) {
     recordDbError(err);
     return fallback();

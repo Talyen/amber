@@ -52,7 +52,11 @@ export async function buildTickerMetadata(
   ticker: string,
   view: TickerWedgeView
 ): Promise<Metadata> {
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: view === "filings" });
+  const decoupleDaily = view === "sbc" || view === "filings";
+  const company = await getCompanySnapshot(ticker, {
+    includeExcerpts: view === "filings",
+    omitGlobalCompaniesTag: decoupleDaily,
+  });
   if (!company) {
     return { title: "Ticker Not Found" };
   }
@@ -104,14 +108,20 @@ export async function buildTickerMetadata(
 }
 
 export async function renderTickerView(ticker: string, view: TickerWedgeView) {
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: view === "filings" });
+  // SBC and filing-diff wedge routes change when a company files (busted via ticker-<T>),
+  // not on daily EOD price ticks; decoupling avoids nightly regeneration across all wedge pages.
+  const decoupleDaily = view === "sbc" || view === "filings";
+  const company = await getCompanySnapshot(ticker, {
+    includeExcerpts: view === "filings",
+    omitGlobalCompaniesTag: decoupleDaily,
+  });
   if (!company) notFound();
 
   const [insiderTrades, sectorContext, relatedComparisons, operatingLookup] = await Promise.all([
     getInsiderTrades(company.ticker),
-    getTickerSectorContext(company.sector),
+    getTickerSectorContext(company.sector, { omitGlobalCompaniesTag: decoupleDaily }),
     view === "overview" ? getRelatedComparisonsForTicker(company.ticker) : Promise.resolve([]),
-    getValuationLookups(),
+    getValuationLookups({ omitValuationTag: decoupleDaily }),
   ]);
 
   const sectorPath = sectorContext.peers.length ? `/sectors/${sectorSlug(company.sector)}` : null;

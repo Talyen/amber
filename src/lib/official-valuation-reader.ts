@@ -35,7 +35,7 @@ export function valuationLookupsForSnapshot(snapshot: ValuationSnapshot | null) 
 
 let indexed: { snapshot: ValuationSnapshot | null; lookups: ReturnType<typeof valuationLookupsForSnapshot> } | undefined;
 
-export async function getValuationLookups(options?: { forSocialImage?: boolean }) {
+export async function getValuationLookups(options?: { forSocialImage?: boolean; omitValuationTag?: boolean }) {
   const snapshot = await getRefreshedValuationSnapshot(options);
   // Development preview files can change independently of the published snapshot.
   if (isOperatingShadowEnabled()) return valuationLookupsForSnapshot(snapshot);
@@ -43,14 +43,14 @@ export async function getValuationLookups(options?: { forSocialImage?: boolean }
   return indexed.lookups;
 }
 
-export async function getOfficialValuationLookup(options?: { forSocialImage?: boolean }) {
+export async function getOfficialValuationLookup(options?: { forSocialImage?: boolean; omitValuationTag?: boolean }) {
   return (await getValuationLookups(options)).official;
 }
 
 export async function getOfficialValuation(
   ticker: string,
   issuer: string | number | null | undefined,
-  options?: { forSocialImage?: boolean },
+  options?: { forSocialImage?: boolean; omitValuationTag?: boolean },
 ) {
   return (await getOfficialValuationLookup(options))(ticker, issuer);
 }

@@ -30,7 +30,7 @@ export async function GET(
   }
   const [filingDiffs, insiders] = await Promise.all([
     getCompanyFilingDiffs(company.ticker),
-    getInsiderTrades(company.ticker, { omitGlobalInsidersTag: true }),
+    getInsiderTrades(company.ticker),
   ]);
 
   const items: Array<{

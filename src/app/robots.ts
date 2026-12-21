@@ -34,7 +34,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/api/v1/", "/api/public/", "/api/mcp", "/api/badge/"],
-        disallow: ["/api/", "/settings", "/embed/"],
+        disallow: ["/api/", "/settings", "/embed/", "/t/*/feed.xml"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

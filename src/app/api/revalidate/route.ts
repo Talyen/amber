@@ -43,10 +43,12 @@ export async function POST(request: Request) {
 
   let scope: string;
   let tickers: string[] | null = null;
+  let skipUniverse = false;
   try {
     const body = await request.json();
     // Compatible with ingestion and valuation runs started before this release.
     scope = body?.scope ?? (Array.isArray(body?.tickers) ? "legacy" : "filings");
+    skipUniverse = body?.skipUniverse === true;
     if (Array.isArray(body?.tickers)) {
       const normalized: string[] = [...new Set<string>(
         body.tickers
@@ -111,7 +113,10 @@ export async function POST(request: Request) {
     pathsToRevalidate.add("/portfolio");
     pathsToRevalidate.add("/compare");
     pathsToRevalidate.add("/api/search-index");
-    pathsToRevalidate.add("/api/search-index/compact");
+    if (!skipUniverse) {
+      revalidateTag("company-universe");
+      pathsToRevalidate.add("/api/search-index/compact");
+    }
     pathsToRevalidate.add("/api/search-index/compare");
     pathsToRevalidate.add("/api/search-index/portfolio");
     pathsToRevalidate.add("/api/search-index/presets");

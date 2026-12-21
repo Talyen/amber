@@ -165,20 +165,21 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
 /** All surfaces use the same atomic hosted snapshot, with bundled recovery data. */
 export async function getRefreshedValuationPublication(options?: {
   forSocialImage?: boolean;
+  omitValuationTag?: boolean;
   forceCheck?: boolean;
 }): Promise<ValuationPublication | null> {
   // Keep static pages and dynamic API responses on the same bundled test publication.
   if (process.env.NODE_ENV !== "production" || process.env.AMBER_OFFLINE_BROWSER_BUILD === "1") return null;
   if (!options?.forceCheck && Date.now() < nextAttempt) return lastVerified ?? null;
   if (pending) return pending;
-  const forSocialImage = options?.forSocialImage === true;
+  const decoupleTag = options?.forSocialImage === true || options?.omitValuationTag === true;
   pending = (async () => {
     const read = async (url: string) => {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(8000),
-        // Social images stay decoupled from daily valuation-snapshot tag purges
-        // so crawlers do not regenerate thousands of PNGs on every publication.
-        next: forSocialImage
+        // Social images and filing/SBC wedge pages stay decoupled from daily
+        // valuation-snapshot tag purges so crawlers do not regenerate them nightly.
+        next: decoupleTag
           ? { revalidate: 604800 }
           : { revalidate: 604800, tags: ["valuation-snapshot"] },
       });
@@ -219,6 +220,7 @@ export async function getRefreshedValuationPublication(options?: {
 
 export async function getRefreshedValuationSnapshot(options?: {
   forSocialImage?: boolean;
+  omitValuationTag?: boolean;
   forceCheck?: boolean;
 }): Promise<ValuationSnapshot | null> {
   return (await getRefreshedValuationPublication(options))?.snapshot ?? null;
