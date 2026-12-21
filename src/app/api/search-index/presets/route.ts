@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getFundamentalsIndex } from "@/data/repository";
 import type { PresetValuationEntry } from "@/lib/valuation-presets";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 /**
  * Slim edge-cached scenario basis catalog for SignalIndex saved presets

@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ReverseDcfCalculator, type CalculatorPreset } from "@/components/ReverseDcfCalculator";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   title: { absolute: "Free Reverse DCF Calculator (True Free Cash Flow) | Amber" },
@@ -67,7 +67,7 @@ const calculatorJsonLd = {
 };
 
 export default async function ReverseDcfCalculatorPage() {
-  const entries = await getFundamentalsIndex();
+  const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
   const presets: CalculatorPreset[] = entries
     .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0 && e.revenue > 0)
     .sort((a, b) => b.marketCap - a.marketCap)

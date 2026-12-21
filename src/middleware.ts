@@ -4,6 +4,7 @@ import { canonicalComparisonSlug } from "@/lib/compare";
 import { prefersMarkdown } from "@/lib/http-accept";
 
 const COMPARE_PATH_RE = /^\/compare\/([^/]+)\/?$/;
+const TICKER_PATH_RE = /^\/t\/([^/]+)(\/.*)?$/;
 const TICKER_SEGMENT_RE = /^[A-Za-z0-9.-]{1,10}$/;
 
 export function middleware(request: NextRequest) {
@@ -20,6 +21,22 @@ export function middleware(request: NextRequest) {
         Link: AGENT_DISCOVERY_LINKS,
       },
     });
+  }
+
+  const tickerMatch = isRead && !request.headers.has("rsc") ? pathname.match(TICKER_PATH_RE) : null;
+  if (tickerMatch) {
+    const rawTicker = tickerMatch[1];
+    const upperTicker = rawTicker.toUpperCase();
+    if (rawTicker !== upperTicker && TICKER_SEGMENT_RE.test(rawTicker)) {
+      const canonical = request.nextUrl.clone();
+      canonical.pathname = `/t/${upperTicker}${tickerMatch[2] ?? ""}`;
+      return NextResponse.redirect(canonical, {
+        status: 308,
+        headers: {
+          "Cache-Control": "public, max-age=86400, s-maxage=604800",
+        },
+      });
+    }
   }
 
   const comparisonSlug = isRead ? pathname.match(COMPARE_PATH_RE)?.[1] : undefined;
@@ -44,6 +61,8 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/compare/:slug",
+    "/t/:ticker([^/]*[a-z][^/]*)",
+    "/t/:ticker([^/]*[a-z][^/]*)/:rest*",
     {
       source: "/((?!api(?:/|$)|_next/static|_next/image|_vercel|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|openapi\\.json|feed\\.xml|.*/opengraph-image|.*\\.(?:png|jpg|jpeg|gif|webp|ico|svg|xml|json|txt|woff2?|css|js|map)$).*)",
       has: [{ type: "header", key: "accept", value: ".*[Tt][Ee][Xx][Tt]/[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" }],

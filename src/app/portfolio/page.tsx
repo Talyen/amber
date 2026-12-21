@@ -4,7 +4,7 @@ import { getPortfolioEntries } from "@/data/repository";
 import { PortfolioAnalyzer } from "@/components/PortfolioAnalyzer";
 import { STARTER_PORTFOLIO_TICKERS } from "@/lib/portfolio-link";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/portfolio` },

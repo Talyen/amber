@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCompactSearchIndex } from "@/data/repository";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 /**
  * Slim edge-cached search index for Cmd+K navigation (omits scenarioBasis & sector-only ratios).

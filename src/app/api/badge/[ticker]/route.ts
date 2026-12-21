@@ -1,7 +1,7 @@
 import { getFundamentalsIndex } from "@/data/repository";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 
-export const revalidate = 3600;
+export const revalidate = 604800;
 
 type BadgeMetric = "true-fcf" | "sbc" | "implied-growth" | "dilution";
 
@@ -93,7 +93,7 @@ export async function GET(
   return new Response(svg, {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
     },
   });
 }

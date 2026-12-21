@@ -7,7 +7,7 @@ import { WidgetBuilder, type WidgetTickerOption } from "@/components/WidgetBuild
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   title: { absolute: "Free Embeddable Stock Charts & SEC Widgets | Amber" },
@@ -43,7 +43,7 @@ const widgetJsonLd = {
 };
 
 export default async function WidgetsPage() {
-  const entries = await getFundamentalsIndex();
+  const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
   const options: WidgetTickerOption[] = entries
     .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0)
     .sort((a, b) => b.marketCap - a.marketCap)

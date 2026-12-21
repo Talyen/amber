@@ -265,7 +265,7 @@ export async function getArenaLeaderboard(): Promise<ArenaPortfolioSummary[]> {
   const cachedFetch = unstable_cache(
     async () => queryArenaLeaderboardFromDb(),
     ["amber-arena-leaderboard-v5"],
-    { revalidate: 86400, tags: ["arena", "companies"] }
+    { revalidate: 604800, tags: ["arena", "companies"] }
   );
   try {
     return await cachedFetch();
@@ -349,7 +349,7 @@ const getArenaPortfolioByIdCached = cache(async (
     [forSocialImage ? "amber-arena-portfolio-og-v1" : "amber-arena-portfolio-v4", id],
     forSocialImage
       ? { revalidate: 604800 }
-      : { revalidate: 86400, tags: ["arena", "companies"] }
+      : { revalidate: 604800, tags: ["arena", "companies"] }
   );
   try {
     return (await cachedFetch()) ?? undefined;
@@ -453,7 +453,7 @@ export async function getSpyBenchmarks(
     [forSocialImage ? "amber-spy-benchmarks-og-v1" : "amber-spy-benchmarks"],
     forSocialImage
       ? { revalidate: 604800 }
-      : { revalidate: 86400, tags: ["arena"] }
+      : { revalidate: 604800, tags: ["arena"] }
   );
   return await cachedFetch();
 }
@@ -513,7 +513,7 @@ const getSpyDailyCloses = unstable_cache(
     "both",
   ),
   ["amber-arena-spy-daily-v1"],
-  { revalidate: 86400, tags: ["arena", "companies"] },
+  { revalidate: 604800, tags: ["arena", "companies"] },
 );
 
 const getSpyDailyClosesForSocialImage = unstable_cache(
@@ -592,7 +592,7 @@ export async function getArenaPerformance(
     [forSocialImage ? "amber-arena-scorecard-og-v1" : "amber-arena-scorecard-v3", portfolio.id],
     forSocialImage
       ? { revalidate: 604800 }
-      : { revalidate: 86400, tags: ["arena", "companies"] }
+      : { revalidate: 604800, tags: ["arena", "companies"] }
   );
   const positions = window.includeHoldings
     ? portfolio.positions.map(({ ticker, weightPct, entryPrice }) => ({ ticker, weightPct, entryPrice }))

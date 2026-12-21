@@ -83,7 +83,7 @@ async function queryTrendingDbSignals(): Promise<{
 const getCachedTrendingDbSignals = unstable_cache(
   queryTrendingDbSignals,
   ["amber-trending-db-signals-v1"],
-  { revalidate: 86400, tags: ["insiders", "arena", "companies"] }
+  { revalidate: 604800, tags: ["insiders", "arena", "companies"] }
 );
 
 async function getYahooTrendingSymbols(): Promise<string[]> {
@@ -94,7 +94,9 @@ async function getYahooTrendingSymbols(): Promise<string[]> {
       "https://query1.finance.yahoo.com/v1/finance/trending/US?count=25",
       {
         headers: { "User-Agent": "Mozilla/5.0" },
-        next: { revalidate: 900 },
+        // Outer getCachedTrendingTickers already caches the ranked output; avoid
+        // redundant 15-minute Data Cache writes for raw Yahoo JSON.
+        cache: "no-store",
       }
     );
     if (res.ok) {
@@ -125,7 +127,7 @@ async function computeTrendingTickers(entries?: readonly SearchIndexEntry[]): Pr
 const getCachedTrendingTickers = unstable_cache(
   () => computeTrendingTickers(),
   ["amber-trending-tickers-v2"],
-  { revalidate: 86400, tags: ["trending", "companies"] }
+  { revalidate: 604800, tags: ["trending", "companies"] }
 );
 
 export async function getTrendingTickers(

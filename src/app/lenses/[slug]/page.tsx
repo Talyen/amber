@@ -11,7 +11,7 @@ import { DISCOVERY_LENSES } from "@/lib/insights";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export function generateStaticParams() {
   return DISCOVERY_LENSES.map((lens) => ({ slug: lens.id }));
@@ -62,6 +62,14 @@ export default async function LensPage({
   const matchedEntries = exploreEntries
     .filter((entry) => lens.filter(entry, lensContext))
     .sort((a, b) => lens.sort(a, b, lensContext));
+  const initialLensCounts: Record<string, number> = {};
+  for (const candidate of DISCOVERY_LENSES) {
+    let count = 0;
+    for (const entry of exploreEntries) {
+      if (candidate.filter(entry, lensContext)) count++;
+    }
+    initialLensCounts[candidate.id] = count;
+  }
 
   const lensJsonLd = {
     "@context": "https://schema.org",
@@ -90,8 +98,10 @@ export default async function LensPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(lensJsonLd) }}
       />
       <SignalIndex
-        entries={exploreEntries}
+        entries={matchedEntries}
+        partialCatalog
         initialLensId={lens.id}
+        initialLensCounts={initialLensCounts}
         lensReport={{
           lensId: lens.id,
           title: lens.title,

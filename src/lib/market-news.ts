@@ -377,7 +377,10 @@ async function fetchCuratedGoogleNewsBatch(
     const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; AmberFinance/1.0)" },
       signal: AbortSignal.timeout(8000),
-      next: { revalidate: 900 },
+      // Do not write raw Google News XML into Vercel's ISR Data Cache every 15m;
+      // /api/watchlist-news caches the parsed JSON on the CDN and getCachedMarketNews
+      // caches the small parsed market payload in unstable_cache.
+      cache: "no-store",
     });
     if (!res.ok) return null;
     const xml = await res.text();
@@ -537,4 +540,13 @@ export const getCachedMarketNews = unstable_cache(
   async () => fetchCuratedNews(null),
   ["amber-market-news-v3"],
   { revalidate: 14400, tags: ["trending", "companies"] }
+);
+
+// Longer-TTL snapshot for /feed SSR so the 768 KB page does not inherit the 4h
+// revalidation window; SignalFeed refreshes headlines client-side from CDN-cached
+// /api/watchlist-news?scope=market whenever initialHeadlinesFetchedAt is >4h old.
+export const getCachedMarketNewsForFeed = unstable_cache(
+  async () => fetchCuratedNews(null),
+  ["amber-market-news-feed-v1"],
+  { revalidate: 604800, tags: ["trending", "companies"] }
 );

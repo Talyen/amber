@@ -9,7 +9,7 @@ import { UpcomingFilingsPanel } from "@/components/UpcomingFilingsPanel";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 const WINDOW_DAYS = 45;
 

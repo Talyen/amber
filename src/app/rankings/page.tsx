@@ -9,7 +9,7 @@ import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   title: "Live SEC Fundamental Rankings",

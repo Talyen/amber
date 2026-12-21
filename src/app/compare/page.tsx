@@ -5,7 +5,7 @@ import { getCompareHistory, getComparisonEntries } from "@/data/repository";
 import { DEFAULT_COMPARE_TICKERS, POPULAR_COMPARE_SLUGS, resolveComparisonTickers } from "@/lib/compare";
 import { CompareStudio } from "@/components/CompareStudio";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/compare` },

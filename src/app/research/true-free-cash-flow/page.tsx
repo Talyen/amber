@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 const title = "What is True Free Cash Flow (FCF minus Stock-Based Compensation)?";
 const description =
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TrueFreeCashFlowExplainerPage() {
-  const entries = await getFundamentalsIndex();
+  const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
 
   const industrial = entries.filter(
     (e) => !e.scenarioBasis.equityLensOnly && e.revenue >= 1000 && e.reportedFcf > 0

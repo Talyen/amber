@@ -9,7 +9,7 @@ import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 const title = "FFO vs. Free Cash Flow for REITs (With Live SEC Data)";
 const description =
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ReitFfoValuationGuidePage() {
-  const entries = await getFundamentalsIndex();
+  const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
 
   const reits = [...entries]
     .filter(

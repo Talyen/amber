@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export const revalidate = 86400;
+export const dynamic = "force-static";
 
 export async function GET() {
   const authAvailable = Boolean(process.env.DATABASE_URL);

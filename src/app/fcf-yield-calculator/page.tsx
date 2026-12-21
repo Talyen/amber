@@ -7,7 +7,7 @@ import { FcfYieldCalculator, type FcfYieldPreset } from "@/components/FcfYieldCa
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   title: { absolute: "Free Cash Flow Yield Calculator (SBC-Adjusted True FCF) | Amber" },
@@ -43,7 +43,7 @@ const jsonLd = {
 };
 
 export default async function FcfYieldCalculatorPage() {
-  const entries = await getFundamentalsIndex();
+  const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
   const presets: FcfYieldPreset[] = entries
     .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0 && e.revenue > 0)
     .sort((a, b) => b.marketCap - a.marketCap)

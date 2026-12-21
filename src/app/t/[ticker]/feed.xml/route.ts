@@ -28,7 +28,7 @@ export async function GET(
   if (!company) {
     return new Response("Ticker not found", { status: 404 });
   }
-  const insiders = await getInsiderTrades(company.ticker);
+  const insiders = await getInsiderTrades(company.ticker, { omitGlobalInsidersTag: true });
 
   const items: Array<{
     title: string;

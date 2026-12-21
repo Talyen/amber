@@ -518,9 +518,9 @@ type FundamentalsEntry = Omit<SearchIndexEntry,
   "fairValue" | "fairValueUpsidePct" | "fairValueIssue" | "fairValueLow" | "fairValueHigh">;
 
 export function getFundamentalsIndex(
-  options?: { forSocialImage?: boolean }
+  options?: { forSocialImage?: boolean; omitGlobalCompaniesTag?: boolean }
 ): Promise<readonly FundamentalsEntry[]> {
-  return getCurrentIndex(options?.forSocialImage ?? false);
+  return getCurrentIndex(Boolean(options?.forSocialImage || options?.omitGlobalCompaniesTag));
 }
 
 /**
@@ -649,9 +649,11 @@ function newestInsiderTradesFirst(
 }
 
 export async function getInsiderTrades(
-  rawTicker: string
+  rawTicker: string,
+  options?: { omitGlobalInsidersTag?: boolean }
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
+  const omitGlobalInsidersTag = options?.omitGlobalInsidersTag ?? false;
   const db = isDbAvailable() ? getDb() : null;
   const getStaticTrades = async () =>
     ((await getStaticInsiderTrades())[ticker] ?? [])
@@ -670,8 +672,11 @@ export async function getInsiderTrades(
         .limit(COMPANY_INSIDER_LIMIT);
       return rows.map(toInsiderTradeItem);
     },
-    ["amber-insider-trades-v3", ticker],
-    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["insiders", `ticker-${ticker}`] }
+    [omitGlobalInsidersTag ? "amber-insider-trades-ticker-tag-v1" : "amber-insider-trades-v3", ticker],
+    {
+      revalidate: DAILY_DATA_REVALIDATE_SECONDS,
+      tags: omitGlobalInsidersTag ? [`ticker-${ticker}`] : ["insiders", `ticker-${ticker}`],
+    }
   );
 
   try {
@@ -1129,7 +1134,7 @@ export async function getCompanyFilingDiffs(rawTicker: string): Promise<FilingDi
         }));
       },
       ["amber-company-filing-diffs-v1", ticker],
-      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings", "companies", `ticker-${ticker}`] },
+      { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["filings", `ticker-${ticker}`] },
     );
     try {
       const diffs = await cachedFetch();

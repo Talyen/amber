@@ -3,7 +3,7 @@ import { formatCurrencyCompact } from "@/lib/finance";
 import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 function escapeXml(str: string): string {
   return str

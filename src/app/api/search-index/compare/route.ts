@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getComparisonEntries } from "@/data/repository";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 /**
  * Slim edge-cached catalog for CompareStudio (omits scenarioBasis and full officialValuation).

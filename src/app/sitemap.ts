@@ -7,7 +7,7 @@ import { RANKING_DEFINITIONS } from "@/lib/rankings";
 import { buildWeeklyRecaps } from "@/lib/weekly-recap";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [entries, recentDiffs, recentInsiders] = await Promise.all([

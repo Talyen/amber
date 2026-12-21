@@ -37,7 +37,7 @@ export async function generateMetadata({
   const company = await getCompanySnapshot(ticker, { includeExcerpts: false, omitGlobalCompaniesTag: true });
   if (!company) return { title: "Ticker Not Found" };
 
-  const trades = await getInsiderTrades(company.ticker);
+  const trades = await getInsiderTrades(company.ticker, { omitGlobalInsidersTag: true });
   const buys = trades.filter((t) => t.transactionType === "Buy");
   const totalBought = buys.reduce((sum, t) => sum + t.totalValue, 0);
 
@@ -66,7 +66,7 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
   const company = await getCompanySnapshot(ticker, { includeExcerpts: false, omitGlobalCompaniesTag: true });
   if (!company) notFound();
 
-  const trades = await getInsiderTrades(company.ticker);
+  const trades = await getInsiderTrades(company.ticker, { omitGlobalInsidersTag: true });
   const buys = trades.filter((t) => t.transactionType === "Buy");
   const sells = trades.filter((t) => t.transactionType === "Sell");
   const totalBuyValue = buys.reduce((sum, t) => sum + t.totalValue, 0);

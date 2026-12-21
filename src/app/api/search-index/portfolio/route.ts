@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPortfolioEntries } from "@/data/repository";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 /**
  * Edge-cached portfolio catalog for PortfolioAnalyzer so /portfolio only embeds

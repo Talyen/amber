@@ -10,7 +10,7 @@ import {
 } from "@/data/repository";
 import { toExploreEntry } from "@/data/search-index";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   title: { absolute: AMBER_HOME_TITLE },

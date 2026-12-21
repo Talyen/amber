@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isOperatingShadowEnabled } from "@/lib/operating-valuation/company-shadow";
 import { getSearchIndex } from "@/data/repository";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 /**
  * Edge-cached search index across all Neon-backed companies, invalidated on-demand

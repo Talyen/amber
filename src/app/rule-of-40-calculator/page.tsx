@@ -7,7 +7,7 @@ import { RuleOf40Calculator, type RuleOf40Preset } from "@/components/RuleOf40Ca
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   title: { absolute: "Rule of 40 Calculator (SBC-Adjusted True FCF) | Amber" },
@@ -43,7 +43,7 @@ const jsonLd = {
 };
 
 export default async function RuleOf40CalculatorPage() {
-  const entries = await getFundamentalsIndex();
+  const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
   const presets: RuleOf40Preset[] = entries
     .filter(
       (e) =>

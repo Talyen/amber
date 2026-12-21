@@ -1,6 +1,31 @@
+import { gte, or } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { getDb } from "@/db";
+import { filingDiffs, insiderTrades } from "@/db/schema";
 import { clearValuationSnapshotMemoryCache } from "@/lib/valuation-snapshot";
+
+async function findRecentlyChangedFilingOrInsiderTickers(): Promise<string[]> {
+  const db = getDb();
+  if (!db) return [];
+  const sinceCreated = new Date(Date.now() - 48 * 60 * 60 * 1000);
+  const sinceFilingDate = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  try {
+    const [diffRows, insiderRows] = await Promise.all([
+      db
+        .selectDistinct({ ticker: filingDiffs.ticker })
+        .from(filingDiffs)
+        .where(or(gte(filingDiffs.createdAt, sinceCreated), gte(filingDiffs.filingDate, sinceFilingDate))),
+      db
+        .selectDistinct({ ticker: insiderTrades.ticker })
+        .from(insiderTrades)
+        .where(gte(insiderTrades.filingDate, sinceFilingDate)),
+    ]);
+    return [...new Set([...diffRows, ...insiderRows].map((row) => row.ticker))];
+  } catch {
+    return [];
+  }
+}
 
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET;
@@ -44,15 +69,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ revalidated: true, scope });
   }
 
+  const pathsToRevalidate = new Set<string>();
+
   // The snapshot tag reaches all consumers, including the ticker routes.
   // Valuation publication does not change quote or SEC caches.
   if (scope !== "filings") {
     clearValuationSnapshotMemoryCache();
     revalidateTag("valuation-snapshot");
-    revalidatePath("/portfolio");
-    revalidatePath("/api/search-index");
-    revalidatePath("/api/search-index/compare");
-    revalidatePath("/api/search-index/portfolio");
+    pathsToRevalidate.add("/portfolio");
+    pathsToRevalidate.add("/api/search-index");
+    pathsToRevalidate.add("/api/search-index/compare");
+    pathsToRevalidate.add("/api/search-index/portfolio");
   }
 
   if (scope !== "valuations") {
@@ -69,19 +96,30 @@ export async function POST(request: Request) {
       revalidateTag("filings");
       revalidateTag("insiders");
       revalidateTag("arena");
+      // Also bust per-ticker tags for issuers with recent filings/Form 4s so
+      // decoupled routes (/t/[ticker]/insiders, /t/[ticker]/feed.xml) stay fresh
+      // without purging all 747 tickers every night.
+      const recentTickers = tickers ?? (await findRecentlyChangedFilingOrInsiderTickers());
+      for (const ticker of recentTickers) {
+        revalidateTag(`ticker-${ticker}`);
+      }
     }
-    revalidatePath("/");
-    revalidatePath("/feed");
-    revalidatePath("/feed.xml");
-    revalidatePath("/arena");
-    revalidatePath("/portfolio");
-    revalidatePath("/compare");
-    revalidatePath("/api/search-index");
-    revalidatePath("/api/search-index/compact");
-    revalidatePath("/api/search-index/compare");
-    revalidatePath("/api/search-index/portfolio");
-    revalidatePath("/api/search-index/presets");
-    revalidatePath("/api/compare-history");
+    pathsToRevalidate.add("/");
+    pathsToRevalidate.add("/feed");
+    pathsToRevalidate.add("/feed.xml");
+    pathsToRevalidate.add("/arena");
+    pathsToRevalidate.add("/portfolio");
+    pathsToRevalidate.add("/compare");
+    pathsToRevalidate.add("/api/search-index");
+    pathsToRevalidate.add("/api/search-index/compact");
+    pathsToRevalidate.add("/api/search-index/compare");
+    pathsToRevalidate.add("/api/search-index/portfolio");
+    pathsToRevalidate.add("/api/search-index/presets");
+    pathsToRevalidate.add("/api/compare-history");
+  }
+
+  for (const path of pathsToRevalidate) {
+    revalidatePath(path);
   }
 
   return NextResponse.json({ revalidated: true, scope, ...(tickers ? { tickers } : {}) });

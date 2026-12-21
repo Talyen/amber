@@ -21,8 +21,15 @@ export interface MarketCommunityThesisItem extends CommunityThesisItem {
   fairValueToday: number | null;
 }
 
-const getCachedMarketCommunityTheses = unstable_cache(
-  async (): Promise<MarketCommunityThesisItem[]> => {
+interface CachedPublicThesisRow extends CommunityThesisItem {
+  ticker: string;
+}
+
+// Cache one compact list of public theses (invalidated on-demand via
+// revalidateTag("community-theses") on every profile or thesis edit) instead of
+// creating a separate hourly Data Cache entry for every visited ticker.
+const getCachedAllPublicTheses = unstable_cache(
+  async (): Promise<CachedPublicThesisRow[]> => {
     const db = getDb();
     if (!db) return [];
 
@@ -47,100 +54,84 @@ const getCachedMarketCommunityTheses = unstable_cache(
         )
       )
       .orderBy(desc(userValuationPresets.updatedAt))
-      .limit(12);
+      .limit(500);
 
+    return rows.flatMap((row) =>
+      row.handle
+        ? [
+            {
+              ticker: row.ticker,
+              handle: row.handle,
+              avatarIcon: row.avatarIcon,
+              lens: isScenarioLens(row.lens) ? row.lens : "fcf",
+              revGrowth: row.revGrowth,
+              targetMargin: row.targetMargin,
+              exitMultiple: row.exitMultiple,
+              thesisNote: row.thesisNote,
+              updatedAt: row.updatedAt.toISOString(),
+            },
+          ]
+        : []
+    );
+  },
+  ["amber-community-theses-all-v1"],
+  { revalidate: 604800, tags: ["community-theses"] }
+);
+
+const getCachedMarketCommunityTheses = unstable_cache(
+  async (): Promise<MarketCommunityThesisItem[]> => {
+    const rows = (await getCachedAllPublicTheses()).slice(0, 12);
     if (rows.length === 0) return [];
 
     const searchIndex = await getFundamentalsIndex();
     const byTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
 
-    return rows.flatMap((row) => {
-      if (!row.handle) return [];
-      const lens = isScenarioLens(row.lens) ? row.lens : "fcf";
+    return rows.map((row) => {
       const entry = byTicker.get(row.ticker);
-      const updatedAt = row.updatedAt.toISOString();
       const proj = entry
         ? computePresetExpectedReturn(
             {
               ticker: row.ticker,
-              lens,
+              lens: row.lens,
               revGrowth: row.revGrowth,
               targetMargin: row.targetMargin,
               exitMultiple: row.exitMultiple,
               thesisNote: row.thesisNote,
-              updatedAt,
+              updatedAt: row.updatedAt,
             },
             entry
           )
         : null;
-      return [
-        {
-          ticker: row.ticker,
-          companyName: entry?.name ?? row.ticker,
-          handle: row.handle,
-          avatarIcon: row.avatarIcon,
-          lens,
-          revGrowth: row.revGrowth,
-          targetMargin: row.targetMargin,
-          exitMultiple: row.exitMultiple,
-          thesisNote: row.thesisNote,
-          updatedAt,
-          irrPct: proj?.irrPct ?? null,
-          fairValueToday: proj?.fairValueToday ?? null,
-        },
-      ];
+      return {
+        ticker: row.ticker,
+        companyName: entry?.name ?? row.ticker,
+        handle: row.handle,
+        avatarIcon: row.avatarIcon,
+        lens: row.lens,
+        revGrowth: row.revGrowth,
+        targetMargin: row.targetMargin,
+        exitMultiple: row.exitMultiple,
+        thesisNote: row.thesisNote,
+        updatedAt: row.updatedAt,
+        irrPct: proj?.irrPct ?? null,
+        fairValueToday: proj?.fairValueToday ?? null,
+      };
     });
   },
-  ["amber-community-theses-market-v1"],
-  { revalidate: 3600, tags: ["community-theses"] }
+  ["amber-community-theses-market-v2"],
+  { revalidate: 604800, tags: ["community-theses", "companies"] }
 );
 
-function getCachedTickerCommunityTheses(ticker: string): Promise<CommunityThesisItem[]> {
-  const cachedFetch = unstable_cache(
-    async (): Promise<CommunityThesisItem[]> => {
-      const db = getDb();
-      if (!db) return [];
-
-      const rows = await db
-        .select({
-          handle: user.handle,
-          avatarIcon: user.avatarIcon,
-          lens: userValuationPresets.lens,
-          revGrowth: userValuationPresets.revGrowth,
-          targetMargin: userValuationPresets.targetMargin,
-          exitMultiple: userValuationPresets.exitMultiple,
-          thesisNote: userValuationPresets.thesisNote,
-          updatedAt: userValuationPresets.updatedAt,
-        })
-        .from(userValuationPresets)
-        .innerJoin(user, eq(user.id, userValuationPresets.userId))
-        .where(
-          and(
-            eq(userValuationPresets.ticker, ticker),
-            eq(userValuationPresets.isPublic, true),
-            isNotNull(user.handle)
-          )
-        )
-        .orderBy(desc(userValuationPresets.updatedAt))
-        .limit(4);
-
-      return rows.flatMap((row) =>
-        row.handle
-          ? [
-              {
-                ...row,
-                handle: row.handle,
-                lens: isScenarioLens(row.lens) ? row.lens : "fcf",
-                updatedAt: row.updatedAt.toISOString(),
-              },
-            ]
-          : []
-      );
-    },
-    ["amber-community-theses-ticker-v1", ticker],
-    { revalidate: 3600, tags: ["community-theses"] }
-  );
-  return cachedFetch();
+async function getCachedTickerCommunityTheses(ticker: string): Promise<CommunityThesisItem[]> {
+  const rows = await getCachedAllPublicTheses();
+  const out: CommunityThesisItem[] = [];
+  for (const { ticker: rowTicker, ...item } of rows) {
+    if (rowTicker === ticker) {
+      out.push(item);
+      if (out.length === 4) break;
+    }
+  }
+  return out;
 }
 
 export async function GET(request: Request) {

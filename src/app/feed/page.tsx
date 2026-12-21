@@ -4,11 +4,11 @@ import {
   getRecentMarketInsiders,
   getFundamentalsIndex,
 } from "@/data/repository";
-import { getCachedMarketNews } from "@/lib/market-news";
+import { getCachedMarketNewsForFeed } from "@/lib/market-news";
 import { SITE_URL } from "@/lib/site";
 import { SignalFeed, type FeedCompanyEntry } from "@/components/SignalFeed";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/feed` },
@@ -22,7 +22,7 @@ export default async function FeedPage() {
     getFundamentalsIndex(),
     getRecentMarketInsiders(),
     getRecentFilingDiffs(160),
-    getCachedMarketNews().catch(() => ({ items: [], trending: [], fetchedAt: undefined })),
+    getCachedMarketNewsForFeed().catch(() => ({ items: [], trending: [], fetchedAt: undefined })),
   ]);
   const entries: FeedCompanyEntry[] = fullEntries.map((e) => ({
     ticker: e.ticker,

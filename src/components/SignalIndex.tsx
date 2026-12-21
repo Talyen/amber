@@ -12,7 +12,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import type { ExploreEntry } from "@/data/search-index";
+import type { ExploreEntry, SearchIndexEntry } from "@/data/search-index";
 import type {
   InsiderBuySummary,
   MaterialEventSummary,
@@ -176,6 +176,72 @@ function loadPresetEntries(): Promise<Map<string, PresetValuationEntry> | null> 
   return inFlightPresetEntries;
 }
 
+let cachedFullExploreEntries: ExploreEntry[] | null = null;
+let inFlightFullExploreEntries: Promise<ExploreEntry[] | null> | null = null;
+
+function toClientExploreEntry(row: SearchIndexEntry): ExploreEntry {
+  const v = row.officialValuation;
+  const officialValuation = !v
+    ? undefined
+    : v.status === "unavailable"
+      ? { status: v.status, reason: v.reason }
+      : {
+          status: v.status,
+          valuationDate: v.valuationDate,
+          fairValue: v.fairValue,
+          comparison: v.comparison,
+          formationMarketCapUsd: v.formationMarketCapUsd,
+          withinResearchUniverse: v.withinResearchUniverse,
+          bank: Boolean(v.bank),
+        };
+  return {
+    ticker: row.ticker,
+    name: row.name,
+    sector: row.sector,
+    valuationBusiness: row.valuationBusiness,
+    price: row.price,
+    marketCap: row.marketCap,
+    revenue: row.revenue,
+    revenueCagr: row.revenueCagr,
+    salesGrowth: row.salesGrowth,
+    earningsGrowth: row.earningsGrowth,
+    roic: row.roic,
+    highlights: row.highlights,
+    trueFcf: row.trueFcf,
+    trueFcfMargin: row.trueFcfMargin,
+    sbcPctRevenue: row.sbcPctRevenue,
+    netDilutionCagr: row.netDilutionCagr,
+    impliedCagr: row.impliedCagr,
+    scenarioBasis: { equityLensOnly: row.scenarioBasis.equityLensOnly },
+    fairValue: row.fairValue,
+    fairValueUpsidePct: row.fairValueUpsidePct,
+    fairValueIssue: row.fairValueIssue,
+    shareholderYieldPct: row.shareholderYieldPct,
+    priceToTbv: row.priceToTbv,
+    rotcePct: row.rotcePct,
+    priceToFfo: row.priceToFfo,
+    ...(officialValuation ? { officialValuation } : {}),
+  };
+}
+
+function loadFullExploreEntries(): Promise<ExploreEntry[] | null> {
+  if (cachedFullExploreEntries) return Promise.resolve(cachedFullExploreEntries);
+  if (!inFlightFullExploreEntries) {
+    inFlightFullExploreEntries = fetch("/api/search-index")
+      .then((res) => (res.ok ? (res.json() as Promise<SearchIndexEntry[]>) : null))
+      .then((rows) => {
+        if (!Array.isArray(rows) || rows.length === 0) return null;
+        cachedFullExploreEntries = rows.map(toClientExploreEntry);
+        return cachedFullExploreEntries;
+      })
+      .catch(() => null)
+      .finally(() => {
+        inFlightFullExploreEntries = null;
+      });
+  }
+  return inFlightFullExploreEntries;
+}
+
 export interface LensReportConfig {
   lensId: string;
   title: string;
@@ -186,8 +252,10 @@ export interface LensReportConfig {
 }
 
 export function SignalIndex({
-  entries,
+  entries: initialEntries,
+  partialCatalog = false,
   initialLensId = null,
+  initialLensCounts = null,
   lensHeader = null,
   lensReport = null,
   footerDisclosure = null,
@@ -195,13 +263,17 @@ export function SignalIndex({
   materialEventSummaries = {},
 }: {
   entries: ExploreEntry[];
+  partialCatalog?: boolean;
   initialLensId?: string | null;
+  initialLensCounts?: Record<string, number> | null;
   lensHeader?: React.ReactNode;
   lensReport?: LensReportConfig | null;
   footerDisclosure?: React.ReactNode;
   insiderBuySummaries?: Record<string, InsiderBuySummary>;
   materialEventSummaries?: Record<string, MaterialEventSummary>;
 }) {
+  const [entries, setEntries] = useState<ExploreEntry[]>(initialEntries);
+  const [fullCatalogLoaded, setFullCatalogLoaded] = useState(!partialCatalog);
   const initialLens = initialLensId
     ? DISCOVERY_LENSES.find((l) => l.id === initialLensId) ?? null
     : null;
@@ -448,7 +520,38 @@ export function SignalIndex({
     [insiderBuySummaries, materialEventSummaries]
   );
 
+  const needsFullCatalog =
+    partialCatalog &&
+    !fullCatalogLoaded &&
+    (activeLensId !== (initialLens?.id ?? null) ||
+      filter.trim().length > 0 ||
+      watchlistOnly ||
+      selectedSector !== "All" ||
+      screenerOpen ||
+      groupBySector);
+
+  useEffect(() => {
+    if (!needsFullCatalog) return;
+    let active = true;
+    loadFullExploreEntries().then((loaded) => {
+      if (active && loaded) {
+        setEntries(loaded);
+        setFullCatalogLoaded(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [needsFullCatalog]);
+
   const lensCounts = useMemo(() => {
+    if (!fullCatalogLoaded && initialLensCounts) {
+      const map = new Map<string, number>();
+      for (const lens of DISCOVERY_LENSES) {
+        map.set(lens.id, initialLensCounts[lens.id] ?? 0);
+      }
+      return map;
+    }
     const map = new Map<string, number>();
     for (const lens of DISCOVERY_LENSES) {
       let count = 0;
@@ -458,7 +561,7 @@ export function SignalIndex({
       map.set(lens.id, count);
     }
     return map;
-  }, [entries, lensCtx]);
+  }, [entries, lensCtx, fullCatalogLoaded, initialLensCounts]);
 
   function selectLens(lensId: string | null) {
     if (!lensId || lensId === activeLensId) {

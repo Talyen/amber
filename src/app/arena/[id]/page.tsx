@@ -16,7 +16,7 @@ import { formatPct } from "@/lib/finance";
 import { arenaPortfolioAnalysisHref } from "@/lib/portfolio-link";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
