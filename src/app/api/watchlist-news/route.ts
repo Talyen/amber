@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import {
   fetchCuratedNews,
-  getCachedMarketNews,
   type HeadlineItem,
   type TrendingTickerItem,
 } from "@/lib/market-news";
@@ -14,9 +13,9 @@ export async function GET(request: Request) {
 
   try {
     const hasCustomTickers = Boolean(rawTickers && rawTickers.trim().length > 0);
-    const data = hasCustomTickers
-      ? await fetchCuratedNews(rawTickers)
-      : await getCachedMarketNews();
+    // CDN Cache-Control below handles caching for free; calling fetchCuratedNews
+    // directly avoids 4-hourly ISR Data Cache writes.
+    const data = await fetchCuratedNews(hasCustomTickers ? rawTickers : null);
 
     return NextResponse.json(data, {
       headers: {

@@ -248,7 +248,11 @@ const getCompanyByTicker = cache(async (
   }
 });
 
-export async function getCompareHistory(tickers: readonly string[]): Promise<CompareCompanyHistory[]> {
+export async function getCompareHistory(
+  tickers: readonly string[],
+  options?: { omitGlobalCompaniesTag?: boolean }
+): Promise<CompareCompanyHistory[]> {
+  const omitGlobalCompaniesTag = options?.omitGlobalCompaniesTag ?? false;
   const db = isDbAvailable() ? getDb() : null;
   const histories = await Promise.all(tickers.map(async (ticker) => {
     if (db) {
@@ -294,8 +298,11 @@ export async function getCompareHistory(tickers: readonly string[]): Promise<Com
             annuals: rows.reverse().map(({ annual }) => annual),
           })));
         },
-        ["amber-compare-history-v5", ticker],
-        { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies", `ticker-${ticker}`] }
+        [omitGlobalCompaniesTag ? "amber-compare-history-ticker-tag-v1" : "amber-compare-history-v5", ticker],
+        {
+          revalidate: DAILY_DATA_REVALIDATE_SECONDS,
+          tags: omitGlobalCompaniesTag ? [`ticker-${ticker}`] : ["companies", `ticker-${ticker}`],
+        }
       );
       try {
         return await cachedFetch();
@@ -311,7 +318,10 @@ export async function getCompareHistory(tickers: readonly string[]): Promise<Com
   return histories.filter((history) => history !== null);
 }
 
-export async function getAllTickers(): Promise<string[]> {
+export async function getAllTickers(
+  options?: { omitGlobalCompaniesTag?: boolean }
+): Promise<string[]> {
+  const omitGlobalCompaniesTag = options?.omitGlobalCompaniesTag ?? false;
   const db = isDbAvailable() ? getDb() : null;
   if (!db) {
     return (await import("@/data/universe")).getStaticTickers();
@@ -329,8 +339,10 @@ export async function getAllTickers(): Promise<string[]> {
       }
       return rows.map((r) => r.ticker);
     },
-    ["amber-all-tickers-v2"],
-    { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
+    [omitGlobalCompaniesTag ? "amber-all-tickers-decoupled-v1" : "amber-all-tickers-v2"],
+    omitGlobalCompaniesTag
+      ? { revalidate: DAILY_DATA_REVALIDATE_SECONDS }
+      : { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies"] }
   );
 
   try {
@@ -603,10 +615,17 @@ async function getComparisonCatalog(forSocialImage = false): Promise<CachedCompa
   )();
 }
 
-export async function getComparisonEntries(slug?: string, options?: { forSocialImage?: boolean }) {
+export async function getComparisonEntries(
+  slug?: string,
+  options?: { forSocialImage?: boolean; omitGlobalTags?: boolean }
+) {
+  const decouple = Boolean(options?.forSocialImage || options?.omitGlobalTags);
   const [rows, lookups] = await Promise.all([
-    getComparisonCatalog(options?.forSocialImage ?? false),
-    getValuationLookups(options),
+    getComparisonCatalog(decouple),
+    getValuationLookups({
+      forSocialImage: options?.forSocialImage,
+      omitValuationTag: options?.omitGlobalTags,
+    }),
   ]);
   let selected = rows;
   if (slug !== undefined) {

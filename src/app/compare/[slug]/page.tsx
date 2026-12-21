@@ -14,7 +14,10 @@ export const revalidate = 604800;
 export const dynamicParams = true;
 
 const getComparisonTickers = cache(async (slug: string) => {
-  const tickers = resolveComparisonTickers(slug, new Set(await getAllTickers()));
+  const tickers = resolveComparisonTickers(
+    slug,
+    new Set(await getAllTickers({ omitGlobalCompaniesTag: true }))
+  );
   if (tickers.length === 0) notFound();
   return tickers;
 });
@@ -50,9 +53,12 @@ export default async function HeadToHeadComparePage({
   const { slug } = await params;
   const initialTickers = await getComparisonTickers(slug);
 
+  // Decouple head-to-head comparison pages from nightly global "companies" and
+  // "valuation-snapshot" purges; per-ticker filing/Form 4 updates still bust
+  // via ticker-<T> from getCompareHistory, with a 7-day fallback TTL.
   const [entries, initialHistory] = await Promise.all([
-    getComparisonEntries(slug),
-    getCompareHistory(initialTickers),
+    getComparisonEntries(slug, { omitGlobalTags: true }),
+    getCompareHistory(initialTickers, { omitGlobalCompaniesTag: true }),
   ]);
 
   const byTicker = new Map(entries.map((e) => [e.ticker, e]));

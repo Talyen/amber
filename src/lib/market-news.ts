@@ -536,15 +536,8 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
   return { items: primary.concat(overflow, undated).slice(0, limit), trending, fetchedAt: now };
 }
 
-export const getCachedMarketNews = unstable_cache(
-  async () => fetchCuratedNews(null),
-  ["amber-market-news-v3"],
-  { revalidate: 14400, tags: ["trending", "companies"] }
-);
-
-// Longer-TTL snapshot for /feed SSR so the 768 KB page does not inherit the 4h
-// revalidation window; SignalFeed refreshes headlines client-side from CDN-cached
-// /api/watchlist-news?scope=market whenever initialHeadlinesFetchedAt is >4h old.
+// Longer-TTL snapshot for /feed SSR; SignalFeed refreshes headlines client-side
+// from CDN-cached /api/watchlist-news?scope=market whenever initialHeadlinesFetchedAt is >4h old.
 export const getCachedMarketNewsForFeed = unstable_cache(
   async () => fetchCuratedNews(null),
   ["amber-market-news-feed-v1"],

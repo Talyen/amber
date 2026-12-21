@@ -10,8 +10,6 @@ import { computeAnnualMetrics, defaultDcfFromMetrics, isFinancialInstitution, su
 
 type EmbedChartType = "valuation" | "sankey" | "true-fcf" | "reverse-dcf";
 
-export const revalidate = 604800;
-
 export const metadata: Metadata = {
   robots: {
     index: false,

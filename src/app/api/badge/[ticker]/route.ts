@@ -1,8 +1,6 @@
 import { getFundamentalsIndex } from "@/data/repository";
 import { formatCurrencyCompact, formatPct } from "@/lib/finance";
 
-export const revalidate = 604800;
-
 type BadgeMetric = "true-fcf" | "sbc" | "implied-growth" | "dilution";
 
 function escapeXml(value: string): string {
