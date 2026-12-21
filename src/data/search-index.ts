@@ -137,13 +137,50 @@ function toPortfolioValuation(value: OfficialValuation) {
   return { status, fairValue, valuationDate, comparison: { price, upside } };
 }
 
+function round4(value: number): number {
+  return Math.round(value * 10000) / 10000;
+}
+
+/** Round high-precision floats in scenarioBasis to 4 decimals without altering share/cash inputs. */
+export function compactScenarioBasis(
+  basis: ScenarioBasis,
+  options?: { omitModel?: boolean }
+): ScenarioBasis {
+  const model = !options?.omitModel && basis.model
+    ? {
+        ...basis.model,
+        growth: round4(basis.model.growth),
+        steadyGrowth: round4(basis.model.steadyGrowth),
+        hurdle: round4(basis.model.hurdle),
+        sustainableFcfMargin: round4(basis.model.sustainableFcfMargin),
+        sustainableOperatingMargin: round4(basis.model.sustainableOperatingMargin),
+        sustainableNetMargin: round4(basis.model.sustainableNetMargin),
+        distributableEarnings: round4(basis.model.distributableEarnings),
+        returnOnEquity: basis.model.returnOnEquity === null ? null : round4(basis.model.returnOnEquity),
+        ffoPayout: round4(basis.model.ffoPayout),
+        salesToCapital: round4(basis.model.salesToCapital),
+        interestMargin: round4(basis.model.interestMargin),
+      }
+    : undefined;
+  return {
+    ...basis,
+    trueFcfMargin: round4(basis.trueFcfMargin),
+    operatingMargin: basis.operatingMargin === null ? null : round4(basis.operatingMargin),
+    netMargin: basis.netMargin === null ? null : round4(basis.netMargin),
+    ...(basis.ffoMargin !== undefined
+      ? { ffoMargin: basis.ffoMargin === null ? null : round4(basis.ffoMargin) }
+      : {}),
+    model,
+  };
+}
+
 export function toPortfolioEntry({
   ticker, name, sector, priceAsOf, impliedCagr, trueFcfMargin, sbcPctRevenue,
   netDilutionCagr, revenueCagr, scenarioBasis, baseScenario, officialValuation,
 }: SearchIndexEntryWithBaseScenario) {
   return {
     ticker, name, sector, priceAsOf, impliedCagr, trueFcfMargin, sbcPctRevenue,
-    netDilutionCagr, revenueCagr, scenarioBasis, baseScenario,
+    netDilutionCagr, revenueCagr, scenarioBasis: compactScenarioBasis(scenarioBasis), baseScenario,
     officialValuation: officialValuation && toPortfolioValuation(officialValuation),
   };
 }

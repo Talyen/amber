@@ -133,7 +133,7 @@ async function answerPublicApi(request: Request, handler: () => Promise<Response
     const response = await handler();
     for (const [name, value] of headers) response.headers.set(name, value);
     if (response.status === 200 && (request.method === "GET" || request.method === "HEAD")) {
-      response.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=21600, stale-while-revalidate=86400");
+      response.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=86400, stale-while-revalidate=86400");
     }
     return response;
   } catch (error) {

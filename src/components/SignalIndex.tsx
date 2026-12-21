@@ -254,6 +254,9 @@ export interface LensReportConfig {
 export function SignalIndex({
   entries: initialEntries,
   partialCatalog = false,
+  prefetchFullCatalog = false,
+  initialTotalCount = null,
+  initialSectors = null,
   initialLensId = null,
   initialLensCounts = null,
   lensHeader = null,
@@ -264,6 +267,9 @@ export function SignalIndex({
 }: {
   entries: ExploreEntry[];
   partialCatalog?: boolean;
+  prefetchFullCatalog?: boolean;
+  initialTotalCount?: number | null;
+  initialSectors?: string[] | null;
   initialLensId?: string | null;
   initialLensCounts?: Record<string, number> | null;
   lensHeader?: React.ReactNode;
@@ -384,6 +390,9 @@ export function SignalIndex({
   }
 
   const sectors = useMemo(() => {
+    if (!fullCatalogLoaded && initialSectors && initialSectors.length > 0) {
+      return ["All", ...initialSectors];
+    }
     const counts = new Map<string, number>();
     for (const c of entries) {
       counts.set(c.sector, (counts.get(c.sector) ?? 0) + 1);
@@ -394,7 +403,7 @@ export function SignalIndex({
         .sort((a, b) => b[1] - a[1])
         .map(([sector]) => sector),
     ];
-  }, [entries]);
+  }, [entries, fullCatalogLoaded, initialSectors]);
 
   const [hydratedLens, setHydratedLens] = useState<string | null>();
   useEffect(() => {
@@ -528,21 +537,42 @@ export function SignalIndex({
       watchlistOnly ||
       selectedSector !== "All" ||
       screenerOpen ||
-      groupBySector);
+      groupBySector ||
+      visibleLimit > 30 ||
+      sortKey !== (initialLens?.defaultSortKey ?? "marketCap") ||
+      sortDir !== (initialLens?.defaultSortDir ?? "desc"));
 
   useEffect(() => {
-    if (!needsFullCatalog) return;
+    if (!partialCatalog || fullCatalogLoaded) return;
     let active = true;
-    loadFullExploreEntries().then((loaded) => {
-      if (active && loaded) {
-        setEntries(loaded);
-        setFullCatalogLoaded(true);
-      }
-    });
+    const load = () => {
+      loadFullExploreEntries().then((loaded) => {
+        if (active && loaded) {
+          setEntries(loaded);
+          setFullCatalogLoaded(true);
+        }
+      });
+    };
+    if (needsFullCatalog) {
+      load();
+      return () => {
+        active = false;
+      };
+    }
+    if (!prefetchFullCatalog) return;
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(load, { timeout: 1500 });
+      return () => {
+        active = false;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = setTimeout(load, 200);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [needsFullCatalog]);
+  }, [partialCatalog, fullCatalogLoaded, needsFullCatalog, prefetchFullCatalog]);
 
   const lensCounts = useMemo(() => {
     if (!fullCatalogLoaded && initialLensCounts) {
@@ -1018,7 +1048,7 @@ export function SignalIndex({
                 </h1>
               </div>
               <div ref={heroSearchRef} className="lg:col-span-5">
-                <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={entries} />
+                <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={fullCatalogLoaded ? entries : undefined} />
               </div>
             </div>
             <FeaturedCompanies entries={entries} />
@@ -1048,7 +1078,14 @@ export function SignalIndex({
               >
                 <span>Companies</span>
                 <span className="font-mono-num text-xs font-normal text-[var(--text-muted)]">
-                  {rows.length}
+                  {!fullCatalogLoaded &&
+                  initialTotalCount !== null &&
+                  !activeLensId &&
+                  !filter.trim() &&
+                  !watchlistOnly &&
+                  selectedSector === "All"
+                    ? initialTotalCount
+                    : rows.length}
                 </span>
               </h2>
 

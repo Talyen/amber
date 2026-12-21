@@ -523,6 +523,16 @@ export function getFundamentalsIndex(
   return getCurrentIndex(Boolean(options?.forSocialImage || options?.omitGlobalCompaniesTag));
 }
 
+export async function getCompanyIdentity(
+  rawTicker: string
+): Promise<{ ticker: string; name: string } | null> {
+  const ticker = rawTicker.trim().toUpperCase();
+  if (!ticker) return null;
+  const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
+  const match = entries.find((entry) => entry.ticker === ticker);
+  return match ? { ticker: match.ticker, name: match.name } : null;
+}
+
 /**
  * Compact ticker universe for Cmd+K and valuation-refresh universe capture.
  * Tagged with "company-universe" separately from "companies" so scope:"universe"

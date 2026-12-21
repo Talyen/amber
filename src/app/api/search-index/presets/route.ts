@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getFundamentalsIndex } from "@/data/repository";
+import { compactScenarioBasis } from "@/data/search-index";
 import type { PresetValuationEntry } from "@/lib/valuation-presets";
 
 export const revalidate = 604800;
@@ -13,7 +14,7 @@ export async function GET() {
   const payload: PresetValuationEntry[] = index.map((entry) => ({
     ticker: entry.ticker,
     ...(entry.revenueCagr !== undefined ? { revenueCagr: entry.revenueCagr } : {}),
-    scenarioBasis: entry.scenarioBasis,
+    scenarioBasis: compactScenarioBasis(entry.scenarioBasis),
   }));
   return NextResponse.json(payload, {
     headers: {

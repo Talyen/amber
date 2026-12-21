@@ -9,6 +9,8 @@ import {
   getSearchIndex,
 } from "@/data/repository";
 import { toExploreEntry } from "@/data/search-index";
+import { featuredTickers } from "@/lib/financial-trends";
+import { DISCOVERY_LENSES } from "@/lib/insights";
 
 export const revalidate = 604800;
 
@@ -72,6 +74,38 @@ export default async function HomePage() {
     getInsiderBuySummaries(),
     getMaterialEventSummaries(),
   ]);
+  const exploreEntries = entries.map(toExploreEntry);
+  const lensContext = {
+    insiderBuySummaries,
+    materialEventSummaries,
+    insiderBuyTickers: new Set(Object.keys(insiderBuySummaries)),
+    materialEventTickers: new Set(Object.keys(materialEventSummaries)),
+  };
+  const initialLensCounts: Record<string, number> = {};
+  for (const lens of DISCOVERY_LENSES) {
+    let count = 0;
+    for (const entry of exploreEntries) {
+      if (lens.filter(entry, lensContext)) count++;
+    }
+    initialLensCounts[lens.id] = count;
+  }
+  const sectorCounts = new Map<string, number>();
+  for (const entry of exploreEntries) {
+    sectorCounts.set(entry.sector, (sectorCounts.get(entry.sector) ?? 0) + 1);
+  }
+  const initialSectors = [...sectorCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([sector]) => sector);
+  const featuredSet = new Set<string>(featuredTickers);
+  const sortedByCap = [...exploreEntries].sort((a, b) => b.marketCap - a.marketCap);
+  const initialEntries = sortedByCap.slice(0, 40);
+  const included = new Set(initialEntries.map((entry) => entry.ticker));
+  for (const entry of sortedByCap) {
+    if (featuredSet.has(entry.ticker) && !included.has(entry.ticker)) {
+      initialEntries.push(entry);
+      included.add(entry.ticker);
+    }
+  }
 
   return (
     <>
@@ -81,7 +115,12 @@ export default async function HomePage() {
       />
       <SignalIndex
         footerDisclosure={<HomepageAboutDisclosure />}
-        entries={entries.map(toExploreEntry)}
+        entries={initialEntries}
+        partialCatalog
+        prefetchFullCatalog
+        initialTotalCount={exploreEntries.length}
+        initialSectors={initialSectors}
+        initialLensCounts={initialLensCounts}
         insiderBuySummaries={insiderBuySummaries}
         materialEventSummaries={materialEventSummaries}
       />

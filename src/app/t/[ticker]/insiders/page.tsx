@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { getCompanySnapshot, getInsiderTrades } from "@/data/repository";
+import { getCompanyIdentity, getInsiderTrades } from "@/data/repository";
 import { getTopWedgeStaticParams } from "../_shared";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -34,7 +34,7 @@ export async function generateMetadata({
   params,
 }: TickerInsidersProps): Promise<Metadata> {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: false, omitGlobalCompaniesTag: true });
+  const company = await getCompanyIdentity(ticker);
   if (!company) return { title: "Ticker Not Found" };
 
   const trades = await getInsiderTrades(company.ticker, { omitGlobalInsidersTag: true });
@@ -63,7 +63,7 @@ export async function generateMetadata({
 
 export default async function TickerInsidersPage({ params }: TickerInsidersProps) {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: false, omitGlobalCompaniesTag: true });
+  const company = await getCompanyIdentity(ticker);
   if (!company) notFound();
 
   const trades = await getInsiderTrades(company.ticker, { omitGlobalInsidersTag: true });

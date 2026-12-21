@@ -88,14 +88,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
+  const entryFilingLastModified = (entry?: (typeof entries)[number]): Date | undefined =>
+    parseDate(entry?.lastFilingDate);
+
   // Programmatically generate 250+ high-intent same-sector peer comparison URLs
   const compareRoutes: MetadataRoute.Sitemap = buildSitemapCompareSlugs(entries).map(
-    (slug) => ({
-      url: `${SITE_URL}/compare/${slug}`,
-      ...freshMod,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    })
+    (slug) => {
+      const pairDates = slug
+        .toUpperCase()
+        .split("-VS-")
+        .map((ticker) => entryFilingLastModified(entryByTicker.get(ticker)))
+        .filter((d): d is Date => Boolean(d));
+      const latestPairFiling = pairDates.length
+        ? new Date(Math.max(...pairDates.map((d) => d.getTime())))
+        : undefined;
+      return {
+        url: `${SITE_URL}/compare/${slug}`,
+        ...(latestPairFiling ? { lastModified: latestPairFiling } : freshMod),
+        changeFrequency: "weekly",
+        priority: 0.8,
+      };
+    }
   );
 
   const topTickers = [...entries]
@@ -117,31 +130,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Focus sitemap crawl budget for wedge sub-routes (/sbc, /valuation, /filings) on top 150 issuers by market cap;
   // all other issuers remain accessible and internally linked from their main ticker page.
   const wedgeRoutes: MetadataRoute.Sitemap = topTickers.flatMap((t) => {
-    const mod = entryLastModified(entryByTicker.get(t));
-    const modField = mod ? { lastModified: mod } : {};
+    const entry = entryByTicker.get(t);
+    const valuationMod = entryLastModified(entry);
+    const filingMod = entryFilingLastModified(entry) ?? valuationMod;
+    const valuationModField = valuationMod ? { lastModified: valuationMod } : {};
+    const filingModField = filingMod ? { lastModified: filingMod } : {};
     return [
       {
         url: `${SITE_URL}/t/${t}/sbc`,
-        ...modField,
+        ...filingModField,
         changeFrequency: "weekly" as const,
         priority: 0.72,
       },
       {
         url: `${SITE_URL}/t/${t}/valuation`,
-        ...modField,
+        ...valuationModField,
         changeFrequency: "weekly" as const,
         priority: 0.72,
       },
       {
         url: `${SITE_URL}/t/${t}/filings`,
-        ...modField,
-        changeFrequency: "daily" as const,
+        ...filingModField,
+        changeFrequency: "weekly" as const,
         priority: 0.7,
       },
       {
         url: `${SITE_URL}/t/${t}/insiders`,
-        ...modField,
-        changeFrequency: "daily" as const,
+        ...filingModField,
+        changeFrequency: "weekly" as const,
         priority: 0.7,
       },
     ];

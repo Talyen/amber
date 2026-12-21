@@ -62,6 +62,13 @@ export default async function LensPage({
   const matchedEntries = exploreEntries
     .filter((entry) => lens.filter(entry, lensContext))
     .sort((a, b) => lens.sort(a, b, lensContext));
+  const sectorCounts = new Map<string, number>();
+  for (const entry of exploreEntries) {
+    sectorCounts.set(entry.sector, (sectorCounts.get(entry.sector) ?? 0) + 1);
+  }
+  const initialSectors = [...sectorCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([sector]) => sector);
   const initialLensCounts: Record<string, number> = {};
   for (const candidate of DISCOVERY_LENSES) {
     let count = 0;
@@ -100,6 +107,7 @@ export default async function LensPage({
       <SignalIndex
         entries={matchedEntries}
         partialCatalog
+        initialSectors={initialSectors}
         initialLensId={lens.id}
         initialLensCounts={initialLensCounts}
         lensReport={{

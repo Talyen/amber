@@ -1,4 +1,4 @@
-import { getCompanySnapshot, getInsiderTrades } from "@/data/repository";
+import { getCompanyFilingDiffs, getCompanyIdentity, getInsiderTrades } from "@/data/repository";
 import { formatCurrencyCompact } from "@/lib/finance";
 import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -24,11 +24,14 @@ export async function GET(
   { params }: { params: Promise<{ ticker: string }> }
 ) {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: false, omitGlobalCompaniesTag: true });
+  const company = await getCompanyIdentity(ticker);
   if (!company) {
     return new Response("Ticker not found", { status: 404 });
   }
-  const insiders = await getInsiderTrades(company.ticker, { omitGlobalInsidersTag: true });
+  const [filingDiffs, insiders] = await Promise.all([
+    getCompanyFilingDiffs(company.ticker),
+    getInsiderTrades(company.ticker, { omitGlobalInsidersTag: true }),
+  ]);
 
   const items: Array<{
     title: string;
@@ -38,7 +41,7 @@ export async function GET(
     description: string;
   }> = [];
 
-  for (const d of company.filingDiffs.slice(0, 20)) {
+  for (const d of (filingDiffs ?? []).slice(0, 20)) {
     const pub = new Date(`${d.filingDate}T12:00:00Z`);
     items.push({
       title: `${d.filingType}: ${d.headline}`,
