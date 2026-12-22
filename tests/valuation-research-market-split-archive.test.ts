@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { sha256 } from "../scripts/valuation-research-engine-archive.ts";
 import {
+  downloadSplitSource,
   latestHostedMarketSplitSnapshot,
   saveHostedMarketSplitSnapshot,
   type SplitSnapshot,
@@ -48,4 +49,28 @@ test("hosted split snapshots preserve the original observation and verify point-
   await db.query("update valuation_research_source_objects set gzip_sha256 = $1, gzip_base64 = $2",
     [sha256(invalid), invalid.toString("base64")]);
   await assert.rejects(latestHostedMarketSplitSnapshot(cutoff), /Expected values to be strictly equal/);
+});
+
+test("split downloads retry stalled and failing requests, then give up", async (t) => {
+  t.mock.method(console, "error", () => undefined);
+  const timeout = () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); };
+  const status = (code: number) => () => new Response("unavailable", { status: code });
+  const ok = () => new Response(csv);
+  let calls = 0;
+  const respond = (...steps: (() => Response)[]) => {
+    calls = 0;
+    t.mock.method(globalThis, "fetch", async () => steps[Math.min(calls++, steps.length - 1)]());
+    return downloadSplitSource("https://www.dolthub.com/fixture", [0, 0]);
+  };
+
+  assert.deepEqual(await respond(timeout, status(503), ok), csv);
+  assert.equal(calls, 3);
+  await assert.rejects(respond(timeout), /aborted due to timeout/);
+  assert.equal(calls, 3);
+  await assert.rejects(respond(status(429)), /HTTP 429/);
+  assert.equal(calls, 3);
+  await assert.rejects(respond(status(404), ok), /HTTP 404/);
+  assert.equal(calls, 1);
+  await assert.rejects(respond(() => new Response(""), ok), /response size/);
+  assert.equal(calls, 1);
 });

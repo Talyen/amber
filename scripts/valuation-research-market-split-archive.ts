@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { Client } from "pg";
 import { encode, sha256 } from "./valuation-research-engine-archive.ts";
@@ -72,16 +73,34 @@ export function latestMarketSplitSnapshot(root: string, observedBy: number) {
   return candidates.length ? readMarketSplitSnapshot(root, candidates[0].name.slice(0, -5), observedBy) : null;
 }
 
-async function download(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(25_000) });
-  if (!response.ok) throw new Error(`DoltHub HTTP ${response.status} while retrieving split evidence.`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (!bytes.length || bytes.length > inputLimit) throw new Error("Unexpected split source response size.");
-  return bytes;
+// DoltHub sometimes stalls or returns a server error. Both sources are read-only, so ask again before losing the day's snapshot.
+export async function downloadSplitSource(url: string, retryDelays: readonly number[] = [5_000, 15_000]) {
+  for (let attempt = 0; ; attempt++) {
+    let failure: Error;
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(25_000) });
+      if (response.ok) {
+        const bytes = Buffer.from(await response.arrayBuffer());
+        if (bytes.length && bytes.length <= inputLimit) return bytes;
+        failure = new Error("Unexpected split source response size.");
+        attempt = retryDelays.length;
+      } else {
+        await response.body?.cancel();
+        failure = new Error(`DoltHub HTTP ${response.status} while retrieving split evidence.`);
+        if (response.status !== 408 && response.status !== 429 && response.status < 500) attempt = retryDelays.length;
+      }
+    } catch (error) {
+      failure = new Error(`DoltHub request failed while retrieving split evidence: ${error instanceof Error ? error.message : error}`,
+        { cause: error });
+    }
+    if (attempt >= retryDelays.length) throw failure;
+    console.error(`${failure.message} Retrying (${attempt + 1} of ${retryDelays.length}).`);
+    await sleep(retryDelays[attempt]);
+  }
 }
 
 async function currentRevision() {
-  const response = JSON.parse((await download(queryUrl)).toString("utf8"));
+  const response = JSON.parse((await downloadSplitSource(queryUrl)).toString("utf8"));
   assert.equal(response.query_execution_status, "Success");
   assert.equal(response.repository_owner, "post-no-preference");
   assert.equal(response.repository_name, "stocks");
@@ -93,7 +112,7 @@ async function currentRevision() {
 
 async function fetchSnapshot(revision: string) {
   const source = csvUrl(revision);
-  const bytes = await download(source);
+  const bytes = await downloadSplitSource(source);
   const snapshot: SplitSnapshot = { schemaVersion: 1, revision, observedAt: new Date().toISOString(), source,
     csvSha256: sha256(bytes), ...summarize(readDoltSplitCsv(bytes)) };
   return { snapshot, bytes };
