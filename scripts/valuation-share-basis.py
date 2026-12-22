@@ -2,6 +2,7 @@
 from datetime import datetime
 from decimal import Decimal
 import math
+from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
 ZONE = ZoneInfo("America/New_York")
@@ -61,6 +62,67 @@ def price_mark(document, ticker, exchange, day, report_end, splits=(), previous_
     if not isinstance(value, (float, int)) or not math.isfinite(value) or value <= 0:
         return None, "same-session-price-unavailable"
     return float(Decimal(str(value)).quantize(Decimal("0.01"))), None
+
+
+def listed_class_shares(instance, issuer, ticker, filing, periods, tree):
+    """Read a listed class's diluted shares when they already count every class as converted.
+
+    The class qualifies only if consolidated net income divided by its diluted shares gives
+    its own reported diluted EPS in both periods.
+    """
+    try:
+        document = ElementTree.fromstring(instance)
+    except (ElementTree.ParseError, TypeError):
+        return None
+    contexts = {}
+    for context in document.findall("{*}context"):
+        identifier = context.findtext("{*}entity/{*}identifier") or ""
+        members = [(item.get("dimension", "").split(":")[-1], (item.text or "").strip())
+                   for item in context.iter() if item.tag.endswith("}explicitMember")]
+        if (identifier.isdigit() and int(identifier) == int(issuer) and len(members) == 1
+                and members[0][0] == "StatementClassOfStockAxis"
+                and not any(item.tag.endswith("}typedMember") for item in context.iter())):
+            contexts[context.get("id")] = (members[0][1], context.findtext("{*}period/{*}startDate"),
+                                           context.findtext("{*}period/{*}endDate"))
+    listed = {contexts[item.get("contextRef")][0] for item in document.findall("{*}TradingSymbol")
+              if item.get("contextRef") in contexts
+              and (item.text or "").strip().upper().replace(".", "-") == ticker}
+    if len(listed) != 1:
+        return None
+    member, = listed
+
+    def reported(tag, span):
+        values = set()
+        for item in document.findall("{*}" + tag):
+            if contexts.get(item.get("contextRef")) != (member, span["start"], span["end"]):
+                continue
+            try:
+                decimals = item.get("decimals")
+                rounding = 0 if decimals in (None, "INF") else 0.5 * 10 ** -int(decimals)
+                values.add((float(item.text), rounding))
+            except (TypeError, ValueError, OverflowError):
+                return None
+        return values.pop() if len(values) == 1 else None
+
+    receipts = {}
+    for term in ("current", "prior"):
+        span = periods[term]
+        shares = reported("WeightedAverageNumberOfDilutedSharesOutstanding", span)
+        eps = reported("EarningsPerShareDiluted", span)
+        income = {row["val"] for row in tree.get("NetIncomeLoss", {}).get("units", {}).get("USD", [])
+                  if row["accn"] == filing["accession"] and row["filed"] == filing["filed"]
+                  and (row.get("start"), row["end"]) == (span["start"], span["end"])}
+        if shares is None or eps is None or len(income) != 1 or shares[0] <= 0 or eps[0] < 0.10:
+            return None
+        earnings, = income
+        tolerance = 0.00501 + eps[0] * shares[1] / shares[0]
+        if abs(earnings / shares[0] - eps[0]) > tolerance:
+            return None
+        receipts[term] = {"reportedShares": shares[0], "dilutedEps": eps[0], "earningsUsd": earnings}
+    current, prior = receipts["current"]["reportedShares"], receipts["prior"]["reportedShares"]
+    return {"accession": filing["accession"], "current": current, "prior": prior,
+            "logShareGrowth": math.log(current / prior),
+            "classEvidence": {"class": member, "periods": receipts}}
 
 
 def share_unit_evidence(tree, filing, periods, shares):

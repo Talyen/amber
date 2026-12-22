@@ -122,7 +122,7 @@ def capture_calculations(packet):
             continue
         tree = docs[1]["facts"].get("us-gaap", {})
         periods, shares, net, _ = CURRENT["filing_inputs"](tree, filing, universe["formation"])
-        if periods is None or (shares and net is not None and net > 0 and periods["current"]["operatingIncome"] > 0
+        if periods is None or not shares or (net is not None and net > 0 and periods["current"]["operatingIncome"] > 0
                                and competing_revenue_facts(tree, filing, periods, CURRENT["REVENUE"])):
             candidates.append((row, filing))
 

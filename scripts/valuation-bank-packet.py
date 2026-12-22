@@ -50,6 +50,11 @@ EARNINGS = ["NetIncomeLossAvailableToCommonStockholdersBasic"]
 COMMON_DIVIDENDS = ["PaymentsOfDividendsCommonStock"]
 COMMON_BUYBACKS = ["PaymentsForRepurchaseOfCommonStock"]
 DEFAULT_PAYOUT_RATIO = 0.45
+# Intangible balances printed in the tangible common equity table of filings that leave
+# them untagged. Keyed by issuer and accession, so a filing without a reviewed entry
+# keeps the ordinary tag requirements.
+VERIFIED_INTANGIBLES = json.loads(
+    (Path(__file__).resolve().parents[1] / "src/data/verified-bank-intangibles.json").read_text())
 
 
 class Unavailable(ValueError):
@@ -130,12 +135,24 @@ def reconcile_preferred_equity(tags, equity, accession, end):
     }
 
 
-def tangible_equity(tags, accession, end):
+def verified_intangibles(tags, cik, accession, end):
+    """Use reviewed balances only while the filing's tagged goodwill still agrees with them."""
+    entry = VERIFIED_INTANGIBLES.get(cik, {}).get(accession)
+    if entry is None or entry["periodEnd"] != end:
+        return None
+    goodwill = fact(tags, ["Goodwill"], "USD", accession, end)
+    if goodwill is None or goodwill["value"] != entry["goodwillUsd"]:
+        return None
+    return {"value": entry["goodwillUsd"] + entry["otherIntangiblesUsd"], "tags": [goodwill["tag"]],
+            "otherIntangiblesUsd": entry["otherIntangiblesUsd"], "source": entry["source"]}
+
+
+def tangible_equity(tags, accession, end, cik=None):
     equity = fact(tags, EQUITY, "USD", accession, end)
     preferred = fact(tags, PREFERRED, "USD", accession, end)
     if preferred is None and equity is not None:
         preferred = reconcile_preferred_equity(tags, equity, accession, end)
-    intangible = fact(tags, INTANGIBLE_TOTAL, "USD", accession, end)
+    intangible = verified_intangibles(tags, cik, accession, end) or fact(tags, INTANGIBLE_TOTAL, "USD", accession, end)
     if intangible is None:
         goodwill = fact(tags, ["Goodwill"], "USD", accession, end)
         other = fact(tags, OTHER_INTANGIBLES, "USD", accession, end)
@@ -240,7 +257,7 @@ def bank_inputs(roster, facts, chart_response, session, cutoff, catalog):
         raise Unavailable("A timely periodic filing is unavailable.")
     current = filings[0]
     tags = facts["us-gaap"]
-    equity, equity_inputs = tangible_equity(tags, current["accession"], current["period"])
+    equity, equity_inputs = tangible_equity(tags, current["accession"], current["period"], cik)
     shares = fact(tags, ["CommonStockSharesOutstanding"], "shares", current["accession"], current["period"])
     share_date = current["period"]
     if shares is None:
@@ -273,7 +290,7 @@ def bank_inputs(roster, facts, chart_response, session, cutoff, catalog):
     years = [int(f["period"][:4]) for f in annuals]
     if any(a - b != 1 for a, b in zip(years, years[1:])):
         raise Unavailable("Consecutive annual filings are unavailable.")
-    equity_history = [tangible_equity(tags, f["accession"], f["period"])[0] for f in annuals]
+    equity_history = [tangible_equity(tags, f["accession"], f["period"], cik)[0] for f in annuals]
     returns = []
     payout_periods = []
     for index, filing in enumerate(annuals[:3]):

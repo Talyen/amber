@@ -58,6 +58,11 @@ AMBIGUOUS_TERM_NAME = re.compile(
 )
 STATEMENT_NAME = re.compile(r"statement.*(?:income|earning|operation)|(?:income|earning|operation).*statement", re.IGNORECASE)
 NOTE_NAME = re.compile(r"detail|schedule|segment|taxescomponent|incometax|reconciliation", re.IGNORECASE)
+# Issuer lines whose names are ambiguous but whose filed breakdown is entirely nonoperating.
+# IBM itemizes currency, derivatives, interest income, securities, retirement costs and other
+# items under "Other (income) and expense" in every periodic filing:
+# https://www.sec.gov/Archives/edgar/data/51143/000005114326000095/ibm-20260930.htm
+REVIEWED_NONOPERATING = {51143: {"ibm_OtherExpenseAndIncome"}}
 MIXED_OPERATING_NAME = re.compile(r"operatingandnonoperating|nonoperatingandoperating", re.IGNORECASE)
 
 
@@ -181,7 +186,7 @@ def supported_recipes(calculation, instance=None, issuer=None, spans=(), recipes
     return supported_statement_recipes(document, reported_instance_facts(instance, issuer), spans, recipes)
 
 
-def supported_statement_recipes(document, facts, spans, recipes):
+def supported_statement_recipes(document, facts, spans, recipes, reviewed=frozenset()):
     verified = defaultdict(set)
 
     for link in income_statement_links(document):
@@ -208,6 +213,9 @@ def supported_statement_recipes(document, facts, spans, recipes):
                 invalid[0] = True
                 return
             local = label.split("_", 1)[-1]
+            if label in reviewed:
+                terms[label] += multiplier
+                return
             if label != root and (MIXED_OPERATING_NAME.search(local) or AMBIGUOUS_TERM_NAME.search(local)):
                 invalid[0] = True
                 return
@@ -265,7 +273,7 @@ def extension_recipes(calculation):
     return extension_recipes_from_statement(document)
 
 
-def extension_recipes_from_statement(document):
+def extension_recipes_from_statement(document, reviewed=frozenset()):
     recipes = set()
     root = "us-gaap_" + PRETAX
     for link in income_statement_links(document):
@@ -291,6 +299,9 @@ def extension_recipes_from_statement(document):
                 invalid[0] = True
                 return
             local = label.split("_", 1)[-1]
+            if label in reviewed:
+                terms[label] += multiplier
+                return
             if label != root and (MIXED_OPERATING_NAME.search(local) or AMBIGUOUS_TERM_NAME.search(local)):
                 invalid[0] = True
                 return
@@ -352,9 +363,10 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
     except ElementTree.ParseError:
         return periods, shares, net, exposure, None
     reported = reported_instance_facts(instance, issuer)
+    reviewed = REVIEWED_NONOPERATING.get(int(issuer), frozenset())
     candidates = {(method, terms): reconcile_recipe(fact_tree, filing, terms) for method, terms in RECIPES}
     spans = {(fact["start"], fact["end"]) for facts in candidates.values() for fact in facts}
-    supported = supported_statement_recipes(document, reported, spans, RECIPES)
+    supported = supported_statement_recipes(document, reported, spans, RECIPES, reviewed)
     for method, terms in RECIPES:
         verified_spans = supported.get((method, terms), set())
         reconciled = []
@@ -380,7 +392,7 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
     # Discover the filed nonoperating terms from the original statement tree.
     # Issuer extensions come from its unsegmented instance. Both standard tags
     # and extensions must reconcile to the original statement for each period.
-    dynamic = extension_recipes_from_statement(document)
+    dynamic = extension_recipes_from_statement(document, reviewed)
     if dynamic:
         expanded = dict(fact_tree)
         for _, terms in dynamic:
@@ -398,7 +410,7 @@ def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, d
                 expanded[tag] = {"units": {"USD": rows}}
         candidates = {(method, terms): reconcile_recipe(expanded, filing, terms) for method, terms in dynamic}
         spans = {(fact["start"], fact["end"]) for facts in candidates.values() for fact in facts}
-        supported = supported_statement_recipes(document, reported, spans, dynamic)
+        supported = supported_statement_recipes(document, reported, spans, dynamic, reviewed)
         accepted = defaultdict(set)
         tags = set()
         for (method, terms), rows in candidates.items():

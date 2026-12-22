@@ -212,6 +212,10 @@ def qualify(packets, previous=None):
                     CURRENT, tree, filing, formation, calculation, instance, cik)
                 if operating_source:
                     operating_source["filingEvidence"] = calculation_source
+                if periods and not shares and instance:
+                    shares = SHARE_BASIS["listed_class_shares"](instance, cik, ticker, filing, periods, tree)
+                    if shares:
+                        shares["filingEvidence"] = calculation_source["instance"]
             if exposure:
                 result, = FINANCE["route_companies"]([{"sic": sic, "businessFacts": exposure}])
                 route = result["route"]
