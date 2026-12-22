@@ -38,7 +38,6 @@ export function* getStaticCompaniesWithFilings() {
   }
 }
 
-export const FEATURED_TICKERS = ["PLTR", "NVDA", "MSFT", "SNOW", "SHOP", "COST"];
 let companyIndexByTicker: Map<string, number> | undefined;
 
 export function getCompany(ticker: string): CompanySnapshot | undefined {

@@ -1261,13 +1261,3 @@ export async function getMaterialEventSummaries() {
     return {};
   }
 }
-
-export async function getInsiderBuyTickers(): Promise<string[]> {
-  const map = await getInsiderBuySummaries();
-  return Object.keys(map);
-}
-
-export async function getMaterialEventTickers(): Promise<string[]> {
-  const map = await getMaterialEventSummaries();
-  return Object.keys(map);
-}

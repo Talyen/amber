@@ -835,11 +835,6 @@ export function computeScenarioProjection(basis: ScenarioBasis, assumptions: Sce
   return inputs && computeFiveYearScenario(inputs);
 }
 
-export function computeScenarioFairValue(basis: ScenarioBasis, assumptions: ScenarioAssumptions): number | null {
-  const inputs = scenarioProjectionInputs(basis, assumptions);
-  return inputs && projectFiveYearCashFlows(inputs).fairValueToday;
-}
-
 export function computeScenarioReturn(basis: ScenarioBasis, assumptions: ScenarioAssumptions) {
   const inputs = scenarioProjectionInputs(basis, assumptions);
   if (!inputs) return null;

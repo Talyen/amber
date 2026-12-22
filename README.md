@@ -64,11 +64,10 @@ The nightly job screens up to 900 Nasdaq and NYSE issuers from the SEC ticker di
 
 The company page, Underpriced screener, portfolio, comparison tools, and public APIs use one published five-year valuation per security. Each record identifies its method, valuation date, price basis, and source filing, or explains why a value is unavailable. User scenarios and reverse DCF have their own labels.
 
-- [Valuation methods, coverage, refresh and recovery](docs/OPERATING_VALUATION.md)
-- [Standard valuation design and cutover record](docs/STANDARD_VALUATION_PLAN.md)
-- [Research evidence and historical limitations](docs/VALUATION_RESEARCH_EVIDENCE.md)
+- [Valuation methods, coverage, refresh, recovery and rules for changing them](docs/OPERATING_VALUATION.md)
+- [Research decision, evidence and historical limitations](docs/VALUATION_RESEARCH.md)
 - [Restore the frozen research package](docs/VALUATION_RESEARCH_RECOVERY.md)
-- [Prospective capture and historical replay commands](research/valuation/README.md)
+- [Prospective capture, replay commands and study index](research/valuation/README.md)
 
 ## Production Releases
 
@@ -91,11 +90,10 @@ Run `pnpm analytics:report 14` with a configured database to view aggregate char
 | Document | Covers |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | How agents and maintainers check, commit, migrate and release |
-| [Designing Amber](docs/DESIGN.md) | Interaction, layout and copy principles for every change to the UI |
-| [Research UI review](docs/RESEARCH_UI_REVIEW.md) | Decisions from the research UI review and how the featured figures are calculated |
+| [Designing Amber](docs/DESIGN.md) | Interaction, layout and copy principles for every change to the UI, and how the featured figures are calculated |
 | Valuation docs (see [Amber valuations](#amber-valuations)) | Method, coverage, publication, replay and research recovery |
 | [MCP distribution](docs/MCP_DISTRIBUTION.md) | Registry listing, client setup and the MCP smoke test |
-| [Post-launch plan](docs/POST_LAUNCH_PLAN.md) | Distribution checklist and open growth work |
+| [Post-launch plan](docs/POST_LAUNCH_PLAN.md) | Listing status, published stories and open growth work |
 | [Launch drafts](docs/launch/) | Drafts behind published research stories |
 | [Python client](clients/python/README.md) | Using and publishing the `amber-finance` client |
 

@@ -35,13 +35,24 @@ Anthropic trades on Nasdaq as ANT. Its November prospectus supplies three fiscal
 
 ## What the historical tests support
 
-On 80 matched large-company observations across eight overlapping dates, the operating candidate's average absolute five-year price error was $64.58 per $100 of starting price, versus $78.92 for fixed 8% annual growth and $73.50 for 10%. The five-largest-company subset also favored the model. The separate test of individual stock picks was mixed. The expanded set of peers and companies has less historical evidence than the original group. [Operating research decision and evidence](VALUATION_RESEARCH_PLAN.md)
+On 80 matched large-company observations across eight overlapping dates, the operating candidate's average absolute five-year price error was $64.58 per $100 of starting price, versus $78.92 for fixed 8% annual growth and $73.50 for 10%. The five-largest-company subset also favored the model. The separate test of individual stock picks was mixed. The expanded set of peers and companies has less historical evidence than the original group. [Operating research decision and evidence](VALUATION_RESEARCH.md)
 
 The bank replay uses the latest quarterly balance sheet available on each June formation date, as the published model does. Both versions use identical filings, prices and capital assumptions. Across 18 of 56 candidate observations (three banks, seven overlapping June dates from 2015 through 2021), using filed payouts reduced mean absolute five-year share-price error from $34.01 to $29.56 per $100 of starting price. Each date receives equal weight, and each bank within a date receives equal weight. Only two banks supplied enough dividend history to change a forecast. [Bank development results](../research/valuation/bank-largecap-development-receipt.json)
 
 A second check started with all 122 common equity holdings in the regional-bank ETF KRE’s March 2020 filing and excluded previously tested issuers. Eleven banks supported a June 2020 forecast. Ten had a June 2025 closing price independently confirmed against the fund’s reported position in the same share class. The filed payout changed six forecasts. Five moved closer to the realized price and one moved farther away. Mean absolute error fell from $71.05 to $63.43 per $100 of starting price. The fixed payout underestimated all ten terminal prices. The revised model underestimated eight. The small samples, incomplete filing coverage and single regional-bank formation date limit generalization. Both tests measure share prices and exclude dividends from the realized outcome. [Regional-bank inputs and exclusions](../research/valuation/bank-regional-development-panel.json), [Scored results](../research/valuation/bank-regional-development-receipt.json)
 
 To reproduce either set of scores, pass its development panel and an output path to `node --experimental-strip-types scripts/valuation-bank-benchmark.ts`. The receipts include both payout assumptions’ five-year targets for every matched observation.
+
+## Rules for changing the method
+
+Keep one official answer per security. The calculation, the rule that selects a method by business type, and the reader that serves the published result stay in distinct roles: a page reads the result, and a refresh invokes the engine.
+
+- **Five-year target** means the expected price of one share at the end of year five. Track dividends separately when scoring total shareholder returns. Express both the forecast and observed price on a verified comparable share basis.
+- **Fair value** is the model's estimate at the valuation date. For the released operating method, preserve the calculation that discounts the five-year target at the stated hurdle rate. Where a method explicitly values interim distributions, reconcile their present value and the terminal value. Document how much comes from each.
+- **Price comparison** uses one shared calculation. Discount is `1 − price / fair value`. Upside is `fair value / price − 1`. A $100 fair value gives an $80 entry ceiling at a 20% margin of safety and 25% upside at that price. Retain the original close and its date. A later quote can produce a dated comparison after identity and split checks. If comparability is uncertain, show the last verified comparison with its date.
+- **A new method** needs a distinct economic reason, obtainable inputs and a historical comparison. Document its selection rule before observing outcomes. Use the coverage report (`pnpm valuation:coverage`) to choose which gap to close next.
+- **Historical tests** use point-in-time filings and the share class available on each forecast date. Compare matched five-year price errors against the fixed 8% and 10% paths, report the largest issuers separately, evaluate the 20% discount calls separately, and report missing outcomes, delistings, mergers and repeated issuers.
+- **Refreshes** publish a whole version atomically and reproduce the same output from the same inputs. A failed refresh leaves the last verified snapshot in place with its original date.
 
 ## Publication and recovery
 

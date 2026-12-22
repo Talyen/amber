@@ -1,6 +1,6 @@
 # Prospective valuation capture
 
-For the five-year company valuation, start with the [research plan and results](../../docs/VALUATION_RESEARCH_PLAN.md). The [recovery guide](../../docs/VALUATION_RESEARCH_RECOVERY.md) covers running the research from a private filesystem archive while Neon is unavailable.
+For the five-year company valuation, start with the [research plan and results](../../docs/VALUATION_RESEARCH.md). The [recovery guide](../../docs/VALUATION_RESEARCH_RECOVERY.md) covers running the research from a private filesystem archive while Neon is unavailable.
 
 ## Rapid long-horizon development tests
 
@@ -55,3 +55,16 @@ The quarterly review compares both frozen engines with the registered controls. 
 The public quarterly review reports formation coverage before outcomes mature. It uses the financial receipt pinned by the frozen forecast to recover the screened security roster, identity and financial-input attrition, fund-sleeve counts, and the same-input shareholder-IRR and cash-yield ranking counts by market-cap group. It verifies each frozen ranking against its original forecast rows and identifies groups below the distinct-issuer floor. These counts describe the screened public-source research universe; they do not measure realized investment performance.
 
 The weekday SEC Form 25 collector retains the original master index with the dated notice record. Hosted holding coverage looks back 90 calendar days before formation and matches those notices to frozen issuers and reports the affected intended portfolio weights as review leads. The index match uses the filer CIK, so an exchange-filed notice under a different CIK can be missed. An issuer-level notice does not establish which share class exited or its recovery. Older notice records without the original index stay labeled unverified until the exact source is retained; an absence of archived notices does not establish that no notice exists.
+
+## Development studies
+
+Each study keeps its frozen inputs, forecasts, outcomes and scores beside its write-up in this directory.
+
+| Study | Write-up |
+| --- | --- |
+| Large profitable companies and sales efficiency, December 2026 cohorts | [Protocol](large-company-and-sales-efficiency-protocol.md), [results](december-cohort-results.md) |
+| Loss-making companies over five years | [Protocol](loss-making-five-year-protocol.md) |
+| Cloud companies across market cycles | [Protocol](cloud-cycle-protocol.md), [2017 continuation](cloud-continuation-study.md) |
+| Semiconductor rebounds | [Protocol](semiconductor-rebound-protocol.md), [results](semiconductor-rebound-results.md) |
+| Anthropic compute scenarios | [Valuation](anthropic-compute.md), [forecast checkpoint](anthropic-compute-checkpoint-2026-12-03.md) |
+| Fair value sensitivity to operating assumptions | [Company comparison](company-comparison-2026-12-03.md) |

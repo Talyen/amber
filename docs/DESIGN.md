@@ -31,6 +31,14 @@ Progressive disclosure has a limit. **Keep information visible when leaving it o
 - Keep language specific and human. “Understand any public company in 60 seconds.” gives visitors a reason to start. A permanent count explaining that all five comparison slots are full adds little when the five tickers and their remove controls are already visible.
 - Use sentence case. Avoid middle dots and em dashes throughout Amber. Prefer layout, natural phrasing and short sentences.
 
+## Reading the figures
+
+- Five consecutive fiscal labels span four annual growth intervals. Shorter histories use their actual span. Trailing figures stay out of annual charts. Missing years are gaps, and growth from losses is unavailable.
+- EPS here uses net income divided by diluted shares. FCF per share uses operating cash flow less capital spending. True FCF also deducts stock compensation. Featured charts use fiscal years, while the screener can use trailing cash flow.
+- Equity-based financial businesses show book value per share and net margin in place of operating cash flow and operating margin. ROIC uses the existing quality calculation and its 21% normalized tax assumption.
+- The sensitivity chart changes the discount rate by two percentage points either way with the operating target fixed. Bank scenarios rerun the bank model with starting returns on tangible equity moved by two points within its limits. These illustrative cases do not assign probabilities or alter published valuations.
+- The largest tested effect comes from the matching valuation record. The overview explains missing estimates and keeps the date of the model comparison distinct from newer quotes.
+
 ## Review a change
 
 Look at the same data before and after, on desktop and phone. Try the first visit, a populated view, an empty result and recovery from a mistake.

@@ -1,6 +1,6 @@
 # Working on Amber
 
-Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock analysis built from SEC filings. The [README](README.md) covers local setup, the CI check suite and a map of the documentation; [docs/](docs/) holds the valuation method ([standard valuation](docs/STANDARD_VALUATION_PLAN.md), [methods](docs/OPERATING_VALUATION.md)) and research records.
+Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock analysis built from SEC filings. The [README](README.md) covers local setup, the CI check suite and a map of the documentation; [docs/](docs/) holds the valuation method ([Amber's standard valuation](docs/OPERATING_VALUATION.md)) and research records.
 
 - For UI, UX, charts and product copy, follow [Designing Amber](docs/DESIGN.md). Let the data and controls explain the interaction, reveal detail when it becomes useful, and keep material caveats visible. Avoid middle dots and em dashes throughout the repository.
 - For changes to a chart or valuation display, trace one representative company and period from the source data to the displayed value. Check the units, date and rounding, then check what the user sees when a required input is missing. Flag conflicting figures and explain which source governs.
