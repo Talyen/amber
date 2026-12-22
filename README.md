@@ -51,7 +51,7 @@ This suite runs in CI on pull requests and pushes to `main`. Run the relevant pa
 
 `build:fixture` builds without `.env.local` database credentials, as CI does, so prerendered pages match the bundled data the browser tests serve.
 
-Set `AMBER_TEST_POSTGRES_URL` to a disposable local Postgres server and put `psql` on your PATH to include the Postgres concurrency and browser API tests.
+Set `AMBER_TEST_POSTGRES_URL` to a disposable local Postgres server and put `psql` on your PATH to include the Postgres concurrency and browser API tests. For changes to Sunday Signal or Resend email, also run `AMBER_TEST_DIGEST_RESEND=1 pnpm test:browser tests/browser/launch-distribution.spec.ts --grep "confirms signup"` with that variable set.
 
 ## Company Coverage
 
