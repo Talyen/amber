@@ -6,7 +6,7 @@ const sources = [
   "direct", "same_site", "search", "chatgpt", "perplexity", "claude",
   "gemini", "reddit", "x", "substack", "other",
 ] as const;
-const events = ["landing_view", "page_view", "chart_copy", "chart_download", "embed_copy", "embed_click"] as const;
+const events = ["landing_view", "page_view", "chart_copy", "chart_download", "embed_copy", "embed_click", "digest_request"] as const;
 
 type RouteGroup = typeof routes[number];
 type SourceGroup = typeof sources[number];

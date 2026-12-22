@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { trackDistribution } from "@/lib/distribution";
 
 export function SundaySignalSignup({ rss }: { rss?: ReactNode }) {
   const [pending, setPending] = useState(false);
@@ -21,7 +22,10 @@ export function SundaySignalSignup({ rss }: { rss?: ReactNode }) {
       });
       const result = await response.json();
       setStatus({ text: response.ok ? result.message : result.error, error: !response.ok });
-      if (response.ok) form.reset();
+      if (response.ok) {
+        form.reset();
+        trackDistribution("digest_request");
+      }
     } catch {
       setStatus({ text: "Could not start signup. Try again later or use RSS.", error: true });
     } finally {

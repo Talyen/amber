@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AMBER_HOME_TITLE, AMBER_PRODUCT_TERMS } from "@/lib/agent-readiness";
+import { RssFeedBanner } from "@/components/RssFeedBanner";
 import { SignalIndex } from "@/components/SignalIndex";
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import {
@@ -114,7 +115,7 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredDataJsonLd) }}
       />
       <SignalIndex
-        footerDisclosure={<HomepageAboutDisclosure />}
+        footerDisclosure={<><RssFeedBanner /><HomepageAboutDisclosure /></>}
         entries={initialEntries}
         partialCatalog
         prefetchFullCatalog

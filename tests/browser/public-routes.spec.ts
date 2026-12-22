@@ -156,6 +156,17 @@ test("MCP uses an empty notification response and refuses an unsupported SSE str
     .toBe(403);
 });
 
+test("the home page offers Sunday Signal signup", async ({ page }) => {
+  await page.goto("/");
+  const signup = page.getByRole("region", { name: "Subscribe to SEC signals" });
+  await expect(signup.getByRole("textbox", { name: "Email address" })).toBeVisible();
+  await page.route("**/api/digest-subscribe", route => route.fulfill({ status: 202, json: { message: "Check your inbox." } }));
+  const counted = page.waitForRequest(request => request.url().endsWith("/api/distribution"));
+  await signup.getByRole("textbox", { name: "Email address" }).fill("reader@example.test");
+  await signup.getByRole("button", { name: "Subscribe", exact: true }).click();
+  expect((await counted).postDataJSON()).toEqual({ route: "home", source: "direct", event: "digest_request" });
+});
+
 test("the feed offers RSS and Sunday Signal signup", async ({ page, request }) => {
   await page.goto("/feed");
   await expect(page.getByRole("link", { name: "Subscribe via RSS", exact: true })).toHaveAttribute("href", "/feed.xml");

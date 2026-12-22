@@ -28,16 +28,13 @@ See [MCP distribution](MCP_DISTRIBUTION.md) for the registry manifest and client
 - [ ] **Smithery listing.** Smithery retired its self-service publishing tools. A listing request went to Arcade developer support on November 27, 2026. [Smithery update](https://www.smithery.ai/future)
 - [ ] **PulseMCP listing.** Submissions are paused. PulseMCP says it will pick up Official MCP Registry entries when ingestion resumes. [Submission status](https://www.pulsemcp.com/submit)
 - [ ] **Search visibility.** Check how Amber's brand, docs and MCP server appear in search and AI answers. The November 27, 2026 agent-readiness audit scored 100/100. Rerun it with `npx is-agentic amberstocks.com`.
-- [ ] **Which loops drive repeat visits.** Compare chart copy, download and embed click counts from `pnpm analytics:report 14` with page views in the Vercel Web Analytics dashboard. On December 19, 2026 MCP and REST usage was active while sign-ups were at zero.
+- [ ] **Page views.** Vercel Web Analytics was not enabled for the project when checked on December 22, 2026, so nothing has counted visits since December 7. Enable it in the Vercel dashboard before judging conversion rates.
+- [ ] **Home page Sunday Signal sign-up.** From December 22, 2026 the home page carries the Sunday Signal form. Company pages (50%) and the home page (23%) took most recorded landings from November 27 to December 5, and the home page had no sign-up. Sign-ups were at zero on every page. Read `digest_request` for the `home` route in `pnpm analytics:report 30` around January 21, 2027. Remove the form if it has produced no requests.
 - [ ] **Monetization checkpoint, only after organic pull is proven.** Keep core company pages, embeds and read-only agent APIs free. If revenue is wanted later, gate only power-user workflows such as unlimited real-time alerts, bulk exports, custom multi-portfolio tracking or higher-rate commercial API tiers.
 
 ## Known valuation coverage gaps
 
-On December 19, 2026 the largest withheld companies were held back by deliberate filing safeguards:
-
-- `JPM` and `WFC` omit `us-gaap` other intangibles.
-- `IBM` omits `OperatingIncomeLoss`.
-- `V` has multiple share classes.
+- `JPM` and `WFC` print other intangibles in their tangible common equity tables without tagging them. Reviewed balances live in [`verified-bank-intangibles.json`](../src/data/verified-bank-intangibles.json), keyed by filing. **Add an entry after each new 10-Q or 10-K.** Until then the bank is withheld.
 - `SYY` reorganized under holding-company CIK `0002134688`.
 
 Run `pnpm valuation:coverage` for current counts and gaps.

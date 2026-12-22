@@ -34,7 +34,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-base font-semibold text-[var(--text-primary)]">Request limits and analytics</h2>
             <p className="mt-2">
-              Amber uses a keyed hash of your IP address to limit requests to some endpoints. Expired counters are removed as later requests arrive. For site analytics, Amber stores daily counts of page and chart activity by broad page and referral categories. The counts contain no IP addresses, cookies, account identifiers, or full URLs. Analytics respects Global Privacy Control and Do Not Track.
+              Amber uses a keyed hash of your IP address to limit requests to some endpoints. Expired counters are removed as later requests arrive. For site analytics, Amber stores daily counts of page, chart and sign-up activity by broad page and referral categories. The counts contain no IP addresses, cookies, account identifiers, or full URLs. Analytics respects Global Privacy Control and Do Not Track.
             </p>
           </section>
 
