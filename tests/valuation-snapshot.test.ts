@@ -3,7 +3,7 @@ import { test } from "node:test";
 import operating from "../src/data/generated/operating-valuation-universe.json" with { type: "json" };
 import companies from "../src/data/generated/companies.json" with { type: "json" };
 import bank from "../src/data/generated/bank-valuations.json" with { type: "json" };
-import { getRefreshedValuationSnapshot, validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
+import { getRefreshedValuationPublication, getRefreshedValuationSnapshot, validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
 import { getRefreshedOperatingCompanyShadowLookup } from "../src/lib/operating-valuation/company-shadow.ts";
 
 const snapshot = { schemaVersion: 1 as const, operating, bank };
@@ -69,6 +69,39 @@ test("identical hosted bytes reuse the verified snapshot and same-date correctio
   body = JSON.stringify(corrected);
   const refreshed = await getRefreshedValuationSnapshot({ forceCheck: true });
   assert.equal(refreshed?.bank.unavailable[0].reason, corrected.bank.unavailable[0].reason);
+});
+
+test("a purge replaces the in-memory snapshot on a server that did not receive it", async t => {
+  const env = process.env as Record<string, string | undefined>;
+  const previousEnv = env.NODE_ENV;
+  env.NODE_ENV = "production";
+  t.after(() => {
+    if (previousEnv === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = previousEnv;
+  });
+  let body = JSON.stringify(snapshot);
+  let stamp = "before";
+  let stampReads = 0;
+  let calls = 0;
+  const readStamp = async () => { stampReads += 1; return stamp; };
+  t.mock.method(globalThis, "fetch", async () => { calls += 1; return new Response(body); });
+  await getRefreshedValuationPublication({}, readStamp);
+  await getRefreshedValuationPublication({}, readStamp);
+  assert.equal(calls, 1);
+  assert.equal(stampReads, 2, "every tagged render reads the stamp, including one served from memory");
+  const corrected = structuredClone(snapshot);
+  corrected.bank.unavailable[0].reason += " Purged.";
+  body = JSON.stringify(corrected);
+  stamp = "after";
+  const [first, second] = await Promise.all([
+    getRefreshedValuationPublication({}, readStamp), getRefreshedValuationPublication({}, readStamp),
+  ]);
+  assert.equal(first?.snapshot.bank.unavailable[0].reason, corrected.bank.unavailable[0].reason);
+  assert.equal(second, first);
+  assert.equal(calls, 2);
+  // Decoupled pages must not read the tagged stamp.
+  await getRefreshedValuationPublication({ omitValuationTag: true }, readStamp);
+  assert.equal(stampReads, 4);
 });
 
 test("matching hosted ETag reuses verified snapshot without reading response body", async t => {

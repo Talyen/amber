@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 test("ticker signals can find older bundled filings and open their permalinks", async ({ request }) => {
@@ -154,6 +155,11 @@ test("MCP uses an empty notification response and refuses an unsupported SSE str
   ]);
   expect((await request.post(path, { ...options, headers: { ...headers, Origin: "https://other.example" } })).status())
     .toBe(403);
+});
+
+test("a valuation refresh reaches every prebuilt company page", () => {
+  const tags = (page: string) => JSON.parse(readFileSync(`.next/server/app/t/${page}.meta`, "utf8")).headers["x-next-cache-tags"].split(",");
+  for (const ticker of ["AAPL", "JPM", "V"]) expect(tags(ticker)).toContain("valuation-snapshot");
 });
 
 test("the home page offers Sunday Signal signup", async ({ page }) => {

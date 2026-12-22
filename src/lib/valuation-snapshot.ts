@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type bundledOperatingJson from "../data/generated/operating-valuation-universe.json";
@@ -47,6 +47,21 @@ const SNAPSHOT_FAILURE_BACKOFF_MS = 5 * 60 * 1000;
 let lastVerified: ValuationPublication | undefined;
 let nextAttempt = 0;
 let pending: Promise<ValuationPublication | null> | undefined;
+let pendingStamp: string | null = null;
+let verifiedStamp: string | null = null;
+
+/**
+ * Tag the page being rendered and identify the current publication. A copy held in memory
+ * skips the tagged fetch, so without this read the page would never be purged. The stamp
+ * changes after each purge, which tells every warm server that its copy is old.
+ */
+async function publicationStamp(): Promise<string | null> {
+  const cache = await import("next/cache").catch(() => null);
+  if (!cache) return null;
+  return cache.unstable_cache(async () => randomUUID(), ["valuation-publication-stamp"], {
+    revalidate: 604800, tags: ["valuation-snapshot"],
+  })();
+}
 
 export function clearValuationSnapshotMemoryCache() {
   nextAttempt = 0;
@@ -167,12 +182,17 @@ export async function getRefreshedValuationPublication(options?: {
   forSocialImage?: boolean;
   omitValuationTag?: boolean;
   forceCheck?: boolean;
-}): Promise<ValuationPublication | null> {
+}, readStamp = publicationStamp): Promise<ValuationPublication | null> {
+  const decoupleTag = options?.forSocialImage === true || options?.omitValuationTag === true;
+  const stamp = process.env.NODE_ENV === "production" && !decoupleTag ? await readStamp() : null;
   // Keep static pages and dynamic API responses on the same bundled test publication.
   if (process.env.NODE_ENV !== "production" || process.env.AMBER_OFFLINE_BROWSER_BUILD === "1") return null;
-  if (!options?.forceCheck && Date.now() < nextAttempt) return lastVerified ?? null;
+  const purged = stamp !== null && stamp !== verifiedStamp;
+  if (!options?.forceCheck && !purged && Date.now() < nextAttempt) return lastVerified ?? null;
+  // A read that began before the purge can still return the earlier publication.
+  if (pending && purged && pendingStamp !== stamp) await pending;
   if (pending) return pending;
-  const decoupleTag = options?.forSocialImage === true || options?.omitValuationTag === true;
+  pendingStamp = stamp;
   pending = (async () => {
     const read = async (url: string) => {
       const response = await fetch(url, {
@@ -209,6 +229,7 @@ export async function getRefreshedValuationPublication(options?: {
       }
       nextAttempt = Date.now() + SNAPSHOT_FAILURE_BACKOFF_MS;
     }
+    if (stamp !== null) verifiedStamp = stamp;
     return lastVerified ?? null;
   })();
   try {
