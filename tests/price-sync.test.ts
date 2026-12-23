@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
-import { closeAtPeriodEnd, completedDailyCloses, quoteShareBasis, usePriorMarketCapForQuote } from "../scripts/sync-prices.ts";
+import { closeAtPeriodEnd, completedDailyCloses, quoteShareBasis, selectQuoteSession, usePriorMarketCapForQuote } from "../scripts/sync-prices.ts";
 
 const seconds = (iso: string) => Date.parse(iso) / 1000;
 
@@ -227,4 +227,36 @@ test("quote sync normalizes an Embraer snapshot when the quote crosses its ADS c
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("selectQuoteSession falls back to the latest complete session when an upstream feed has sparse quotes on the newest date", () => {
+  const now = Date.parse("2026-12-23T07:22:00Z");
+  const makeCompany = (ticker: string, priceAsOf = "2026-12-21") => ({
+    ...PILOT_TICKERS[0],
+    ticker,
+    priceAsOf,
+  });
+
+  // 10 companies: all 10 have 2026-12-21, only 1 has 2026-12-22 (upstream gap on Dec 22).
+  const candidates = Array.from({ length: 10 }, (_, index) => ({
+    company: makeCompany(`T${index}`),
+    closes: index === 0
+      ? [{ date: "2026-12-21", price: 100 }, { date: "2026-12-22", price: 102 }]
+      : [{ date: "2026-12-21", price: 100 + index }],
+  }));
+
+  const selected = selectQuoteSession(candidates, 10, now);
+  assert.ok(selected);
+  assert.equal(selected.date, "2026-12-21");
+  assert.equal(selected.refreshed.length, 10);
+  assert.equal(selected.refreshed[0].last.date, "2026-12-21");
+  assert.equal(selected.refreshed[0].last.price, 100);
+  assert.deepEqual(selected.skippedNewerDate, { date: "2026-12-22", count: 1 });
+
+  // Regression protection: if companies already recorded 2026-12-22, never fall back to 2026-12-21.
+  const alreadyUpdated = candidates.map((entry) => ({
+    ...entry,
+    company: makeCompany(entry.company.ticker, "2026-12-22"),
+  }));
+  assert.equal(selectQuoteSession(alreadyUpdated, 10, now), null);
 });

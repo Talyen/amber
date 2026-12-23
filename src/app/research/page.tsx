@@ -81,6 +81,16 @@ const stories = [
     relatedLabel: "REIT P/FFO ranking",
   },
   {
+    href: "/research/rule-of-40-software",
+    date: "Updated nightly",
+    isoDate: "2026-12-23",
+    title: "Rule of 40 After Stock-Based Compensation (Cloud & Software)",
+    summary:
+      "Live SEC EDGAR comparison showing how many major Cloud and Software companies still clear the Rule of 40 once stock compensation is deducted from Free Cash Flow.",
+    relatedHref: "/rule-of-40-calculator",
+    relatedLabel: "Rule of 40 calculator",
+  },
+  {
     href: "/research/big-tech-reverse-dcf",
     date: "December 19, 2026",
     isoDate: "2026-12-19",

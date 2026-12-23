@@ -21,11 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Install public filing parser dependencies
@@ -53,7 +53,7 @@ jobs:
           python -B scripts/valuation-interim-exhibits.py "$RUNNER_TEMP/packet"
           python -B scripts/valuation-foreign-basis.py "$RUNNER_TEMP/packet"
       - name: Check out the published data branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: valuation-data
           path: valuation-data

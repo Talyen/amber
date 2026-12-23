@@ -10,17 +10,24 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = Path(__file__).resolve().parent
-PUBLIC = runpy.run_path(str(TOOLS / "valuation-research-company-public-packet.py"))
-REFRESH = runpy.run_path(str(TOOLS / "valuation-research-refresh-company.py"))
 SEC_DIRECTORY = "https://www.sec.gov/files/company_tickers_exchange.json"
 AGENT = "Amber Research research@amberstocks.com"
 
 
+def _load_refresh():
+    return runpy.run_path(str(TOOLS / "valuation-research-refresh-company.py"))
+
+
+def _load_public():
+    return runpy.run_path(str(TOOLS / "valuation-research-company-public-packet.py"))
+
+
 def latest_close(calendar):
+    refresh = _load_refresh()
     day = datetime.now(timezone.utc).date()
     while True:
         try:
-            close = REFRESH["exchange_close"](day.isoformat(), calendar)
+            close = refresh["exchange_close"](day.isoformat(), calendar)
         except ValueError:
             day -= timedelta(days=1)
             continue
@@ -34,12 +41,24 @@ def read_hashed_json(path):
     return json.loads(raw), hashlib.sha256(raw).hexdigest()
 
 
+def resolve_live_cik(ticker, known_ciks, by_ticker):
+    matches = by_ticker.get(ticker, [])
+    cik = known_ciks.get(ticker)
+    if cik is not None:
+        normalized = str(cik).zfill(10)
+        if any(str(row["cik"]).zfill(10) == normalized for row in matches):
+            return cik
+    if len(matches) == 1:
+        return matches[0]["cik"]
+    return cik
+
+
 def collect(destination, companies_file, day=None, limit=None, live_index=None):
     if destination.exists():
         raise FileExistsError("Use a new packet directory for each public capture.")
     calendar = json.loads((ROOT / "research/valuation/prospective-calendar.json").read_text())
     if day:
-        cutoff = REFRESH["exchange_close"](day, calendar)
+        cutoff = _load_refresh()["exchange_close"](day, calendar)
         if cutoff > datetime.now(timezone.utc):
             raise ValueError("The capture requires a completed exchange close.")
     else:
@@ -65,11 +84,7 @@ def collect(destination, companies_file, day=None, limit=None, live_index=None):
         companies, live_index_hash = read_hashed_json(live_index)
         for row in companies:
             ticker = row["ticker"].upper().replace(".", "-")
-            matches = by_ticker.get(ticker, [])
-            cik = known_ciks.get(ticker)
-            if cik is None and len(matches) == 1:
-                cik = matches[0]["cik"]
-            row["cik"] = cik
+            row["cik"] = resolve_live_cik(ticker, known_ciks, by_ticker)
     roster, excluded = [], []
     seen = set()
     for company in companies:
@@ -103,7 +118,7 @@ def collect(destination, companies_file, day=None, limit=None, live_index=None):
         "companiesSha256": companies_hash,
         "liveIndexSha256": live_index_hash,
     }, indent=2) + "\n")
-    PUBLIC["capture"](destination, roster, day, cutoff, 125)
+    _load_public()["capture"](destination, roster, day, cutoff, 125)
 
 
 if __name__ == "__main__":

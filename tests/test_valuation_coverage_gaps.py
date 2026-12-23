@@ -112,5 +112,24 @@ class ReviewedNonoperatingLine(unittest.TestCase):
         self.assertEqual(self.run_issuer(51143, other=-300), [])
 
 
+class LiveCikResolution(unittest.TestCase):
+    def test_reorganized_issuer_adopts_unique_sec_directory_cik(self):
+        universe = runpy.run_path(str(SCRIPTS / "valuation-universe-public.py"))
+        resolve = universe["resolve_live_cik"]
+        by_ticker = {
+            "SYY": [{"cik": 2134688, "ticker": "SYY", "exchange": "NYSE"}],
+            "DUP": [
+                {"cik": 111, "ticker": "DUP", "exchange": "NYSE"},
+                {"cik": 222, "ticker": "DUP", "exchange": "Nasdaq"},
+            ],
+        }
+        # Stale pre-reorganization CIK adopts the unique live SEC directory CIK.
+        self.assertEqual(resolve("SYY", {"SYY": "0000096021"}, by_ticker), 2134688)
+        # Ambiguous ticker with multiple SEC entries keeps the known CIK (fail-closed).
+        self.assertEqual(resolve("DUP", {"DUP": "0000000999"}, by_ticker), "0000000999")
+        # Matching known CIK is preserved.
+        self.assertEqual(resolve("DUP", {"DUP": "0000000111"}, by_ticker), "0000000111")
+
+
 if __name__ == "__main__":
     unittest.main()

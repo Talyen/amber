@@ -61,6 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/research/sbc-dilution`, ...freshMod, changeFrequency: "daily", priority: 0.85 },
     { url: `${SITE_URL}/research/bank-valuation-rotce`, ...freshMod, changeFrequency: "daily", priority: 0.84 },
     { url: `${SITE_URL}/research/reit-ffo-valuation`, ...freshMod, changeFrequency: "daily", priority: 0.84 },
+    { url: `${SITE_URL}/research/rule-of-40-software`, ...freshMod, changeFrequency: "daily", priority: 0.84 },
     { url: `${SITE_URL}/developers`, changeFrequency: "weekly", priority: 0.75 },
     { url: `${SITE_URL}/mcp`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/docs`, changeFrequency: "weekly", priority: 0.7 },

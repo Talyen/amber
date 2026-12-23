@@ -33,8 +33,9 @@ const valuations: OfficialValuation[] = [];
 const unavailable: OfficialValuation[] = [];
 
 for (const company of companies) {
-  if (company.sector !== "Real Estate & REITs") continue;
   const cik = String(company.cik ?? "").replace(/^0+/, "").padStart(10, "0");
+  const hasVerifiedFfo = (company.annuals ?? []).some((row) => row.periodEndDate && getReportedFfo(cik, row.periodEndDate));
+  if (company.sector !== "Real Estate & REITs" && !hasVerifiedFfo) continue;
   const securityId = `US:${company.ticker.toUpperCase()}`;
   const annuals = [...(company.annuals ?? [])]
     .filter((row) => row.periodEndDate && getReportedFfo(cik, row.periodEndDate))

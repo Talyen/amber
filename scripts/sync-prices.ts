@@ -179,6 +179,53 @@ function fiscalPriceHistory(company: EdgarSnapshot, closes: Close[], last: Close
   return history.length >= 2 ? history : undefined;
 }
 
+export interface QuoteCandidate {
+  company: EdgarSnapshot;
+  closes: Close[];
+}
+
+export interface SelectedQuoteSession {
+  date: string;
+  refreshed: Array<{ company: EdgarSnapshot; last: Close; history?: EdgarSnapshot["priceHistory"] }>;
+  skippedNewerDate?: { date: string; count: number };
+}
+
+export function selectQuoteSession(
+  candidates: QuoteCandidate[],
+  totalCompanies: number,
+  nowMs: number = Date.now(),
+): SelectedQuoteSession | null {
+  const uniqueDates = new Set<string>();
+  for (const { closes } of candidates) {
+    for (const close of closes) {
+      if (isFreshPriceDate(close.date, nowMs)) uniqueDates.add(close.date);
+    }
+  }
+  const orderedDates = [...uniqueDates].sort((a, b) => b.localeCompare(a));
+  let skippedNewerDate: { date: string; count: number } | undefined;
+
+  for (const date of orderedDates) {
+    const refreshed: Array<{ company: EdgarSnapshot; last: Close; history?: EdgarSnapshot["priceHistory"] }> = [];
+    for (const { company, closes } of candidates) {
+      if (company.priceAsOf && date < company.priceAsOf) continue;
+      if ((company.marketCapShares ?? company.annuals.at(-1)?.dilutedShares ?? 0) <= 0) continue;
+      const close = closes.findLast((item) => item.date === date);
+      if (!close) continue;
+      const historyCloses = closes.filter((item) => item.date <= date);
+      const history = company.edgarFallback ? undefined : fiscalPriceHistory(company, historyCloses, close);
+      refreshed.push({ company, last: close, history });
+    }
+    if (meetsQuoteCoverage(refreshed.length, totalCompanies)) {
+      return { date, refreshed, skippedNewerDate };
+    }
+    if (!skippedNewerDate) {
+      skippedNewerDate = { date, count: refreshed.length };
+    }
+  }
+
+  return null;
+}
+
 async function run() {
   const outDir = path.resolve(process.cwd(), "src/data/generated");
   const companiesPath = path.join(outDir, "companies.json");
@@ -200,7 +247,7 @@ async function run() {
 
   const dbUrl = process.env.DATABASE_URL;
 
-  const candidates: Array<{ company: EdgarSnapshot; last: Close; history?: EdgarSnapshot["priceHistory"] }> = [];
+  const candidates: QuoteCandidate[] = [];
   const calendars: ExchangeCalendars = new Map();
   const concurrency = 6;
 
@@ -215,36 +262,46 @@ async function run() {
       const fetched = results[j];
       const last = fetched?.at(-1);
       if (!fetched || !last) continue;
-      const history = company.edgarFallback ? undefined : fiscalPriceHistory(company, fetched, last);
-      candidates.push({ company, last, history });
+      candidates.push({ company, closes: fetched });
     }
 
     // Polite throttle between batches
     await new Promise((r) => setTimeout(r, 250));
   }
 
-  // A ticker with an older close than the rest of the market has not refreshed.
-  const latestDate = candidates.map(({ last }) => last.date).sort().at(-1);
-  const refreshed = candidates.filter(({ company, last }) =>
-    last.date === latestDate &&
-    (!company.priceAsOf || last.date >= company.priceAsOf) &&
-    (company.marketCapShares ?? company.annuals.at(-1)?.dilutedShares ?? 0) > 0
-  );
-  if (!meetsQuoteCoverage(refreshed.length, snapshots.length)) {
+  // Pick the latest fresh session date that meets coverage across the universe.
+  // This prevents a handful of tickers on an incomplete upstream feed day from
+  // blocking the entire nightly filing pipeline while still rejecting stale dates.
+  const selected = selectQuoteSession(candidates, snapshots.length);
+  if (!selected) {
+    const latestDate = candidates.map(({ closes }) => closes.at(-1)?.date ?? "").filter(Boolean).sort().at(-1);
     const dateCounts = new Map<string, number>();
-    for (const { last: { date } } of candidates) {
-      dateCounts.set(date, (dateCounts.get(date) ?? 0) + 1);
+    for (const { closes } of candidates) {
+      const date = closes.at(-1)?.date;
+      if (date) dateCounts.set(date, (dateCounts.get(date) ?? 0) + 1);
     }
     const breakdown = [...dateCounts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
       .map(([date, count]) => `${date}:${count}`)
       .join(", ");
+    const latestCount = latestDate ? (dateCounts.get(latestDate) ?? 0) : 0;
     throw new Error(
-      `Quote refresh reached ${refreshed.length}/${snapshots.length} on ${latestDate ?? "no trading date"}; ` +
+      `Quote refresh reached ${latestCount}/${snapshots.length} on ${latestDate ?? "no trading date"}; ` +
       `${MIN_QUOTE_COVERAGE * 100}% required (fetched ${candidates.length}/${snapshots.length}${breakdown ? `; dates: ${breakdown}` : ""}).`
     );
   }
+
+  if (selected.skippedNewerDate) {
+    console.warn(
+      `[amber-prices] Warning: ${selected.skippedNewerDate.date} only reached ` +
+      `${selected.skippedNewerDate.count}/${snapshots.length}; using latest complete session ` +
+      `${selected.date} (${selected.refreshed.length}/${snapshots.length}).`
+    );
+  }
+
+  const latestDate = selected.date;
+  const refreshed = selected.refreshed;
 
   for (const { company, last, history } of refreshed) {
     const { shares: latestShares, verified } = quoteShareBasis(company, last.date);
