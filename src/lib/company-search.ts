@@ -2,13 +2,24 @@ import type { SearchIndexEntry } from "../data/search-index.ts";
 
 export type CommandSearchSource = Pick<SearchIndexEntry,
   "ticker" | "name" | "sector" | "marketCap" | "trueFcf" | "sbcPctRevenue"> & {
+  price?: number;
   scenarioBasis: Pick<SearchIndexEntry["scenarioBasis"], "equityLensOnly">;
 };
 
 export function toCommandSearchEntry({
-  ticker, name, sector, marketCap, trueFcf, sbcPctRevenue, scenarioBasis,
+  ticker, name, sector, marketCap, trueFcf, sbcPctRevenue, price, scenarioBasis,
 }: CommandSearchSource) {
-  return { ticker, name, sector, marketCap, trueFcf: scenarioBasis.equityLensOnly ? null : trueFcf, sbcPctRevenue };
+  return {
+    ticker,
+    name,
+    sector,
+    marketCap,
+    trueFcf: scenarioBasis.equityLensOnly ? null : trueFcf,
+    sbcPctRevenue,
+    ...(typeof price === "number" && Number.isFinite(price) && price > 0
+      ? { price: Math.round(price * 100) / 100 }
+      : {}),
+  };
 }
 
 export type CommandSearchEntry = ReturnType<typeof toCommandSearchEntry>;

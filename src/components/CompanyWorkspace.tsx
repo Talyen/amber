@@ -51,6 +51,7 @@ import type { InsiderTradeItem } from "@/components/InsiderRadar";
 import { MetricHint } from "@/components/MetricHint";
 import { SectorPeersTable } from "@/components/SectorPeersTable";
 import { SiteFooter } from "@/components/SiteFooter";
+import { GuestWatchlistBanner } from "@/components/GuestWatchlistBanner";
 import { buildCompanyBriefing } from "@/lib/insights";
 import { describeOperatingCheck } from "@/lib/operating-valuation/five-year-operating-check";
 import { operatingWithheldReason } from "@/lib/operating-valuation/withheld-reason";
@@ -435,6 +436,17 @@ export function CompanyWorkspace({
 
               <FilingAlertModal ticker={company.ticker} companyName={company.name} compactLabel />
 
+              <Link
+                prefetch={false}
+                href={compareHref}
+                rel="nofollow"
+                title={`Compare ${company.ticker} with sector peers`}
+                className="btn-pill hidden md:inline-flex"
+              >
+                <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+                Compare
+              </Link>
+
               <div ref={copyMenuRef} className="relative">
                 <button
                   type="button"
@@ -524,6 +536,8 @@ export function CompanyWorkspace({
               <button type="button" className="mt-2 text-xs" onClick={() => setManualCopy("")}>Done</button>
             </div>
           )}
+
+          {isStarred && <GuestWatchlistBanner count={watchlist.tickers.length} minCount={2} />}
 
           <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
             <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">

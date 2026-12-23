@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { announceNavigation } from "@/components/NavigationFeedback";
 import { Search, ArrowRight, X } from "lucide-react";
 import { createCompanySearch, toCommandSearchEntry, type CommandSearchEntry, type CommandSearchSource } from "@/lib/company-search";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatPct, formatSharePrice } from "@/lib/finance";
 
 const subscribePlatform = () => () => {};
 function platformShortcut() {
@@ -214,6 +214,9 @@ export function CommandSearch({
             }}
             onKeyDown={handleInputKeyDown}
             placeholder="Ticker, company or sector…"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             autoFocus
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
@@ -284,6 +287,16 @@ export function CommandSearch({
                       </div>
 
                       <div className="flex shrink-0 items-center gap-4 text-right">
+                        {typeof item.price === "number" && item.price > 0 && (
+                          <div>
+                            <div className="text-2xs text-[var(--text-muted)]">
+                              Price
+                            </div>
+                            <div className="font-mono-num text-xs font-medium text-[var(--text-primary)]">
+                              {formatSharePrice(item.price)}
+                            </div>
+                          </div>
+                        )}
                         <div className="hidden sm:block">
                           <div className="text-2xs text-[var(--text-muted)]">
                             True FCF

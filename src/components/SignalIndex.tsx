@@ -36,6 +36,7 @@ import { TopNav } from "@/components/TopNav";
 import { normalizeCompanySearchText } from "@/lib/company-search";
 import { CommandSearch } from "@/components/CommandSearch";
 import { SiteFooter } from "@/components/SiteFooter";
+import { GuestWatchlistBanner } from "@/components/GuestWatchlistBanner";
 import { UpsidePill } from "@/components/UpsidePill";
 
 const ExploreScreenerDrawer = dynamic(
@@ -1176,6 +1177,8 @@ export function SignalIndex({
               </button>
             </div>
           </div>
+
+          <GuestWatchlistBanner count={watchlist.tickers.length} minCount={watchlistOnly ? 1 : 2} />
 
           {custom && columnsOpen && (
             <fieldset id="screen-columns" className="card mb-3 grid grid-cols-4 @max-[642px]/explore:hidden gap-x-4 gap-y-1 p-4 text-xs">
