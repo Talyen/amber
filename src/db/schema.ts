@@ -101,6 +101,8 @@ export const annualFinancials = pgTable(
     stockholdersEquity: doublePrecision("stockholders_equity"), // $M (optional, for ROIC)
     depreciationAmortization: doublePrecision("depreciation_amortization"), // $M (optional, for EBITDA)
     goodwillIntangibles: doublePrecision("goodwill_intangibles"), // $M (optional, for Bank TBV / ROTCE)
+    preferredEquity: doublePrecision("preferred_equity"), // $M in stockholdersEquity (null when unestablished)
+    preferredDividends: doublePrecision("preferred_dividends"), // $M
     dividendsPaid: doublePrecision("dividends_paid"), // $M (optional, cash dividends paid)
     periodEndDate: text("period_end_date"), // e.g. "2025-09-27"
     cashAndEquiv: doublePrecision("cash_and_equiv"), // $M historical cash

@@ -20,6 +20,7 @@ import { pathToFileURL } from "node:url";
 import { FILING_SUPPLEMENTS, normalizeSndkQuoteShares } from "../src/data/filing-supplements.ts";
 import { normalizeStoredListedShares, ordinaryPerListedShare, verifiedOutstandingListedShares } from "../src/data/listed-share-basis.ts";
 export { ADR_SHARE_RATIO } from "../src/data/listed-share-basis.ts";
+import { PREFERRED_DIVIDEND_TAGS, preferredEquityAt, verifiedOtherIntangibles } from "./preferred-equity.ts";
 import { writeCompanyData } from "./write-company-data.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
 import { readValuationBusinessFacts } from "./sec-business-facts.ts";
@@ -1055,7 +1056,7 @@ export async function ingestCandidate(
       "IntangibleAssetsNetExcludingGoodwill",
       "FiniteLivedIntangibleAssetsNet",
     ];
-    const GOODWILL_AND_INTANGIBLES_TAGS = ["GoodwillAndIntangibleAssetsNet"];
+    const GOODWILL_AND_INTANGIBLES_TAGS = ["GoodwillAndIntangibleAssetsNet", "IntangibleAssetsNetIncludingGoodwill"];
 
     const grossProfitMap = annualSeries(GROSS_PROFIT_TAGS);
     const costOfRevMap = annualSeries(COST_OF_REVENUE_TAGS);
@@ -1066,6 +1067,11 @@ export async function ingestCandidate(
     const equityMap = annualSeries(EQUITY_TAGS, false);
     const daMap = annualSeries(DA_TAGS);
     const dividendMap = annualSeries(DIVIDEND_TAGS);
+    const preferredDividendMap = annualSeries(PREFERRED_DIVIDEND_TAGS);
+    const preferredAt = (end: string) => {
+      const value = preferredEquityAt({ ...facts.facts?.["ifrs-full"], ...facts.facts?.["us-gaap"] }, reportingCurrency, end);
+      return value === null ? null : Math.round(value * fxScale / 1e6);
+    };
     const goodwillMap = annualSeries(GOODWILL_TAGS, false);
     const intangiblesMap = annualSeries(INTANGIBLES_EXCL_GOODWILL_TAGS, false);
     const goodwillAndIntangiblesMap = annualSeries(GOODWILL_AND_INTANGIBLES_TAGS, false);
@@ -1118,8 +1124,13 @@ export async function ingestCandidate(
       const gwVal = goodwillMap.get(end)?.val;
       const intangVal = intangiblesMap.get(end)?.val;
       const combinedGwVal = goodwillAndIntangiblesMap.get(end)?.val;
+      const verifiedIntangibles = verifiedOtherIntangibles(candidate.cik, end, gwVal);
+      const preferredEquity = preferredAt(end);
+      const preferredDividend = preferredDividendMap.get(end)?.val;
       const goodwillIntangiblesVal =
-        gwVal !== undefined || intangVal !== undefined
+        verifiedIntangibles !== undefined
+          ? verifiedIntangibles === null ? undefined : gwVal! + verifiedIntangibles
+          : gwVal !== undefined || intangVal !== undefined
           ? Math.max(0, gwVal ?? 0) + Math.max(0, intangVal ?? 0)
           : combinedGwVal !== undefined
             ? Math.max(0, combinedGwVal)
@@ -1142,6 +1153,9 @@ export async function ingestCandidate(
         depreciationAmortization: daVal !== undefined ? Math.round(Math.abs(daVal) / 1e6) : null,
         goodwillIntangibles:
           goodwillIntangiblesVal !== undefined ? Math.round(goodwillIntangiblesVal / 1e6) : null,
+        preferredEquity,
+        preferredDividends: preferredEquity === 0 ? 0
+          : preferredDividend !== undefined ? Math.round(Math.abs(preferredDividend) / 1e6) : null,
         dividendsPaid: divVal !== undefined ? Math.round(Math.abs(divVal) / 1e6) : null,
         periodEndDate: end,
         cashAndEquiv: supplement?.cashAndEquiv ?? balance.cashAndEquiv,
@@ -1266,6 +1280,9 @@ export async function ingestCandidate(
         const ttmBalance = balanceSheet.at(revQ.window.end);
         const ttmSupplement = supplements?.[revQ.window.end];
 
+        const ttmPreferredEquity = ttmEquityEntry ? preferredAt(ttmEquityEntry.end) : null;
+        const preferredDividendQ = getQuarterPair(PREFERRED_DIVIDEND_TAGS);
+
         annuals.push({
           fiscalYear: "TTM",
           periodEndDate: revQ.window.end,
@@ -1293,12 +1310,20 @@ export async function ingestCandidate(
             const gw = goodwillInstantSeries.get(revQ.window.end)?.val;
             const intang = intangiblesInstantSeries.get(revQ.window.end)?.val;
             const combined = goodwillAndIntangiblesInstantSeries.get(revQ.window.end)?.val;
+            const verified = verifiedOtherIntangibles(candidate.cik, revQ.window.end, gw);
+            if (verified !== undefined) return verified === null ? null : Math.round((gw! + verified) / 1e6);
             if (gw !== undefined || intang !== undefined) {
               return Math.round((Math.max(0, gw ?? 0) + Math.max(0, intang ?? 0)) / 1e6);
             }
             if (combined !== undefined) return Math.round(Math.max(0, combined) / 1e6);
             return latestAnnual.goodwillIntangibles ?? null;
           })(),
+          preferredEquity: ttmPreferredEquity,
+          preferredDividends: ttmPreferredEquity === 0 ? 0
+            : preferredDividendQ && latestAnnual.preferredDividends != null
+              ? Math.max(0, Math.round(latestAnnual.preferredDividends +
+                  (Math.abs(preferredDividendQ.currentVal) - Math.abs(preferredDividendQ.priorVal)) / 1e6))
+              : latestAnnual.preferredDividends ?? null,
           dividendsPaid: ttmDividends,
           cashAndEquiv: ttmSupplement?.cashAndEquiv ?? ttmBalance.cashAndEquiv,
           totalDebt: ttmSupplement?.totalDebt ?? ttmBalance.totalDebt,

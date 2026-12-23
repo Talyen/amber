@@ -126,10 +126,10 @@ export default async function BankValuationRotceGuidePage() {
           <section className="mt-6 card p-5">
             <div className="text-2xs font-medium text-[var(--text-muted)]">Formulas</div>
             <p className="font-mono-num mt-1.5 text-sm font-semibold text-[var(--text-primary)] sm:text-base">
-              Tangible Book Value = Stockholders&apos; Equity - Goodwill &amp; Intangibles
+              Tangible Book Value = Stockholders&apos; Equity - Preferred Stock - Goodwill &amp; Intangibles
             </p>
             <p className="font-mono-num mt-1 text-sm font-semibold text-[var(--text-primary)] sm:text-base">
-              ROTCE = Net Income / Tangible Common Equity
+              ROTCE = Net Income to Common / Tangible Common Equity
             </p>
             <p className="mt-2 max-w-3xl text-xs leading-relaxed text-[var(--text-secondary)]">
               Compare P/TBV directly against ROTCE: a franchise compounding tangible equity at 15% to 18% ROTCE can earn its way to a 1.8x to 2.2x P/TBV multiple, while a bank earning below its 10% cost of equity often trades near or below 1.0x book.

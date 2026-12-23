@@ -57,7 +57,7 @@ Set `AMBER_TEST_POSTGRES_URL` to a disposable local Postgres server and put `psq
 
 The nightly job screens up to 900 Nasdaq and NYSE issuers from the SEC ticker directory, prioritizing tracked companies and using one listing per issuer:
 - **Industrial / Tech / Consumer / Energy:** Requires recent USD financials, identifiable cash CapEx (including E&P oil & gas capital spending), shares outstanding, and a valid closing price.
-- **Financials, Insurers & REITs (`SIC 6000–6799`):** Validated via stockholders' equity and net income, extracting Goodwill/Intangibles for Bank P/TBV & ROTCE and Depreciation & Amortization for REIT FFO.
+- **Financials, Insurers & REITs (`SIC 6000–6799`):** Validated via stockholders' equity and net income, extracting preferred stock and Goodwill/Intangibles for Bank P/TBV & ROTCE on common equity (P/TBV is withheld when filings show preferred dividends without a usable balance) and Depreciation & Amortization for REIT FFO.
 - Issuer-specific filing values missing from SEC Company Facts are recorded in [`src/data/filing-supplements.ts`](src/data/filing-supplements.ts) with their source and reporting period.
 
 ## Amber valuations

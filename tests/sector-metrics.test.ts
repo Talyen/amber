@@ -26,6 +26,8 @@ describe("Sector-specific financial metrics", () => {
           netIncome: 55_000,
           stockholdersEquity: 350_000,
           goodwillIntangibles: 50_000,
+          preferredEquity: 20_000,
+          preferredDividends: 1_000,
         },
       ],
     };
@@ -34,11 +36,20 @@ describe("Sector-specific financial metrics", () => {
     assert.equal(isReit(bank), false);
 
     const m = computeFinancialSectorMetrics(bank);
-    assert.equal(m.tangibleBookValue, 300_000);
-    assert.equal(Number(m.priceToTbv?.toFixed(2)), 2.0);
-    assert.equal(Number(m.rotcePct?.toFixed(1)), 18.3);
-    assert.equal(Number(m.priceToBook?.toFixed(2)), 1.71);
-    assert.equal(Number(m.roePct?.toFixed(1)), 15.7);
+    assert.equal(m.tangibleBookValue, 280_000);
+    assert.equal(Number(m.priceToTbv?.toFixed(2)), 2.14);
+    assert.equal(Number(m.rotcePct?.toFixed(1)), 19.3);
+    assert.equal(Number(m.priceToBook?.toFixed(2)), 1.82);
+    assert.equal(Number(m.roePct?.toFixed(1)), 16.4);
+    // A per-share value uses the shares behind the market value.
+    const priced = computeFinancialSectorMetrics({ ...bank, price: 240 });
+    assert.equal(priced.tangibleBookPerShare, 112);
+    assert.equal((priced.priceToTbv! * priced.tangibleBookPerShare!).toFixed(6), "240.000000");
+    // Without an established preferred balance, only the ordinary book multiple is shown.
+    const unknown = computeFinancialSectorMetrics({ ...bank, annuals: [{ ...bank.annuals[0], preferredEquity: null }] });
+    assert.equal(unknown.priceToTbv, null);
+    assert.equal(unknown.rotcePct, null);
+    assert.equal(Number(unknown.priceToBook?.toFixed(2)), 1.71);
   });
 
   it("uses issuer-reported FFO from the matching annual period and excludes non-REITs", () => {

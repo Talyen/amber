@@ -163,6 +163,8 @@ async function run() {
         stockholdersEquity: a.stockholdersEquity ?? null,
         depreciationAmortization: a.depreciationAmortization ?? null,
         goodwillIntangibles: a.goodwillIntangibles ?? null,
+        preferredEquity: a.preferredEquity ?? null,
+        preferredDividends: a.preferredDividends ?? null,
         dividendsPaid: a.dividendsPaid ?? null,
         periodEndDate: a.periodEndDate ?? null,
         cashAndEquiv: a.cashAndEquiv ?? null,
@@ -229,6 +231,8 @@ async function run() {
         or ${annualFinancials.stockholdersEquity} is distinct from excluded.stockholders_equity
         or ${annualFinancials.depreciationAmortization} is distinct from excluded.depreciation_amortization
         or ${annualFinancials.goodwillIntangibles} is distinct from excluded.goodwill_intangibles
+        or ${annualFinancials.preferredEquity} is distinct from excluded.preferred_equity
+        or ${annualFinancials.preferredDividends} is distinct from excluded.preferred_dividends
         or ${annualFinancials.dividendsPaid} is distinct from excluded.dividends_paid
         or ${annualFinancials.periodEndDate} is distinct from excluded.period_end_date
         or ${annualFinancials.cashAndEquiv} is distinct from excluded.cash_and_equiv
@@ -249,6 +253,8 @@ async function run() {
         stockholdersEquity: sql`excluded.stockholders_equity`,
         depreciationAmortization: sql`excluded.depreciation_amortization`,
         goodwillIntangibles: sql`excluded.goodwill_intangibles`,
+        preferredEquity: sql`excluded.preferred_equity`,
+        preferredDividends: sql`excluded.preferred_dividends`,
         dividendsPaid: sql`excluded.dividends_paid`,
         periodEndDate: sql`excluded.period_end_date`,
         cashAndEquiv: sql`excluded.cash_and_equiv`,

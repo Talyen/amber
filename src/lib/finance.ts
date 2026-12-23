@@ -24,6 +24,8 @@ export interface AnnualFinancials {
   stockholdersEquity?: number | null;
   depreciationAmortization?: number | null; // $M (optional, for EBITDA)
   goodwillIntangibles?: number | null; // $M (optional, for Bank TBV / ROTCE)
+  preferredEquity?: number | null; // $M of stockholdersEquity; null when filings do not establish it
+  preferredDividends?: number | null; // $M
   dividendsPaid?: number | null; // $M (optional, cash dividends paid)
   periodEndDate?: string | null; // e.g. "2025-09-27"
   cashAndEquiv?: number | null; // $M historical cash
@@ -1121,8 +1123,14 @@ export function computeFinancialSectorMetrics(
     company.annuals.findLast((a) => typeof a.stockholdersEquity === "number") ??
     null;
   const latestWithNetIncome = company.annuals.findLast((a) => typeof a.netIncome === "number") ?? null;
-  const equity = latestWithEquity?.stockholdersEquity ?? null;
-  const netIncome = latestWithNetIncome?.netIncome ?? null;
+  // Banks, insurers and REITs are valued on common equity, so preferred holders' claims come out first.
+  const commonBasis = isFinancialInstitution(company);
+  const preferredEquity = commonBasis ? latestWithEquity?.preferredEquity ?? null : 0;
+  const equity = latestWithEquity?.stockholdersEquity != null
+    ? latestWithEquity.stockholdersEquity - (preferredEquity ?? 0) : null;
+  const preferredDividends = commonBasis ? latestWithNetIncome?.preferredDividends ?? null : 0;
+  const netIncome = latestWithNetIncome?.netIncome != null
+    ? latestWithNetIncome.netIncome - (preferredDividends ?? 0) : null;
   const shares = latestWithEquity?.dilutedShares ?? company.annuals.at(-1)?.dilutedShares ?? 0;
 
   const priceToBook =
@@ -1137,22 +1145,25 @@ export function computeFinancialSectorMetrics(
     netIncome && netIncome > 0 && company.marketCap > 0
       ? company.marketCap / netIncome
       : null;
-  const bookValuePerShare =
-    equity && equity > 0 && shares > 0 ? equity / shares : null;
+  // Use the share count behind the market value, so a multiple and its per-share value agree.
+  const perShare = (value: number) =>
+    company.price && company.price > 0 && company.marketCap > 0 ? value * company.price / company.marketCap
+      : shares > 0 ? value / shares : null;
+  const bookValuePerShare = equity && equity > 0 ? perShare(equity) : null;
 
   const goodwillIntangibles = latestWithEquity?.goodwillIntangibles ?? null;
   const tangibleBookValue =
-    equity !== null && goodwillIntangibles !== null && equity - goodwillIntangibles > 0
+    equity !== null && preferredEquity !== null && goodwillIntangibles !== null && equity - goodwillIntangibles > 0
       ? equity - goodwillIntangibles
       : null;
   const tangibleBookPerShare =
-    tangibleBookValue !== null && shares > 0 ? tangibleBookValue / shares : null;
+    tangibleBookValue !== null ? perShare(tangibleBookValue) : null;
   const priceToTbv =
     tangibleBookValue !== null && tangibleBookValue > 0 && company.marketCap > 0
       ? company.marketCap / tangibleBookValue
       : null;
   const rotcePct =
-    tangibleBookValue !== null && tangibleBookValue > 0 && netIncome !== null
+    tangibleBookValue !== null && tangibleBookValue > 0 && netIncome !== null && preferredDividends !== null
       ? (netIncome / tangibleBookValue) * 100
       : null;
 

@@ -34,7 +34,7 @@ See [MCP distribution](MCP_DISTRIBUTION.md) for the registry manifest and client
 
 ## Known valuation coverage gaps
 
-- `JPM` and `WFC` print other intangibles in their tangible common equity tables without tagging them. Reviewed balances live in [`verified-bank-intangibles.json`](../src/data/verified-bank-intangibles.json), keyed by filing. **Add an entry after each new 10-Q or 10-K.** Until then the bank is withheld.
+- `JPM` and `WFC` print other intangibles in their tangible common equity tables without tagging them. Reviewed balances live in [`verified-bank-intangibles.json`](../src/data/verified-bank-intangibles.json), keyed by filing. **Add an entry after each new 10-Q or 10-K.** Until then the bank is withheld. Its page also falls back from price to tangible book to price to book.
 - `SYY` reorganized under holding-company CIK `0002134688`.
 
 Run `pnpm valuation:coverage` for current counts and gaps.

@@ -78,6 +78,7 @@ async function migrate() {
     sql.query(readFileSync(new URL("../drizzle/0042_repair_listed_share_units.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0043_query_performance_indexes.sql", import.meta.url), "utf8")),
     sql.query(readFileSync(new URL("../drizzle/0044_api_usage_counts.sql", import.meta.url), "utf8")),
+    sql.query(readFileSync(new URL("../drizzle/0045_preferred_equity.sql", import.meta.url), "utf8")),
   ]);
 
   const [index] = await sql`
@@ -192,10 +193,11 @@ async function migrate() {
     from information_schema.columns
     where table_schema = 'public'
       and table_name = 'annual_financials'
-      and column_name in ('depreciation_amortization', 'goodwill_intangibles', 'dividends_paid')
+      and column_name in ('depreciation_amortization', 'goodwill_intangibles', 'dividends_paid',
+        'preferred_equity', 'preferred_dividends')
       and udt_name = 'float8'
   `;
-  if (sectorSchema?.columns !== 3) {
+  if (sectorSchema?.columns !== 5) {
     throw new Error("Could not verify annual_financials sector and dividend columns.");
   }
   console.log("[amber-migrate] Verified annual_financials sector and dividend inputs.");

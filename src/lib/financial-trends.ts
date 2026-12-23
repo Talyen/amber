@@ -29,7 +29,7 @@ export function fiscalTrends(annuals: AnnualFinancials[]) {
       fcf: perShare(fcf), margin: margin(row?.operatingIncome),
       trueMargin: margin(row && fcf != null ? fcf - row.sbc : null),
       roic: row ? fiscalRoic(row) : null,
-      book: perShare(row?.stockholdersEquity), netMargin: margin(row?.netIncome),
+      book: perShare(row?.stockholdersEquity == null ? null : row.stockholdersEquity - (row.preferredEquity ?? 0)), netMargin: margin(row?.netIncome),
     };
   });
 }
