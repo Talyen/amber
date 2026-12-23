@@ -320,148 +320,148 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         initialTab={TAB_BY_WEDGE[view]}
         operatingPreview={operatingPreview}
         officialValuation={official}
-      />
-      <section
-        aria-label={`${company.ticker} SEC financial summary and facts`}
-        className="mx-auto max-w-6xl px-4 pb-12 sm:px-6"
-      >
-        <div className="border-t border-[var(--border)] pt-6 space-y-6">
-          <TickerAlertBanner ticker={company.ticker} companyName={company.name} />
+        afterTabs={
+          <section
+            aria-label={`${company.ticker} SEC financial summary and facts`}
+            className="mt-12 border-t border-[var(--border)] pt-6 space-y-6"
+          >
+            <TickerAlertBanner ticker={company.ticker} companyName={company.name} />
 
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="max-w-3xl">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                {company.name} ({company.ticker}) SEC Financial History &amp; Facts
-              </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                {ssrSummarySentence}
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="max-w-3xl">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  {company.name} ({company.ticker}) SEC Financial History &amp; Facts
+                </h2>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {ssrSummarySentence}
+                </p>
+              </div>
+              {annualRows.length > 0 && (
+                <CopyMarkdownButton markdown={markdownHistory} label="Copy Markdown table" />
+              )}
             </div>
+
             {annualRows.length > 0 && (
-              <CopyMarkdownButton markdown={markdownHistory} label="Copy Markdown table" />
+              <div className="overflow-x-auto card">
+                <table className="w-full min-w-[580px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-2xs font-medium text-[var(--text-muted)]">
+                      <th scope="col" className="px-4 py-2">Fiscal Year</th>
+                      <th scope="col" className="px-3 py-2 text-right">Revenue</th>
+                      {sectorNative ? (
+                        <th scope="col" className="px-3 py-2 text-right">Net Income</th>
+                      ) : (
+                        <th scope="col" className="px-3 py-2 text-right">Reported FCF</th>
+                      )}
+                      <th scope="col" className="px-3 py-2 text-right">Stock-Based Comp</th>
+                      <th scope="col" className="px-3 py-2 text-right">SBC % Rev</th>
+                      {!sectorNative && (
+                        <th scope="col" className="px-3 py-2 text-right">True FCF</th>
+                      )}
+                      <th scope="col" className="px-4 py-2 text-right">Diluted Shares</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {annualRows.map((row) => {
+                      const reportedFcf = row.operatingCashFlow - row.capex;
+                      const trueFcf = reportedFcf - row.sbc;
+                      const sbcPct = row.revenue > 0 ? (row.sbc / row.revenue) * 100 : 0;
+                      return (
+                        <tr key={row.fiscalYear} className="hover:bg-[var(--surface-subtle)]">
+                          <th scope="row" className="font-mono-num px-4 py-2 font-medium text-[var(--text-primary)]">
+                            {row.fiscalYear}
+                          </th>
+                          <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                            {formatCurrencyCompact(row.revenue)}
+                          </td>
+                          {sectorNative ? (
+                            <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                              {typeof row.netIncome === "number" ? formatCurrencyCompact(row.netIncome) : "N/A"}
+                            </td>
+                          ) : (
+                            <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                              {formatCurrencyCompact(reportedFcf)}
+                            </td>
+                          )}
+                          <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                            {formatCurrencyCompact(row.sbc)}
+                          </td>
+                          <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
+                            {formatPct(sbcPct)}
+                          </td>
+                          {!sectorNative && (
+                            <td className="font-mono-num px-3 py-2 text-right font-medium text-[var(--text-primary)]">
+                              {formatCurrencyCompact(trueFcf)}
+                            </td>
+                          )}
+                          <td className="font-mono-num px-4 py-2 text-right text-[var(--text-secondary)]">
+                            {row.dilutedShares.toFixed(1)}M
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
-          </div>
 
-          {annualRows.length > 0 && (
-            <div className="overflow-x-auto card">
-              <table className="w-full min-w-[580px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-2xs font-medium text-[var(--text-muted)]">
-                    <th className="px-4 py-2">Fiscal Year</th>
-                    <th className="px-3 py-2 text-right">Revenue</th>
-                    {sectorNative ? (
-                      <th className="px-3 py-2 text-right">Net Income</th>
-                    ) : (
-                      <th className="px-3 py-2 text-right">Reported FCF</th>
-                    )}
-                    <th className="px-3 py-2 text-right">Stock-Based Comp</th>
-                    <th className="px-3 py-2 text-right">SBC % Rev</th>
-                    {!sectorNative && (
-                      <th className="px-3 py-2 text-right">True FCF</th>
-                    )}
-                    <th className="px-4 py-2 text-right">Diluted Shares</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {annualRows.map((row) => {
-                    const reportedFcf = row.operatingCashFlow - row.capex;
-                    const trueFcf = reportedFcf - row.sbc;
-                    const sbcPct = row.revenue > 0 ? (row.sbc / row.revenue) * 100 : 0;
-                    return (
-                      <tr key={row.fiscalYear} className="hover:bg-[var(--surface-subtle)]">
-                        <td className="font-mono-num px-4 py-2 font-medium text-[var(--text-primary)]">
-                          {row.fiscalYear}
-                        </td>
-                        <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
-                          {formatCurrencyCompact(row.revenue)}
-                        </td>
-                        {sectorNative ? (
-                          <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
-                            {typeof row.netIncome === "number" ? formatCurrencyCompact(row.netIncome) : "N/A"}
-                          </td>
-                        ) : (
-                          <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
-                            {formatCurrencyCompact(reportedFcf)}
-                          </td>
-                        )}
-                        <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
-                          {formatCurrencyCompact(row.sbc)}
-                        </td>
-                        <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">
-                          {formatPct(sbcPct)}
-                        </td>
-                        {!sectorNative && (
-                          <td className="font-mono-num px-3 py-2 text-right font-medium text-[var(--text-primary)]">
-                            {formatCurrencyCompact(trueFcf)}
-                          </td>
-                        )}
-                        <td className="font-mono-num px-4 py-2 text-right text-[var(--text-secondary)]">
-                          {row.dilutedShares.toFixed(1)}M
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            {faqEntities.length > 0 && (
+              <dl className="grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                {faqEntities.map((item) => (
+                  <div key={item.name} className="space-y-1">
+                    <dt className="font-medium text-[var(--text-primary)]">{item.name}</dt>
+                    <dd className="leading-relaxed text-[var(--text-secondary)]">
+                      {item.acceptedAnswer.text}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-muted)]">
+              <Link
+                prefetch={false}
+                href={`/t/${company.ticker}/insiders`}
+                className="text-[var(--amber)] hover:underline"
+              >
+                {company.ticker} Insider Buying →
+              </Link>
+              {!sectorNative && (
+                <>
+                  <Link
+                    prefetch={false}
+                    href={`/reverse-dcf-calculator?ticker=${company.ticker}`}
+                    className="hover:text-[var(--text-primary)]"
+                  >
+                    Open {company.ticker} in Reverse DCF Calculator →
+                  </Link>
+                  <Link
+                    prefetch={false}
+                    href={`/sbc-dilution-calculator?ticker=${company.ticker}`}
+                    className="hover:text-[var(--text-primary)]"
+                  >
+                    Open {company.ticker} in SBC Dilution Calculator →
+                  </Link>
+                  <Link
+                    prefetch={false}
+                    href={`/fcf-yield-calculator?ticker=${company.ticker}`}
+                    className="hover:text-[var(--text-primary)]"
+                  >
+                    Open {company.ticker} in FCF Yield Calculator →
+                  </Link>
+                </>
+              )}
+              <Link
+                prefetch={false}
+                href={sectorNative ? "/research/bank-valuation-rotce" : "/research/true-free-cash-flow"}
+                className="hover:text-[var(--text-primary)]"
+              >
+                {sectorNative ? "Bank & REIT Valuation Methodology →" : "How True FCF is calculated →"}
+              </Link>
             </div>
-          )}
-
-          {faqEntities.length > 0 && (
-            <dl className="grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
-              {faqEntities.map((item) => (
-                <div key={item.name} className="space-y-1">
-                  <dt className="font-medium text-[var(--text-primary)]">{item.name}</dt>
-                  <dd className="leading-relaxed text-[var(--text-secondary)]">
-                    {item.acceptedAnswer.text}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-muted)]">
-            <Link
-              prefetch={false}
-              href={`/t/${company.ticker}/insiders`}
-              className="text-[var(--amber)] hover:underline"
-            >
-              {company.ticker} Insider Buying →
-            </Link>
-            {!sectorNative && (
-              <>
-                <Link
-                  prefetch={false}
-                  href={`/reverse-dcf-calculator?ticker=${company.ticker}`}
-                  className="hover:text-[var(--text-primary)]"
-                >
-                  Open {company.ticker} in Reverse DCF Calculator →
-                </Link>
-                <Link
-                  prefetch={false}
-                  href={`/sbc-dilution-calculator?ticker=${company.ticker}`}
-                  className="hover:text-[var(--text-primary)]"
-                >
-                  Open {company.ticker} in SBC Dilution Calculator →
-                </Link>
-                <Link
-                  prefetch={false}
-                  href={`/fcf-yield-calculator?ticker=${company.ticker}`}
-                  className="hover:text-[var(--text-primary)]"
-                >
-                  Open {company.ticker} in FCF Yield Calculator →
-                </Link>
-              </>
-            )}
-            <Link
-              prefetch={false}
-              href={sectorNative ? "/research/bank-valuation-rotce" : "/research/true-free-cash-flow"}
-              className="hover:text-[var(--text-primary)]"
-            >
-              {sectorNative ? "Bank & REIT Valuation Methodology →" : "How True FCF is calculated →"}
-            </Link>
-          </div>
-        </div>
-      </section>
+          </section>
+        }
+      />
     </>
   );
 }

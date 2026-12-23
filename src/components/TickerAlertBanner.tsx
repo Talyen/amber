@@ -59,18 +59,22 @@ export function TickerAlertBanner({ ticker, companyName }: TickerAlertBannerProp
     }
   }
 
+  const headingId = `ticker-alert-heading-${ticker}`;
+  const statusId = `ticker-alert-status-${ticker}`;
+
   return (
     <section
-      aria-label={`Subscribe to ${ticker} SEC filing alerts`}
+      aria-labelledby={headingId}
       className="card px-5 py-4"
     >
-      <form onSubmit={subscribe}>
+      <form onSubmit={subscribe} aria-labelledby={headingId}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex shrink-0 items-center gap-2">
             <Bell className="h-3.5 w-3.5 text-[var(--amber)]" aria-hidden="true" />
             <h2
+              id={headingId}
               className="text-sm font-semibold text-[var(--text-primary)]"
-              title={`Email alerts when ${companyName} files a new 10-K or 10-Q`}
+              title={`Email alerts when ${companyName} files a new 10-K, 10-Q, or 8-K`}
             >
               Track {ticker} filings{" "}
               <span className="font-normal text-[var(--text-muted)]">
@@ -87,9 +91,15 @@ export function TickerAlertBanner({ ticker, companyName }: TickerAlertBannerProp
               name="email"
               type="email"
               autoComplete="email"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="send"
               readOnly={pending}
               required
               maxLength={254}
+              aria-invalid={status?.error ? true : undefined}
+              aria-describedby={status ? statusId : undefined}
               placeholder="you@example.com"
               className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             />
@@ -113,6 +123,7 @@ export function TickerAlertBanner({ ticker, companyName }: TickerAlertBannerProp
         </div>
         {status && (
           <p
+            id={statusId}
             role={status.error ? "alert" : "status"}
             className="mt-2 text-xs text-[var(--text-secondary)]"
           >

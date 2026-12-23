@@ -47,19 +47,6 @@ The [largest-company registration](../research/valuation/fair-value-largest-comp
 
 These papers provide economic context. Their portfolio-level results do not establish the accuracy of any particular company estimate.
 
-## Archived independent evaluation protocol
+## Archived independent evaluation protocol (closed)
 
-The registered future comparisons are retained for follow-up. Their results were unavailable at closeout. Freeze forecasts and inputs before opening an outcome. Compare original share classes using verified prices and corporate actions. Measure absolute price error on matched companies, weighted by formation capitalization and equally across dates. Report missing observations, overlapping windows, repeated issuers and sensitivity to the largest businesses. Separately compare the 20% discount calls and equal-size selection against the large-company baseline.
-
-| Closing date in UTC | Horizon | Cohort |
-| --- | --- | --- |
-| 2026-12-31 21:00 | 3 | December 2023 |
-| 2026-12-31 21:00 | 5 | December 2021 |
-| 2027-01-29 21:00 | 7 | January 2020 |
-| 2027-03-31 20:00 | 7 | March 2020 |
-| 2027-06-30 20:00 | 5 | June 2022 |
-| 2028-06-30 20:00 | 7 | June 2021 |
-
-The [confirmation registration](../research/valuation/fair-value-company-confirmation-registration.json) pins the input hashes for the six cohorts, and the [horizon readout registration](../research/valuation/fair-value-company-horizon-readout-registration.json) specifies the comparisons. A market close and the availability of qualifying public-source evidence are separate events. Record all registered outcomes, including failures, and evaluate each horizon independently. Preserve the original forecasts, source references, custody ledger and first scored result. Future cohorts are not available for development after their outcomes are opened.
-
-The portable private research package retains source inputs, archived evidence, the original research checkout and the custody handoff. Its local archive mode supports continued work without Neon. See [research recovery](VALUATION_RESEARCH_RECOVERY.md).
+Prospective cohort capture and scheduled research workflows were closed out on December 22, 2026 so Amber can focus on product, coverage, and user growth. No further scheduled cohort captures or readouts are active. The historical registrations and portable private research package remain archived for reference. See [research recovery](VALUATION_RESEARCH_RECOVERY.md).

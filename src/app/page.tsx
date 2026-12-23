@@ -59,6 +59,10 @@ const homeStructuredDataJsonLd = {
       url: SITE_URL,
       description: SITE_TAGLINE,
       sameAs: ["https://github.com/Talyen/amber"],
+      address: {
+        "@type": "PostalAddress",
+        addressCountry: "US",
+      },
       contactPoint: {
         "@type": "ContactPoint",
         email: "research@amberstocks.com",

@@ -6,7 +6,7 @@ import { ValuationExplanation } from "./ValuationExplanation";
 import { annualGrowth, fiscalTrends } from "@/lib/financial-trends";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Banknote,
   Calculator,
@@ -122,6 +122,7 @@ interface CompanyWorkspaceProps {
   initialTab?: ActiveTab;
   operatingPreview?: OperatingCompanyShadow;
   officialValuation: OfficialValuation;
+  afterTabs?: ReactNode;
 }
 
 export function CompanyWorkspace({
@@ -135,6 +136,7 @@ export function CompanyWorkspace({
   initialTab = "overview",
   operatingPreview,
   officialValuation,
+  afterTabs,
 }: CompanyWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [valuationMode, setValuationMode] = useState<"scenario" | "reverse">("scenario");
@@ -1003,7 +1005,10 @@ export function CompanyWorkspace({
           </div>
         </section>
 
+        {afterTabs}
+
         <SiteFooter
+          className="mt-14"
           rightExtra={
             <>
               {relatedComparisons.map(({ slug, label }) => (

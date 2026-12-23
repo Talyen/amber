@@ -14,6 +14,7 @@ const links = [
   { href: "/openapi.json", label: "OpenAPI specification", description: "Machine-readable contract for the v1 REST API." },
   { href: "/mcp", label: "Amber MCP server", description: "Client setup and tools for company lookup, screening, comparison, and signals." },
   { href: "/llms.txt", label: "Agent instructions", description: "When to use Amber and which endpoint or tool to call." },
+  { href: "https://pypi.org/project/amber-finance/", label: "amber-finance Python client (PyPI)", description: "Typed Python wrapper for the Amber REST API.", external: true },
 ];
 
 export default function DevelopersPage() {
@@ -59,9 +60,13 @@ export default function DevelopersPage() {
         </section>
 
         <ul className="mt-8 divide-y divide-[var(--border)] text-sm">
-          {links.map(({ href, label, description }) => (
+          {links.map(({ href, label, description, external }) => (
             <li key={href} className="py-3">
-              <Link href={href} prefetch={false} className="font-semibold text-[var(--amber)] hover:underline">{label}</Link>
+              {external ? (
+                <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--amber)] hover:underline">{label}</a>
+              ) : (
+                <Link href={href} prefetch={false} className="font-semibold text-[var(--amber)] hover:underline">{label}</Link>
+              )}
               <p className="mt-1 text-[var(--text-secondary)]">{description}</p>
             </li>
           ))}

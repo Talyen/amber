@@ -61,7 +61,7 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
           </Link>
 
           <nav
-            aria-label="Primary navigation"
+            aria-label="Primary"
             className="hidden items-center gap-0.5 md:flex"
           >
             {NAV_LINKS.map((item) => {
@@ -106,7 +106,7 @@ export function TopNav({ activeTicker, hideNavSearch = false, activeRoute }: Top
       </div>
 
       <nav
-        aria-label="Mobile navigation"
+        aria-label="Mobile"
         className="flex items-center justify-between gap-1 overflow-x-auto px-3 pb-2 max-[370px]:px-1 max-[370px]:gap-0 max-[370px]:[&>a]:px-1 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {NAV_LINKS.map((item) => {

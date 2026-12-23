@@ -1,6 +1,8 @@
-# Prospective valuation capture
+# Prospective valuation capture (archived)
 
-For the five-year company valuation, start with the [research plan and results](../../docs/VALUATION_RESEARCH.md). The [recovery guide](../../docs/VALUATION_RESEARCH_RECOVERY.md) covers running the research from a private filesystem archive while Neon is unavailable.
+**Status:** Closed on December 22, 2026. All scheduled prospective research GitHub Actions workflows were retired so Amber can focus on site quality, coverage, and user growth. Production valuation refreshes continue in [`valuation-refresh.yml`](../../.github/workflows/valuation-refresh.yml).
+
+For the five-year company valuation, start with the [research plan and results](../../docs/VALUATION_RESEARCH.md). The [recovery guide](../../docs/VALUATION_RESEARCH_RECOVERY.md) covers running the archived research from a private filesystem archive while Neon is unavailable.
 
 ## Rapid long-horizon development tests
 
