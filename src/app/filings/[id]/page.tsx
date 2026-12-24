@@ -53,7 +53,9 @@ export default async function FilingDiffPermalinkPage({
       ? "bg-[var(--amber-soft)] text-[var(--amber)] ring-[var(--amber-border)]"
       : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] ring-[var(--border)]";
 
+  const filingYear = diff.filingDate.slice(0, 4);
   const canonicalUrl = `${SITE_URL}/filings/${encodeURIComponent(diff.id)}`;
+  const faqAnswer = diff.signalNote ? `${diff.summary} ${diff.signalNote}` : diff.summary;
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -78,6 +80,19 @@ export default async function FilingDiffPermalinkPage({
           tickerSymbol: diff.ticker,
           url: `${SITE_URL}/t/${diff.ticker}`,
         },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: `What changed in ${diff.ticker}'s ${filingYear} ${diff.filingType} (${diff.section})?`,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: faqAnswer,
+            },
+          },
+        ],
       },
     ],
   };
@@ -132,7 +147,7 @@ export default async function FilingDiffPermalinkPage({
           </div>
 
           <h1 className="mt-3 text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
-            {diff.headline}
+            {diff.ticker} {diff.filingType} ({filingYear}): {diff.headline}
           </h1>
 
           <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">

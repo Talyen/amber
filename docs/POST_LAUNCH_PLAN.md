@@ -25,6 +25,7 @@ See [MCP distribution](MCP_DISTRIBUTION.md) for the registry manifest and client
 
 ## Open work
 
+- [ ] **Show HN & directory submissions.** Ready-to-submit drafts live in [show-hn.md](launch/show-hn.md), [awesome-lists.md](launch/awesome-lists.md), and [google-sheets-template.md](launch/google-sheets-template.md).
 - [ ] **Smithery listing.** Smithery retired its self-service publishing tools. A listing request went to Arcade developer support on November 27, 2026. [Smithery update](https://www.smithery.ai/future)
 - [ ] **PulseMCP listing.** Submissions are paused. PulseMCP says it will pick up Official MCP Registry entries when ingestion resumes. [Submission status](https://www.pulsemcp.com/submit)
 - [ ] **Search visibility.** Check how Amber's brand, docs and MCP server appear in search and AI answers. The agent-readiness audit (`npx is-agentic amberstocks.com`) scored 100/100 on November 27, 2026 (still cached at 100/100 on December 22, 2026; added Organization `PostalAddress` JSON-LD and linked the `amber-finance` Python client from `/developers`).

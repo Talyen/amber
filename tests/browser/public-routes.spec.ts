@@ -52,7 +52,7 @@ test("public company formats are cache-safe and bank cash-flow metrics are unava
 
 test("company pages and embeds use the same sector eligibility as the public API", async ({ page }) => {
   await page.goto("/t/JPM/sbc");
-  await expect(page).toHaveTitle(/Stock-Based Compensation, Dilution/);
+  await expect(page).toHaveTitle(/Stock-Based Compensation \(\d{4}\), Dilution/);
   await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", /True FCF/);
   await expect(page.getByText("True FCF is unavailable for JPM.", { exact: false })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "SBC", exact: true })).toBeVisible();

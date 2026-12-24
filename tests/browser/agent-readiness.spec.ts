@@ -171,6 +171,14 @@ test("Reverse DCF Studio matches the baseline assumptions from REST and MCP", as
   expect((await mcp.json()).result.content[0].text).toBe(text);
   expect(text).toContain(`${baseline.year_10_true_fcf_margin_pct.toFixed(1)}% year-10 True FCF margin`);
 
+  const mcpFlexible = await request.post("/api/mcp", { data: {
+    jsonrpc: "2.0", id: 2, method: "tools/call",
+    params: { name: "amber_compare_companies", arguments: { tickers: "NASDAQ:NVDA vs $MSFT" } },
+  } });
+  expect(mcpFlexible.ok()).toBeTruthy();
+  const mcpFlexiblePayload = JSON.parse((await mcpFlexible.json()).result.content[0].text);
+  expect(mcpFlexiblePayload.companies.map((c: { ticker: string }) => c.ticker)).toEqual(["NVDA", "MSFT"]);
+
   await page.goto("/t/NVDA/valuation?model=reverse");
   await expect(page.getByRole("slider", { name: "Discount Rate (WACC)" })).toHaveValue(String(baseline.wacc_pct));
   await expect(page.getByRole("slider", { name: "Terminal Multiple (EV / True FCF)" }))

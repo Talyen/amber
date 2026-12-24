@@ -92,7 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entryFilingLastModified = (entry?: (typeof entries)[number]): Date | undefined =>
     parseDate(entry?.lastFilingDate);
 
-  // Programmatically generate 250+ high-intent same-sector peer comparison URLs
+  // Focus sitemap crawl budget on popular comparisons plus top large-cap peer pairs per sector
   const compareRoutes: MetadataRoute.Sitemap = buildSitemapCompareSlugs(entries).map(
     (slug) => {
       const pairDates = slug
@@ -164,15 +164,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
   });
 
+  // Focus filing diff crawl budget on high-materiality SEC changes; medium diffs remain linked from ticker pages and /feed.
   const filingRoutes: MetadataRoute.Sitemap = recentDiffs
-    .filter((diff) => diff.materiality === "High" || diff.materiality === "Medium")
+    .filter((diff) => diff.materiality === "High")
+    .slice(0, 60)
     .map((diff) => {
       const parsedDate = Date.parse(diff.filingDate);
       return {
         url: `${SITE_URL}/filings/${diff.id}`,
         ...(Number.isFinite(parsedDate) ? { lastModified: new Date(parsedDate) } : {}),
         changeFrequency: "monthly" as const,
-        priority: diff.materiality === "High" ? 0.74 : 0.64,
+        priority: 0.74,
       };
     });
 

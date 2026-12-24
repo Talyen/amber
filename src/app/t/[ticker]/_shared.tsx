@@ -67,6 +67,12 @@ export async function buildTickerMetadata(
   const sectorNative = isFinancialInstitution(company);
   const path = view === "overview" ? `/t/${company.ticker}` : `/t/${company.ticker}/${view}`;
   const canonicalUrl = `${SITE_URL}${path}`;
+  const filingYear = /^\d{4}/.test(company.lastFiling.date) ? company.lastFiling.date.slice(0, 4) : "";
+  const reportYear = /^\d{4}/.test(company.lastFiling.periodEnd)
+    ? company.lastFiling.periodEnd.slice(0, 4)
+    : filingYear;
+  const reportYearTag = reportYear ? ` (${reportYear})` : "";
+  const filingYearTag = filingYear ? ` (${filingYear})` : "";
 
   let title = `${company.ticker} | ${company.name} Valuation, SEC Filings & Insiders`;
   let description = `${company.name} (${company.ticker}): ${impliedGrowth ? `${impliedGrowth}/yr implied 10Y growth, ` : ""}${formatCurrencyCompact(latest.trueFcf)} True FCF (${formatPct(latest.trueFcfMargin)} margin), ${formatPct(netDilutionCagr, true)}/yr share count trend, and SEC ${company.lastFiling.type} filing diffs.`;
@@ -75,8 +81,8 @@ export async function buildTickerMetadata(
   }
 
   if (view === "sbc") {
-    title = `${company.ticker} Stock-Based Compensation, Dilution${sectorNative ? "" : " & True FCF"} | ${company.name}`;
-    const sbc = `${company.name} (${company.ticker}) SBC is ${formatCurrencyCompact(latest.sbc)} (${formatPct(latest.sbcPctRevenue)} of revenue)`;
+    title = `${company.ticker} Stock-Based Compensation${reportYearTag}, Dilution${sectorNative ? "" : " & True FCF"} | ${company.name}`;
+    const sbc = `${company.name} (${company.ticker}) recorded ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue${reportYear ? `, period ended ${company.lastFiling.periodEnd}` : ""})`;
     description = sectorNative
       ? `${sbc}, with ${formatPct(netDilutionCagr, true)}/yr 4Y share change.`
       : `${sbc}, reducing headline FCF to ${formatCurrencyCompact(latest.trueFcf)} True FCF (${formatPct(latest.trueFcfMargin)} margin) with ${formatPct(netDilutionCagr, true)}/yr 4Y share change.`;
@@ -86,7 +92,7 @@ export async function buildTickerMetadata(
       ? `At $${company.price.toFixed(2)}, Reverse DCF implies ${impliedGrowth}/yr 10-year revenue growth for ${company.name}.`
       : `Explore a 5-year valuation scenario for ${company.name} using SEC ${company.lastFiling.type} filings.`;
   } else if (view === "filings") {
-    title = `${company.ticker} SEC ${company.lastFiling.type !== "10-K" && company.lastFiling.type !== "10-Q" ? company.lastFiling.type : "10-K/10-Q"} Filing Changes & Insider Trades | ${company.name}`;
+    title = `${company.ticker} SEC ${company.lastFiling.type !== "10-K" && company.lastFiling.type !== "10-Q" ? company.lastFiling.type : "10-K/10-Q"}${filingYearTag} Filing Changes & Insiders | ${company.name}`;
     description = `Track ${company.name} (${company.ticker}) SEC ${company.lastFiling.type} prose diffs, Form 8-K material events, and Form 4 open-market insider purchases (latest filing ${company.lastFiling.date}).`;
   }
 
@@ -142,15 +148,18 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   );
 
   const openMarketBuys = insiderTrades.filter((t) => t.transactionType === "Buy");
+  const reportYear = /^\d{4}/.test(company.lastFiling.periodEnd)
+    ? company.lastFiling.periodEnd.slice(0, 4)
+    : company.lastFiling.date.slice(0, 4);
   const faqEntities: { "@type": "Question"; name: string; acceptedAnswer: { "@type": "Answer"; text: string } }[] = [];
 
   if (view === "sbc") {
     faqEntities.push({
       "@type": "Question",
-      name: `How much stock-based compensation does ${company.ticker} pay?`,
+      name: `How much stock-based compensation does ${company.ticker} pay${reportYear ? ` (${reportYear})` : ""}?`,
       acceptedAnswer: {
         "@type": "Answer",
-        text: `${company.name} (${company.ticker}) recorded ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue) in its latest fiscal year.${sectorNative ? "" : ` Deducting SBC reduces headline Free Cash Flow to ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin).`}`,
+        text: `${company.name} (${company.ticker}) recorded ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue) as of its ${company.lastFiling.type} for the period ended ${company.lastFiling.periodEnd}.${sectorNative ? "" : ` Deducting SBC reduces headline Free Cash Flow to ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin).`}`,
       },
     });
     faqEntities.push({

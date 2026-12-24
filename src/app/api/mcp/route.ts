@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { mediaTypeQuality } from "@/lib/http-accept";
 import { consumeQuota } from "@/lib/public-api";
 import { mcpOperation, recordApiUsage, type ApiOutcome } from "@/lib/api-usage";
+import {
+  normalizeTickerSymbol,
+  parseTickerListInput,
+  parseWholeNumberArg,
+  resolveTickerFromIndex,
+} from "@/lib/mcp-input";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const MAX_COMPARE_TICKERS = 5;
@@ -302,12 +308,13 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
     const args = isRecord(params?.arguments) ? params.arguments : {};
 
     if (toolName === "amber_get_company") {
-      const ticker = typeof args.ticker === "string" ? args.ticker.trim().toUpperCase() : "";
-      if (!ticker) {
+      const rawTicker = args.ticker ?? args.symbol;
+      const normalizedTicker = normalizeTickerSymbol(rawTicker);
+      if (!normalizedTicker) {
         return rpcError(id, -32602, "Missing required argument: ticker");
       }
       const [
-        { getCompanySnapshot, getInsiderTradesForTickers },
+        { getCompanySnapshot, getFundamentalsIndex, getInsiderTradesForTickers },
         { getValuationLookups },
         { buildPublicCompanyPayload, formatCompanyMarkdown },
       ] = await Promise.all([
@@ -315,11 +322,18 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
         import("@/lib/official-valuation-reader"),
         import("@/lib/agentic-data"),
       ]);
-      const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
+      let company = await getCompanySnapshot(normalizedTicker, { includeExcerpts: false });
+      if (!company) {
+        const index = await getFundamentalsIndex();
+        const resolved = resolveTickerFromIndex(rawTicker, index);
+        if (resolved && resolved !== normalizedTicker) {
+          company = await getCompanySnapshot(resolved, { includeExcerpts: false });
+        }
+      }
       if (!company) {
         return rpcOk(id, {
           isError: true,
-          content: [{ type: "text", text: `Ticker ${ticker} not found in Amber coverage.` }],
+          content: [{ type: "text", text: `Ticker ${normalizedTicker} not found in Amber coverage.` }],
         });
       }
       const [insiders, lookups] = await Promise.all([
@@ -349,8 +363,8 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
 
     if (toolName === "amber_get_lenses") {
       const lensArg = typeof args.lens === "string" ? args.lens.trim() : "";
-      const rawLimit = args.limit === undefined ? 15 : args.limit;
-      if (typeof rawLimit !== "number" || !Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 50) {
+      const limit = parseWholeNumberArg(args.limit, 15, 1, 50);
+      if (limit === null) {
         return rpcError(id, -32602, "limit must be a whole number from 1 to 50.");
       }
       const [lenses, { getPublicScreener }] = await Promise.all([
@@ -369,7 +383,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
           content: [{ type: "text", text: `No curated lens matches "${lensArg}". Call amber_get_lenses without arguments to list all lenses.` }],
         });
       }
-      const { result } = await getPublicScreener({ lens: lens.id, limit: rawLimit }, "lens");
+      const { result } = await getPublicScreener({ lens: lens.id, limit }, "lens");
       return rpcOk(id, {
         content: [{ type: "text", text: lenses.formatLensMarkdown(lenses.buildLensDetail(lens, result)) }],
       });
@@ -377,44 +391,65 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
 
     if (toolName === "amber_get_sector_benchmarks") {
       const sectorArg = typeof args.sector === "string" ? args.sector.trim() : "";
-      const ticker = typeof args.ticker === "string" ? args.ticker.trim().toUpperCase() : "";
+      const rawTicker = args.ticker ?? args.symbol;
+      const normalizedTicker = normalizeTickerSymbol(rawTicker);
       const [{ getSectorRows }, sectors] = await Promise.all([
         import("@/data/public-market"),
         import("@/lib/sector-benchmarks"),
       ]);
       const rows = await getSectorRows();
-      if (!sectorArg && !ticker) {
+      if (!sectorArg && !normalizedTicker) {
         return rpcOk(id, { content: [{ type: "text", text: sectors.formatSectorListMarkdown(sectors.buildSectorList(rows)) }] });
       }
-      const sector = sectorArg ? sectors.findSector(rows, sectorArg) : rows.find((row) => row.ticker === ticker)?.sector ?? null;
-      const detail = sector ? sectors.buildSectorDetail(rows, sector, ticker || undefined) : null;
-      if (!detail || (ticker && !("company_vs_median" in detail))) {
+      const resolvedTicker = normalizedTicker
+        ? resolveTickerFromIndex(rawTicker, rows) ?? normalizedTicker
+        : "";
+      const sector = sectorArg
+        ? sectors.findSector(rows, sectorArg)
+        : rows.find((row) => row.ticker === resolvedTicker)?.sector ?? null;
+      const detail = sector ? sectors.buildSectorDetail(rows, sector, resolvedTicker || undefined) : null;
+      if (!detail || (resolvedTicker && !("company_vs_median" in detail))) {
         return rpcOk(id, {
           isError: true,
           content: [{ type: "text", text: sectorArg
-            ? `${ticker ? `${ticker} is not a covered company in sector "${sectorArg}"` : `No covered sector matches "${sectorArg}"`}. Call without arguments to list sectors.`
-            : `Ticker ${ticker} not found in Amber coverage.` }],
+            ? `${resolvedTicker ? `${resolvedTicker} is not a covered company in sector "${sectorArg}"` : `No covered sector matches "${sectorArg}"`}. Call without arguments to list sectors.`
+            : `Ticker ${normalizedTicker} not found in Amber coverage.` }],
         });
       }
       return rpcOk(id, { content: [{ type: "text", text: sectors.formatSectorMarkdown(detail) }] });
     }
 
     if (toolName === "amber_compare_companies") {
-      const rawTickers = Array.isArray(args.tickers) ? args.tickers : [];
-      if (rawTickers.length < 2 || rawTickers.length > MAX_COMPARE_TICKERS ||
-          rawTickers.some((ticker) => typeof ticker !== "string" || !ticker.trim())) {
+      const rawTickers = parseTickerListInput(args.tickers ?? args.symbols);
+      if (!rawTickers || rawTickers.length < 2 || rawTickers.length > MAX_COMPARE_TICKERS) {
         return rpcError(id, -32602, `Provide 2 to ${MAX_COMPARE_TICKERS} ticker symbols.`);
       }
-      const tickers = rawTickers.map((ticker: string) => ticker.trim().toUpperCase());
-      if (new Set(tickers).size !== tickers.length) return rpcError(id, -32602, "Provide distinct tickers.");
       const [{ getFundamentalsIndex }, { canonicalComparisonSlug, toComparisonEntry }] = await Promise.all([
         import("@/data/repository"),
         import("@/lib/compare"),
       ]);
       const entries = await getFundamentalsIndex();
       const byTicker = new Map(entries.map((entry) => [entry.ticker, entry]));
-      const missing = tickers.filter((ticker) => !byTicker.has(ticker));
-      if (missing.length) return rpcError(id, -32602, `Ticker coverage unavailable for ${missing.join(", ")}.`);
+      const resolvedTickers: string[] = [];
+      const missing: string[] = [];
+      for (const rawItem of rawTickers) {
+        const resolved = resolveTickerFromIndex(rawItem, entries);
+        if (resolved && byTicker.has(resolved)) {
+          resolvedTickers.push(resolved);
+        } else {
+          missing.push(normalizeTickerSymbol(rawItem) || rawItem);
+        }
+      }
+      if (missing.length) {
+        return rpcOk(id, {
+          isError: true,
+          content: [{ type: "text", text: `Ticker coverage unavailable for ${missing.join(", ")}.` }],
+        });
+      }
+      const tickers = Array.from(new Set(resolvedTickers));
+      if (tickers.length < 2) {
+        return rpcError(id, -32602, `Provide 2 to ${MAX_COMPARE_TICKERS} distinct ticker symbols.`);
+      }
       const matched = tickers.map((ticker) => toComparisonEntry(byTicker.get(ticker)!));
       const compareUrl = `${SITE_URL}/compare/${canonicalComparisonSlug(tickers)}`;
 
@@ -446,16 +481,21 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
     }
 
     if (toolName === "amber_get_recent_signals") {
-      const ticker = typeof args.ticker === "string" ? args.ticker.trim().toUpperCase() : undefined;
+      const rawTicker = args.ticker ?? args.symbol;
+      const normalizedTicker = normalizeTickerSymbol(rawTicker);
       const type = args.type ?? "all";
-      const limit = args.limit ?? 10;
-      const [{ getPublicSignals, isPublicSignalType }, { formatInsiderName, formatInsiderTitle }] = await Promise.all([
+      const limit = parseWholeNumberArg(args.limit, 10, 1, 25);
+      const [{ getFundamentalsIndex }, { getPublicSignals, isPublicSignalType }, { formatInsiderName, formatInsiderTitle }] = await Promise.all([
+        import("@/data/repository"),
         import("@/data/public-market"),
         import("@/lib/insider-format"),
       ]);
-      if (!isPublicSignalType(type) || typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 25) {
+      if (!isPublicSignalType(type) || limit === null) {
         return rpcError(id, -32602, "Select all, diffs, or insiders and a whole-number limit between 1 and 25.");
       }
+      const ticker = normalizedTicker
+        ? resolveTickerFromIndex(rawTicker, await getFundamentalsIndex()) ?? normalizedTicker
+        : undefined;
       const { diffs, buys } = await getPublicSignals({ ticker, type, limit });
 
       return rpcOk(id, {

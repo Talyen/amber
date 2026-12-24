@@ -92,9 +92,9 @@ export function buildSitemapCompareSlugs(
   for (const [, sectorList] of bySector) {
     const top = [...sectorList]
       .sort((a, b) => b.marketCap - a.marketCap)
-      .slice(0, 12);
+      .slice(0, 6);
     for (let i = 0; i < top.length; i++) {
-      for (let j = i + 1; j < Math.min(top.length, i + 4); j++) {
+      for (let j = i + 1; j < Math.min(top.length, i + 3); j++) {
         compareSlugSet.add(canonicalComparisonSlug([top[i].ticker, top[j].ticker]));
       }
     }
