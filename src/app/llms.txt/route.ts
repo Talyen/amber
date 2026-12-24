@@ -22,6 +22,9 @@ const agentIndex = `# Amber
 - [OpenAPI specification](${SITE_URL}/openapi.json): Typed request and response contract for REST v1.
 - [MCP server setup](${SITE_URL}/mcp): Configure a Streamable HTTP client and select one of the six tools.
 - [MCP endpoint](${SITE_URL}/api/mcp): Send JSON-RPC requests using Streamable HTTP.
+- [MCP server card](${SITE_URL}/.well-known/mcp/server-card.json): Static MCP discovery metadata and tool schemas.
+- [Agent skills index](${SITE_URL}/.well-known/agent-skills/index.json): Discover and verify the Amber Finance agent skill.
+- [API catalog](${SITE_URL}/.well-known/api-catalog): RFC 9727 linkset for Amber REST and MCP endpoints.
 - [Company fundamentals](${SITE_URL}/api/v1/t/NVDA): Replace NVDA with a covered ticker. Send Accept: text/markdown when you need Markdown.
 - [Stock screener](${SITE_URL}/api/v1/screener?lens=cash-machines&limit=10): Filter and rank covered companies.
 - [Screener lenses](${SITE_URL}/api/v1/lenses): Curated screens with their criteria. Fetch one at /api/v1/lenses/{lens} for its companies in the lens's own ranking.

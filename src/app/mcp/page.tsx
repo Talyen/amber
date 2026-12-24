@@ -39,6 +39,14 @@ export default function McpPage() {
           </pre>
         </section>
 
+        <section className="mt-8 space-y-2 text-sm text-[var(--text-secondary)]">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">Install the Amber Finance skill</h2>
+          <p>Coding agents that support Agent Skills or Claude Code plugins can install the Amber skill and MCP config directly from GitHub, or discover it via <Link href="/.well-known/agent-skills/index.json" prefetch={false} className="text-[var(--amber)] hover:underline">/.well-known/agent-skills/index.json</Link> and <Link href="/.well-known/mcp/server-card.json" prefetch={false} className="text-[var(--amber)] hover:underline">/.well-known/mcp/server-card.json</Link>.</p>
+          <pre className="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 font-mono-num text-xs text-[var(--text-primary)]">
+            <code>{`npx skills add Talyen/amber`}</code>
+          </pre>
+        </section>
+
         <section className="mt-8">
           <h2 className="text-base font-semibold">Tools</h2>
           <dl className="mt-2 space-y-3 text-sm">

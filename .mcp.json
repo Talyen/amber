@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "amber-finance": {
+      "type": "http",
+      "url": "https://amberstocks.com/api/mcp"
+    }
+  }
+}

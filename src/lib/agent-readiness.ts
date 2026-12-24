@@ -8,6 +8,7 @@ export const AGENT_DISCOVERY_LINKS = [
   '</openapi.json>; rel="service-desc"; type="application/json"',
   '</docs>; rel="service-doc"',
   '</api/mcp>; rel="service"; title="Amber MCP Server"',
+  '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
 ].join(", ");
 
 export const AMBER_HOME_MARKDOWN = `# ${AMBER_HOME_TITLE}

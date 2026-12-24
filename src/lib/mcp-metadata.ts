@@ -1,0 +1,112 @@
+export const MCP_PROTOCOL_VERSION = "2025-03-26";
+export const MCP_SERVER_VERSION = "1.1.0";
+export const MAX_COMPARE_TICKERS = 5;
+
+export const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
+
+export const MCP_TOOLS = [
+  {
+    name: "amber_get_company",
+    description:
+      "Use for any single US public company lookup (e.g. NVDA, AAPL, MSFT, JPM). Returns SEC EDGAR-verified fundamentals, dated five-year official valuation when available, True Free Cash Flow (OCF minus CapEx minus SBC), stock-based compensation burden, 4-year share dilution, Reverse DCF implied growth, balance sheet, recent filing diffs, and insider buys, with canonical Amber links.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: "object",
+      properties: {
+        ticker: {
+          type: "string",
+          description: "Stock ticker symbol (e.g. NVDA, AAPL, MSFT, PLTR).",
+        },
+      },
+      required: ["ticker"],
+    },
+  },
+  {
+    name: "amber_screen_companies",
+    description:
+      "Use to filter and rank Nasdaq and NYSE companies by custom financial thresholds (True FCF margin, SBC % of revenue, 4Y share dilution, Reverse DCF implied growth, market cap, sector, or lens). Returns matching tickers with dated fair-value estimates when available.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: "object",
+      properties: {
+        lens: { type: "string", description: "Optional lens slug (cash-machines, buyback-cannibals, underpriced, rule-of-40, hidden-dilution, insider-buys, material-events)." },
+        sector: { type: "string", description: "Optional sector name or slug (e.g. technology, healthcare, semiconductors)." },
+        minTrueFcfMargin: { type: "number", description: "Minimum True FCF margin %." },
+        maxSbcPct: { type: "number", description: "Maximum SBC % of revenue." },
+        maxImpliedCagr: { type: "number", description: "Maximum priced-in 10Y revenue CAGR %." },
+        maxDilution: { type: "number", description: "Maximum 4Y annual share count change % (negative = buybacks)." },
+        minMarketCapB: { type: "number", description: "Minimum market cap in billions USD." },
+        limit: { type: "integer", minimum: 1, maximum: 50, description: "Max companies to return (default 15)." },
+      },
+    },
+  },
+  {
+    name: "amber_get_lenses",
+    description:
+      "Use to list Amber's curated discovery lenses (Cash Machines, Buybacks, Underpriced, Rule of 40, High SBC, Insider Buys, Material Events) or fetch one lens's companies in that lens's own ranking with criteria and canonical links. Omit lens to list all curated lenses.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: "object",
+      properties: {
+        lens: { type: "string", description: "Optional lens slug (e.g. cash-machines, buyback-cannibals, underpriced, rule-of-40, hidden-dilution, insider-buys, material-events)." },
+        limit: { type: "integer", minimum: 1, maximum: 50, description: "Max companies to return when a lens is specified (default 15)." },
+      },
+    },
+  },
+  {
+    name: "amber_compare_companies",
+    description:
+      "Use to compare 2 to 5 public companies side by side on Market Cap, True FCF Margin, Stock-Based Compensation %, 4Y share dilution, and Reverse DCF priced-in growth. Returns structured metrics and a shareable Amber comparison URL.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: "object",
+      properties: {
+        tickers: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 2,
+          uniqueItems: true,
+          maxItems: MAX_COMPARE_TICKERS,
+          description: "Array of 2 to 5 ticker symbols.",
+        },
+      },
+      required: ["tickers"],
+    },
+  },
+  {
+    name: "amber_get_sector_benchmarks",
+    description:
+      "Use to compare a company against its sector medians (True FCF margin, stock-based compensation, 4Y share change, priced-in 10Y revenue growth) or inspect a sector's covered peers. Pass a ticker to place that company against its sector median, or omit both arguments to list every sector.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: "object",
+      properties: {
+        sector: { type: "string", description: "Optional sector name or slug (e.g. semiconductors)." },
+        ticker: { type: "string", description: "Optional ticker to compare with its sector median; selects the sector when none is given." },
+      },
+    },
+  },
+  {
+    name: "amber_get_recent_signals",
+    description:
+      "Use to fetch recent high-signal SEC 10-K/10-Q filing prose diffs, Form 8-K material events, and open-market Form 4 insider purchases across the market or for a specific ticker.",
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: "object",
+      properties: {
+        ticker: { type: "string", description: "Optional ticker to filter by." },
+        type: {
+          type: "string",
+          enum: ["all", "diffs", "insiders"],
+          description: "Signal category (default: all).",
+        },
+        limit: { type: "number", description: "Max items per category (1-25, default 10)." },
+      },
+    },
+  },
+] as const;

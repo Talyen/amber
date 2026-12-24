@@ -1,0 +1,13 @@
+{
+  "name": "amber-finance",
+  "version": "1.1.0",
+  "description": "SEC filings, stock-based compensation, True Free Cash Flow, share dilution, Reverse DCF, and insider signals for 700+ US companies.",
+  "author": {
+    "name": "Amber",
+    "url": "https://amberstocks.com"
+  },
+  "homepage": "https://amberstocks.com/mcp",
+  "repository": "https://github.com/Talyen/amber",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

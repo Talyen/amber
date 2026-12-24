@@ -1,0 +1,19 @@
+{
+  "name": "amber",
+  "owner": {
+    "name": "Amber",
+    "url": "https://amberstocks.com"
+  },
+  "metadata": {
+    "description": "Free SEC EDGAR fundamentals, True FCF, SBC dilution, Reverse DCF, and filing signals for AI agents."
+  },
+  "plugins": [
+    {
+      "name": "amber-finance",
+      "source": "./",
+      "description": "SEC filings, stock-based compensation, True Free Cash Flow, share dilution, Reverse DCF, and insider signals for 700+ US companies.",
+      "version": "1.1.0",
+      "homepage": "https://amberstocks.com/mcp"
+    }
+  ]
+}

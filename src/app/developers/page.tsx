@@ -12,7 +12,9 @@ export const metadata: Metadata = {
 const links = [
   { href: "/docs", label: "Amber API documentation", description: "REST endpoints, responses, quota, versioning and error codes." },
   { href: "/openapi.json", label: "OpenAPI specification", description: "Machine-readable contract for the v1 REST API." },
-  { href: "/mcp", label: "Amber MCP server", description: "Client setup and tools for company lookup, screening, comparison, and signals." },
+  { href: "/mcp", label: "Amber MCP server", description: "Client setup, skill install command, and tools for company lookup, screening, comparison, and signals." },
+  { href: "/.well-known/mcp/server-card.json", label: "MCP Server Card", description: "Static well-known discovery manifest for MCP clients and registries." },
+  { href: "/.well-known/agent-skills/index.json", label: "Agent Skills index", description: "Well-known skill catalog with SHA-256 verification for the Amber Finance skill." },
   { href: "/llms.txt", label: "Agent instructions", description: "When to use Amber and which endpoint or tool to call." },
   { href: "https://pypi.org/project/amber-finance/", label: "amber-finance Python client (PyPI)", description: "Typed Python wrapper for the Amber REST API.", external: true },
 ];

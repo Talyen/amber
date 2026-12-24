@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 const markdown = { Accept: "text/markdown" };
@@ -106,6 +107,40 @@ test("agent instructions, crawl discovery and REST contracts agree with real res
   }
   const mcp = await request.get("/api/mcp");
   expect(await mcp.json()).toMatchObject({ transport: "streamable-http", tools: expect.any(Array) });
+
+  const serverCard = await request.get("/.well-known/mcp/server-card.json");
+  expect(serverCard.status()).toBe(200);
+  expect(await serverCard.json()).toMatchObject({
+    protocolVersion: "2025-03-26",
+    serverInfo: { name: "com.amberstocks/amber-finance", version: "1.1.0" },
+    transport: { type: "streamable-http", endpoint: "https://amberstocks.com/api/mcp" },
+    authentication: { required: false },
+    tools: expect.arrayContaining([expect.objectContaining({ name: "amber_get_company" })]),
+  });
+
+  const apiCatalog = await request.get("/.well-known/api-catalog");
+  expect(apiCatalog.status()).toBe(200);
+  expect(apiCatalog.headers()["content-type"]).toContain("application/linkset+json");
+  expect(await apiCatalog.json()).toMatchObject({
+    linkset: expect.arrayContaining([
+      expect.objectContaining({ anchor: "https://amberstocks.com/api/v1" }),
+      expect.objectContaining({ anchor: "https://amberstocks.com/api/mcp" }),
+    ]),
+  });
+
+  const skillsIndexRes = await request.get("/.well-known/agent-skills/index.json");
+  expect(skillsIndexRes.status()).toBe(200);
+  const skillsIndex = await skillsIndexRes.json();
+  expect(skillsIndex).toMatchObject({
+    $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+    skills: [expect.objectContaining({ name: "amber-finance", type: "skill-md", url: "/.well-known/agent-skills/amber-finance/SKILL.md" })],
+  });
+  const skillMdRes = await request.get(skillsIndex.skills[0].url);
+  expect(skillMdRes.status()).toBe(200);
+  expect(skillMdRes.headers()["content-type"]).toContain("text/markdown");
+  const skillBytes = await skillMdRes.body();
+  expect(`sha256:${createHash("sha256").update(skillBytes).digest("hex")}`).toBe(skillsIndex.skills[0].digest);
+  expect(skillBytes.toString("utf8")).toContain("/api/v1/t/NVDA");
 
   const specResponse = await request.get("/openapi.json");
   expect(specResponse.status()).toBe(200);

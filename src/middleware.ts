@@ -64,7 +64,7 @@ export const config = {
     "/t/:ticker([^/]*[a-z][^/]*)",
     "/t/:ticker([^/]*[a-z][^/]*)/:rest*",
     {
-      source: "/((?!api(?:/|$)|_next/static|_next/image|_vercel|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|openapi\\.json|feed\\.xml|.*/opengraph-image|.*\\.(?:png|jpg|jpeg|gif|webp|ico|svg|xml|json|txt|woff2?|css|js|map)$).*)",
+      source: "/((?!api(?:/|$)|\\.well-known(?:/|$)|_next/static|_next/image|_vercel|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|openapi\\.json|feed\\.xml|.*/opengraph-image|.*\\.(?:png|jpg|jpeg|gif|webp|ico|svg|xml|json|txt|woff2?|css|js|map)$).*)",
       has: [{ type: "header", key: "accept", value: ".*[Tt][Ee][Xx][Tt]/[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" }],
     },
   ],
