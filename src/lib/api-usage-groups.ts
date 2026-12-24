@@ -36,7 +36,20 @@ export function restOperation(path: string): string {
   return "other";
 }
 
+const KNOWN_MCP_METHODS = new Set([
+  "initialize",
+  "tools/list",
+  "ping",
+  "resources/list",
+  "resources/templates/list",
+  "prompts/list",
+  "logging/setLevel",
+  "completion/complete",
+  "tasks/list",
+  "notifications/initialized",
+]);
+
 export function mcpOperation(method: string, tool?: string): string {
   if (method === "tools/call") return /^amber_[a-z_]{1,40}$/.test(tool ?? "") ? tool! : "unknown_tool";
-  return ["initialize", "tools/list", "ping"].includes(method) ? method : "other";
+  return KNOWN_MCP_METHODS.has(method) ? method : "other";
 }

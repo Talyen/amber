@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { mediaTypeQuality } from "@/lib/http-accept";
 import { consumeQuota } from "@/lib/public-api";
-import { mcpOperation, recordApiUsage, type ApiOutcome } from "@/lib/api-usage";
+import { apiClientGroup, mcpOperation, recordApiUsage, type ApiOutcome } from "@/lib/api-usage";
 import {
   normalizeTickerSymbol,
   parseTickerListInput,
@@ -223,7 +223,8 @@ export async function POST(request: Request) {
     );
   }
   const messages = Array.isArray(body) ? body : [body];
-  const answered = await Promise.all(messages.map(handleMessage));
+  const client = apiClientGroup(request.headers.get("user-agent"));
+  const answered = await Promise.all(messages.map((message) => handleMessage(message, client)));
   const isLivenessProber = MCP_LIVENESS_PROBER_RE.test(request.headers.get("user-agent") ?? "");
   const usageOps = messages.flatMap((message, index) => {
     const reply = answered[index];
@@ -251,7 +252,7 @@ export async function POST(request: Request) {
     : new Response(null, { status: 202, headers: HTTP_HEADERS });
 }
 
-async function handleMessage(body: unknown) {
+async function handleMessage(body: unknown, client: string) {
   if (!isRecord(body) || body.jsonrpc !== "2.0") return rpcError(null, -32600, "Invalid request.");
   const { id, method, params } = body;
   if (!(typeof id === "string" || typeof id === "number" || id === null || id === undefined)) {
@@ -261,17 +262,17 @@ async function handleMessage(body: unknown) {
     if (id !== undefined && ("result" in body || "error" in body)) return;
     return rpcError(id ?? null, -32600, "Invalid request.");
   }
-  if (id === undefined) return;
+  if (id === undefined || (id === null && method.startsWith("notifications/"))) return;
 
   try {
-    return await callMethod(id, method, isRecord(params) ? params : undefined);
+    return await callMethod(id, method, isRecord(params) ? params : undefined, client);
   } catch (error) {
     console.error("[amber-mcp] Request failed:", error);
     return rpcError(id, -32603, "Internal error.");
   }
 }
 
-async function callMethod(id: RpcId, method: string, params: Record<string, unknown> | undefined) {
+async function callMethod(id: RpcId, method: string, params: Record<string, unknown> | undefined, client: string) {
   if (method === "initialize") {
     return rpcOk(id, {
       protocolVersion: MCP_PROTOCOL_VERSION,
@@ -535,5 +536,6 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
     return rpcError(id, -32601, `Unknown tool: ${toolName}`);
   }
 
+  console.warn("[amber-mcp] Unsupported method:", { method: method.slice(0, 64), client });
   return rpcError(id, -32601, `Method not found: ${method}`);
 }

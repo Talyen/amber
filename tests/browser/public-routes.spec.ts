@@ -130,6 +130,12 @@ test("MCP uses an empty notification response and refuses an unsupported SSE str
   const accepted = await request.post(path, { headers, data: notification });
   expect(accepted.status()).toBe(202);
   expect(await accepted.text()).toBe("");
+  const nullIdNotification = await request.post(path, {
+    headers,
+    data: { ...notification, id: null },
+  });
+  expect(nullIdNotification.status()).toBe(202);
+  expect(await nullIdNotification.text()).toBe("");
 
   const stream = await request.get(path, { headers: { Accept: "text/event-stream" } });
   expect(stream.status()).toBe(405);
