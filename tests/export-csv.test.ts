@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
 import { buildSearchIndexEntry } from "../src/data/search-index.ts";
 import { toComparisonEntry } from "../src/lib/compare.ts";
+import { csvCell } from "../src/lib/csv.ts";
 import { downloadCsv, exportComparisonCsv } from "../src/lib/export-csv.ts";
 
 test("CSV downloads attach the link and keep the blob URL alive past the click", (t) => {
@@ -52,6 +53,13 @@ test("the comparison CSV quotes embedded carriage returns, newlines, commas, and
   assert.ok(file);
   assert.ok((await file.text()).includes(`${company.ticker},"First\rSecond","Cloud, ""Software""\nServices",`));
   assert.equal(link.download, `amber-compare-${company.ticker.toLowerCase()}.csv`);
+});
+
+test("CSV cells neutralize spreadsheet formulas without changing negative numbers", () => {
+  assert.equal(csvCell("=1+1"), "'=1+1");
+  assert.equal(csvCell("@Home, Inc."), '"\'@Home, Inc."');
+  assert.equal(csvCell(-12.5), "-12.5");
+  assert.equal(csvCell(null), "");
 });
 
 test("comparisons preserve cash amounts and leave ratios unavailable without positive revenue", () => {

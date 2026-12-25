@@ -1,4 +1,5 @@
 import type { PublicCompanyPayload } from "./agentic-data.ts";
+import { csvCell } from "./csv.ts";
 
 export type CompanyCsvField = keyof ReturnType<typeof toCompanyCsvRecord>;
 
@@ -53,20 +54,10 @@ export const COMPANY_CSV_FIELDS = [
   "url",
 ] as const satisfies readonly CompanyCsvField[];
 
-function csvEscape(value: string | number): string {
-  const s = String(value);
-  // Guard against spreadsheet formula injection on string cells
-  const safe = /^[=+\-@\t\r]/.test(s) && typeof value === "string" ? `'${s}` : s;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
 export function formatCompanyCsv(payload: PublicCompanyPayload): string {
   const record = toCompanyCsvRecord(payload);
   const header = COMPANY_CSV_FIELDS.join(",");
-  const row = COMPANY_CSV_FIELDS.map((key) => csvEscape(record[key])).join(",");
+  const row = COMPANY_CSV_FIELDS.map((key) => csvCell(record[key])).join(",");
   return `${header}\n${row}\n`;
 }
 
@@ -113,10 +104,7 @@ const SCREENER_CSV_COLUMNS = [
 export function formatScreenerCsv(companies: readonly ScreenerCsvRow[]): string {
   const header = SCREENER_CSV_COLUMNS.join(",");
   const rows = companies.map((company) =>
-    SCREENER_CSV_COLUMNS.map((col) => {
-      const value = company[col];
-      return value === null || value === undefined ? "" : csvEscape(value);
-    }).join(",")
+    SCREENER_CSV_COLUMNS.map((col) => csvCell(company[col])).join(",")
   );
   return `${header}\n${rows.join("\n")}${rows.length > 0 ? "\n" : ""}`;
 }

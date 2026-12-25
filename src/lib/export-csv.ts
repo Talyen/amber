@@ -1,21 +1,13 @@
 import type { ComputedAnnual } from "@/lib/finance";
 import type { ComparisonEntry } from "@/lib/compare";
-
-function escapeCsv(val: string | number | null | undefined): string {
-  if (val === null || val === undefined) return "";
-  const str = String(val);
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
+import { csvCell } from "./csv.ts";
 
 // Firefox ignores clicks on detached links, and revoking the URL in the same task
 // can cancel the download before the browser has read the blob.
 const REVOKE_AFTER_MS = 30_000;
 
 export function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number | null>>) {
-  const lines = [headers, ...rows].map((row) => row.map(escapeCsv).join(","));
+  const lines = [headers, ...rows].map((row) => row.map(csvCell).join(","));
   const blob = new Blob([lines.join("\n") + "\n"], {
     type: "text/csv;charset=utf-8;",
   });
