@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { canRetryAlertDelivery, defaultAlertSender, escapeAlertHtml, sendAlertEmail } from "../src/lib/alert-email.ts";
 import { digestActionUrl } from "../src/lib/digest-actions.ts";
+import { formatInsiderName } from "../src/lib/insider-format.ts";
 
 const day = 86_400_000;
 const unsubscribePlaceholder = "__AMBER_UNSUBSCRIBE_URL__";
@@ -85,7 +86,7 @@ async function buildIssue(
     {
       title: "Largest open-market insider buys",
       items: buys.map((b) => ({
-        title: `${b.ticker}, ${b.insider_name}`,
+        title: `${b.ticker}, ${formatInsiderName(b.insider_name)}`,
         detail: `${b.filing_date}, $${Number(b.total_value).toFixed(2)}M`,
         url: link(`/t/${encodeURIComponent(b.ticker)}/filings`),
       })),

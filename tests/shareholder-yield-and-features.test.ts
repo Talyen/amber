@@ -147,3 +147,17 @@ test("explore-link preserves sector-native and thesis IRR filters in URL params"
   assert.equal(parsed.pffo, "16");
   assert.equal(parsed.irr, "12");
 });
+
+test("a long watchlist digest says how many signals it leaves out", () => {
+  const items = Array.from({ length: 17 }, (_, index) => ({
+    ticker: "MSFT", kind: "8-K Event" as const, date: "2026-11-24", headline: `Event ${index + 1}`, detail: "Detail.",
+  }));
+  const render = (count: number) => renderWatchlistDigestHtml({
+    dateLabel: "2026-11-25", siteUrl: "https://amber.example", items: items.slice(0, count),
+  });
+  assert.match(render(17), /17 new SEC signals/);
+  assert.doesNotMatch(render(17), /Event 16/);
+  assert.match(render(17), /2 more signals are not shown here/);
+  assert.match(render(16), /1 more signal is not shown here/);
+  assert.doesNotMatch(render(15), /not shown here/);
+});

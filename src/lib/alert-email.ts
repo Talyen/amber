@@ -131,6 +131,8 @@ export interface WatchlistDigestItem {
   detail: string;
 }
 
+const DIGEST_ITEM_LIMIT = 15;
+
 export function renderWatchlistDigestHtml(params: {
   dateLabel: string;
   siteUrl: string;
@@ -140,7 +142,7 @@ export function renderWatchlistDigestHtml(params: {
   const settingsUrl = escapeAlertHtml(new URL("/settings", params.siteUrl).href);
 
   const rows = params.items
-    .slice(0, 15)
+    .slice(0, DIGEST_ITEM_LIMIT)
     .map((item) => {
       const tickerUrl = escapeAlertHtml(new URL(`/t/${encodeURIComponent(item.ticker)}`, params.siteUrl).href);
       return `
@@ -159,6 +161,7 @@ export function renderWatchlistDigestHtml(params: {
       `;
     })
     .join("");
+  const omitted = params.items.length - DIGEST_ITEM_LIMIT;
 
   return `
     <div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;padding:24px;color:#151517;">
@@ -168,6 +171,7 @@ export function renderWatchlistDigestHtml(params: {
         ${params.items.length} new SEC signal${params.items.length === 1 ? "" : "s"} across your starred companies.
       </p>
       ${rows}
+      ${omitted > 0 ? `<p style="margin:12px 0 0;font-size:13px;color:#52525B;">${omitted} more signal${omitted === 1 ? " is" : "s are"} not shown here.</p>` : ""}
       <div style="margin-top:18px;">
         <a href="${feedUrl}" style="display:inline-block;padding:10px 16px;background:#B45309;color:#fff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600;">
           Open Signal Feed →

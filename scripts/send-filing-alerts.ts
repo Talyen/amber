@@ -2,10 +2,11 @@
 import { resolveLiveValuationInput } from "../src/data/live-valuation-inputs.ts";
 import { isFreshPriceDate } from "../src/lib/market-price.ts";
 import { computeRevenueCagr, buildScenarioBasis, isScenarioLens, scenarioIrrLabel } from "../src/lib/finance.ts";
+import { formatInsiderName, formatInsiderTitle } from "../src/lib/insider-format.ts";
 import { pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
   alertSubscriptions,
@@ -32,7 +33,84 @@ import {
   computeThesisDrift,
   evaluateValuationTriggers,
   type PresetValuationEntry,
+  type SavedValuationPreset,
 } from "../src/lib/valuation-presets.ts";
+
+type PresetRow = Pick<typeof userValuationPresets.$inferSelect,
+  "ticker" | "lens" | "revGrowth" | "targetMargin" | "exitMultiple" | "thesisNote" | "updatedAt">;
+
+function toSavedPreset(row: PresetRow): SavedValuationPreset {
+  return {
+    ticker: row.ticker,
+    lens: isScenarioLens(row.lens) ? row.lens : "fcf",
+    revGrowth: row.revGrowth,
+    targetMargin: row.targetMargin,
+    exitMultiple: row.exitMultiple,
+    thesisNote: row.thesisNote,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** Load what a saved thesis is measured against. Companies without a fresh close or financials get no entry. */
+async function loadThesisInputs(db: NeonHttpDatabase, tickers: string[], valuationAsOf: number) {
+  const [companyRows, annualRows] = await db.batch([
+    db.select({
+      ticker: companies.ticker,
+      cik: companies.cik,
+      marketCap: companies.marketCap,
+      lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
+      price: companies.price,
+      priceAsOf: companies.priceAsOf,
+      lastFilingDate: companies.lastFilingDate,
+      sector: companies.sector,
+      businessFacts: companies.businessFacts,
+      cashAndEquiv: companies.cashAndEquiv,
+      totalDebt: companies.totalDebt,
+    })
+    .from(companies)
+    .where(inArray(companies.ticker, tickers)),
+    db.select({
+      ticker: annualFinancials.ticker,
+      fiscalYear: annualFinancials.fiscalYear,
+      dilutedShares: annualFinancials.dilutedShares,
+      revenue: annualFinancials.revenue,
+      operatingCashFlow: annualFinancials.operatingCashFlow,
+      capex: annualFinancials.capex,
+      sbc: annualFinancials.sbc,
+      buybacks: annualFinancials.buybacks,
+      operatingIncome: annualFinancials.operatingIncome,
+      netIncome: annualFinancials.netIncome,
+      periodEndDate: annualFinancials.periodEndDate,
+      cashAndEquiv: annualFinancials.cashAndEquiv,
+      totalDebt: annualFinancials.totalDebt,
+      stockholdersEquity: annualFinancials.stockholdersEquity,
+      dividendsPaid: annualFinancials.dividendsPaid,
+    })
+    .from(annualFinancials)
+    .where(inArray(annualFinancials.ticker, tickers))
+    .orderBy(asc(annualFinancials.sortOrder)),
+  ]);
+
+  const annualsByTicker = Map.groupBy(annualRows, (row) => row.ticker);
+  const entriesByTicker = new Map<string, PresetValuationEntry>();
+  const filingDateByTicker = new Map<string, string>();
+  for (const company of companyRows) {
+    if (company.lastFilingDate) filingDateByTicker.set(company.ticker, company.lastFilingDate);
+    const annuals = annualsByTicker.get(company.ticker);
+    if (!annuals || !isFreshPriceDate(company.priceAsOf, valuationAsOf)) continue;
+    const snapshot = resolveLiveValuationInput({
+      ...company,
+      annuals,
+      lastFiling: { date: company.lastFilingDate, periodEnd: company.lastFilingPeriodEnd },
+    });
+    entriesByTicker.set(company.ticker, {
+      ticker: company.ticker,
+      revenueCagr: computeRevenueCagr(snapshot.annuals),
+      scenarioBasis: buildScenarioBasis(snapshot, valuationAsOf),
+    });
+  }
+  return { entriesByTicker, filingDateByTicker };
+}
 
 export async function dispatchFilingAlerts({
   databaseUrl = process.env.DATABASE_URL,
@@ -157,67 +235,10 @@ export async function dispatchFilingAlerts({
           .limit(1);
 
         if (savedPreset) {
-          const [companyRows, annualRows] = await db.batch([
-            db.select({
-              ticker: companies.ticker,
-              cik: companies.cik,
-              marketCap: companies.marketCap,
-              lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
-              price: companies.price,
-              priceAsOf: companies.priceAsOf,
-              lastFilingDate: companies.lastFilingDate,
-              sector: companies.sector,
-              businessFacts: companies.businessFacts,
-              cashAndEquiv: companies.cashAndEquiv,
-              totalDebt: companies.totalDebt,
-            })
-            .from(companies)
-            .where(eq(companies.ticker, item.ticker))
-            .limit(1),
-            db.select({
-              ticker: annualFinancials.ticker,
-              fiscalYear: annualFinancials.fiscalYear,
-              dilutedShares: annualFinancials.dilutedShares,
-              revenue: annualFinancials.revenue,
-              operatingCashFlow: annualFinancials.operatingCashFlow,
-              capex: annualFinancials.capex,
-              sbc: annualFinancials.sbc,
-              buybacks: annualFinancials.buybacks,
-              operatingIncome: annualFinancials.operatingIncome,
-              netIncome: annualFinancials.netIncome,
-              periodEndDate: annualFinancials.periodEndDate,
-              cashAndEquiv: annualFinancials.cashAndEquiv,
-              totalDebt: annualFinancials.totalDebt,
-              stockholdersEquity: annualFinancials.stockholdersEquity,
-              dividendsPaid: annualFinancials.dividendsPaid,
-            })
-            .from(annualFinancials)
-            .where(eq(annualFinancials.ticker, item.ticker))
-            .orderBy(asc(annualFinancials.sortOrder)),
-          ]);
-          const company = companyRows[0];
-          if (company && annualRows.length > 0 && isFreshPriceDate(company.priceAsOf, valuationAsOf)) {
-            const snapshot = resolveLiveValuationInput({
-              ...company,
-              annuals: annualRows,
-              lastFiling: { date: company.lastFilingDate, periodEnd: company.lastFilingPeriodEnd },
-            });
-            const drift = computeThesisDrift(
-              {
-                ticker: savedPreset.ticker,
-                lens: isScenarioLens(savedPreset.lens) ? savedPreset.lens : "fcf",
-                revGrowth: savedPreset.revGrowth,
-                targetMargin: savedPreset.targetMargin,
-                exitMultiple: savedPreset.exitMultiple,
-                thesisNote: savedPreset.thesisNote,
-                updatedAt: savedPreset.updatedAt.toISOString(),
-              },
-              {
-                ticker: company.ticker,
-                revenueCagr: computeRevenueCagr(snapshot.annuals),
-                scenarioBasis: buildScenarioBasis(snapshot, valuationAsOf),
-              },
-            );
+          const { entriesByTicker } = await loadThesisInputs(db, [item.ticker], valuationAsOf);
+          const entry = entriesByTicker.get(item.ticker);
+          if (entry) {
+            const drift = computeThesisDrift(toSavedPreset(savedPreset), entry);
             if (drift) {
               thesisDrift = { status: drift.status, lens: drift.lens, summary: drift.summary };
             }
@@ -322,81 +343,12 @@ export async function dispatchFilingAlerts({
           .where(eq(userValuationPresets.userId, sub.userId));
 
         if (presetRows.length > 0) {
-          const presetTickers = presetRows.map((p) => p.ticker);
-          const [companyRows, annualRows] = await db.batch([
-            db.select({
-              ticker: companies.ticker,
-              cik: companies.cik,
-              marketCap: companies.marketCap,
-              lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
-              price: companies.price,
-              priceAsOf: companies.priceAsOf,
-              lastFilingDate: companies.lastFilingDate,
-              sector: companies.sector,
-              businessFacts: companies.businessFacts,
-              cashAndEquiv: companies.cashAndEquiv,
-              totalDebt: companies.totalDebt,
-            })
-            .from(companies)
-            .where(inArray(companies.ticker, presetTickers)),
-            db.select({
-              ticker: annualFinancials.ticker,
-              fiscalYear: annualFinancials.fiscalYear,
-              dilutedShares: annualFinancials.dilutedShares,
-              revenue: annualFinancials.revenue,
-              operatingCashFlow: annualFinancials.operatingCashFlow,
-              capex: annualFinancials.capex,
-              sbc: annualFinancials.sbc,
-              buybacks: annualFinancials.buybacks,
-              operatingIncome: annualFinancials.operatingIncome,
-              netIncome: annualFinancials.netIncome,
-              periodEndDate: annualFinancials.periodEndDate,
-              cashAndEquiv: annualFinancials.cashAndEquiv,
-              totalDebt: annualFinancials.totalDebt,
-              stockholdersEquity: annualFinancials.stockholdersEquity,
-              dividendsPaid: annualFinancials.dividendsPaid,
-            })
-            .from(annualFinancials)
-            .where(inArray(annualFinancials.ticker, presetTickers))
-            .orderBy(asc(annualFinancials.sortOrder)),
-          ]);
-
-          const annualsByTicker = new Map<string, typeof annualRows>();
-          for (const row of annualRows) {
-            const annuals = annualsByTicker.get(row.ticker) ?? [];
-            annuals.push(row);
-            annualsByTicker.set(row.ticker, annuals);
-          }
-
-          const entriesByTicker = new Map<string, PresetValuationEntry>();
-          const filingDateByTicker = new Map<string, string>();
-          for (const company of companyRows) {
-            const annuals = annualsByTicker.get(company.ticker);
-            if (company.lastFilingDate) {
-              filingDateByTicker.set(company.ticker, company.lastFilingDate);
-            }
-            if (annuals?.length && isFreshPriceDate(company.priceAsOf, valuationAsOf)) {
-              const snapshot = resolveLiveValuationInput({
-                ...company, annuals, lastFiling: { date: company.lastFilingDate, periodEnd: company.lastFilingPeriodEnd },
-              });
-              entriesByTicker.set(company.ticker, {
-                ticker: company.ticker,
-                revenueCagr: computeRevenueCagr(snapshot.annuals),
-                scenarioBasis: buildScenarioBasis(snapshot, valuationAsOf),
-              });
-            }
-          }
-
+          const { entriesByTicker, filingDateByTicker } =
+            await loadThesisInputs(db, presetRows.map((p) => p.ticker), valuationAsOf);
           const normalizedPresets = presetRows.map((p) => ({
+            ...toSavedPreset(p),
             id: p.id,
-            ticker: p.ticker,
-            lens: isScenarioLens(p.lens) ? p.lens : "fcf" as const,
-            revGrowth: p.revGrowth,
-            targetMargin: p.targetMargin,
-            exitMultiple: p.exitMultiple,
-            thesisNote: p.thesisNote,
             lastValuationAlertAt: p.lastValuationAlertAt,
-            updatedAt: p.updatedAt.toISOString(),
           }));
 
           const hits = evaluateValuationTriggers(
@@ -495,7 +447,7 @@ export async function dispatchFilingAlerts({
             ticker: b.ticker,
             kind: "Form 4 Buy",
             date: b.filingDate,
-            headline: `${b.insiderName} (${b.insiderTitle}) bought ${valStr}`,
+            headline: `${formatInsiderName(b.insiderName)} (${formatInsiderTitle(b.insiderTitle)}) bought ${valStr}`,
             detail: `Open-market Form 4 purchase filed ${b.filingDate}.`,
           });
         }
