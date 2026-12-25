@@ -533,7 +533,7 @@ function PortfolioSession({
     const cashMargin = cashWeight > 0 ? wTrueMargin / cashWeight : null;
     const flags: Array<{ tone: "warn" | "ok"; text: string }> = [];
     if (staleQuoteCount > 0) {
-      flags.push({ tone: "warn", text: `${staleQuoteCount} allocated holdings have stale or undated closing prices.` });
+      flags.push({ tone: "warn", text: `${staleQuoteCount} allocated holding${staleQuoteCount === 1 ? " has a stale or undated closing price" : "s have stale or undated closing prices"}.` });
     }
     if (sectors[0] && sectors[0][1] >= 45) {
       flags.push({

@@ -9,6 +9,16 @@ test("shortDate drops the year only for the current year", () => {
   assert.equal(shortDate("soon", now), "soon");
 });
 
+test("shortDate reads the current year in UTC", (t) => {
+  const zone = process.env.TZ;
+  process.env.TZ = "America/Los_Angeles";
+  t.after(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+  const now = new Date("2027-01-01T02:00:00Z");
+  assert.equal(now.getFullYear(), 2026);
+  assert.equal(shortDate("2026-12-31", now), "Dec 31, 2026");
+  assert.equal(shortDate("2027-01-01", now), "Jan 1");
+});
+
 test("withoutTrailingDate removes only a trailing ISO date", () => {
   assert.equal(withoutTrailingDate("New tariff disclosure in latest 10-Q (2026-12-04)"), "New tariff disclosure in latest 10-Q");
   assert.equal(withoutTrailingDate("Share count shrank 3.1%/yr over 4 years"), "Share count shrank 3.1%/yr over 4 years");

@@ -1020,13 +1020,14 @@ export function computeCompanyValuation(
 
 const smallDollarAmount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
+/** Each unit starts where the one below would round up to 1000, so $999.6M reads $1.0B. */
 export function formatCurrencyCompact(millions: number): string {
   const abs = Math.abs(millions);
   const sign = millions < 0 ? "−" : "";
-  if (abs >= 1_000_000) {
+  if (abs >= 999_500) {
     return `${sign}$${(abs / 1_000_000).toFixed(2)}T`;
   }
-  if (abs >= 1_000) {
+  if (abs >= 999.5) {
     return `${sign}$${(abs / 1_000).toFixed(abs >= 100_000 ? 0 : 1)}B`;
   }
   if (abs > 0 && abs < 0.001) {
@@ -1034,7 +1035,7 @@ export function formatCurrencyCompact(millions: number): string {
     if (dollars < 0.01) return millions < 0 ? ">−$0.01" : "<$0.01";
     return `${sign}$${smallDollarAmount.format(dollars)}`;
   }
-  if (abs > 0 && abs < 1) {
+  if (abs > 0 && abs < 0.9995) {
     return `${sign}$${Math.round(abs * 1_000)}K`;
   }
   return `${sign}$${abs.toFixed(0)}M`;

@@ -282,4 +282,9 @@ it("compact amounts below one thousand preserve dollars and cents", () => {
   assert.equal(formatCurrencyCompact(0.0003), "$300");
   assert.equal(formatCurrencyCompact(-0.00000049), "−$0.49");
   assert.equal(formatCurrencyCompact(0.001), "$1K");
+  assert.equal(formatCurrencyCompact(0.9996), "$1M");
+  assert.equal(formatCurrencyCompact(999.4), "$999M");
+  assert.equal(formatCurrencyCompact(-999.6), "−$1.0B");
+  assert.equal(formatCurrencyCompact(999_499), "$999B");
+  assert.equal(formatCurrencyCompact(999_500), "$1.00T");
 });
