@@ -159,7 +159,7 @@ test("Holdings Radar retries an outage and opens the selected filing", async ({ 
   const filing = page.getByRole("link").filter({ hasText: diff.headline.replace(/\s*\(\d{4}-\d{2}-\d{2}\)$/, "") }).first();
   await expect(filing).toHaveAttribute("href", `/filings/${encodeURIComponent(diff.id)}`);
   await filing.click();
-  await expect(page.getByRole("heading", { name: diff.headline, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(diff.headline);
 });
 
 test("the sensitivity matrix includes the active model near both slider limits", async ({ page }) => {

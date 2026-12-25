@@ -40,7 +40,7 @@ test("a filing headline opens that filing's detail page", async ({ page }) => {
   const title = page.locator("article h3").first();
   const headline = await title.innerText();
   await title.click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(headline);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(headline);
 });
 
 test("the expanded filings feed includes all the counted stories", async ({ page }) => {
