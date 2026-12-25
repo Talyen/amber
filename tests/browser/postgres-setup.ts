@@ -104,7 +104,12 @@ export default async function setupPostgres() {
       INSERT INTO insider_trades (id, ticker, filing_date, insider_name, insider_title,
         transaction_type, shares, price_per_share, total_value, accession_number)
       VALUES ('msft-buy', 'MSFT', (current_date - 1)::text, 'Buyer Alex', 'Director', 'Buy', 400, 303.25, 0.121, 'form4-buy'),
-             ('msft-sell', 'MSFT', current_date::text, 'Seller Sam', 'Director', 'Sell', 4000, 300, 1.2, 'form4-sell');
+             ('msft-sell', 'MSFT', current_date::text, 'Seller Sam', 'Director', 'Sell', 4000, 300, 1.2, 'form4-sell'),
+             ('v-buy', 'V', (current_date - 400)::text, 'Buyer Blair', 'Director', 'Buy', 100, 300, 0.03, 'form4-v-buy');
+      INSERT INTO insider_trades (id, ticker, filing_date, insider_name, insider_title,
+        transaction_type, shares, price_per_share, total_value, accession_number)
+      SELECT 'v-sell-' || n, 'V', (current_date - 300 - n)::text, 'Seller Sam', 'Director',
+        'Sell', 100, 300, 0.03, 'form4-v-sell-' || n FROM generate_series(1, 30) AS n;
       INSERT INTO filing_diffs (id, ticker, filing_type, filing_date, accession_number, section,
         category, materiality, headline, summary, prior_excerpt, current_excerpt, signal_note)
       VALUES ('aapl-8k', 'AAPL', '8-K', current_date::text, 'material-event', 'Item 5.02',

@@ -6,7 +6,7 @@ export interface WeeklyRecap {
   label: string;
   diffs: MarketFilingDiffItem[];
   insiderBuys: MarketInsiderFeedItem[];
-  totalInsiderBuyUsd: number;
+  totalInsiderBuyM: number; // $M
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -89,14 +89,14 @@ export function buildWeeklyRecaps(
       const sortedBuys = [...bucket.insiderBuys].sort(
         (a, b) => b.totalValue - a.totalValue || b.filingDate.localeCompare(a.filingDate)
       );
-      const totalInsiderBuyUsd = sortedBuys.reduce((sum, item) => sum + item.totalValue, 0);
+      const totalInsiderBuyM = sortedBuys.reduce((sum, item) => sum + item.totalValue, 0);
       return {
         weekStart,
         weekEnd: addUtcDays(weekStart, 6),
         label: `Week of ${formatLongUtcDate(weekStart)}`,
         diffs: sortedDiffs,
         insiderBuys: sortedBuys,
-        totalInsiderBuyUsd,
+        totalInsiderBuyM,
       };
     });
 }

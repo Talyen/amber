@@ -95,7 +95,7 @@ export default async function WeeklyRecapsIndexPage() {
                   </h2>
                   <p className="mt-1 text-xs text-[var(--text-secondary)]">
                     {week.diffs.length} notable filing {week.diffs.length === 1 ? "change" : "changes"}, {week.insiderBuys.length} open-market insider {week.insiderBuys.length === 1 ? "buy" : "buys"}
-                    {week.totalInsiderBuyUsd > 0 ? ` (${formatCurrencyCompact(week.totalInsiderBuyUsd)} total)` : ""}
+                    {week.totalInsiderBuyM > 0 ? ` (${formatCurrencyCompact(week.totalInsiderBuyM)} total)` : ""}
                   </p>
                   {topTickers.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">

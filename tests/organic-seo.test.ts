@@ -86,7 +86,7 @@ test("buildWeeklyRecaps groups high/medium diffs and insider buys by week newest
   assert.equal(recaps[0].weekStart, "2026-12-14");
   assert.equal(recaps[0].diffs.length, 1);
   assert.equal(recaps[0].insiderBuys.length, 1);
-  assert.equal(recaps[0].totalInsiderBuyUsd, 0.4);
+  assert.equal(recaps[0].totalInsiderBuyM, 0.4);
 });
 
 test("all expanded rankings return valid rows without throwing", () => {

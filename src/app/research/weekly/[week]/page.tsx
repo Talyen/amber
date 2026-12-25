@@ -123,7 +123,7 @@ export default async function WeeklyRecapDetailPage({
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
             {recap.diffs.length} notable 10-K and 10-Q disclosure {recap.diffs.length === 1 ? "change" : "changes"} and {recap.insiderBuys.length} open-market Form 4 insider {recap.insiderBuys.length === 1 ? "purchase" : "purchases"}
-            {recap.totalInsiderBuyUsd > 0 ? ` totaling ${formatCurrencyCompact(recap.totalInsiderBuyUsd)}` : ""} across Amber&apos;s tracked US issuers.
+            {recap.totalInsiderBuyM > 0 ? ` totaling ${formatCurrencyCompact(recap.totalInsiderBuyM)}` : ""} across Amber&apos;s tracked US issuers.
           </p>
         </header>
 

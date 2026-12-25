@@ -682,12 +682,14 @@ function newestInsiderTradesFirst(
 }
 
 export async function getInsiderTrades(
-  rawTicker: string
+  rawTicker: string,
+  onlyBuys = false,
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
   const db = isDbAvailable() ? getDb() : null;
   const getStaticTrades = async () =>
     ((await getStaticInsiderTrades())[ticker] ?? [])
+      .filter((trade) => !onlyBuys || trade.transactionType === "Buy")
       .toSorted(newestInsiderTradesFirst)
       .slice(0, COMPANY_INSIDER_LIMIT);
 
@@ -700,12 +702,15 @@ export async function getInsiderTrades(
       const rows = await db
         .select()
         .from(insiderTrades)
-        .where(eq(insiderTrades.ticker, ticker))
+        .where(and(
+          eq(insiderTrades.ticker, ticker),
+          onlyBuys ? eq(insiderTrades.transactionType, "Buy") : undefined,
+        ))
         .orderBy(desc(insiderTrades.filingDate))
         .limit(COMPANY_INSIDER_LIMIT);
       return rows.map(toInsiderTradeItem);
     },
-    ["amber-insider-trades-ticker-tag-v1", ticker],
+    ["amber-insider-trades-ticker-tag-v1", ticker, ...(onlyBuys ? ["buys"] : [])],
     {
       revalidate: DAILY_DATA_REVALIDATE_SECONDS,
       tags: [`ticker-${ticker}`],
@@ -1206,9 +1211,9 @@ export async function getInsiderTradesForTickers(
 
   if (normalized.length === 1) {
     const ticker = normalized[0];
-    const trades = await getInsiderTrades(ticker);
-    const filtered = onlyBuys ? trades.filter((trade) => trade.transactionType === "Buy") : trades;
-    return filtered.slice(0, limit).map((trade) => ({ ...trade, ticker }));
+    // Filter in the query: a run of recent sales would otherwise push older buys past the row limit.
+    const trades = await getInsiderTrades(ticker, onlyBuys);
+    return trades.slice(0, limit).map((trade) => ({ ...trade, ticker }));
   }
 
   if (!isDbAvailable()) return fallback();

@@ -8,6 +8,8 @@ import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
 import { TickerAlertBanner } from "@/components/TickerAlertBanner";
+import { formatCurrencyCompact, formatSharePrice } from "@/lib/finance";
+import { formatInsiderName, formatInsiderShares, formatInsiderTitle } from "@/lib/insider-format";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -20,14 +22,6 @@ export function generateStaticParams() {
 
 interface TickerInsidersProps {
   params: Promise<{ ticker: string }>;
-}
-
-function formatUsdCompact(dollars: number): string {
-  const abs = Math.abs(dollars);
-  if (abs >= 1e9) return `$${(dollars / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `$${(dollars / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `$${(dollars / 1e3).toFixed(0)}K`;
-  return `$${dollars.toFixed(0)}`;
 }
 
 export async function generateMetadata({
@@ -44,7 +38,7 @@ export async function generateMetadata({
   const title = `${company.ticker} Insider Buying & SEC Form 4 Trades | ${company.name}`;
   const description =
     buys.length > 0
-      ? `Track ${buys.length} recent SEC Form 4 open-market insider purchase${buys.length === 1 ? "" : "s"} totaling ${formatUsdCompact(totalBought)} at ${company.name} (${company.ticker}), filtered to remove RSU grants and option exercises.`
+      ? `Track ${buys.length} recent SEC Form 4 open-market insider purchase${buys.length === 1 ? "" : "s"} totaling ${formatCurrencyCompact(totalBought)} at ${company.name} (${company.ticker}), filtered to remove RSU grants and option exercises.`
       : `Track SEC Form 4 open-market insider purchases and executive transactions at ${company.name} (${company.ticker}), filtered to exclude routine RSU grants.`;
   const canonicalUrl = `${SITE_URL}/t/${company.ticker}/insiders`;
 
@@ -75,8 +69,8 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
 
   const summarySentence =
     buys.length > 0 && latestBuy
-      ? `Amber tracks ${buys.length} recent SEC Form 4 open-market insider purchase${buys.length === 1 ? "" : "s"} at ${company.name} (${company.ticker}) totaling ${formatUsdCompact(totalBuyValue)}, most recently on ${latestBuy.filingDate} by ${latestBuy.insiderName} (${latestBuy.insiderTitle}).`
-      : `Amber currently records no recent SEC Form 4 open-market insider purchases for ${company.name} (${company.ticker}).${sells.length > 0 ? ` ${sells.length} open-market sale${sells.length === 1 ? "" : "s"} totaling ${formatUsdCompact(totalSellValue)} are on file.` : ""}`;
+      ? `Amber tracks ${buys.length} recent SEC Form 4 open-market insider purchase${buys.length === 1 ? "" : "s"} at ${company.name} (${company.ticker}) totaling ${formatCurrencyCompact(totalBuyValue)}, most recently on ${latestBuy.filingDate} by ${formatInsiderName(latestBuy.insiderName)} (${formatInsiderTitle(latestBuy.insiderTitle)}).`
+      : `Amber currently records no recent SEC Form 4 open-market insider purchases for ${company.name} (${company.ticker}).${sells.length > 0 ? ` ${sells.length} open-market sale${sells.length === 1 ? "" : "s"} totaling ${formatCurrencyCompact(totalSellValue)} are on file.` : ""}`;
 
   const markdownTable = [
     `### ${company.name} (${company.ticker}) SEC Form 4 Insider Transactions`,
@@ -85,7 +79,7 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
     "| --- | --- | --- | --- | ---: | ---: | ---: |",
     ...trades.slice(0, 20).map(
       (t) =>
-        `| ${t.filingDate} | ${t.insiderName} | ${t.insiderTitle} | ${t.transactionType} | ${t.shares.toLocaleString("en-US")} | $${t.pricePerShare.toFixed(2)} | ${formatUsdCompact(t.totalValue)} |`
+        `| ${t.filingDate} | ${formatInsiderName(t.insiderName)} | ${formatInsiderTitle(t.insiderTitle)} | ${t.transactionType} | ${formatInsiderShares(t.shares)} | ${formatSharePrice(t.pricePerShare)} | ${formatCurrencyCompact(t.totalValue)} |`
     ),
     "",
     `Source: [Amber (${company.ticker} Insiders)](${SITE_URL}/t/${company.ticker}/insiders) from SEC EDGAR Form 4 filings`,
@@ -176,7 +170,7 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
               {buys.length}
             </div>
             <div className="font-mono-num mt-0.5 text-xs text-[var(--text-secondary)]">
-              {formatUsdCompact(totalBuyValue)} total value
+              {formatCurrencyCompact(totalBuyValue)} total value
             </div>
           </div>
           <div className="card p-4">
@@ -185,7 +179,7 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
               {sells.length}
             </div>
             <div className="font-mono-num mt-0.5 text-xs text-[var(--text-secondary)]">
-              {formatUsdCompact(totalSellValue)} total value
+              {formatCurrencyCompact(totalSellValue)} total value
             </div>
           </div>
           <div className="card p-4">
@@ -194,7 +188,7 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
               {latestBuy ? latestBuy.filingDate : "None"}
             </div>
             <div className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
-              {latestBuy ? `${latestBuy.insiderName} (${formatUsdCompact(latestBuy.totalValue)})` : "No recent Form 4 code P buys"}
+              {latestBuy ? `${formatInsiderName(latestBuy.insiderName)} (${formatCurrencyCompact(latestBuy.totalValue)})` : "No recent Form 4 code P buys"}
             </div>
           </div>
         </section>
@@ -231,8 +225,8 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
                         {trade.filingDate}
                       </td>
                       <td className="px-3 py-2.5">
-                        <div className="font-medium text-[var(--text-primary)]">{trade.insiderName}</div>
-                        <div className="text-2xs text-[var(--text-muted)]">{trade.insiderTitle}</div>
+                        <div className="font-medium text-[var(--text-primary)]">{formatInsiderName(trade.insiderName)}</div>
+                        <div className="text-2xs text-[var(--text-muted)]">{formatInsiderTitle(trade.insiderTitle)}</div>
                       </td>
                       <td className="px-3 py-2.5">
                         <span
@@ -246,13 +240,13 @@ export default async function TickerInsidersPage({ params }: TickerInsidersProps
                         </span>
                       </td>
                       <td className="font-mono-num px-3 py-2.5 text-right text-[var(--text-secondary)]">
-                        {trade.shares.toLocaleString("en-US")}
+                        {formatInsiderShares(trade.shares)}
                       </td>
                       <td className="font-mono-num px-3 py-2.5 text-right text-[var(--text-secondary)]">
-                        ${trade.pricePerShare.toFixed(2)}
+                        {formatSharePrice(trade.pricePerShare)}
                       </td>
                       <td className="font-mono-num px-4 py-2.5 text-right font-medium text-[var(--text-primary)]">
-                        {formatUsdCompact(trade.totalValue)}
+                        {formatCurrencyCompact(trade.totalValue)}
                       </td>
                     </tr>
                   ))}

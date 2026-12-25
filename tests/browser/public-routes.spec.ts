@@ -196,6 +196,20 @@ test("the feed offers RSS and Sunday Signal signup", async ({ page, request }) =
   expect(feed.headers()["content-type"]).toContain("application/rss+xml");
 });
 
+test("the insider trades page totals agree with shares and price", async ({ page }) => {
+  await page.goto("/t/MSFT/insiders");
+  const rows = page.locator("tbody tr");
+  await expect(rows.first()).toBeVisible();
+  const number = (text: string) => Number(text.replace(/[$,KMB]/g, ""));
+  const unit = (text: string) => ({ K: 1e3, M: 1e6, B: 1e9 })[text.at(-1)!] ?? 1;
+  for (const row of await rows.all()) {
+    const [shares, price, total] = (await row.locator("td").allInnerTexts()).slice(-3);
+    // Displayed totals round to the last digit shown.
+    const rounding = unit(total) * (total.includes(".") ? 0.05 : 0.5);
+    expect(Math.abs(number(shares) * number(price) - number(total) * unit(total))).toBeLessThanOrEqual(rounding * 1.05);
+  }
+});
+
 test.describe("database-backed public data", () => {
   test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires disposable local Postgres.");
 
@@ -209,6 +223,9 @@ test.describe("database-backed public data", () => {
     expect(await signals.json()).toMatchObject({ filing_diffs: [], insider_buys: [{ id: "msft-buy", ticker: "MSFT" }] });
     const fractional = await request.get("/api/public/signals?ticker=MSFT&type=insiders&limit=1.5");
     expect(fractional.status()).toBe(400);
+    // Thirty later sales must not push the only purchase out of the results.
+    const olderBuy = await request.get("/api/public/signals?ticker=V&type=insiders");
+    expect(await olderBuy.json()).toMatchObject({ insider_buys: [{ id: "v-buy", ticker: "V" }] });
 
     for (const [name, args, expected] of [
       ["amber_screen_companies", { lens: "insider-buys" }, { companies: [{ ticker: "MSFT" }] }],
