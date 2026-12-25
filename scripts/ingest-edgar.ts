@@ -123,6 +123,7 @@ export const FALLBACK_SHARES_MILLIONS: Record<string, number> = {
 // The successor files under the directory CIK. Keep annual history from the former registrant.
 const PREDECESSOR_CIK: Record<string, string> = {
   "0002115436": "0000034088", // Exxon Mobil
+  "0002134688": "0000096021", // Sysco
 };
 
 // Priority tickers guaranteed to be included first regardless of SEC directory order
@@ -228,11 +229,16 @@ interface DirectoryCandidate {
 
 async function fetchCompanyFacts(cik: string): Promise<CompanyFactsResponse> {
   const url = (id: string) => `https://data.sec.gov/api/xbrl/companyfacts/CIK${id}.json`;
-  const current = await fetchSecJson<CompanyFactsResponse>(url(cik));
   const predecessor = PREDECESSOR_CIK[cik];
-  if (!predecessor) return current;
+  if (!predecessor) return fetchSecJson<CompanyFactsResponse>(url(cik));
 
+  // A new registrant has no company facts until its first periodic report.
+  const current = await fetchSecJson<CompanyFactsResponse>(url(cik)).catch((err: unknown) => {
+    if (err instanceof SecNotFoundError) return null;
+    throw err;
+  });
   const previous = await fetchSecJson<CompanyFactsResponse>(url(predecessor));
+  if (!current) return previous;
   const facts = current.facts ??= {};
   for (const taxonomy of ["us-gaap", "ifrs-full", "dei"] as const) {
     for (const [tag, { units }] of Object.entries(previous.facts?.[taxonomy] ?? {})) {
@@ -264,6 +270,8 @@ function fetchSec(url: string): Promise<Response> {
   return dispatch.then(({ response }) => response);
 }
 
+class SecNotFoundError extends Error {}
+
 async function fetchSecJson<T>(url: string, retries = 3): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -275,11 +283,14 @@ async function fetchSecJson<T>(url: string, retries = 3): Promise<T> {
           continue;
         }
       }
+      if (res.status === 404) throw new SecNotFoundError(`HTTP 404 for ${url}`);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} for ${url}`);
       }
       return (await res.json()) as T;
     } catch (err) {
+      // SEC answers 404 for records that do not exist, so another attempt cannot help.
+      if (err instanceof SecNotFoundError) throw err;
       lastErr = err;
       if (attempt < retries) {
         await sleep(600 * Math.pow(2, attempt));

@@ -103,6 +103,29 @@ test("TTM uses identical current and prior YTD windows across adjustments", asyn
   assert.equal(row.netIncome, 165);
 });
 
+test("a reorganized company keeps its history before the new CIK has company facts", async (t) => {
+  const sysco = { ...candidate, ticker: "SYY", cik: "0002134688", name: "Sysco Corp" };
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    requests.push(url);
+    if (url.endsWith("/companyfacts/CIK0000096021.json")) {
+      return Response.json({ entityName: sysco.name, facts: { "us-gaap": {
+        Revenues: usd(...annual(1000)),
+        NetCashProvidedByUsedInOperatingActivities: usd(...annual(200)),
+        PaymentsToAcquirePropertyPlantAndEquipment: usd(...annual(100)),
+      } } });
+    }
+    return new Response(null, { status: 404 });
+  });
+  const result = await ingestCandidate(sysco, new Map(), new Map());
+
+  assert.equal(result?.cik, sysco.cik);
+  assert.equal(result.annuals.at(-1)?.revenue, 1000);
+  assert.equal(result.lastFiling.accessionNumber, annualAccession);
+  // A missing record is not retried.
+  assert.equal(requests.filter((url) => url.includes("/companyfacts/CIK0002134688")).length, 1);
+});
+
 test("the latest periodic filing advances before XBRL can produce TTM", async (t) => {
   mockSec(t, {
     Revenues: usd(...annual(1000)),

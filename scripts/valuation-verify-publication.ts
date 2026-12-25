@@ -60,11 +60,13 @@ export function publicationErrors(snapshot: ValuationSnapshot, payload: unknown)
       continue;
     }
     const actual = row.officialValuation as { issuerId?: unknown } | undefined;
-    // Some withheld listings have no SEC identity in the source roster. Their
-    // current index identity still resolves through the same shared reader.
-    const issuer = /^\d{10}$/.test(source.issuerId)
-      ? source.issuerId : typeof actual?.issuerId === "string" ? actual.issuerId : null;
-    if (!sameValue(official(ticker, issuer), actual)) {
+    let expected = official(ticker, source.issuerId);
+    // Without an estimate there is no value to attach to the wrong issuer. The roster can lack an SEC
+    // identity, or adopt a reorganized CIK before the product does, so read it by the index identity.
+    if (expected.status === "unavailable") {
+      expected = official(ticker, typeof actual?.issuerId === "string" ? actual.issuerId : null);
+    }
+    if (!sameValue(expected, actual)) {
       errors.push(`${ticker} does not match the published valuation.`);
     }
   }

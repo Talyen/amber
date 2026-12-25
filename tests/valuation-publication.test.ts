@@ -28,6 +28,21 @@ test("publication verifies all securities using bank precedence and earlier oper
   assert.ok(publicationErrors(snapshot, [...rows, rows[0]]).some((error) => error.includes("duplicate")));
 });
 
+test("a withheld company under a new CIK does not fail publication, but a valued one does", () => {
+  const snapshot = validateValuationSnapshot({ schemaVersion: 1, operating, bank });
+  const { official } = valuationLookupsForSnapshot(snapshot);
+  const priorCik = "0000000001";
+  const index = (moved: string) => [...operating.valued, ...operating.withheld].map((row) => ({
+    ticker: row.ticker,
+    officialValuation: official(row.ticker, row.ticker === moved ? priorCik : row.issuerId),
+  }));
+  const withheld = operating.withheld.find((row) =>
+    /^\d{10}$/.test(row.issuerId) && official(row.ticker, row.issuerId).status === "unavailable")!;
+  assert.deepEqual(publicationErrors(snapshot, index(withheld.ticker)), []);
+  assert.deepEqual(publicationErrors(snapshot, index("NVDA")), ["NVDA does not match the published valuation."]);
+  assert.deepEqual(publicationErrors(snapshot, index("ZION")), ["ZION does not match the published valuation."]);
+});
+
 test("publication skips provenance-only changes and refreshes changed valuation data", () => {
   const previous = validateValuationSnapshot({ schemaVersion: 1, operating, bank });
   const current = structuredClone(previous);
