@@ -32,6 +32,7 @@ const TOP_WEDGE_PREBUILD_LIMIT = 150;
 
 /** Prebuild the top 150 issuers by market cap (matching sitemap.ts) so wedge pages start warm after deploy. */
 export async function getTopWedgeStaticParams() {
+  if (process.env.AMBER_BROWSER_FIXTURE_BUILD === "1") return [];
   const index = await getFundamentalsIndex();
   return [...index]
     .sort((a, b) => b.marketCap - a.marketCap)

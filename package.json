@@ -7,7 +7,7 @@
     "build": "next build",
     "build:fixture": "DATABASE_URL= RESEND_API_KEY= AMBER_BROWSER_FIXTURE_BUILD=1 next build",
     "start": "next start",
-    "lint": "eslint src scripts tests",
+    "lint": "eslint --cache src scripts tests",
     "typecheck": "tsc --noEmit",
     "test:browser": "playwright test",
     "test:python": "python3 -B -m unittest discover -s tests -p 'test_valuation_*.py' && PYTHONPATH=clients/python python3 -B -m unittest discover -s clients/python/tests",

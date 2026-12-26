@@ -23,6 +23,7 @@ const getComparisonTickers = cache(async (slug: string) => {
 });
 
 export async function generateStaticParams() {
+  if (process.env.AMBER_BROWSER_FIXTURE_BUILD === "1") return [];
   const entries = await getFundamentalsIndex();
   return buildSitemapCompareSlugs(entries).map((slug) => ({ slug }));
 }

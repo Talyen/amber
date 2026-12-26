@@ -13,7 +13,100 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Run doc and punctuation checks
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/docs-contracts.test.ts tests/punctuation.test.ts
+      - name: Detect code changes
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            FILES=$(git diff --name-only HEAD^1 HEAD 2>/dev/null || true)
+          elif [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            FILES=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || true)
+          else
+            FILES=""
+          fi
+          if [ -z "$FILES" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if echo "$FILES" | grep -qvE '^([^/]+\.md|docs/|skills/|\.claude-plugin/|examples/|research/|LICENSE$)'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .eslintcache
+            tsconfig.tsbuildinfo
+            ~/.cache/pip
+          key: check-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs', 'tsconfig.json') }}
+          restore-keys: |
+            check-${{ runner.os }}-
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile &
+          pid_pnpm=$!
+          python -m pip install 'lxml==6.2.1' 'numpy==2.4.6' 'openpyxl==3.1.5' 'xlrd==2.0.2' &
+          pid_pip=$!
+          wait $pid_pnpm
+          wait $pid_pip
+      - name: Run lint, typecheck, unit tests, and Python tests in parallel
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-logs"
+          status=0
+          pnpm lint > "$RUNNER_TEMP/ci-logs/lint.log" 2>&1 &
+          pid_lint=$!
+          pnpm typecheck > "$RUNNER_TEMP/ci-logs/typecheck.log" 2>&1 &
+          pid_tsc=$!
+          pnpm test > "$RUNNER_TEMP/ci-logs/test.log" 2>&1 &
+          pid_test=$!
+          pnpm test:python > "$RUNNER_TEMP/ci-logs/python.log" 2>&1 &
+          pid_py=$!
+
+          for entry in "lint:$pid_lint" "typecheck:$pid_tsc" "test:$pid_test" "python:$pid_py"; do
+            name="${entry%%:*}"
+            pid="${entry##*:}"
+            if ! wait "$pid"; then
+              echo "::error::Step $name failed"
+              echo "=== $name output ==="
+              cat "$RUNNER_TEMP/ci-logs/$name.log"
+              status=1
+            fi
+          done
+          exit $status
+
+  browser:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -25,41 +118,68 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U amber -d amber_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
       - uses: pnpm/action-setup@v6
         with:
           version: 11
-      - name: Install Postgres client for DB concurrency tests
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-node@v7
         with:
-          python-version: "3.11"
-      - name: Install Python test dependencies
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'next.config.ts') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            nextjs-${{ runner.os }}-
+      - name: Get Playwright version
+        id: pw-version
+        run: echo "version=$(node -p "require('./package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - name: Build fixture, install Chromium shell, and run Postgres unit tests in parallel
+        env:
+          AMBER_TEST_POSTGRES_URL: postgres://amber:amber_test_password@127.0.0.1:5432/amber_test
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
         run: |
-          python -m pip install 'lxml==6.2.1' 'numpy==2.4.6' 'openpyxl==3.1.5' 'xlrd==2.0.2'
-      - name: Run unit and Postgres concurrency tests
-        env:
-          AMBER_TEST_POSTGRES_URL: postgres://amber:amber_test_password@127.0.0.1:5432/amber_test
-        run: pnpm test
-      - run: pnpm test:python
-      - run: pnpm build:fixture
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser
-        env:
-          AMBER_TEST_POSTGRES_URL: postgres://amber:amber_test_password@127.0.0.1:5432/amber_test
-      - name: Verify Sunday Signal with the simulated Resend provider
-        run: pnpm test:browser tests/browser/launch-distribution.spec.ts --grep "confirms signup"
+          mkdir -p "$RUNNER_TEMP/ci-logs"
+          status=0
+          pnpm build:fixture > "$RUNNER_TEMP/ci-logs/build.log" 2>&1 &
+          pid_build=$!
+          if [ "$PW_CACHE_HIT" = "true" ]; then
+            pnpm exec playwright install-deps chromium-headless-shell > "$RUNNER_TEMP/ci-logs/pw.log" 2>&1 &
+          else
+            pnpm exec playwright install --with-deps --only-shell chromium > "$RUNNER_TEMP/ci-logs/pw.log" 2>&1 &
+          fi
+          pid_pw=$!
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/arena.test.ts tests/listed-share-repair-postgres.test.ts > "$RUNNER_TEMP/ci-logs/pg-unit.log" 2>&1 &
+          pid_pg=$!
+
+          for entry in "build:$pid_build" "pw:$pid_pw" "pg-unit:$pid_pg"; do
+            name="${entry%%:*}"
+            pid="${entry##*:}"
+            if ! wait "$pid"; then
+              echo "::error::Step $name failed"
+              echo "=== $name output ==="
+              cat "$RUNNER_TEMP/ci-logs/$name.log"
+              status=1
+            fi
+          done
+          exit $status
+      - name: Run browser and Resend tests
+        run: pnpm test:browser
         env:
           AMBER_TEST_POSTGRES_URL: postgres://amber:amber_test_password@127.0.0.1:5432/amber_test
           AMBER_TEST_DIGEST_RESEND: "1"

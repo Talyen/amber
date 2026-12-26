@@ -21,7 +21,7 @@ Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock 
 - The [CI Checks](.github/workflows/checks.yml) workflow runs on pull requests and pushes to `main`. Before pushing to `main`, run `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus the parts of the README suite your change touches:
   - `pnpm test:python` for filing parsers, valuation research and the Python client.
   - `pnpm build:fixture && pnpm test:browser` for pages, routes, agent discovery endpoints and client behavior.
-  - Postgres (`AMBER_TEST_POSTGRES_URL`) and Resend (`AMBER_TEST_DIGEST_RESEND=1`) checks from the [README](README.md) for schema, concurrency or Sunday Signal email changes.
+  - Postgres (`AMBER_TEST_POSTGRES_URL`, which also enables the simulated Resend Sunday Signal checks) from the [README](README.md) for schema, concurrency or Sunday Signal email changes.
 
 ## Autonomy and git workflow
 

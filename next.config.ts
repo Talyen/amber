@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   // Only the offline Playwright build uses synthetic quote dates.
   ...(process.env.AMBER_BROWSER_FIXTURE_BUILD === "1" && !process.env.VERCEL && {
     env: { AMBER_OFFLINE_BROWSER_BUILD: "1" },
+    // CI runs `pnpm lint` and `pnpm typecheck` separately; skip duplicating them in the fixture build.
+    eslint: { ignoreDuringBuilds: true },
+    typescript: { ignoreBuildErrors: true },
     webpack(config, { webpack }) {
       config.plugins.push(new webpack.NormalModuleReplacementPlugin(
         /^@\/data\/generated\/companies\.json$/,

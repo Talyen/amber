@@ -13,6 +13,7 @@ export const revalidate = 604800;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
+  if (process.env.AMBER_BROWSER_FIXTURE_BUILD === "1") return [];
   const recentDiffs = await getRecentFilingDiffs(200);
   return recentDiffs.map((diff) => ({ id: diff.id }));
 }

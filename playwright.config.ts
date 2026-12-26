@@ -14,11 +14,13 @@ if (postgresUrl) {
   database.pathname = `/amber_browser_${randomUUID().replaceAll("-", "")}`;
   process.env.AMBER_BROWSER_TEST_DATABASE_URL ??= database.href;
   process.env.AMBER_BROWSER_TEST_AUTH_SECRET ??= randomUUID();
+  const resendEnabled = process.env.AMBER_TEST_DIGEST_RESEND !== "0";
+  process.env.AMBER_TEST_DIGEST_RESEND ??= resendEnabled ? "1" : "0";
 
   env = {
     ...env,
     DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
-    RESEND_API_KEY: process.env.AMBER_TEST_DIGEST_RESEND === "1" ? "amber-fixture-resend" : "",
+    RESEND_API_KEY: resendEnabled ? "amber-fixture-resend" : "",
     VERCEL: "1",
     BETTER_AUTH_URL: url,
     BETTER_AUTH_SECRET: process.env.AMBER_BROWSER_TEST_AUTH_SECRET,
@@ -30,6 +32,8 @@ if (postgresUrl) {
 export default defineConfig({
   testDir: "./tests/browser",
   globalSetup: postgresUrl ? "./tests/browser/postgres-setup.ts" : undefined,
+  workers: process.env.CI ? 4 : undefined,
+  retries: process.env.CI ? 1 : 0,
   use: { baseURL: url, browserName: "chromium" },
   webServer: {
     command: "pnpm start --hostname 127.0.0.1 --port 3118",

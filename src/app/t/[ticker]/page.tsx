@@ -12,6 +12,9 @@ interface TickerPageProps {
 // Prebuild every company, largest first, so each release starts with a warm CDN:
 // ISR caches are per deployment, and a cold page is the slowest navigation Amber has.
 export async function generateStaticParams() {
+  if (process.env.AMBER_BROWSER_FIXTURE_BUILD === "1") {
+    return [{ ticker: "AAPL" }, { ticker: "JPM" }, { ticker: "V" }];
+  }
   const index = await getFundamentalsIndex();
   const tickers = index.length
     ? [...index].sort((a, b) => b.marketCap - a.marketCap).map((entry) => entry.ticker)

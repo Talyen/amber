@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { promisify } from "node:util";
 import { drizzle } from "drizzle-orm/neon-http";
+import { Client } from "pg";
 import { deleteActiveArenaEntry } from "../src/data/arena-entry.ts";
 import { arenaBenchmark, arenaClosingReturn, arenaPerformanceWindow, buildArenaPerformance, isArenaIndexBot } from "../src/lib/arena-equity.ts";
 import { isArenaHandleConflict } from "../src/lib/arena-handle.ts";
@@ -115,10 +114,9 @@ test("unwraps the handle constraint from Drizzle database errors", () => {
 });
 
 const postgresUrl = process.env.AMBER_TEST_POSTGRES_URL;
-const exec = promisify(execFile);
 
 test("Postgres serializes case-insensitive Arena handle claims across profile and portfolio writes", {
-  skip: !postgresUrl && "Set AMBER_TEST_POSTGRES_URL to a local Postgres server with psql available",
+  skip: !postgresUrl && "Set AMBER_TEST_POSTGRES_URL to a local Postgres server",
 }, async () => {
   const server = new URL(postgresUrl!);
   assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(server.hostname));
@@ -126,10 +124,13 @@ test("Postgres serializes case-insensitive Arena handle claims across profile an
   const database = new URL(server);
   database.pathname = `/${name}`;
   async function query(url: URL, sql: string) {
-    const { stdout } = await exec("psql", [
-      "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "--dbname", url.href, "-c", sql,
-    ], { timeout: 10_000 });
-    return stdout.trim();
+    const client = new Client({ connectionString: url.href, query_timeout: 10_000 });
+    await client.connect();
+    try {
+      await client.query(sql);
+    } finally {
+      await client.end();
+    }
   }
 
   await query(server, `CREATE DATABASE ${name}`);
