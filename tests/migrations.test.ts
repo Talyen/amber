@@ -31,8 +31,37 @@ test("all drizzle SQL migrations are registered in version order in scripts/migr
   }
 });
 
-test("migrate-db.ts enforces documented timeouts and production Vercel target", () => {
+test("all drizzle SQL migrations use idempotent DDL", () => {
+  const drizzleDir = new URL("../drizzle/", import.meta.url);
+  const violations: string[] = [];
+
+  for (const file of MIGRATION_FILES) {
+    const raw = readFileSync(new URL(file, drizzleDir), "utf8");
+    const sql = raw
+      .replace(/\/\*[\s\S]*?\*\//g, " ")
+      .replace(/--[^\n]*/g, " ");
+
+    const checks: Array<[string, RegExp]> = [
+      ["CREATE TABLE without IF NOT EXISTS", /\bCREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS\b)/i],
+      ["CREATE INDEX without IF NOT EXISTS", /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?!IF\s+NOT\s+EXISTS\b)/i],
+      ["ADD COLUMN without IF NOT EXISTS", /\bADD\s+COLUMN\s+(?!IF\s+NOT\s+EXISTS\b)/i],
+      ["CREATE FUNCTION without OR REPLACE", /\bCREATE\s+FUNCTION\b/i],
+    ];
+    for (const [label, pattern] of checks) {
+      if (pattern.test(sql)) violations.push(`${file}: ${label}`);
+    }
+  }
+
+  assert.deepEqual(
+    violations,
+    [],
+    `Non-idempotent DDL found in drizzle/ migrations:\n${violations.join("\n")}`
+  );
+});
+
+test("migrate-db.ts enforces single-transaction apply, documented timeouts, and production Vercel target", () => {
   const source = readFileSync(new URL("../scripts/migrate-db.ts", import.meta.url), "utf8");
+  assert.match(source, /sql\.transaction\(/);
   assert.match(source, /set local lock_timeout = '5s'/);
   assert.match(source, /set local statement_timeout = '20s'/);
   assert.match(source, /"--project=amber"/);
