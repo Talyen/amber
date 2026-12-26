@@ -38,6 +38,7 @@ export function restOperation(path: string): string {
 
 const KNOWN_MCP_METHODS = new Set([
   "initialize",
+  "server/discover",
   "tools/list",
   "ping",
   "resources/list",

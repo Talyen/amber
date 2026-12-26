@@ -21,6 +21,7 @@ test("API usage names operations without tickers or arbitrary tool names", () =>
   assert.equal(mcpOperation("tools/call", "amber_get_company"), "amber_get_company");
   assert.equal(mcpOperation("tools/call", "drop table; --"), "unknown_tool");
   assert.equal(mcpOperation("tools/list"), "tools/list");
+  assert.equal(mcpOperation("server/discover"), "server/discover");
   assert.equal(mcpOperation("resources/list"), "resources/list");
   assert.equal(mcpOperation("tasks/list"), "tasks/list");
   assert.equal(mcpOperation("custom/unknown"), "other");

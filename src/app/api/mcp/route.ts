@@ -119,6 +119,7 @@ export async function POST(request: Request) {
     if (message.method === "ping") return [];
     if (isLivenessProber && (
       message.method === "initialize" ||
+      message.method === "server/discover" ||
       message.method === "tools/list" ||
       message.method === "resources/list" ||
       message.method === "resources/templates/list" ||
@@ -168,6 +169,24 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
         name: "amber-finance",
         version: MCP_SERVER_VERSION,
       },
+    });
+  }
+
+  if (method === "server/discover") {
+    return rpcOk(id, {
+      resultType: "complete",
+      supportedVersions: [MCP_PROTOCOL_VERSION],
+      capabilities: { tools: {} },
+      _meta: {
+        "io.modelcontextprotocol/serverInfo": {
+          name: "amber-finance",
+          version: MCP_SERVER_VERSION,
+        },
+      },
+      instructions:
+        "Read-only SEC EDGAR fundamentals, SBC-adjusted True Free Cash Flow, 4-year share dilution, Reverse DCF implied growth, 10-K/10-Q prose diffs, and Form 4 insider buys for 700+ US public companies.",
+      ttlMs: 3600000,
+      cacheScope: "public",
     });
   }
 

@@ -108,6 +108,27 @@ test("agent instructions, crawl discovery and REST contracts agree with real res
   const mcp = await request.get("/api/mcp");
   expect(await mcp.json()).toMatchObject({ transport: "streamable-http", tools: expect.any(Array) });
 
+  const mcpDiscover = await request.post("/api/mcp", {
+    data: { jsonrpc: "2.0", id: "discover-1", method: "server/discover" },
+  });
+  expect(mcpDiscover.ok()).toBeTruthy();
+  expect(await mcpDiscover.json()).toMatchObject({
+    jsonrpc: "2.0",
+    id: "discover-1",
+    result: {
+      resultType: "complete",
+      supportedVersions: ["2025-03-26"],
+      capabilities: { tools: {} },
+      _meta: {
+        "io.modelcontextprotocol/serverInfo": {
+          name: "amber-finance",
+          version: "1.1.0",
+        },
+      },
+      cacheScope: "public",
+    },
+  });
+
   const serverCard = await request.get("/.well-known/mcp/server-card.json");
   expect(serverCard.status()).toBe(200);
   expect(await serverCard.json()).toMatchObject({
