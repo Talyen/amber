@@ -2,16 +2,44 @@
 
 Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock analysis built from SEC filings. The [README](README.md) covers local setup, the CI check suite and a map of the documentation; [docs/](docs/) holds the valuation method ([Amber's standard valuation](docs/OPERATING_VALUATION.md)) and research records.
 
-- For UI, UX, charts and product copy, follow [Designing Amber](docs/DESIGN.md). Let the data and controls explain the interaction, reveal detail when it becomes useful, and keep material caveats visible. Avoid middle dots and em dashes throughout the repository.
-- For changes to a chart or valuation display, trace one representative company and period from the source data to the displayed value. Check the units, date and rounding, then check what the user sees when a required input is missing. Flag conflicting figures and explain which source governs.
-- For routine edits, reuse passing checks while their inputs stay unchanged. Keep the pre-push and release checks below. Investigate further when a result is inconsistent or a change risks stored data.
-- Run the scripts, git commands (including `git commit` and `git push`), and checks needed to complete an authorized task yourself. Never leave routine commands for the user to remember or run manually. Use the repository's existing commands and connected credentials, and hand work back only when progress requires access they must grant, a decision outside the agreed scope, or approval for a destructive operation.
-- Own the git workflow end to end. The owner has approved this in advance for every agent and task here: commit, push to `main` or any working branch, open and merge pull requests when one helps, and delete branches you created once they are merged. Do not ask before these steps or end by offering them; report what you did.
-- This is explicit permission to push to `main` even when a session or tool assigns you a branch. Finished work belongs on `main`: once the checks below pass, fetch, rebase unpushed commits or merge if `main` has moved, fast-forward `main`, push, and remove the working branch. Then check that CI passes for your commit, and fix or revert your change if it does not.
-- Still ask before force-pushing or rewriting pushed history on `main`, or deleting work you did not create. Leave the `valuation-data` branch to its workflow. Hold a push when the owner says to wait or the work is unfinished.
-- The [CI Checks](.github/workflows/checks.yml) workflow runs on pull requests and pushes to `main`. Before pushing to `main`, run `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus the parts of the README suite your change touches: `pnpm test:python` for filing parsers, valuation research and the Python client, and `pnpm build:fixture && pnpm test:browser` for pages, routes and client behavior.
-- When a change alters a documented behavior, command, schedule or public field, update the README or the authoritative doc in the same commit.
-- Put production schema changes in reviewed, versioned SQL in `drizzle/` with an idempotent apply and a verification step, and register each file in order in [`scripts/migrate-db.ts`](scripts/migrate-db.ts), which `pnpm db:migrate` runs. Every run reapplies all migrations in one transaction with a 5-second lock timeout and a 20-second statement timeout, so keep each one quick. To test a new migration's fresh apply as well as a repeat, drop its table or column in [`tests/browser/postgres-setup.ts`](tests/browser/postgres-setup.ts) before the two migration passes. Migrations reach production before the new code does, so make additive changes and drop or rename columns only in a later release. Use `db:push` only for disposable development databases.
-- A request to release Amber includes applying the reviewed schema changes the release needs, checking the result, and verifying production after deployment. `pnpm release` and `pnpm db:migrate:production` target `talyen-s-projects/amber` explicitly; confirm that any other Vercel command you run (logs, env, inspect) targets the same project.
-- Git pushes do not auto-deploy Amber. Run `pnpm lint`, `pnpm typecheck`, and `pnpm test`, then `pnpm release` from a clean checkout of a commit that has been pushed, so production always matches a commit on GitHub. It runs `pnpm db:migrate:production` against the production environment and deploys, so do not run the migration separately. It takes a release lock so two releases cannot overlap. Release whenever a change is ready; there is no release window.
-- After deployment, run `pnpm smoke:prod -- --vercel`, confirm the `amberstocks.com` alias points at the new deployment, and check the runtime logs.
+## Working style and communication
+
+- **Verify before changing.** Read the relevant code, data and tests before editing. Keep changes scoped to the task and fix root causes rather than patching symptoms or weakening assertions.
+- **Keep numbers and prose honest.** Never guess or fabricate financial figures, filing details or test results. Distinguish verified facts from hypotheses, state skipped checks and why, and flag conflicting sources with which one governs.
+- **Be direct and concise.** Lead with the outcome, concrete references (files, commit SHA, deployment URL) and what you verified. Skip play-by-play narration of routine reads or commands.
+- **Avoid middle dots and em dashes** throughout the repository, including code, UI copy, documentation and commit messages.
+
+## UI, charts and valuation changes
+
+- Follow [Designing Amber](docs/DESIGN.md) for UI, UX, charts and product copy. Let the data and controls explain the interaction, reveal detail when it becomes useful, and keep material caveats visible.
+- For changes to a chart or valuation display, trace one representative company and period from the source data to the displayed value. Check the units, date and rounding, then check what the user sees when a required input is missing.
+- When a change alters a documented behavior, command, schedule or public field, update the [README](README.md) or the authoritative doc in the same commit.
+
+## Verification
+
+- Reuse passing checks while their inputs stay unchanged, and batch related edits before re-running full suites. Investigate further when a result is inconsistent or a change risks stored data.
+- The [CI Checks](.github/workflows/checks.yml) workflow runs on pull requests and pushes to `main`. Before pushing to `main`, run `pnpm lint`, `pnpm typecheck` and `pnpm test`, plus the parts of the README suite your change touches:
+  - `pnpm test:python` for filing parsers, valuation research and the Python client.
+  - `pnpm build:fixture && pnpm test:browser` for pages, routes, agent discovery endpoints and client behavior.
+  - Postgres (`AMBER_TEST_POSTGRES_URL`) and Resend (`AMBER_TEST_DIGEST_RESEND=1`) checks from the [README](README.md) for schema, concurrency or Sunday Signal email changes.
+
+## Autonomy and git workflow
+
+- Run the scripts, checks and git commands needed to complete an authorized task yourself using existing commands and connected credentials. Never leave routine commands for the user to run manually. Hand work back only when progress requires access the owner must grant, a product decision outside the agreed scope, or approval for a destructive operation.
+- **Standing git approval.** The owner has approved this in advance for every agent and task here: commit, push to `main` (even when a session or tool assigns you a working branch), open and merge pull requests when one helps, and delete branches you created once merged. Do not ask before these steps or end by offering them; execute and report what you did.
+- **Landing on `main`.** Finished work belongs on `main`. Once checks pass, fetch, rebase unpushed commits (or merge if `main` has moved), fast-forward `main`, push and remove the working branch. Confirm CI passes for the pushed commit, and fix or revert your change if it does not.
+- **Boundaries.** Ask before force-pushing, rewriting pushed history on `main`, or deleting work you did not create. Leave the `valuation-data` branch to its workflow. Hold a push when the owner asks to wait or the work is unfinished.
+
+## Database migrations
+
+- Put production schema changes in reviewed, versioned SQL in `drizzle/` with an idempotent apply and a verification step, and register each file in order in [`scripts/migrate-db.ts`](scripts/migrate-db.ts) (run via `pnpm db:migrate`).
+- Every run reapplies all migrations in one transaction with a 5-second lock timeout and a 20-second statement timeout, so keep each migration fast. Test both fresh and repeat applies by dropping the new table or column in [`tests/browser/postgres-setup.ts`](tests/browser/postgres-setup.ts) before the two migration passes.
+- Migrations reach production before the new code does: make additive changes first and drop or rename columns only in a later release. Use `db:push` only for disposable development databases.
+
+## Releasing Amber
+
+- Git pushes do not auto-deploy Amber. Release whenever a change is ready; there is no release window.
+- A release covers applying needed schema migrations, deploying, and verifying production:
+  1. Start from a clean checkout of a verified commit that has already been pushed to GitHub so production always matches a pushed commit.
+  2. Run `pnpm release`. It takes a release lock so releases cannot overlap, runs `pnpm db:migrate:production` and deploys to `talyen-s-projects/amber`. Do not run the migration separately. Confirm any other Vercel command you run (`logs`, `env`, `inspect`) targets `talyen-s-projects/amber`.
+  3. After deployment, run `pnpm smoke:prod -- --vercel`, confirm the `amberstocks.com` alias points at the new deployment, and check the runtime logs.

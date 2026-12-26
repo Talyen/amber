@@ -19,7 +19,7 @@ export function GET() {
           name: "amber-finance",
           type: "skill-md",
           description:
-            "Research US public companies with Amber's SEC filing changes, insider buys, True FCF, stock-based compensation, share dilution, and Reverse DCF.",
+            "Research US public companies with Amber's SEC filing changes, insider buys, True FCF, stock-based compensation, share dilution, Reverse DCF, and 5-year official valuations.",
           url: "/.well-known/agent-skills/amber-finance/SKILL.md",
           digest,
         },

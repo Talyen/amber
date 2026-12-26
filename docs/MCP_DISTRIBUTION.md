@@ -16,4 +16,4 @@ Use **Amber Finance** as the display name and “SEC filings, stock-based compen
 
 For a client smoke test, run `amber_get_company` for NVDA, `amber_screen_companies` with `limit: 1`, `amber_get_lenses` with `lens: "cash-machines"` and `limit: 3`, `amber_compare_companies` for NVDA and MSFT, `amber_get_sector_benchmarks` for NVDA, and `amber_get_recent_signals` with `limit: 1`. Each result should contain a clickable link under `https://amberstocks.com/`.
 
-On November 27, 2026, all four calls succeeded in Antigravity CLI 1.5.18 and against the public endpoint directly. Cursor CLI 2026.11.22 discovered all four tool schemas in an isolated workspace. Claude Desktop passed all four calls in the signed-in app the same day. A full Cursor client test was skipped because it requires a signed-in account.
+On November 27, 2026, the original four calls succeeded in Antigravity CLI 1.5.18 and against the public endpoint directly. Cursor CLI 2026.11.22 discovered those four tool schemas in an isolated workspace. Claude Desktop passed all four calls in the signed-in app the same day. A full Cursor client test was skipped because it requires a signed-in account.
