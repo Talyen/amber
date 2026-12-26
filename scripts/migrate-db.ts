@@ -2,8 +2,55 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseEnv } from "node:util";
 import { neon } from "@neondatabase/serverless";
+
+export const MIGRATION_FILES = [
+  "0001_arena_open_user_period.sql",
+  "0002_filing_diff_no_changes.sql",
+  "0003_arena_handle_ownership.sql",
+  "0004_filing_alert_confirmation.sql",
+  "0005_user_valuation_presets.sql",
+  "0006_valuation_preset_notes.sql",
+  "0007_sector_financial_inputs.sql",
+  "0008_dividends_paid.sql",
+  "0009_alert_preferences_and_digest.sql",
+  "0010_saved_screens_portfolios_public_theses.sql",
+  "0011_valuation_alerts.sql",
+  "0012_company_quote_date.sql",
+  "0013_valuation_thesis_history.sql",
+  "0014_weekly_digest_subscribers.sql",
+  "0015_valuation_save_receipts.sql",
+  "0016_public_api_rate_windows.sql",
+  "0017_sunday_signal.sql",
+  "0018_distribution_counts.sql",
+  "0019_valuation_business_facts.sql",
+  "0020_valuation_research_archives.sql",
+  "0021_valuation_research_checkpoint_stages.sql",
+  "0022_valuation_research_quote_batches.sql",
+  "0023_valuation_research_source_objects.sql",
+  "0024_valuation_research_delisting_indexes.sql",
+  "0025_valuation_research_close_preparation.sql",
+  "0026_valuation_research_hosted_preparations.sql",
+  "0027_valuation_research_public_capture.sql",
+  "0028_valuation_research_monthly_backups.sql",
+  "0030_valuation_research_holding_attempts.sql",
+  "0032_valuation_research_split_snapshots.sql",
+  "0033_valuation_research_public_checkpoints.sql",
+  "0034_valuation_research_public_reviews.sql",
+  "0035_valuation_research_sec_attempts.sql",
+  "0036_valuation_research_partial_quotes.sql",
+  "0037_valuation_research_product_entries.sql",
+  "0038_valuation_research_regular_preparations.sql",
+  "0039_valuation_research_product_reviews.sql",
+  "0040_valuation_delisting_index_sources.sql",
+  "0041_search_index_snapshots.sql",
+  "0042_repair_listed_share_units.sql",
+  "0043_query_performance_indexes.sql",
+  "0044_api_usage_counts.sql",
+  "0045_preferred_equity.sql",
+] as const;
 
 function productionDatabaseUrl() {
   const directory = mkdtempSync(join(tmpdir(), "amber-migration-"));
@@ -24,61 +71,13 @@ async function migrate() {
   if (!url) throw new Error("DATABASE_URL is required to apply Amber's migrations.");
 
   const sql = neon(url);
-  const arenaIndexMigration = readFileSync(
-    new URL("../drizzle/0001_arena_open_user_period.sql", import.meta.url),
-    "utf8"
-  );
-  const filingDiffMigration = readFileSync(
-    new URL("../drizzle/0002_filing_diff_no_changes.sql", import.meta.url),
-    "utf8"
-  );
 
   await sql.transaction([
     sql`set local lock_timeout = '5s'`,
     sql`set local statement_timeout = '20s'`,
-    sql.query(arenaIndexMigration),
-    sql.query(filingDiffMigration),
-    sql.query(readFileSync(new URL("../drizzle/0003_arena_handle_ownership.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0004_filing_alert_confirmation.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0005_user_valuation_presets.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0006_valuation_preset_notes.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0007_sector_financial_inputs.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0008_dividends_paid.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0009_alert_preferences_and_digest.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0010_saved_screens_portfolios_public_theses.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0011_valuation_alerts.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0012_company_quote_date.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0013_valuation_thesis_history.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0014_weekly_digest_subscribers.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0015_valuation_save_receipts.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0016_public_api_rate_windows.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0017_sunday_signal.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0018_distribution_counts.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0019_valuation_business_facts.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0020_valuation_research_archives.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0021_valuation_research_checkpoint_stages.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0022_valuation_research_quote_batches.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0023_valuation_research_source_objects.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0024_valuation_research_delisting_indexes.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0025_valuation_research_close_preparation.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0026_valuation_research_hosted_preparations.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0027_valuation_research_public_capture.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0028_valuation_research_monthly_backups.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0030_valuation_research_holding_attempts.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0032_valuation_research_split_snapshots.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0033_valuation_research_public_checkpoints.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0034_valuation_research_public_reviews.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0035_valuation_research_sec_attempts.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0036_valuation_research_partial_quotes.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0037_valuation_research_product_entries.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0038_valuation_research_regular_preparations.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0039_valuation_research_product_reviews.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0040_valuation_delisting_index_sources.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0041_search_index_snapshots.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0042_repair_listed_share_units.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0043_query_performance_indexes.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0044_api_usage_counts.sql", import.meta.url), "utf8")),
-    sql.query(readFileSync(new URL("../drizzle/0045_preferred_equity.sql", import.meta.url), "utf8")),
+    ...MIGRATION_FILES.map((file) =>
+      sql.query(readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"))
+    ),
   ]);
 
   const [index] = await sql`
@@ -751,4 +750,4 @@ async function migrate() {
   console.log("[amber-migrate] Verified api_usage_counts.");
 }
 
-await migrate();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await migrate();
