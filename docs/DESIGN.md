@@ -4,6 +4,21 @@
 
 Someone looking at Apple may start with “How does the price compare with Amber’s estimate?” A price, an estimate and a percentage gap can answer that at a glance. Selecting the estimate should take them to the assumptions. From there they can change the inputs or check the underlying filings. Each step earns the next level of detail.
 
+## Identity
+
+What makes a page belong to Amber. Lines marked *(inferred)* come from the live site and this guide, and wait for the owner to confirm or correct them.
+
+- **In one sentence:** a careful analyst's worksheet, already filled in, with every figure open to checking. *(inferred)*
+- **Made of:** figures, hairlines and quiet neutral surfaces. Figures are the largest and brightest things on the page. Lines and alignment group them. Surfaces stay warm paper in light mode and charcoal in dark.
+- **The signature:** price, fair value and the gap between them, read in one glance. That trio leads wherever a company is introduced. *(inferred)*
+- **Accent:** amber marks what is selected, what can be followed and the company's own trend. In a bar chart the selected year is full amber and the rest are dimmed. Green and red mean better and worse for a shareholder, so avoid them for telling one series from another. *(inferred)*
+- **Type:** Inter for words and figures, with tabular numerals so columns line up. JetBrains Mono is for tickers, exchanges and filing codes. Dates, labels and other metadata stay in Inter and sentence case.
+- **Motion:** almost none. The page stays put while the next one loads, and controls respond at once. Numbers never count up or bounce for effect. *(last sentence inferred)*
+- **Voice:** plain, and exact about limits. “Understand any public company in 60 seconds.” “A five-year scenario is unavailable for the reported fundamentals.” Wrong here: “Unlock smarter investing with AI-powered insights.” *(wrong example inferred)*
+- **Never withheld:** the date, the source, a missing input or a caveat that would change how a number is read. Amber has no use for suspense.
+- **Never:** a figure without its period or unit, a missing value shown as zero, a boxed chip around plain text, an instruction the table already makes clear, or urgency that pushes someone to trade. *(last item inferred)*
+- **Best examples** *(chosen from the live site, inferred)*: the **homepage company cards**, where the price, the estimate and the gap answer the first question. **Financial trajectory** on a company page, where the bars are also the year selector. The **Companies table**, where aligned columns make a dense list quick to compare.
+
 ## Let the work explain the interface
 
 In Amber, a diegetic interface means that the research itself carries the controls and feedback. A column heading sorts its values and shows the direction. A selected year highlights the corresponding bars across charts. A ticker has a remove control beside it. The reader learns by working directly with the data.
