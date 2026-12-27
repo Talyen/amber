@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCalculatorPresets } from "@/lib/use-calculator-presets";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { formatPct } from "@/lib/finance";
@@ -25,7 +26,6 @@ const DEFAULT_CUSTOM = {
 };
 
 export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPreset[] }) {
-  const [query, setQuery] = useState("");
   const [selectedTicker, setSelectedTicker] = useState<string | null>(
     presets.find((p) => p.ticker === "PLTR")?.ticker ?? presets[0]?.ticker ?? null
   );
@@ -33,52 +33,37 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
   const initialPreset = presets.find((p) => p.ticker === selectedTicker) ?? null;
 
   const [marketCapB, setMarketCapB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.marketCap / 1000).toFixed(1)) : DEFAULT_CUSTOM.marketCapB
+    initialPreset ? Number((initialPreset.marketCap / 1000).toFixed(3)) : DEFAULT_CUSTOM.marketCapB
   );
   const [revenueB, setRevenueB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.revenue / 1000).toFixed(2)) : DEFAULT_CUSTOM.revenueB
+    initialPreset ? Number((initialPreset.revenue / 1000).toFixed(3)) : DEFAULT_CUSTOM.revenueB
   );
   const [reportedFcfB, setReportedFcfB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.reportedFcf / 1000).toFixed(2)) : DEFAULT_CUSTOM.reportedFcfB
+    initialPreset ? Number((initialPreset.reportedFcf / 1000).toFixed(3)) : DEFAULT_CUSTOM.reportedFcfB
   );
   const [sbcB, setSbcB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.sbc / 1000).toFixed(2)) : DEFAULT_CUSTOM.sbcB
+    initialPreset ? Number((initialPreset.sbc / 1000).toFixed(3)) : DEFAULT_CUSTOM.sbcB
   );
   const [annualDilutionPct, setAnnualDilutionPct] = useState<number>(() =>
     initialPreset ? Number(initialPreset.netDilutionCagr.toFixed(1)) : DEFAULT_CUSTOM.annualDilutionPct
   );
   const [years, setYears] = useState<number>(DEFAULT_CUSTOM.years);
 
-  const filteredPresets = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return presets.slice(0, 8);
-    return presets
-      .filter((p) => p.ticker.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))
-      .slice(0, 8);
-  }, [presets, query]);
+  const { query, setQuery, clearSearch, filteredPresets, message } =
+    useCalculatorPresets(presets, selectedTicker, applyPreset, resetToCustom);
 
   function applyPreset(preset: SbcCalculatorPreset) {
     setSelectedTicker(preset.ticker);
-    setQuery("");
-    setMarketCapB(Number((preset.marketCap / 1000).toFixed(1)));
-    setRevenueB(Number((preset.revenue / 1000).toFixed(2)));
-    setReportedFcfB(Number((preset.reportedFcf / 1000).toFixed(2)));
-    setSbcB(Number((preset.sbc / 1000).toFixed(2)));
+    clearSearch();
+    setMarketCapB(Number((preset.marketCap / 1000).toFixed(3)));
+    setRevenueB(Number((preset.revenue / 1000).toFixed(3)));
+    setReportedFcfB(Number((preset.reportedFcf / 1000).toFixed(3)));
+    setSbcB(Number((preset.sbc / 1000).toFixed(3)));
     setAnnualDilutionPct(Number(preset.netDilutionCagr.toFixed(1)));
   }
 
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("ticker")?.trim().toUpperCase();
-    if (!requested) return;
-    const match = presets.find((p) => p.ticker === requested);
-    if (!match || match.ticker === selectedTicker) return;
-    const frame = window.requestAnimationFrame(() => applyPreset(match));
-    return () => window.cancelAnimationFrame(frame);
-    // Run once on mount for ?ticker= deep links.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function resetToCustom() {
+    clearSearch();
     setSelectedTicker(null);
     setMarketCapB(DEFAULT_CUSTOM.marketCapB);
     setRevenueB(DEFAULT_CUSTOM.revenueB);
@@ -89,15 +74,16 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
   }
 
   const trueFcfB = reportedFcfB - sbcB;
-  const sbcPctRev = revenueB > 0 ? (sbcB / revenueB) * 100 : 0;
+  const sbcPctRev = revenueB > 0 ? (sbcB / revenueB) * 100 : null;
   const sbcPctFcf = reportedFcfB > 0 ? (sbcB / reportedFcfB) * 100 : null;
-  const reportedFcfMargin = revenueB > 0 ? (reportedFcfB / revenueB) * 100 : 0;
-  const trueFcfMargin = revenueB > 0 ? (trueFcfB / revenueB) * 100 : 0;
-  const shareMultiplier = Math.pow(1 + annualDilutionPct / 100, years);
-  const cumulativeShareChangePct = (shareMultiplier - 1) * 100;
-  const ownershipRetainedPct = shareMultiplier > 0 ? (1 / shareMultiplier) * 100 : 100;
-  const reportedMultiple = reportedFcfB > 0 ? marketCapB / reportedFcfB : null;
-  const trueMultiple = trueFcfB > 0 ? marketCapB / trueFcfB : null;
+  const reportedFcfMargin = revenueB > 0 ? (reportedFcfB / revenueB) * 100 : null;
+  const trueFcfMargin = revenueB > 0 ? (trueFcfB / revenueB) * 100 : null;
+  const multiplier = Math.pow(1 + annualDilutionPct / 100, years);
+  const shareMultiplier = annualDilutionPct > -100 && Number.isFinite(multiplier * 100) ? multiplier : null;
+  const cumulativeShareChangePct = shareMultiplier === null ? null : (shareMultiplier - 1) * 100;
+  const ownershipRetainedPct = shareMultiplier === null ? null : 100 / shareMultiplier;
+  const reportedMultiple = marketCapB > 0 && reportedFcfB > 0 ? marketCapB / reportedFcfB : null;
+  const trueMultiple = marketCapB > 0 && trueFcfB > 0 ? marketCapB / trueFcfB : null;
 
   return (
     <section className="mt-8 grid gap-6 lg:grid-cols-12">
@@ -125,6 +111,7 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
           className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber)] focus:outline-none"
         />
 
+        {message && <p role="status" className="mt-2 break-words text-xs text-[var(--text-secondary)]">{message}</p>}
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {filteredPresets.map((p) => (
             <button
@@ -148,7 +135,7 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
             <input
               type="number"
               min={0.1}
-              step={0.5}
+              step="any"
               value={marketCapB}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -162,7 +149,7 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
             <input
               type="number"
               min={0.01}
-              step={0.1}
+              step="any"
               value={revenueB}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -175,7 +162,7 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
             <span className="text-[var(--text-secondary)]">Reported Free Cash Flow ($B)</span>
             <input
               type="number"
-              step={0.05}
+              step="any"
               value={reportedFcfB}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -189,7 +176,7 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
             <input
               type="number"
               min={0}
-              step={0.05}
+              step="any"
               value={sbcB}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -202,16 +189,17 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
             <span className="text-[var(--text-secondary)]">Annual Net Share Change (%/yr)</span>
             <input
               type="number"
-              min={-15}
-              max={25}
-              step={0.2}
+              min={-100}
+              step="any"
               value={annualDilutionPct}
+              aria-invalid={shareMultiplier === null}
               onChange={(e) => {
                 setSelectedTicker(null);
                 setAnnualDilutionPct(Number(e.target.value) || 0);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
+            {shareMultiplier === null && <span role="alert">Enter a valid rate above −100%.</span>}
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Holding Period (Years)</span>
@@ -258,7 +246,7 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-[var(--text-secondary)]">Ownership stake retained after {years}y</dt>
               <dd className="font-mono-num font-medium text-[var(--text-primary)]">
-                {ownershipRetainedPct.toFixed(1)}%
+                {formatPct(ownershipRetainedPct)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 border-t border-[var(--border)] pt-3">
@@ -270,7 +258,7 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-[var(--text-secondary)]">P / True FCF</dt>
               <dd className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {trueMultiple !== null ? `${trueMultiple.toFixed(1)}x` : "Negative True FCF"}
+                {trueMultiple !== null ? `${trueMultiple.toFixed(1)}x` : trueFcfB < 0 ? "Negative True FCF" : "N/A"}
               </dd>
             </div>
           </dl>

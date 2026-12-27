@@ -54,7 +54,6 @@ export default async function RuleOf40CalculatorPage() {
         Number.isFinite(e.revenueCagr)
     )
     .sort((a, b) => b.marketCap - a.marketCap)
-    .slice(0, 120)
     .map((e) => ({
       ticker: e.ticker,
       name: e.name,

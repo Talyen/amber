@@ -35,27 +35,32 @@ export function CompareStudio({
 }: CompareStudioProps) {
   const [entries, setEntries] = useState<ComparisonEntry[]>(initialEntries);
   const [catalogLoaded, setCatalogLoaded] = useState(!partialCatalog);
-  const catalogPromiseRef = useRef<Promise<Map<string, ComparisonEntry>> | null>(null);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const pendingAdd = useRef(0);
+  const catalogPromiseRef = useRef<Promise<Map<string, ComparisonEntry> | null> | null>(null);
 
   const byTicker = useMemo(
     () => new Map(entries.map((e) => [e.ticker, e])),
     [entries]
   );
 
-  function ensureFullCatalog(): Promise<Map<string, ComparisonEntry>> {
+  function ensureFullCatalog(): Promise<Map<string, ComparisonEntry> | null> {
     if (catalogLoaded) return Promise.resolve(byTicker);
     if (!catalogPromiseRef.current) {
-      catalogPromiseRef.current = fetch("/api/search-index/compare")
+      setCatalogFailed(false);
+      catalogPromiseRef.current = fetch("/api/search-index/compare", { signal: AbortSignal.timeout(15_000) })
         .then((res) => (res.ok ? (res.json() as Promise<ComparisonEntry[]>) : null))
         .then((rows) => {
-          if (!Array.isArray(rows) || rows.length === 0) return byTicker;
+          if (!Array.isArray(rows) || rows.length === 0) throw new Error("Missing comparison data");
           setEntries(rows);
           setCatalogLoaded(true);
           return new Map(rows.map((e) => [e.ticker, e]));
         })
         .catch(() => {
           catalogPromiseRef.current = null;
-          return byTicker;
+          setCatalogFailed(true);
+          return null;
         });
     }
     return catalogPromiseRef.current;
@@ -117,8 +122,9 @@ export function CompareStudio({
         ].slice(0, MAX_COMPARE_TICKERS);
         const missing = requested.some((t) => !byTicker.has(t));
         if (missing && !catalogLoaded) {
+          setSelectedTickers([]);
           void ensureFullCatalog().then((fullMap) => {
-            if (!active) return;
+            if (!active || !fullMap) return;
             setSelectedTickers(requested.filter((t) => fullMap.has(t)));
             setRestoredSelection(true);
           });
@@ -132,7 +138,7 @@ export function CompareStudio({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restoreAttempt]);
 
   // Keep ?t= synced cleanly for 1-click Share without cluttering clean /compare/[slug] URLs on initial load
   useEffect(() => {
@@ -160,8 +166,8 @@ export function CompareStudio({
 
   const search = useMemo(() => createCompanySearch(entries, { includeSector: false }), [entries]);
   const suggestions = useMemo(() => (
-    addQuery.trim() ? search(addQuery, 6, new Set(selectedTickers)) : []
-  ), [addQuery, search, selectedTickers]);
+    catalogLoaded && addQuery.trim() && !selectedTickers.includes(addQuery.trim().toUpperCase()) ? search(addQuery, 6, new Set(selectedTickers)) : []
+  ), [addQuery, search, selectedTickers, catalogLoaded]);
 
   async function copyExport(text: string, feedback: string) {
     setExportMenuOpen(false);
@@ -176,13 +182,14 @@ export function CompareStudio({
   }
 
   function addTicker(ticker: string) {
-    if (selectedTickers.length >= MAX_COMPARE_TICKERS || selectedTickers.includes(ticker)) return;
-    setSelectedTickers((prev) => [...prev, ticker]);
+    pendingAdd.current++;
+    setSelectedTickers(prev => prev.length >= MAX_COMPARE_TICKERS || prev.includes(ticker) ? prev : [...prev, ticker]);
     setAddQuery("");
   }
 
   function removeTicker(ticker: string) {
     if (selectedTickers.length <= 1) return;
+    pendingAdd.current++;
     setSelectedTickers((prev) => prev.filter((t) => t !== ticker));
   }
 
@@ -242,7 +249,7 @@ export function CompareStudio({
             <button
               type="button"
               onClick={() => setExportMenuOpen((prev) => !prev)}
-              disabled={selectedItems.length === 0}
+              disabled={!restoredSelection || selectedItems.length === 0}
               aria-expanded={exportMenuOpen}
               aria-haspopup="menu"
               className="btn-pill"
@@ -364,7 +371,7 @@ export function CompareStudio({
               </span>
             ))}
 
-            {selectedItems.length < MAX_COMPARE_TICKERS ? (
+            {restoredSelection && selectedItems.length < MAX_COMPARE_TICKERS ? (
               <div className="relative max-sm:w-full">
                 <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5">
                   <Plus className="h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -376,6 +383,7 @@ export function CompareStudio({
                     }}
                     onChange={(e) => {
                       void ensureFullCatalog();
+                      pendingAdd.current++;
                       setAddQuery(e.target.value);
                       setActiveSuggestionIdx(0);
                     }}
@@ -389,9 +397,12 @@ export function CompareStudio({
                         setActiveSuggestionIdx((prev) => (prev - 1 + suggestions.length) % suggestions.length);
                       } else if (e.key === "Enter") {
                         const query = addQuery.trim();
-                        if (!catalogLoaded && query && !byTicker.has(query.toUpperCase())) {
+                        if (selectedTickers.includes(query.toUpperCase())) return;
+                        if (!catalogLoaded && query) {
                           e.preventDefault();
+                          const attempt = ++pendingAdd.current;
                           void ensureFullCatalog().then((fullMap) => {
+                            if (!fullMap || attempt !== pendingAdd.current) return;
                             const fullSearch = createCompanySearch([...fullMap.values()], { includeSector: false });
                             const match = fullSearch(query, 10).find((c) => !selectedTickers.includes(c.ticker));
                             if (match) addTicker(match.ticker);
@@ -401,6 +412,7 @@ export function CompareStudio({
                           addTicker(suggestions[activeSuggestionIdx].ticker);
                         }
                       } else if (e.key === "Escape") {
+                        pendingAdd.current++;
                         setAddQuery("");
                       }
                     }}
@@ -440,7 +452,19 @@ export function CompareStudio({
           </div>
         </section>
 
-        {selectedItems.length === 0 && (
+        {catalogFailed && (
+          <p role="alert" className="mt-4 text-sm text-[var(--text-secondary)]">
+            Could not load the company list.{" "}
+            <button type="button" className="text-[var(--amber)] underline" onClick={() => {
+              if (restoredSelection) void ensureFullCatalog();
+              else setRestoreAttempt(attempt => attempt + 1);
+            }}>Retry</button>
+          </p>
+        )}
+        {!restoredSelection && !catalogFailed && selectedItems.length === 0 && (
+          <p role="status" className="mt-4 text-sm text-[var(--text-secondary)]">Loading comparison…</p>
+        )}
+        {restoredSelection && selectedItems.length === 0 && (
           <p role="status" className="mt-6 text-sm text-[var(--text-secondary)]">
             No covered companies selected. Add a ticker to compare stocks.
           </p>

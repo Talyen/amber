@@ -45,9 +45,8 @@ const jsonLd = {
 export default async function SbcDilutionCalculatorPage() {
   const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
   const presets: SbcCalculatorPreset[] = entries
-    .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0 && e.revenue > 0 && e.sbc > 0)
+    .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0 && e.revenue > 0 && e.sbc >= 0)
     .sort((a, b) => b.marketCap - a.marketCap)
-    .slice(0, 120)
     .map((e) => ({
       ticker: e.ticker,
       name: e.name,

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCalculatorPresets } from "@/lib/use-calculator-presets";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { formatPct } from "@/lib/finance";
@@ -20,7 +21,6 @@ const DEFAULT_CUSTOM = {
 };
 
 export function RuleOf40Calculator({ presets }: { presets: RuleOf40Preset[] }) {
-  const [query, setQuery] = useState("");
   const [selectedTicker, setSelectedTicker] = useState<string | null>(
     presets.find((p) => p.ticker === "MSFT")?.ticker ?? presets[0]?.ticker ?? null
   );
@@ -39,34 +39,19 @@ export function RuleOf40Calculator({ presets }: { presets: RuleOf40Preset[] }) {
     initialPreset ? Number(initialPreset.sbcPctRevenue.toFixed(1)) : DEFAULT_CUSTOM.sbcPctRevenue
   );
 
-  const filteredPresets = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return presets.slice(0, 8);
-    return presets
-      .filter((p) => p.ticker.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))
-      .slice(0, 8);
-  }, [presets, query]);
+  const { query, setQuery, clearSearch, filteredPresets, message } =
+    useCalculatorPresets(presets, selectedTicker, applyPreset, resetToCustom);
 
   function applyPreset(preset: RuleOf40Preset) {
     setSelectedTicker(preset.ticker);
-    setQuery("");
+    clearSearch();
     setRevenueGrowthPct(Number(preset.revenueCagr.toFixed(1)));
     setReportedFcfMarginPct(Number((preset.trueFcfMargin + preset.sbcPctRevenue).toFixed(1)));
     setSbcPctRevenue(Number(preset.sbcPctRevenue.toFixed(1)));
   }
 
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("ticker")?.trim().toUpperCase();
-    if (!requested) return;
-    const match = presets.find((p) => p.ticker === requested);
-    if (!match || match.ticker === selectedTicker) return;
-    const frame = window.requestAnimationFrame(() => applyPreset(match));
-    return () => window.cancelAnimationFrame(frame);
-    // Run once on mount for ?ticker= deep links.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function resetToCustom() {
+    clearSearch();
     setSelectedTicker(null);
     setRevenueGrowthPct(DEFAULT_CUSTOM.revenueGrowthPct);
     setReportedFcfMarginPct(DEFAULT_CUSTOM.reportedFcfMarginPct);
@@ -76,8 +61,8 @@ export function RuleOf40Calculator({ presets }: { presets: RuleOf40Preset[] }) {
   const trueFcfMarginPct = reportedFcfMarginPct - sbcPctRevenue;
   const headlineScore = revenueGrowthPct + reportedFcfMarginPct;
   const trueScore = revenueGrowthPct + trueFcfMarginPct;
-  const passesTrueRule = trueScore >= 40;
-  const passesHeadlineOnly = !passesTrueRule && headlineScore >= 40;
+  const passesTrueRule = Number(trueScore.toFixed(1)) >= 40;
+  const passesHeadlineOnly = !passesTrueRule && Number(headlineScore.toFixed(1)) >= 40;
 
   return (
     <section className="mt-8 grid gap-6 lg:grid-cols-12">
@@ -105,6 +90,7 @@ export function RuleOf40Calculator({ presets }: { presets: RuleOf40Preset[] }) {
           className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber)] focus:outline-none"
         />
 
+        {message && <p role="status" className="mt-2 break-words text-xs text-[var(--text-secondary)]">{message}</p>}
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {filteredPresets.map((p) => (
             <button
@@ -127,7 +113,7 @@ export function RuleOf40Calculator({ presets }: { presets: RuleOf40Preset[] }) {
             <span className="text-[var(--text-secondary)]">Revenue Growth (%)</span>
             <input
               type="number"
-              step={0.5}
+              step="any"
               value={revenueGrowthPct}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -140,7 +126,7 @@ export function RuleOf40Calculator({ presets }: { presets: RuleOf40Preset[] }) {
             <span className="text-[var(--text-secondary)]">Headline FCF Margin (%)</span>
             <input
               type="number"
-              step={0.5}
+              step="any"
               value={reportedFcfMarginPct}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -154,7 +140,7 @@ export function RuleOf40Calculator({ presets }: { presets: RuleOf40Preset[] }) {
             <input
               type="number"
               min={0}
-              step={0.5}
+              step="any"
               value={sbcPctRevenue}
               onChange={(e) => {
                 setSelectedTicker(null);

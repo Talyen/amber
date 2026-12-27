@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCalculatorPresets } from "@/lib/use-calculator-presets";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { formatCurrencyCompact, formatPct, solveReverseDcf } from "@/lib/finance";
@@ -8,7 +9,7 @@ import { formatCurrencyCompact, formatPct, solveReverseDcf } from "@/lib/finance
 export interface CalculatorPreset {
   ticker: string;
   name: string;
-  marketCap: number;
+  enterpriseValue: number;
   revenue: number;
   trueFcfMargin: number;
   sbcPctRevenue: number;
@@ -25,7 +26,6 @@ const DEFAULT_CUSTOM = {
 };
 
 export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] }) {
-  const [query, setQuery] = useState("");
   const [selectedTicker, setSelectedTicker] = useState<string | null>(
     presets.find((p) => p.ticker === "NVDA")?.ticker ?? presets[0]?.ticker ?? null
   );
@@ -33,10 +33,10 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
   const initialPreset = presets.find((p) => p.ticker === selectedTicker) ?? null;
 
   const [enterpriseValueB, setEnterpriseValueB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.marketCap / 1000).toFixed(1)) : DEFAULT_CUSTOM.enterpriseValueB
+    initialPreset ? Number((initialPreset.enterpriseValue / 1000).toFixed(3)) : DEFAULT_CUSTOM.enterpriseValueB
   );
   const [revenueB, setRevenueB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.revenue / 1000).toFixed(2)) : DEFAULT_CUSTOM.revenueB
+    initialPreset ? Number((initialPreset.revenue / 1000).toFixed(3)) : DEFAULT_CUSTOM.revenueB
   );
   const [currentTrueFcfMarginPct, setCurrentTrueFcfMarginPct] = useState<number>(() =>
     initialPreset ? Number(initialPreset.trueFcfMargin.toFixed(1)) : DEFAULT_CUSTOM.currentTrueFcfMarginPct
@@ -52,19 +52,14 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
   const [waccPct, setWaccPct] = useState<number>(DEFAULT_CUSTOM.waccPct);
   const [terminalMultiple, setTerminalMultiple] = useState<number>(DEFAULT_CUSTOM.terminalMultiple);
 
-  const filteredPresets = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return presets.slice(0, 8);
-    return presets
-      .filter((p) => p.ticker.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))
-      .slice(0, 8);
-  }, [presets, query]);
+  const { query, setQuery, clearSearch, filteredPresets, message } =
+    useCalculatorPresets(presets, selectedTicker, applyPreset, resetToCustom);
 
   function applyPreset(preset: CalculatorPreset) {
     setSelectedTicker(preset.ticker);
-    setQuery("");
-    setEnterpriseValueB(Number((preset.marketCap / 1000).toFixed(1)));
-    setRevenueB(Number((preset.revenue / 1000).toFixed(2)));
+    clearSearch();
+    setEnterpriseValueB(Number((preset.enterpriseValue / 1000).toFixed(3)));
+    setRevenueB(Number((preset.revenue / 1000).toFixed(3)));
     setCurrentTrueFcfMarginPct(Number(preset.trueFcfMargin.toFixed(1)));
     setTargetReportedFcfMarginPct(
       Math.max(8, Math.min(60, Number((preset.trueFcfMargin + preset.sbcPctRevenue).toFixed(1))))
@@ -74,18 +69,8 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
     setTerminalMultiple(20);
   }
 
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("ticker")?.trim().toUpperCase();
-    if (!requested) return;
-    const match = presets.find((p) => p.ticker === requested);
-    if (!match || match.ticker === selectedTicker) return;
-    const frame = window.requestAnimationFrame(() => applyPreset(match));
-    return () => window.cancelAnimationFrame(frame);
-    // Run once on mount for ?ticker= deep links.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function resetToCustom() {
+    clearSearch();
     setSelectedTicker(null);
     setEnterpriseValueB(DEFAULT_CUSTOM.enterpriseValueB);
     setRevenueB(DEFAULT_CUSTOM.revenueB);
@@ -111,6 +96,7 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
     [enterpriseValueB, revenueB, waccPct, terminalMultiple, currentTrueFcfMarginPct, targetTrueFcfMarginPct]
   );
 
+  const solved = !result.clamped;
   const activePreset = presets.find((p) => p.ticker === selectedTicker) ?? null;
 
   return (
@@ -138,6 +124,7 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
               Custom
             </button>
           </div>
+          {message && <p role="status" className="mt-2 break-words text-xs text-[var(--text-secondary)]">{message}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {filteredPresets.map((preset) => (
               <button
@@ -238,37 +225,45 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
                 : result.clamped === "low"
                   ? "<-25%"
                   : formatPct(result.impliedRevenueCagrPct, true)}
-            <span className="ml-1.5 text-base font-normal text-[var(--text-muted)]">/ yr</span>
+            {result.clamped !== "negative-ev" && <span className="ml-1.5 text-base font-normal text-[var(--text-muted)]">/ yr</span>}
           </div>
           <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-            {activePreset ? `${activePreset.name} (${activePreset.ticker})` : "This business"} must compound revenue at this rate for 10 years, ending at a{" "}
-            <strong className="text-[var(--text-primary)]">{targetTrueFcfMarginPct.toFixed(1)}%</strong> True FCF margin, to earn a{" "}
-            <strong className="text-[var(--text-primary)]">{waccPct.toFixed(1)}%</strong> annual return.
+            {result.clamped === "negative-ev" ? (
+              "Enter positive values for enterprise value and revenue to calculate growth."
+            ) : !solved ? (
+              "The required growth rate is outside the model’s range. Year-ten estimates are unavailable."
+            ) : (
+              <>
+                {activePreset ? `${activePreset.name} (${activePreset.ticker})` : "This business"} must compound revenue at this rate for 10 years, ending at a{" "}
+                <strong className="text-[var(--text-primary)]">{targetTrueFcfMarginPct.toFixed(1)}%</strong> True FCF margin, to earn a{" "}
+                <strong className="text-[var(--text-primary)]">{waccPct.toFixed(1)}%</strong> annual return.
+              </>
+            )}
           </p>
 
           <dl className="mt-5 divide-y divide-[var(--border)] border-y border-[var(--border)] text-xs">
             <div className="flex items-center justify-between py-2.5">
               <dt className="text-[var(--text-muted)]">Implied Year-10 Revenue</dt>
               <dd className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {formatCurrencyCompact(result.year10Revenue)}
+                {solved ? formatCurrencyCompact(result.year10Revenue) : "N/A"}
               </dd>
             </div>
             <div className="flex items-center justify-between py-2.5">
               <dt className="text-[var(--text-muted)]">Implied Year-10 True FCF</dt>
               <dd className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {formatCurrencyCompact(result.year10TrueFcf)}
+                {solved ? formatCurrencyCompact(result.year10TrueFcf) : "N/A"}
               </dd>
             </div>
             <div className="flex items-center justify-between py-2.5">
               <dt className="text-[var(--text-muted)]">PV of 10Y Cash Flows</dt>
               <dd className="font-mono-num text-[var(--text-secondary)]">
-                {formatCurrencyCompact(result.explicitCashFlowPv)}
+                {solved ? formatCurrencyCompact(result.explicitCashFlowPv) : "N/A"}
               </dd>
             </div>
             <div className="flex items-center justify-between py-2.5">
               <dt className="text-[var(--text-muted)]">PV of Terminal Value</dt>
               <dd className="font-mono-num text-[var(--text-secondary)]">
-                {formatCurrencyCompact(result.terminalValuePv)}
+                {solved ? formatCurrencyCompact(result.terminalValuePv) : "N/A"}
               </dd>
             </div>
           </dl>

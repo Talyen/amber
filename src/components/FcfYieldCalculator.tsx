@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCalculatorPresets } from "@/lib/use-calculator-presets";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { formatPct } from "@/lib/finance";
@@ -9,10 +10,9 @@ export interface FcfYieldPreset {
   ticker: string;
   name: string;
   marketCap: number;
-  revenue: number;
+  netDebt: number;
   reportedFcf: number;
   sbc: number;
-  trueFcf: number;
 }
 
 const DEFAULT_CUSTOM = {
@@ -23,7 +23,6 @@ const DEFAULT_CUSTOM = {
 };
 
 export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
-  const [query, setQuery] = useState("");
   const [selectedTicker, setSelectedTicker] = useState<string | null>(
     presets.find((p) => p.ticker === "AAPL")?.ticker ?? presets[0]?.ticker ?? null
   );
@@ -31,45 +30,32 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
   const initialPreset = presets.find((p) => p.ticker === selectedTicker) ?? null;
 
   const [marketCapB, setMarketCapB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.marketCap / 1000).toFixed(1)) : DEFAULT_CUSTOM.marketCapB
+    initialPreset ? Number((initialPreset.marketCap / 1000).toFixed(3)) : DEFAULT_CUSTOM.marketCapB
   );
-  const [netDebtB, setNetDebtB] = useState<number>(DEFAULT_CUSTOM.netDebtB);
+  const [netDebtB, setNetDebtB] = useState<number>(() =>
+    initialPreset ? Number((initialPreset.netDebt / 1000).toFixed(3)) : DEFAULT_CUSTOM.netDebtB
+  );
   const [reportedFcfB, setReportedFcfB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.reportedFcf / 1000).toFixed(2)) : DEFAULT_CUSTOM.reportedFcfB
+    initialPreset ? Number((initialPreset.reportedFcf / 1000).toFixed(3)) : DEFAULT_CUSTOM.reportedFcfB
   );
   const [sbcB, setSbcB] = useState<number>(() =>
-    initialPreset ? Number((initialPreset.sbc / 1000).toFixed(2)) : DEFAULT_CUSTOM.sbcB
+    initialPreset ? Number((initialPreset.sbc / 1000).toFixed(3)) : DEFAULT_CUSTOM.sbcB
   );
 
-  const filteredPresets = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return presets.slice(0, 8);
-    return presets
-      .filter((p) => p.ticker.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))
-      .slice(0, 8);
-  }, [presets, query]);
+  const { query, setQuery, clearSearch, filteredPresets, message } =
+    useCalculatorPresets(presets, selectedTicker, applyPreset, resetToCustom);
 
   function applyPreset(preset: FcfYieldPreset) {
     setSelectedTicker(preset.ticker);
-    setQuery("");
-    setMarketCapB(Number((preset.marketCap / 1000).toFixed(1)));
-    setNetDebtB(0);
-    setReportedFcfB(Number((preset.reportedFcf / 1000).toFixed(2)));
-    setSbcB(Number((preset.sbc / 1000).toFixed(2)));
+    clearSearch();
+    setMarketCapB(Number((preset.marketCap / 1000).toFixed(3)));
+    setNetDebtB(Number((preset.netDebt / 1000).toFixed(3)));
+    setReportedFcfB(Number((preset.reportedFcf / 1000).toFixed(3)));
+    setSbcB(Number((preset.sbc / 1000).toFixed(3)));
   }
 
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("ticker")?.trim().toUpperCase();
-    if (!requested) return;
-    const match = presets.find((p) => p.ticker === requested);
-    if (!match || match.ticker === selectedTicker) return;
-    const frame = window.requestAnimationFrame(() => applyPreset(match));
-    return () => window.cancelAnimationFrame(frame);
-    // Run once on mount for ?ticker= deep links.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function resetToCustom() {
+    clearSearch();
     setSelectedTicker(null);
     setMarketCapB(DEFAULT_CUSTOM.marketCapB);
     setNetDebtB(DEFAULT_CUSTOM.netDebtB);
@@ -78,11 +64,11 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
   }
 
   const trueFcfB = reportedFcfB - sbcB;
-  const evB = Math.max(0.01, marketCapB + netDebtB);
-  const headlineYield = marketCapB > 0 ? (reportedFcfB / marketCapB) * 100 : 0;
-  const trueYield = marketCapB > 0 ? (trueFcfB / marketCapB) * 100 : 0;
-  const evTrueYield = (trueFcfB / evB) * 100;
-  const yieldSpread = headlineYield - trueYield;
+  const evB = marketCapB + netDebtB;
+  const headlineYield = marketCapB > 0 ? (reportedFcfB / marketCapB) * 100 : null;
+  const trueYield = marketCapB > 0 ? (trueFcfB / marketCapB) * 100 : null;
+  const evTrueYield = marketCapB > 0 && evB > 0 ? (trueFcfB / evB) * 100 : null;
+  const yieldSpread = marketCapB > 0 ? (sbcB / marketCapB) * 100 : null;
 
   return (
     <section className="mt-8 grid gap-6 lg:grid-cols-12">
@@ -110,6 +96,7 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
           className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--amber)] focus:outline-none"
         />
 
+        {message && <p role="status" className="mt-2 break-words text-xs text-[var(--text-secondary)]">{message}</p>}
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {filteredPresets.map((p) => (
             <button
@@ -133,7 +120,7 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
             <input
               type="number"
               min={0.1}
-              step={1}
+              step="any"
               value={marketCapB}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -146,9 +133,12 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
             <span className="text-[var(--text-secondary)]">Net Debt ($B, negative = net cash)</span>
             <input
               type="number"
-              step={1}
+              step="any"
               value={netDebtB}
-              onChange={(e) => setNetDebtB(Number(e.target.value) || 0)}
+              onChange={(e) => {
+                setSelectedTicker(null);
+                setNetDebtB(Number(e.target.value) || 0);
+              }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
@@ -156,7 +146,7 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
             <span className="text-[var(--text-secondary)]">Headline Free Cash Flow ($B)</span>
             <input
               type="number"
-              step={0.1}
+              step="any"
               value={reportedFcfB}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -170,7 +160,7 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
             <input
               type="number"
               min={0}
-              step={0.1}
+              step="any"
               value={sbcB}
               onChange={(e) => {
                 setSelectedTicker(null);
@@ -189,7 +179,8 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
             {formatPct(trueYield)}
           </div>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            vs. {formatPct(headlineYield)} headline FCF yield (SBC drag of {formatPct(yieldSpread)})
+            {headlineYield === null ? "Enter a positive market cap to calculate yields." :
+              <>vs. {formatPct(headlineYield)} headline FCF yield (SBC drag of {formatPct(yieldSpread)})</>}
           </p>
 
           <dl className="mt-5 space-y-3 border-t border-[var(--border)] pt-4 text-xs">
@@ -203,12 +194,12 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-[var(--text-secondary)]">Enterprise Value</dt>
-              <dd className="font-mono-num font-medium text-[var(--text-secondary)]">${evB.toFixed(1)}B</dd>
+              <dd className="font-mono-num font-medium text-[var(--text-secondary)]">{marketCapB > 0 ? `${evB < 0 ? "−" : ""}$${Math.abs(evB).toFixed(3)}B` : "N/A"}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-[var(--text-secondary)]">Implied EV / True FCF</dt>
               <dd className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {trueFcfB > 0 ? `${(evB / trueFcfB).toFixed(1)}x` : "N/A"}
+                {evTrueYield !== null && trueFcfB > 0 ? `${(evB / trueFcfB).toFixed(1)}x` : "N/A"}
               </dd>
             </div>
           </dl>

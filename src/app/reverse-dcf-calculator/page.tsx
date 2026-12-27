@@ -69,13 +69,12 @@ const calculatorJsonLd = {
 export default async function ReverseDcfCalculatorPage() {
   const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
   const presets: CalculatorPreset[] = entries
-    .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0 && e.revenue > 0)
+    .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0 && e.marketCap > e.scenarioBasis.netCash && e.revenue > 0)
     .sort((a, b) => b.marketCap - a.marketCap)
-    .slice(0, 120)
     .map((e) => ({
       ticker: e.ticker,
       name: e.name,
-      marketCap: e.marketCap,
+      enterpriseValue: e.marketCap - e.scenarioBasis.netCash,
       revenue: e.revenue,
       trueFcfMargin: e.trueFcfMargin,
       sbcPctRevenue: e.sbcPctRevenue,

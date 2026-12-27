@@ -47,15 +47,13 @@ export default async function FcfYieldCalculatorPage() {
   const presets: FcfYieldPreset[] = entries
     .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0 && e.revenue > 0)
     .sort((a, b) => b.marketCap - a.marketCap)
-    .slice(0, 120)
     .map((e) => ({
       ticker: e.ticker,
       name: e.name,
       marketCap: e.marketCap,
-      revenue: e.revenue,
+      netDebt: -e.scenarioBasis.netCash,
       reportedFcf: e.reportedFcf,
       sbc: e.sbc,
-      trueFcf: e.trueFcf,
     }));
 
   return (

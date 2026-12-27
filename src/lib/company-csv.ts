@@ -4,6 +4,7 @@ import { csvCell } from "./csv.ts";
 export type CompanyCsvField = keyof ReturnType<typeof toCompanyCsvRecord>;
 
 export function toCompanyCsvRecord(payload: PublicCompanyPayload) {
+  const status = payload.metrics.reverse_dcf?.status;
   const valued = payload.officialValuation?.status === "valued" ? payload.officialValuation : null;
   return {
     ticker: payload.ticker,
@@ -21,7 +22,8 @@ export function toCompanyCsvRecord(payload: PublicCompanyPayload) {
     true_fcf_margin_pct: payload.metrics.true_fcf_margin_pct ?? "",
     diluted_shares_m: payload.metrics.diluted_shares_m,
     net_dilution_4y_cagr_pct: payload.metrics.net_dilution_4y_cagr_pct,
-    implied_10y_revenue_cagr_pct: payload.metrics.implied_10y_revenue_cagr_pct ?? "",
+    // A numeric spreadsheet cell cannot carry the inequality shown in Markdown.
+    implied_10y_revenue_cagr_pct: status && status !== "solved" ? "" : payload.metrics.implied_10y_revenue_cagr_pct ?? "",
     fair_value_usd: valued ? valued.fairValue : "",
     five_year_target_usd: valued ? valued.fiveYearTarget : "",
     valuation_date: valued ? valued.valuationDate : "",

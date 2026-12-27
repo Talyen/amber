@@ -9,6 +9,7 @@ import {
 } from "../src/lib/agentic-data.ts";
 import { computeCompanyValuation, reverseDcfTargetMargin, type CompanySnapshot } from "../src/lib/finance.ts";
 import { buildCompanyBriefing, DISCOVERY_LENSES } from "../src/lib/insights.ts";
+import { getCompanyCsvField, toCompanyCsvRecord } from "../src/lib/company-csv.ts";
 import { extractSiteHost } from "../src/lib/site.ts";
 
 test("extractSiteHost cleanly derives bare host for watermarks and embeds", () => {
@@ -190,6 +191,10 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.equal(belowRange.metrics.reverse_dcf?.status, "low");
   assert.equal(buildSearchIndexEntry(low, now).impliedCagr, null);
   assert.match(formatCompanyMarkdown(belowRange), /Reverse DCF Priced-In 10Y Growth \| <-25\.0%\/yr/);
+  for (const bounded of [aboveRange, belowRange]) {
+    assert.equal(toCompanyCsvRecord(bounded).implied_10y_revenue_cagr_pct, "");
+    assert.deepEqual(getCompanyCsvField(bounded, "implied_10y_revenue_cagr_pct"), { ok: true, value: "\n" });
+  }
   const unresolved = { ...company, marketCap: 1 };
   const noEnterpriseValue = buildPublicCompanyPayload(unresolved);
   assert.equal(noEnterpriseValue.metrics.reverse_dcf?.status, "negative-ev");
@@ -202,6 +207,7 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.ok(briefing.pillars.some(({ id }) => id === "cash"));
   const roundingBoundary = buildPublicCompanyPayload({ ...company, marketCap: 3_224_000 });
   assert.equal(roundingBoundary.metrics.implied_10y_revenue_cagr_pct, 15.85);
+  assert.equal(toCompanyCsvRecord(roundingBoundary).implied_10y_revenue_cagr_pct, 15.85);
   assert.match(formatCompanyMarkdown(roundingBoundary), /Reverse DCF Priced-In 10Y Growth \| 15\.9%\/yr/);
 });
 
