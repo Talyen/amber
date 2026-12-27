@@ -53,13 +53,21 @@ test("challenge links remain shareable with clipboard access denied", async ({ p
 
 test("filing takeaways match the selected disclosure category", async ({ page }) => {
   await page.goto("/t/AAPL/filings");
-  await page.getByRole("button", { name: /^Executive Comp/ }).click();
-  const summary = page.locator("section").filter({ has: page.getByRole("heading", { name: /Key takeaways/ }) }).last();
-  const headlines = await page.locator("article h3").allTextContents();
-  expect(headlines.length).toBeGreaterThan(0);
-  const bullets = await summary.getByRole("listitem").allTextContents();
-  expect(bullets.length).toBeGreaterThan(0);
-  for (const bullet of bullets) expect(headlines).toContain(bullet.replace(/^Executive Comp:\s*/, ""));
+  const category = page.getByRole("button", { name: /^Executive Comp/ });
+  const count = Number((await category.innerText()).match(/\d+/)?.[0]);
+  expect(count).toBeGreaterThan(0);
+  await category.click();
+  const articles = page.getByRole("article").getByRole("heading", { level: 3 });
+  await expect(articles).toHaveCount(count);
+  const bullets = page.locator("section").filter({
+    has: page.getByRole("heading", { name: /Key takeaways/ }),
+  }).last().getByRole("listitem");
+  await expect(bullets.first()).toHaveText(/^Executive Comp:/);
+  const headlines = await articles.allTextContents();
+  for (const bullet of await bullets.allTextContents()) {
+    expect(bullet).toMatch(/^Executive Comp:/);
+    expect(headlines).toContain(bullet.replace(/^Executive Comp:\s*/, ""));
+  }
 });
 
 test("settings distinguishes a failed filing subscription lookup from an empty account", async ({ page }) => {
