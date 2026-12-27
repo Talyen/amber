@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("returning to Overview on a company subpage survives reloading", async ({ page }) => {
   await page.goto("/t/AAPL/sbc");
@@ -9,46 +9,36 @@ test("returning to Overview on a company subpage survives reloading", async ({ p
   await expect(page.locator("#tab-overview")).toHaveAttribute("aria-selected", "true");
 });
 
-test("the cash flow bridge follows the quarterly ledger period", async ({ page }) => {
-  await page.goto("/t/COST/sbc?cadence=quarterly");
-  await expect(page.locator("#ledger-caption")).toContainText("Quarterly");
-  const row = page.getByRole("region", { name: /Quarterly ledger/ }).locator("tbody tr").first();
-  const quarter = await row.getByRole("rowheader").innerText();
-  await expect(page.getByRole("heading", { name: /^True FCF bridge/ })).toHaveText(`True FCF bridge (${quarter})`);
-});
-
-test("a public screener result links to its filters in Explore", async ({ request }) => {
+test("open a public screener result and refine its filters in Explore", async ({ request, page }) => {
   const response = await request.get("/api/v1/screener?sector=semiconductors&maxSbcPct=10&minMarketCapB=1");
   expect(response.ok()).toBe(true);
   const result = await response.json();
   expect(result.returned).toBeGreaterThan(0);
-  const filters = new URL(result.explore_url).searchParams;
-  expect(filters.get("sector")).toBe(result.companies[0].sector);
-  expect(filters.get("sbc")).toBe("10");
-  expect(filters.get("cap")).toBe("1");
+  const url = new URL(result.explore_url);
+  await page.goto(url.pathname + url.search);
+  const sector = page.getByRole("combobox", { name: "Sector", exact: true });
+  await expect(sector).toHaveValue(result.companies[0].sector);
+  const cap = page.getByRole("button", { name: "Mkt Cap >= $1B", exact: true });
+  await expect(cap).toBeVisible();
+  await page.getByRole("button", { name: "Stock Comp <= 10%", exact: true }).click();
+  await expect(page).toHaveURL(link => !link.searchParams.has("sbc") &&
+    link.searchParams.get("cap") === "1" && link.searchParams.get("sector") === result.companies[0].sector);
 });
 
-async function openFilingFeed(page: Page) {
+test("expand the complete filings feed and read the last story", async ({ page }) => {
   await page.goto("/feed");
   const filings = page.getByRole("button", { name: /^Filings & 8-Ks/ });
   await filings.click();
-  return filings;
-}
-
-test("a filing headline opens that filing's detail page", async ({ page }) => {
-  await openFilingFeed(page);
-  const title = page.locator("article h3").first();
-  const headline = await title.innerText();
-  await title.click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(headline);
-});
-
-test("the expanded filings feed includes all the counted stories", async ({ page }) => {
-  const filings = await openFilingFeed(page);
   const count = Number((await filings.innerText()).match(/\((\d+)\)/)?.[1]);
-  expect(count).toBeGreaterThan(30);
+  expect(count).toBeGreaterThan(await page.getByRole("article").count());
   await page.getByRole("button", { name: /^Show more SEC changes/ }).click();
-  await expect(page.locator("article h3")).toHaveCount(count);
+  const headlines = page.getByRole("article").getByRole("heading", { level: 3 });
+  await expect(headlines).toHaveCount(count);
+  const last = headlines.last();
+  const headline = await last.innerText();
+  await last.click();
+  await expect(page).toHaveURL(/\/filings\//);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(headline);
 });
 
 test("the annual revenue chart displays Rivian's reported FY25 net loss", async ({ page }) => {
@@ -93,20 +83,6 @@ test("public insider purchase values retain their stored precision", async ({ re
   }
 });
 
-test("the quarterly ledger CSV includes the revenue growth shown in its rows", async ({ page }) => {
-  await page.goto("/t/COST/sbc?cadence=quarterly");
-  await expect(page.locator("#ledger-caption")).toContainText("Quarterly");
-  const row = page.getByRole("region", { name: /Quarterly ledger/ }).locator("tbody tr").first();
-  const visible = await row.locator('[data-label="Revenue"] span').nth(1).innerText();
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export CSV", exact: true }).click();
-  const csv = await readFile((await (await download).path())!, "utf8");
-  const [header, first] = csv.split("\n").map(line => line.split(","));
-  const column = header.indexOf("YoY Revenue Growth (%)");
-  expect(column).toBeGreaterThanOrEqual(0);
-  expect(Number(first[column])).toBeCloseTo(parseFloat(visible), 0);
-});
-
 test("denied clipboard access gives a usable chart embed fallback", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
     configurable: true, value: { writeText: async () => { throw new DOMException("Denied", "NotAllowedError"); } },
@@ -117,4 +93,38 @@ test("denied clipboard access gives a usable chart embed fallback", async ({ pag
   await dialog.getByRole("button", { name: "Copy HTML" }).click();
   await expect(dialog.getByRole("status")).toContainText(/manually/i);
   expect(await page.evaluate(() => window.getSelection()?.toString())).toContain("<iframe");
+});
+
+test("a quarterly embed leads to the same quarter in the workspace, bridge and CSV", async ({ page }) => {
+  await page.goto("/embed/COST?chart=true-fcf");
+  const link = page.getByRole("link", { name: /Interactive model on/ });
+  const quarterly = page.getByRole("button", { name: /^Quarterly/ });
+  await quarterly.click();
+  await expect(link).toHaveAttribute("href", /\/t\/COST\/sbc\?cadence=quarterly$/);
+  const target = new URL((await link.getAttribute("href"))!);
+  await page.getByRole("button", { name: "Annual", exact: true }).click();
+  await expect(link).toHaveAttribute("href", /\/t\/COST\/sbc$/);
+
+  await page.goto(target.pathname + target.search);
+  const ledger = page.getByRole("region", { name: /COST Quarterly ledger/ });
+  const periods = ledger.getByRole("rowheader");
+  await expect(periods.first()).toBeVisible();
+  const quarter = await periods.first().innerText();
+  await expect(page.getByText("Period", { exact: true }).locator("..")).toContainText(quarter);
+  await expect(page.getByRole("heading", { name: /^True FCF bridge/ })).toHaveText(`True FCF bridge (${quarter})`);
+  const revenue = await ledger.locator('[data-label="Revenue"]').first().innerText();
+  const growth = revenue.match(/([+-]?\d+)%/);
+  expect(growth, revenue).not.toBeNull();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV", exact: true }).click();
+  const file = await download;
+  const csv = await readFile(await file.path(), "utf8");
+  const [header, ...rows] = csv.trim().split("\n").map(line => line.split(","));
+  expect(rows.map(row => row[header.indexOf("Period")])).toEqual(await periods.allInnerTexts());
+  expect(rows.every(row => row[header.indexOf("Ticker")] === "COST")).toBe(true);
+  const column = header.indexOf("YoY Revenue Growth (%)");
+  expect(column).toBeGreaterThanOrEqual(0);
+  expect(rows[0][column]).not.toBe("");
+  expect(Number(rows[0][column])).toBeCloseTo(Number(growth![1]), 0);
 });

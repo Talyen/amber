@@ -1,20 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
 import { Client } from "pg";
-
-export function readFixtureSchema() {
-  const directory = mkdtempSync(join(tmpdir(), "amber-browser-schema-"));
-  try {
-    execFileSync("pnpm", ["exec", "drizzle-kit", "generate", "--dialect=postgresql",
-      "--schema=./src/db/schema.ts", `--out=${directory}`]);
-    const migration = readdirSync(directory).find((file) => file.endsWith(".sql"))!;
-    return readFileSync(join(directory, migration), "utf8");
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-}
+import { readFixtureSchema } from "../helpers/fixture-schema";
 
 export default async function setupPostgres() {
   const database = new URL(process.env.AMBER_BROWSER_TEST_DATABASE_URL!);
@@ -48,11 +34,13 @@ export default async function setupPostgres() {
     await client.query("DROP TABLE IF EXISTS search_index_snapshots");
     await client.query("DROP TABLE valuation_research_delisting_index_sources, valuation_research_regular_preparations, valuation_research_preparation_selections, valuation_research_archives, valuation_research_quote_batches, valuation_research_partial_quotes, valuation_research_product_entries, valuation_research_split_snapshots, valuation_research_source_objects, valuation_research_delisting_indexes, valuation_research_hosted_preparations, valuation_research_public_capture, valuation_research_monthly_backups, valuation_research_public_checkpoints, valuation_research_public_reviews, valuation_research_product_reviews, valuation_research_sec_attempts");
     for (let pass = 0; pass < 2; pass++) {
-      execFileSync("pnpm", ["db:migrate"], {
+      execFileSync(process.execPath, [
+        "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
+        "--import", "./tests/browser/postgres-preload.mjs", "scripts/migrate-db.ts",
+      ], {
         env: {
           ...process.env,
           DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
-          NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import="${resolve("tests/browser/postgres-preload.mjs")}"`.trim(),
         },
         stdio: "inherit",
       });

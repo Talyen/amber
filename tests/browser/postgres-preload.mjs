@@ -1,4 +1,4 @@
-import { Client } from "pg";
+import { Pool } from "pg";
 import { neonConfig } from "@neondatabase/serverless";
 
 const database = new URL(process.env.AMBER_BROWSER_TEST_DATABASE_URL);
@@ -12,6 +12,9 @@ if (process.env.DATABASE_URL === database.href) {
   neonConfig.fetchEndpoint = () => "https://api.amber-test.invalid/sql";
 }
 
+// Share connections across requests, never transactions. Short-lived CLI
+// fixtures can exit as soon as the last request completes.
+const pool = new Pool({ connectionString: database.href, allowExitOnIdle: true, idleTimeoutMillis: 300 });
 const originalFetch = globalThis.fetch;
 const rawText = { getTypeParser: () => (value) => value };
 async function query(client, { query: statement, params }) {
@@ -39,26 +42,20 @@ globalThis.fetch = async (input, options) => {
         !message.to.every((email) => email.endsWith("@example.test") || email === "delivered@resend.dev")) {
       throw new Error("The browser fixture only sends to test addresses.");
     }
-    const client = new Client({ connectionString: database.href });
-    try {
-      await client.connect();
-      const result = await client.query(`
-        INSERT INTO fixture_resend_messages (idempotency_key, message) VALUES ($1, $2)
-        ON CONFLICT (idempotency_key) DO UPDATE SET attempts = fixture_resend_messages.attempts + 1
-        WHERE fixture_resend_messages.message = excluded.message
-        RETURNING idempotency_key
-      `, [headers.get("idempotency-key"), message]);
-      return result.rowCount ? Response.json({ id: "fixture-resend-id" })
-        : Response.json({ name: "invalid_idempotent_request" }, { status: 409 });
-    } finally {
-      await client.end();
-    }
+    const result = await pool.query(`
+      INSERT INTO fixture_resend_messages (idempotency_key, message) VALUES ($1, $2)
+      ON CONFLICT (idempotency_key) DO UPDATE SET attempts = fixture_resend_messages.attempts + 1
+      WHERE fixture_resend_messages.message = excluded.message
+      RETURNING idempotency_key
+    `, [headers.get("idempotency-key"), message]);
+    return result.rowCount ? Response.json({ id: "fixture-resend-id" })
+      : Response.json({ name: "invalid_idempotent_request" }, { status: 409 });
   }
   if (String(input) !== "https://api.amber-test.invalid/sql") return originalFetch(input, options);
   const body = JSON.parse(options.body);
-  const client = new Client({ connectionString: database.href });
+  const client = await pool.connect();
+  let failed = false;
   try {
-    await client.connect();
     if (!body.queries) return Response.json(await query(client, body));
 
     await client.query("BEGIN");
@@ -67,8 +64,10 @@ globalThis.fetch = async (input, options) => {
     await client.query("COMMIT");
     return Response.json({ results });
   } catch (error) {
+    // Discard the connection on failure so an aborted transaction cannot leak.
+    failed = true;
     return Response.json({ message: error.message, code: error.code }, { status: 400 });
   } finally {
-    await client.end();
+    client.release(failed);
   }
 };

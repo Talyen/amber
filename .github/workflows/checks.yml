@@ -164,7 +164,7 @@ jobs:
             pnpm exec playwright install --with-deps --only-shell chromium > "$RUNNER_TEMP/ci-logs/pw.log" 2>&1 &
           fi
           pid_pw=$!
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/arena.test.ts tests/listed-share-repair-postgres.test.ts > "$RUNNER_TEMP/ci-logs/pg-unit.log" 2>&1 &
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/arena.test.ts tests/*-postgres.test.ts > "$RUNNER_TEMP/ci-logs/pg-unit.log" 2>&1 &
           pid_pg=$!
 
           for entry in "build:$pid_build" "pw:$pid_pw" "pg-unit:$pid_pg"; do

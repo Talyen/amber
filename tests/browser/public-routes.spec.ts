@@ -50,7 +50,7 @@ test("public company formats are cache-safe and bank cash-flow metrics are unava
   expect(htmlAgain.headers()["content-type"]).toContain("text/html");
 });
 
-test("company pages and embeds use the same sector eligibility as the public API", async ({ page }) => {
+test("JPM offers annual and quarterly SBC ledgers without a cash flow chart or export", async ({ page }) => {
   await page.goto("/t/JPM/sbc");
   await expect(page).toHaveTitle(/Stock-Based Compensation \(\d{4}\), Dilution/);
   await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", /True FCF/);
@@ -58,12 +58,23 @@ test("company pages and embeds use the same sector eligibility as the public API
   await expect(page.getByRole("columnheader", { name: "SBC", exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "True FCF", exact: true })).toHaveCount(0);
 
+  await page.getByRole("button", { name: /^Quarterly/ }).click();
+  const ledger = page.getByRole("region", { name: /JPM Quarterly SBC ledger/ });
+  await expect(ledger.getByRole("rowheader").first()).toHaveText(/Q[1-4]/);
+  await expect(ledger.getByRole("columnheader", { name: "True FCF" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Annual", exact: true }).click();
+  await expect(page.getByRole("region", { name: /JPM Annual SBC ledger/ })).toBeVisible();
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: /Copy page link/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Download PNG card/ })).toHaveCount(0);
+});
+
+test("bank embeds explain unavailable charts", async ({ page }) => {
   for (const [chart, heading] of [["true-fcf", "True FCF"], ["reverse-dcf", "Reverse DCF"], ["sankey", "Revenue Sankey"]]) {
     await page.goto(`/embed/JPM?chart=${chart}`);
     await expect(page.getByText(`${heading} is unavailable for JPM`, { exact: false })).toBeVisible();
   }
-  await page.goto("/embed/NVDA?chart=reverse-dcf");
-  await expect(page.getByRole("heading", { name: "Implied 10Y CAGR Sensitivity Matrix" })).toBeVisible();
+
 });
 
 test("REST and MCP reject invalid screener filters", async ({ request }) => {
@@ -251,16 +262,19 @@ test.describe("database-backed public data", () => {
 
 async function chartShareLinks(page: Page) {
   await page.getByRole("button", { name: "Embed or share chart" }).click();
-  const [html, markdown] = await page.getByRole("dialog", { name: "Embed chart options" }).locator("pre").allTextContents();
-  return [
-    new URL(html.match(/src="([^"]+)"/)![1].replaceAll("&amp;", "&")),
-    new URL(markdown.match(/\]\(([^)]+)\)$/)![1]),
-  ];
+  const snippets = page.getByRole("dialog", { name: "Embed chart options" }).locator("pre");
+  await expect(snippets).toHaveCount(2);
+  const [html, markdown] = await snippets.allTextContents();
+  const embed = new URL(html.match(/src="([^"]+)"/)![1].replaceAll("&amp;", "&"));
+  const shared = new URL(markdown.match(/\]\(([^)]+)\)$/)![1]);
+  expect(embed.pathname).toBe("/embed/NVDA");
+  expect(shared.pathname).toMatch(/^\/t\/NVDA(?:\/|$)/);
+  return [embed, shared];
 }
 
 test("the shared True FCF chart opens at the selected quarterly cadence", async ({ page }) => {
   await page.goto("/embed/NVDA?chart=true-fcf");
-  await page.getByRole("button", { name: "Quarterly (8Q)" }).click();
+  await page.getByRole("button", { name: /^Quarterly \(\d+Q\)/ }).click();
   const label = page.getByText("Quarterly Momentum", { exact: true });
   await expect(label).toBeVisible();
   for (const url of await chartShareLinks(page)) {
@@ -273,13 +287,16 @@ test("the shared True FCF chart opens at the selected quarterly cadence", async 
 
 test("the shared Reverse DCF chart restores all four adjusted assumptions", async ({ page }) => {
   await page.goto("/embed/NVDA?chart=reverse-dcf");
-  const sliders = page.getByRole("slider");
-  await expect(sliders).toHaveCount(4);
-  for (const slider of await sliders.all()) await slider.press("Home");
-  const values = await sliders.evaluateAll(nodes => nodes.map(node => (node as HTMLInputElement).value));
+  await expect(page.getByRole("heading", { name: "Implied 10Y CAGR Sensitivity Matrix" })).toBeVisible();
+  const assumptions = new Map<string, string>();
+  for (const name of ["Discount Rate (WACC)", "Terminal Multiple (EV / True FCF)",
+    "Year-10 Reported FCF Margin", "Long-Term SBC Drag (% Revenue)"]) {
+    const slider = page.getByRole("slider", { name });
+    await slider.press("Home");
+    assumptions.set(name, await slider.inputValue());
+  }
   for (const url of await chartShareLinks(page)) {
     await page.goto(url.pathname + url.search);
-    await expect(sliders).toHaveCount(4);
-    for (const [index, value] of values.entries()) await expect(sliders.nth(index)).toHaveValue(value);
+    for (const [name, value] of assumptions) await expect(page.getByRole("slider", { name })).toHaveValue(value);
   }
 });

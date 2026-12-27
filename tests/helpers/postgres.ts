@@ -11,10 +11,10 @@ export function readMigration(file: string) {
   return readFileSync(new URL(`../../drizzle/${file}`, import.meta.url), "utf8");
 }
 
-export async function createTestDatabase(t: TestContext) {
+export async function createTestDatabase(t: TestContext, prefix: "amber_test" | "amber_browser" = "amber_test") {
   const server = new URL(testPostgresUrl!);
   assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(server.hostname), "Use a local Postgres server.");
-  const name = `amber_test_${randomUUID().replaceAll("-", "")}`;
+  const name = `${prefix}_${randomUUID().replaceAll("-", "")}`;
   const admin = new Client({ connectionString: server.href });
   await admin.connect();
   try {

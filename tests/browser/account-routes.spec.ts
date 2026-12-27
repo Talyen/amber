@@ -1,16 +1,9 @@
-import { createHmac, randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
-import { Client } from "pg";
+import { randomUUID } from "node:crypto";
+import { accountCookie, accountHeaders, expect, test } from "./fixtures";
 
 test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires disposable local Postgres.");
 
-function accountHeaders(account: "owner" | "reader") {
-  const token = `${account}-fixture-token`;
-  const signature = createHmac("sha256", process.env.AMBER_BROWSER_TEST_AUTH_SECRET!).update(token).digest("base64");
-  return { Cookie: `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}` };
-}
-
-test("the real portfolio route isolates accounts and saves an empty portfolio", async ({ request }) => {
+test("save a portfolio, reopen it as its owner and keep it private from other accounts", async ({ page, request, baseURL }) => {
   const holdings = [{ ticker: "NVDA", value: 2500 }];
   const headers = accountHeaders("owner");
   const portfolio = "/api/portfolio";
@@ -19,6 +12,19 @@ test("the real portfolio route isolates accounts and saves an empty portfolio", 
   expect(other.authenticated).toBe(true);
   const saved = await request.put(portfolio, { headers, data: { inputMode: "dollars", holdings } });
   expect(await saved.json()).toMatchObject({ ok: true, portfolio: { holdings } });
+  await page.context().addCookies([{ ...accountCookie("owner"), url: baseURL! }]);
+  await page.goto("/portfolio");
+  const dollars = page.getByRole("spinbutton", { name: "NVDA dollar allocation" });
+  await expect(dollars).toHaveValue("2500");
+  await dollars.fill("3456.78");
+  await page.getByRole("button", { name: "Save Portfolio", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/portfolio$/);
+  expect(await (await request.get(portfolio, { headers })).json()).toMatchObject({
+    portfolio: { inputMode: "dollars", holdings: [{ ticker: "NVDA", value: 3456.78 }] },
+  });
+  await page.reload();
+  await expect(dollars).toHaveValue("3456.78");
   expect(await readOther()).toEqual(other);
   expect(await (await request.get(portfolio)).json()).toEqual({ authenticated: false, portfolio: null });
   expect((await request.put(portfolio, { data: { holdings } })).status()).toBe(401);
@@ -59,10 +65,8 @@ test("portfolio validation rejects the entire edit without overwriting saved hol
   }
 });
 
-test("filing alert retries share a confirmation link and only an explicit, timely POST activates it", async ({ request, page }) => {
+test("filing alert retries share a confirmation link and only an explicit, timely POST activates it", async ({ db, request, page }) => {
   test.skip(process.env.AMBER_TEST_DIGEST_RESEND !== "1", "Requires simulated email delivery.");
-  const client = new Client({ connectionString: process.env.AMBER_BROWSER_TEST_DATABASE_URL });
-  await client.connect();
   const email = "owner@example.test";
   const path = "/api/alerts";
   const subscribe = async () => {
@@ -70,7 +74,7 @@ test("filing alert retries share a confirmation link and only an explicit, timel
     expect(response.status(), await response.text()).toBe(202);
   };
   const active = async () => (await (await request.get(path, { headers: accountHeaders("owner") })).json()).tickers;
-  const messages = async () => (await client.query(`
+  const messages = async () => (await db.query(`
     SELECT message->>'html' AS html, attempts FROM fixture_resend_messages
     WHERE message->'to'->>0 = $1 AND idempotency_key LIKE 'filing-alert-confirm/%'
     ORDER BY attempts DESC
@@ -79,35 +83,33 @@ test("filing alert retries share a confirmation link and only an explicit, timel
     const url = new URL(html.match(/href="([^"]+)"/)![1].replaceAll("&amp;", "&"));
     return url.pathname + url.search;
   };
-  try {
-    // A Playwright retry uses the same database, even in a fresh worker.
-    await client.query("DELETE FROM alert_subscriptions WHERE email = $1 AND ticker = 'NVDA'", [email]);
-    await client.query("DELETE FROM fixture_resend_messages WHERE message->'to'->>0 = $1 AND idempotency_key LIKE 'filing-alert-confirm/%'", [email]);
-    await Promise.all([subscribe(), subscribe()]);
-    const pending = await messages();
-    expect(pending.map(row => row.attempts)).toEqual([2]);
-    const oldLink = link(pending[0].html);
-    await client.query("UPDATE alert_subscriptions SET confirmation_expires_at = now() - interval '1 minute' WHERE email = $1 AND ticker = 'NVDA'", [email]);
-    await page.goto(oldLink);
-    const confirm = page.getByRole("button", { name: "Confirm subscription" });
-    const expired = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/api/alerts/manage"));
-    await confirm.click();
-    expect((await expired).status()).toBe(410);
+  // A Playwright retry uses the same database, even in a fresh worker.
+  await db.query("DELETE FROM alert_subscriptions WHERE email = $1 AND ticker = 'NVDA'", [email]);
+  await db.query("DELETE FROM fixture_resend_messages WHERE message->'to'->>0 = $1 AND idempotency_key LIKE 'filing-alert-confirm/%'", [email]);
+  await Promise.all([subscribe(), subscribe()]);
+  const pending = await messages();
+  expect(pending.map(row => row.attempts)).toEqual([2]);
+  const oldLink = link(pending[0].html);
+  await db.query("UPDATE alert_subscriptions SET confirmation_expires_at = now() - interval '1 minute' WHERE email = $1 AND ticker = 'NVDA'", [email]);
+  await page.goto(oldLink);
+  const confirm = page.getByRole("button", { name: "Confirm subscription" });
+  const expired = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/api/alerts/manage"));
+  await confirm.click();
+  expect((await expired).status()).toBe(410);
+  await expect(page.getByRole("heading", { name: /expired or was already used/ })).toBeVisible();
 
-    await subscribe();
-    const renewed = await messages();
-    expect(renewed.map(row => row.attempts)).toEqual([2, 1]);
-    const newLink = link(renewed[1].html);
-    expect(newLink).not.toBe(oldLink);
-    await page.goto(newLink);
-    expect(await active()).not.toContain("NVDA");
-    await confirm.click();
-    expect(await active()).toContain("NVDA");
-    await subscribe();
-    expect(await messages()).toEqual(renewed);
-  } finally {
-    await client.end();
-  }
+  await subscribe();
+  const renewed = await messages();
+  expect(renewed.map(row => row.attempts)).toEqual([2, 1]);
+  const newLink = link(renewed[1].html);
+  expect(newLink).not.toBe(oldLink);
+  await page.goto(newLink);
+  expect(await active()).not.toContain("NVDA");
+  await confirm.click();
+  await expect(page.getByRole("heading", { name: "Filing alerts confirmed" })).toBeVisible();
+  expect(await active()).toContain("NVDA");
+  await subscribe();
+  expect(await messages()).toEqual(renewed);
 });
 
 test("a verified user cannot subscribe to filing alerts while email delivery is unconfigured", async ({ request }) => {
@@ -276,14 +278,8 @@ test("profile and Arena reject overlong handles and preserve the existing public
   expect((await (await request.get(profile, { headers })).json()).user.handle).toBe(before.user.handle);
 });
 
-test("a rebalance preserves an omitted thesis and clears an explicitly deleted public thesis", async ({ request }) => {
-  const db = new Client({ connectionString: process.env.AMBER_BROWSER_TEST_DATABASE_URL });
-  await db.connect();
-  try {
-    await db.query("UPDATE companies SET price_as_of = (now() AT TIME ZONE 'America/New_York')::date WHERE ticker = 'V'");
-  } finally {
-    await db.end();
-  }
+test("a rebalance preserves an omitted thesis and clears an explicitly deleted public thesis", async ({ db, request }) => {
+  await db.query("UPDATE companies SET price_as_of = (now() AT TIME ZONE 'America/New_York')::date WHERE ticker = 'V'");
   const headers = accountHeaders("reader");
   const data = {
     handle: "FixtureReader", title: "Cash flow thesis",
@@ -301,9 +297,7 @@ test("a rebalance preserves an omitted thesis and clears an explicitly deleted p
   expect(await (await request.get(url)).text()).not.toContain(original);
 });
 
-test("Arena archive profiles and leaderboards agree on periods, holdings and final scores", async ({ page, request }) => {
-  const db = new Client({ connectionString: process.env.AMBER_BROWSER_TEST_DATABASE_URL });
-  await db.connect();
+test("Arena archive profiles and leaderboards agree on periods, holdings and final scores", async ({ db, page, request }) => {
   try {
     await db.query(`
       INSERT INTO arena_portfolios (id, handle, title, thesis, period_key, locked_at, final_return_pct)
@@ -351,6 +345,5 @@ test("Arena archive profiles and leaderboards agree on periods, holdings and fin
     await expect(page.locator('a[href="/arena/archive-recent"]')).toContainText("+4.0% vs SPY");
   } finally {
     await db.query("DELETE FROM arena_portfolios WHERE id IN ('archive-old','archive-recent','archive-open','invalidate-archive','active-current','pending-only')");
-    await db.end();
   }
 });

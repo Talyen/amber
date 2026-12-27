@@ -34,13 +34,6 @@ test("the company actions menu offers the requested text when clipboard access f
   expect(await field.evaluate((element: HTMLTextAreaElement) => element.selectionEnd - element.selectionStart)).toBe(summary.length);
 });
 
-test("bank share menus omit the unavailable True FCF card", async ({ page }) => {
-  await page.goto("/t/JPM/sbc");
-  await page.getByRole("button", { name: "More actions", exact: true }).click();
-  await expect(page.getByRole("menuitem", { name: /Copy page link/ })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /Download PNG card/ })).toHaveCount(0);
-});
-
 test("numeric shortcuts respect modal focus", async ({ page }) => {
   await page.goto("/t/MSFT/sbc");
   await page.getByRole("button", { name: "Search tickers" }).click();
@@ -79,19 +72,6 @@ test("zero-revenue periods have unavailable ratios in the chart, ledger and CSV"
   expect(record[header.indexOf("SBC % Revenue")]).toBe("");
 });
 
-test("a bank scenario flags return assumptions outside the model range", async ({ page }) => {
-  await page.goto("/t/ZION/valuation");
-  const input = page.getByLabel("Return on tangible equity (%)");
-  const section = input.locator("xpath=ancestor::section[1]");
-  for (const value of ["30", "-1"]) {
-    await input.fill(value);
-    await expect(section).toContainText("between 0% and 25%");
-    await expect(section).toContainText("Unavailable");
-  }
-  await input.fill("25");
-  await expect(section).toContainText(/\$[\d.]+ per share/);
-});
-
 test("the stress panel applies a shock to the actual dollars in the top holding", async ({ page }) => {
   await page.goto("/portfolio?h=NVDA:50.2,MSFT:49.8");
   await page.getByRole("button", { name: "Dollar Value" }).click();
@@ -100,9 +80,4 @@ test("the stress panel applies a shock to the actual dollars in the top holding"
   await page.getByRole("button", { name: "Base", exact: true }).click();
   await page.getByRole("slider", { name: "Top holding drawdown shock percentage" }).press("ArrowLeft");
   await expect(page.getByText("−$25,100", { exact: true })).toBeVisible();
-});
-
-test("a fractional holding with a published valuation counts toward coverage", async ({ page }) => {
-  await page.goto("/portfolio?h=NVDA:0.3,JPM:99.7");
-  await expect(page.getByTitle(/^Fair value estimates cover/)).toHaveText("0.3% covered");
 });

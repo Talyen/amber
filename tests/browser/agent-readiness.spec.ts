@@ -272,19 +272,22 @@ test("REST request errors stay JSON even when an agent asks for Markdown", async
   expect(preflight.headers()["access-control-allow-headers"]).toBe("X-API-Version");
 });
 
-test("REST routes share the same per-client quota and return a retryable 429", async ({ request }) => {
+test("REST routes share the same per-client quota and return a retryable 429", async ({ request }, testInfo) => {
   test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires the fixture server with Vercel request headers.");
-  const headers = { "x-vercel-forwarded-for": "192.0.2.42" };
   // Public quotas are in memory. Exercise a dedicated fixture client through
   // the real routes and restart the count if the minute rolls over.
   for (let attempt = 0; attempt < 2; attempt++) {
+    const headers = { "x-vercel-forwarded-for": `192.0.2.${42 + testInfo.retry * 2 + attempt}` };
     const first = await request.get("/api/public/screener?limit=1", { headers });
     expect(first.status()).toBe(200);
     const remaining = Number(first.headers()["ratelimit-remaining"]);
     expect(remaining).toBeGreaterThan(0);
     expect(remaining).toBeLessThan(120);
-    for (let i = 1; i < remaining; i++) {
-      await request.get("/api/public/screener?limit=invalid", { headers });
+    // Spend the middle of the quota in small batches, keeping the boundary requests sequential.
+    for (let left = remaining - 1; left > 0; left -= 8) {
+      const batch = await Promise.all(Array.from({ length: Math.min(8, left) }, () =>
+        request.get("/api/public/screener?limit=invalid", { headers })));
+      for (const response of batch) expect(response.status()).toBe(400);
     }
     const last = await request.get("/api/public/screener?limit=1", { headers });
     expect(last.status()).toBe(200);

@@ -11,17 +11,30 @@ test("portfolio signals include filings and buys for selected holdings", async (
   expect(insiderBuys).toEqual(expect.arrayContaining([expect.objectContaining({ ticker: buyerTicker })]));
 });
 
-test("Quick Paste accepts one holding per line from a clipboard", async ({ page, context }) => {
+test("correct an invalid paste, apply fractional weights and reopen the portfolio", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/portfolio?h=AAPL:100");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   const input = page.getByRole("textbox", { name: "Quick paste portfolio tickers" });
-  await page.evaluate(() => navigator.clipboard.writeText("NVDA 60%\nMSFT 40%"));
-  await input.focus();
+  const apply = page.getByRole("button", { name: "Apply Portfolio" });
+  await input.fill("NVDA 60%, MSDT 40%");
+  await apply.click();
+  await expect(input).toHaveValue("NVDA 60%, MSDT 40%");
+  await expect(page.getByText(/could not import.*MSDT/i)).toBeVisible();
+  await expect(page.getByLabel("AAPL relative weight")).toHaveValue("100");
+
+  await page.evaluate(() => navigator.clipboard.writeText("NVDA .5%\nMSFT 99.5%"));
+  await input.selectText();
   await input.press("ControlOrMeta+v");
-  await page.getByRole("button", { name: "Apply Portfolio" }).click();
-  await expect(page.getByRole("slider", { name: "MSFT relative weight" })).toHaveValue("40");
-  await expect(page.getByRole("slider", { name: "NVDA relative weight" })).toHaveValue("60");
+  await apply.click();
+  const nvda = page.getByRole("slider", { name: "NVDA relative weight" });
+  const msft = page.getByRole("slider", { name: "MSFT relative weight" });
+  await expect(nvda).toHaveValue("0.5");
+  await expect(msft).toHaveValue("99.5");
+  await expect(page.getByLabel("AAPL relative weight")).toHaveCount(0);
+  await page.reload();
+  await expect(nvda).toHaveValue("0.5");
+  await expect(msft).toHaveValue("99.5");
 });
 
 test("bank search results withhold operating cash flow metrics", async ({ request }) => {
@@ -39,16 +52,6 @@ test("foreign annual filers have no quarterly projection in the watchlist feed",
   await page.goto("/feed");
   await expect(page.getByRole("button", { name: /My watchlist/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: "Next filing window" })).toHaveCount(0);
-});
-
-test("all filings counted in the full calendar can be reached", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2027-01-15T12:00:00Z"));
-  await page.goto("/feed");
-  const tab = page.getByRole("button", { name: /^Upcoming \(\d+\)/ });
-  await tab.click();
-  const expected = Number((await tab.innerText()).match(/\d+/)?.[0]);
-  expect(expected).toBeGreaterThan(60);
-  await expect(page.getByRole("region", { name: "Upcoming SEC filing calendar" }).locator("tbody tr")).toHaveCount(expected);
 });
 
 test("Broadcom's FY25 chart avoids a net income estimate when the figure is missing", async ({ page }) => {
@@ -79,35 +82,45 @@ test("reopening the revenue chart embed preserves the selected fiscal period", a
   await expect(page.getByRole("heading", { name: /Revenue breakdown/ })).toContainText(label);
 });
 
-test("Quick Paste retains a fractional holding written with a leading decimal point", async ({ page }) => {
-  await page.goto("/portfolio?h=AAPL:100");
-  await page.getByRole("button", { name: "Import", exact: true }).click();
-  await page.getByRole("textbox", { name: "Quick paste portfolio tickers" }).fill("NVDA .5%, MSFT 99.5%");
-  await page.getByRole("button", { name: "Apply Portfolio" }).click();
-  await expect(page.getByRole("slider", { name: "MSFT relative weight" })).toHaveValue("99.5");
-  await expect(page.getByRole("slider", { name: "NVDA relative weight" })).toHaveValue("0.5");
-});
-
 test("the market's next filing windows match the first six issuers in its calendar", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-01-15T12:00:00Z"));
   await page.goto("/feed");
-  const preview = page.getByRole("heading", { name: "Next filing window" }).locator("../..").getByRole("link");
+  // The server preview uses the build date until the client renders the fixed edition.
+  await expect(page.getByText(/Jan 15, 2027/).first()).toBeVisible();
+  const preview = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Next filing window" }),
+  }).last().getByRole("link");
   await expect(preview).toHaveCount(6);
   const links = await preview.evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
-  await page.getByRole("button", { name: /^Upcoming \(/ }).click();
+  const tab = page.getByRole("button", { name: /^Upcoming \(\d+\)/ });
+  await page.getByRole("button", { name: /^Calendar/ }).click();
+  await expect(tab).toHaveAttribute("aria-pressed", "true");
+  const expected = Number((await tab.innerText()).match(/\d+/)?.[0]);
+  expect(expected).toBeGreaterThan(60);
   const calendar = page.getByRole("region", { name: "Upcoming SEC filing calendar" });
+  await expect(calendar.locator("tbody tr")).toHaveCount(expected);
   expect(await calendar.getByRole("link").evaluateAll(nodes => nodes.slice(0, 6).map(node => node.getAttribute("href")))).toEqual(links);
 });
 
-test("the filing topic expansion count reflects matching articles", async ({ page }) => {
+test("switch filing topics, clear the filter and expand the matching stories", async ({ page }) => {
   await page.goto("/feed");
-  await page.getByRole("button", { name: /^Filings & 8-Ks/ }).click();
+  const filters = page.getByRole("navigation", { name: "Feed sections" });
+  await filters.getByRole("button", { name: /Filings & 8-Ks/ }).click();
+  const articles = page.getByRole("article");
+  const headings = articles.getByRole("heading", { level: 3 });
+  await expect(headings.first()).toBeVisible();
+  const headlines = await headings.allTextContents();
+  await page.getByRole("button", { name: /Leadership & Comp/ }).click();
+  await expect(page.getByRole("heading", { name: "SEC Filings / Leadership & Comp" })).toBeVisible();
+  await filters.getByRole("button", { name: "All", exact: true }).click();
+  await expect(filters.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await filters.getByRole("button", { name: /Filings & 8-Ks/ }).click();
+  await expect(headings).toHaveText(headlines);
   await page.getByRole("button", { name: /^Margins & Demand/ }).click();
-  const section = page.getByRole("heading", { name: "SEC Filings / Margins & Demand" }).locator("xpath=ancestor::section[1]");
-  const articles = section.getByRole("article");
+  await expect(page.getByRole("heading", { name: "SEC Filings / Margins & Demand" })).toBeVisible();
   const before = await articles.count();
   expect(before).toBeGreaterThan(0);
-  const more = section.getByRole("button", { name: /^Show more SEC changes/ });
+  const more = page.getByRole("button", { name: /^Show more SEC changes/ });
   if (before < 6) {
     await expect(more).toHaveCount(0);
   } else if (await more.count()) {

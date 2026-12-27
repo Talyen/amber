@@ -4,15 +4,6 @@ import { sanitizeGeneratedCompany } from "../../src/data/generated-company-sanit
 import type { CompanySnapshot } from "../../src/lib/finance";
 import { expect, test } from "@playwright/test";
 
-test("bank users can open their quarterly SBC ledger without editing the URL", async ({ page }) => {
-  await page.goto("/t/JPM/sbc");
-  await page.getByRole("button", { name: /^Quarterly/ }).click({ timeout: 5000 });
-  await expect(page.locator("#ledger-caption")).toContainText("Quarterly SBC");
-  await expect(page.locator("#ledger-caption").locator("xpath=ancestor::div[2]").locator("tbody tr").first()).toContainText(/Q[1-4]/);
-  await page.getByRole("button", { name: "Annual", exact: true }).click();
-  await expect(page.locator("#ledger-caption")).not.toContainText("Quarterly");
-});
-
 test("filing category counts reflect the selected filing form", async ({ page }) => {
   await page.goto("/t/REG/filings");
   await page.getByRole("button", { name: "8-K", exact: true }).click();
@@ -31,20 +22,13 @@ test("Alibaba's financial ledger identifies its foreign annual filing", async ({
 
 test("the sector stock compensation median covers all companies reporting that metric", async ({ page, request }) => {
   await page.goto("/sectors/fintech-and-data");
+  const bank = page.getByRole("row").filter({ has: page.locator('a[href="/t/JPM"]') });
+  await expect(bank.locator('[data-label="True FCF"]')).toHaveText("N/A");
   const sector = await page.getByRole("heading", { level: 1 }).innerText();
   const entries: { sector: string; sbcPctRevenue: number }[] = await (await request.get("/api/search-index")).json();
   const values = entries.filter(e => e.sector === sector).map(e => e.sbcPctRevenue).sort((a, b) => a - b);
   const median = (values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2;
   await expect(page.getByText("Median Stock Comp %", { exact: true }).locator("..")).toContainText(median.toFixed(1) + "%");
-});
-
-test("the embedded cash-flow chart opens the workspace at the cadence on screen", async ({ page }) => {
-  await page.goto("/embed/COST?chart=true-fcf");
-  await page.getByRole("button", { name: /^Quarterly/ }).click();
-  const link = page.getByRole("link", { name: /Interactive model on/ });
-  await expect(link).toHaveAttribute("href", /\/t\/COST\/sbc\?cadence=quarterly$/);
-  await page.getByRole("button", { name: "Annual", exact: true }).click();
-  await expect(link).toHaveAttribute("href", /\/t\/COST\/sbc$/);
 });
 
 test("historical ROIC omits fiscal periods without reported debt or cash", async ({ page }) => {

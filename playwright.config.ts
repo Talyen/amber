@@ -36,7 +36,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: url, browserName: "chromium" },
   webServer: {
-    command: "pnpm start --hostname 127.0.0.1 --port 3118",
+    command: "next start --hostname 127.0.0.1 --port 3118",
     url,
     env,
     timeout: 60_000,

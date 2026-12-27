@@ -27,8 +27,10 @@ test("a three-year gap occupies three times the distance of a single year", asyn
   await expect(chart.getByText("FY2022", { exact: true })).toHaveAttribute("x", String(xs[1]));
 });
 
-test("failed watchlist headlines can be retried in the same edition", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("amber-watchlist-v1", JSON.stringify(["NVDA"])));
+test("follow a company, retry its watchlist headlines and unfollow after navigating back", async ({ page }) => {
+  await page.goto("/t/NVDA");
+  await page.getByRole("button", { name: "Follow", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Following", exact: true })).toBeVisible();
   let available = false;
   await page.route("**/api/watchlist-news?tickers=NVDA&scope=watchlist", route => route.fulfill(
     available ? { json: { items: [{ title: "Nvidia opens a new office", tickers: ["NVDA"], source: "Reuters",
@@ -40,6 +42,10 @@ test("failed watchlist headlines can be retried in the same edition", async ({ p
   await page.getByRole("button", { name: "Retry headlines" }).click();
   await expect(page.getByText("Nvidia opens a new office")).toBeVisible();
   await expect(page.getByRole("button", { name: /My watchlist/ })).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
+  await page.getByRole("button", { name: "Following", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Follow", exact: true })).toBeEnabled();
 });
 
 test("metric help stays open after a click and supports keyboard dismissal", async ({ page }) => {
@@ -66,12 +72,18 @@ test("public theses show the model's fair value to the cent", async ({ page }) =
   await expect(page.getByRole("link", { name: "Thesis value $0.42 →" })).toBeVisible();
 });
 
-test("search advertises the working Windows keyboard shortcut", async ({ page }) => {
+test("Ctrl K opens search and only a committed Enter navigates to the company", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "Win32" }));
   await page.goto("/feed");
   await expect(page.getByRole("button", { name: "Search tickers" }).locator("kbd")).toHaveText("Ctrl K");
   await page.keyboard.press("Control+k");
-  await expect(page.getByRole("combobox", { name: "Search companies" })).toBeVisible();
+  const search = page.getByRole("combobox", { name: "Search companies" });
+  await search.fill("NVDA");
+  await expect(page.getByRole("option", { name: /NVDA/ }).first()).toBeVisible();
+  await search.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(search).toBeVisible();
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/t\/NVDA/);
 });
 
 test("email signup keeps the submitted address visible until the request finishes", async ({ page }) => {

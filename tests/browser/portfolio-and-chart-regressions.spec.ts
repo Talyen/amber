@@ -31,14 +31,6 @@ test("a comparison PNG cites a link to the companies on the card", async ({ page
   await expect.poll(() => labels.join(" ")).toContain("/compare/COST-vs-NVDA-vs-MSFT");
 });
 
-test("a quarterly workspace link initially inspects its latest filed quarter", async ({ page }) => {
-  await page.goto("/t/COST/sbc?cadence=quarterly");
-  await expect(page.locator("#ledger-caption")).toContainText("Quarterly");
-  const latest = await page.getByRole("region", { name: /Quarterly ledger/ }).locator("tbody tr").first().getByRole("rowheader").innerText();
-  const readout = page.getByText("Period", { exact: true }).locator("..");
-  await expect(readout).toContainText(latest);
-});
-
 test("the quarterly chart selector reports the number of filed periods", async ({ page }) => {
   await page.goto("/embed/JHX?chart=true-fcf&cadence=quarterly");
   const count = await page.locator("svg g[aria-label*='Reported FCF']").count();
@@ -48,7 +40,7 @@ test("the quarterly chart selector reports the number of filed periods", async (
 
 test("an embedded reverse model opens its current assumptions in the workspace", async ({ page }) => {
   await page.goto("/embed/NVDA?chart=reverse-dcf&wacc=11&mult=24&margin=34&sbc=2");
-  const slider = page.getByRole("slider").first();
+  const slider = page.getByRole("slider", { name: "Discount Rate (WACC)" });
   await expect(slider).toHaveValue("11");
   await slider.focus();
   await slider.press("ArrowRight");
@@ -57,8 +49,8 @@ test("an embedded reverse model opens its current assumptions in the workspace",
   await expect(model).toHaveAttribute("href", /model=reverse/);
   const target = new URL((await model.getAttribute("href"))!);
   await page.goto(target.pathname + target.search);
-  await expect(page.getByRole("slider").first()).toHaveValue(current);
-  await expect(page.getByRole("slider").nth(1)).toHaveValue("24");
+  await expect(page.getByRole("slider", { name: "Discount Rate (WACC)" })).toHaveValue(current);
+  await expect(page.getByRole("slider", { name: "Terminal Multiple (EV / True FCF)" })).toHaveValue("24");
 });
 
 test("switching portfolio input units preserves holdings' relative allocations", async ({ page }) => {
@@ -72,17 +64,6 @@ test("switching portfolio input units preserves holdings' relative allocations",
   await page.getByRole("button", { name: "Weights", exact: true }).click();
   const cost = Number(await page.getByLabel("COST relative weight").inputValue());
   expect(cost).toBe(Number(await page.getByLabel("NVDA relative weight").inputValue()));
-});
-
-test("Quick Paste flags an invalid holding before replacing the portfolio", async ({ page }) => {
-  await page.goto("/portfolio?h=COST:100");
-  await page.getByRole("button", { name: "Import", exact: true }).click();
-  const input = page.getByRole("textbox", { name: "Quick paste portfolio tickers" });
-  await input.fill("NVDA 60%, MSDT 40%");
-  await page.getByRole("button", { name: "Apply Portfolio" }).click();
-  await expect(input).toHaveValue("NVDA 60%, MSDT 40%");
-  await expect(page.getByText(/could not import.*MSDT/i)).toBeVisible();
-  await expect(page.getByLabel("COST relative weight")).toHaveValue("100");
 });
 
 test("a shared grouped screen reopens with sector rows", async ({ page }) => {
@@ -138,9 +119,10 @@ test("negative priced-in growth extends to the left of zero in Compare", async (
 test("shared links with unavailable holdings never substitute starter stocks", async ({ page }) => {
   await page.goto("/portfolio?h=RETIRED:100");
   await expect(page.getByText("Unavailable shared holdings: RETIRED.")).toBeVisible();
-  await expect(page.getByRole("spinbutton", { name: /relative weight/ })).toHaveCount(0);
+  await expect(page.getByRole("slider", { name: /relative weight/ })).toHaveCount(0);
   await page.goto("/portfolio?h=RETIRED:40,NVDA:60");
   await expect(page.getByText("Unavailable shared holdings: RETIRED.")).toBeVisible();
+  await expect(page.getByRole("slider", { name: /relative weight/ })).toHaveCount(1);
   await expect(page.getByLabel("NVDA relative weight")).toHaveValue("60");
 });
 
@@ -168,8 +150,13 @@ test("the sensitivity matrix includes the active model near both slider limits",
     const cell = page.getByRole("button", { pressed: true, name: /^Set WACC/ });
     await expect(cell).toHaveAccessibleName(new RegExp(`Set WACC to ${wacc}% and exit multiple to ${multiple}x`));
     await expect(page.getByRole("button", { name: /^Set WACC/ })).toHaveCount(25);
-    await page.getByRole("button", { name: /^Set WACC/ }).nth(12).click();
-    await expect(cell).toHaveCount(1);
+    const choice = page.getByRole("button", { pressed: false, name: /^Set WACC/ }).first();
+    const label = (await choice.getAttribute("aria-label"))!;
+    const [, rate, exit] = label.match(/Set WACC to ([\d.]+)% and exit multiple to ([\d.]+)x/)!;
+    await choice.click();
+    await expect(cell).toHaveAccessibleName(label);
+    await expect(page.getByRole("slider", { name: "Discount Rate (WACC)" })).toHaveValue(String(Number(rate)));
+    await expect(page.getByRole("slider", { name: "Terminal Multiple (EV / True FCF)" })).toHaveValue(exit);
   }
 });
 

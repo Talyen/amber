@@ -12,14 +12,6 @@ test("Explore shows the sorted metric alongside estimated upside on a phone", as
   await expect(first.locator('[data-label="Upside"]')).toBeVisible();
 });
 
-test("the fair value shortcut brings the model into view", async ({ page }) => {
-  await page.goto("/t/NVDA");
-  await expect(page.getByRole("tab", { name: "Valuation" })).toBeEnabled();
-  await page.getByRole("button", { name: /See valuation assumptions/ }).tap();
-  await expect(page.getByRole("tab", { name: "Valuation" })).toBeFocused();
-  await expect(page.getByRole("heading", { name: "Adjust the assumptions" })).toBeInViewport();
-});
-
 test("Compare switches between charts without scrolling past all three", async ({ page }) => {
   await page.goto("/compare");
   const picker = page.getByRole("group", { name: "Comparison chart" });
@@ -41,7 +33,7 @@ test("the sample portfolio takes the user to the paste field", async ({ page }) 
   await expect(field).toBeInViewport();
 });
 
-test("one fiscal year selection updates the entire financial picture", async ({ page }) => {
+test("inspect a historical year across all four charts and jump to valuation on a phone", async ({ page }) => {
   await page.goto("/t/NVDA");
   await expect(page.getByRole("tab", { name: "Valuation" })).toBeEnabled();
   const section = page.getByRole("region", { name: "Financial trajectory" });
@@ -52,6 +44,9 @@ test("one fiscal year selection updates the entire financial picture", async ({ 
   await expect(section.getByText("No prior year")).toHaveCount(4);
   await expect(years.first()).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("region", { name: "Valuation rationale" })).toContainText("Fair value sensitivity");
+  await page.getByRole("button", { name: /See valuation assumptions/ }).tap();
+  await expect(page.getByRole("tab", { name: "Valuation" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Adjust the assumptions" })).toBeInViewport();
 });
 
 test("Explore remembers optional columns and restores the defaults", async ({ page }) => {

@@ -22,12 +22,6 @@ test("the gross margin chart includes fiscal years with reported losses", async 
   await expect(chart.locator('circle[fill="var(--amber)"]')).toHaveCount(5);
 });
 
-test("bank valuation pages exclude operating-company cash-flow and EV charts", async ({ page }) => {
-  await page.goto("/t/JPM/valuation");
-  await expect(page.getByRole("heading", { name: /Price vs. Revenue \/ Share/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Historical valuation bands \(EV|Price vs. True FCF/ })).toHaveCount(0);
-});
-
 test("public insider signal links open the company's Insiders tab", async ({ request, page }) => {
   const res = await request.get("/api/v1/signals?type=insiders&limit=1");
   expect(res.ok()).toBe(true);
@@ -42,24 +36,6 @@ test("shared screens retain sectors with fewer covered companies", async ({ page
   const sector = page.getByRole("combobox", { name: "Sector", exact: true });
   await expect(sector).toHaveValue("Financials");
   await expect(sector.getByRole("option", { name: "Real Estate & REITs" })).toHaveCount(1);
-});
-
-test("bank rows in the sector table withhold the operating cash metric", async ({ page }) => {
-  await page.goto("/sectors/fintech-and-data");
-  const bank = page.getByRole("row").filter({ has: page.locator('a[href="/t/JPM"]') });
-  await expect(bank.locator('[data-label="True FCF"]')).toHaveText("N/A");
-});
-
-test("a sector map's workspace link remains reachable after leaving its bubble", async ({ page }) => {
-  await page.goto("/sectors/semiconductors");
-  const plot = page.getByRole("img", { name: /scatter plot/ });
-  await plot.locator("circle").first().hover();
-  const link = page.getByRole("link", { name: "Open workspace" });
-  await expect(link).toBeVisible();
-  const target = new URL((await link.getAttribute("href"))!, page.url());
-  await plot.hover({ position: { x: 2, y: 2 } });
-  await link.click({ timeout: 3000 });
-  await expect(page).toHaveURL(target.href);
 });
 
 test("the visible homepage search responds to its advertised keyboard shortcut", async ({ page }) => {
@@ -91,7 +67,7 @@ test("sector map divides priced-in growth at the sector's displayed median", asy
   expect(crossGrowth.toFixed(1) + "%/yr").toBe(display.trim().split("\n").at(-1));
 });
 
-test("a sector table sorts by any column and the map switches to revenue growth against stock compensation", async ({ page }) => {
+test("sort sector companies, switch the map axes and open a company from its bubble", async ({ page }) => {
   await page.goto("/sectors/semiconductors");
   const table = page.getByRole("table");
   const header = table.getByRole("columnheader", { name: "Stock Comp %" });
@@ -110,4 +86,13 @@ test("a sector table sorts by any column and the map switches to revenue growth 
   await expect(axes.getByRole("button", { name: "Growth vs. SBC" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("img", { name: /scatter plot of Revenue growth vs\. stock compensation/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /scatter plot/ })).toContainText("FASTER GROWTH, LESS STOCK COMP");
+
+  const plot = page.getByRole("img", { name: /scatter plot/ });
+  await plot.locator("circle").first().hover();
+  const link = page.getByRole("link", { name: "Open workspace" });
+  await expect(link).toBeVisible();
+  const target = new URL((await link.getAttribute("href"))!, page.url());
+  await plot.hover({ position: { x: 2, y: 2 } });
+  await link.click();
+  await expect(page).toHaveURL(target.href);
 });

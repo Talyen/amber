@@ -56,21 +56,6 @@ test("a deferred file import cannot overwrite a newer file or a manual edit", as
   await expect(page.getByLabel("MSFT relative weight")).toHaveCount(0);
 });
 
-test("returning to All clears a previous filing topic", async ({ page }) => {
-  await page.goto("/feed");
-  const filters = page.getByRole("navigation", { name: "Feed sections" });
-  await filters.getByRole("button", { name: /Filings & 8-Ks/ }).click();
-  const section = page.getByRole("heading", { name: "SEC Filing Changes & 8-Ks" }).locator("xpath=ancestor::section[1]");
-  const headlines = await section.locator("article h3").allTextContents();
-  expect(headlines.length).toBeGreaterThan(0);
-  await section.getByRole("button", { name: /Leadership & Comp/ }).click();
-  await expect(page.getByRole("heading", { name: "SEC Filings / Leadership & Comp" })).toBeVisible();
-  await filters.getByRole("button", { name: "All", exact: true }).click();
-  await expect(filters.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await filters.getByRole("button", { name: /Filings & 8-Ks/ }).click();
-  await expect(section.locator("article h3")).toHaveText(headlines);
-});
-
 test("fiscal-year aliases share the same x-coordinate in comparison charts", async ({ page }) => {
   const series = ["NVDA", "COST"].map((ticker, i) => ({
     ticker, name: ticker, points: (i ? ["FY2023", "FY2024"] : ["FY23", "FY2023", "FY24"]).map((fiscalYear, j) => ({
@@ -85,18 +70,6 @@ test("fiscal-year aliases share the same x-coordinate in comparison charts", asy
   expect(xs[0]).toBe(xs[2]);
   expect(xs[1]).toBe(xs[3]);
   expect(xs[0]).toBeLessThan(xs[1]);
-});
-
-test("IME confirmation leaves the active company search open until the next Enter", async ({ page }) => {
-  await page.goto("/feed");
-  await page.getByRole("button", { name: "Search tickers" }).click();
-  const search = page.getByRole("combobox", { name: "Search companies" });
-  await search.fill("NVDA");
-  await expect(page.getByRole("option", { name: /NVDA/ }).first()).toBeVisible();
-  await search.dispatchEvent("keydown", { key: "Enter", isComposing: true });
-  await expect(search).toBeVisible();
-  await search.press("Enter");
-  await expect(page).toHaveURL(/\/t\/NVDA/);
 });
 
 const series = computeAnnualMetrics([{

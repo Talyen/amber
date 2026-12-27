@@ -50,27 +50,6 @@ test("a guest dollar draft survives reload without entering the share URL", asyn
   expect(link.search).not.toContain("12345");
 });
 
-test("an account portfolio remains on the working URL and loads again after reload", async ({ page }) => {
-  let accountReads = 0;
-  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: session }));
-  await page.route("**/api/portfolio", (route) => {
-    accountReads++;
-    return route.fulfill({
-      json: {
-        authenticated: true,
-        portfolio: { inputMode: "dollars", holdings: [{ ticker: "NVDA", value: 6789 }] },
-      },
-    });
-  });
-  await page.goto("/portfolio");
-  const dollars = page.getByRole("spinbutton", { name: "NVDA dollar allocation" });
-  await expect(dollars).toHaveValue("6789");
-  await expect(page).toHaveURL(/\/portfolio$/);
-  await page.reload();
-  await expect(dollars).toHaveValue("6789");
-  expect(accountReads).toBe(2);
-});
-
 test("portfolio saving waits for an account read and recovers from a failed read", async ({ page }) => {
   let reads = 0;
   const writes: unknown[] = [];
@@ -101,6 +80,9 @@ test("portfolio saving waits for an account read and recovers from a failed read
   await save.click();
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
   expect(writes).toEqual([saved]);
+  await expect(page).toHaveURL(/\/portfolio$/);
+  await page.reload();
+  await expect(page.getByLabel("NVDA dollar allocation")).toHaveValue("6789");
 });
 
 test("the portfolio add link preserves saved holdings and an empty portfolio can be saved", async ({ page }) => {
