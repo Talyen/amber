@@ -792,12 +792,17 @@ function PortfolioSession({
     });
   }
 
+  const heading = (
+    <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
+      Portfolio
+    </h1>
+  );
   if (waitingForAccount || waitingForCatalog) {
     return (
       <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
         <TopNav activeRoute="portfolio" />
         <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
-          <h1 className="text-2xl font-semibold">Portfolio Analyzer</h1>
+          {heading}
           {(waitingForCatalog ? catalogFailed : accountLoad === "failed") ? (
             <div className="mt-3 flex items-center gap-3 text-sm">
               <p role="alert">{waitingForCatalog ? CATALOG_ERROR : "Could not load your saved portfolio."}</p>
@@ -884,9 +889,7 @@ function PortfolioSession({
         <section className="flex flex-wrap items-center justify-between gap-3 pb-3 pt-1 sm:pt-2">
           <div>
             <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
-                Portfolio
-              </h1>
+              {heading}
             </div>
           </div>
 
