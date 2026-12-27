@@ -6,14 +6,14 @@ export { expect } from "@playwright/test";
 
 // Only tests that request a database fixture need local Postgres.
 export const test = base.extend<{ db: Client }>({
-  db: async ({}, use) => {
+  db: async ({}, provide) => {
     const connectionString = process.env.AMBER_BROWSER_TEST_DATABASE_URL;
     test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires disposable local Postgres.");
     if (!connectionString) throw new Error("Missing browser fixture database.");
     const db = new Client({ connectionString });
     await db.connect();
     try {
-      await use(db);
+      await provide(db);
     } finally {
       await db.end();
     }
