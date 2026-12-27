@@ -11,6 +11,7 @@ Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock 
 
 ## UI, charts and valuation changes
 
+- Before changing or reviewing anything visible, use the `design-judgment` skill. Designing Amber wins where they differ.
 - Follow [Designing Amber](docs/DESIGN.md) for UI, UX, charts and product copy. Let the data and controls explain the interaction, reveal detail when it becomes useful, and keep material caveats visible.
 - For changes to a chart or valuation display, trace one representative company and period from the source data to the displayed value. Check the units, date and rounding, then check what the user sees when a required input is missing.
 - When a change alters a documented behavior, command, schedule or public field, update the [README](README.md) or the authoritative doc in the same commit.
