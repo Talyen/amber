@@ -168,7 +168,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const id = `${ticker}:${email}`;
     if (filingAlertEmailIsVerified(email, account)) {
       await saveVerifiedAlerts(db, email, [ticker]);
       return NextResponse.json({
@@ -178,7 +177,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const token = await requestAlertConfirmation(db, id, email, ticker);
+    const token = await requestAlertConfirmation(db, email, ticker);
     if (token) {
       const link = escapeAlertHtml(alertActionUrl(SITE_URL, "confirm", token));
       await sendAlertEmail(resendKey, `filing-alert-confirm/${token}`, {

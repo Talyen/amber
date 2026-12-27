@@ -4,19 +4,25 @@ import { alertSubscriptions } from "../db/schema.ts";
 
 type AlertDb = Pick<NeonHttpDatabase, "insert" | "update" | "delete">;
 
+// Only (email, ticker) should conflict on concurrent signups. A derived primary
+// key can fail its own unique check before Postgres handles the upsert.
+function subscription(email: string, ticker: string) {
+  return { id: crypto.randomUUID(), email, ticker };
+}
+
 export async function saveVerifiedAlerts(db: AlertDb, email: string, tickers: string[]) {
   if (!tickers.length) return;
   await db.insert(alertSubscriptions)
-    .values(tickers.map(ticker => ({ id: `${ticker}:${email}`, email, ticker })))
+    .values(tickers.map(ticker => subscription(email, ticker)))
     .onConflictDoUpdate({
       target: [alertSubscriptions.email, alertSubscriptions.ticker],
       set: { confirmationExpiresAt: null },
     });
 }
 
-export async function requestAlertConfirmation(db: Pick<NeonHttpDatabase, "insert" | "select">, id: string, email: string, ticker: string) {
+export async function requestAlertConfirmation(db: Pick<NeonHttpDatabase, "insert" | "select">, email: string, ticker: string) {
   const confirmationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const [row] = await db.insert(alertSubscriptions).values({ id, email, ticker, confirmationExpiresAt })
+  const [row] = await db.insert(alertSubscriptions).values({ ...subscription(email, ticker), confirmationExpiresAt })
     .onConflictDoUpdate({
       target: [alertSubscriptions.email, alertSubscriptions.ticker],
       set: { confirmationExpiresAt, unsubscribeToken: sql`gen_random_uuid()` },
