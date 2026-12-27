@@ -214,3 +214,20 @@ test("a blank first headerless allocation does not discard subsequent percentage
   assert.deepEqual(result.missingAllocationTickers, ["AAPL"]);
   assert.deepEqual(result.holdings, [{ ticker: "NVDA", value: 75 }, { ticker: "MSFT", value: 25 }]);
 });
+
+test("a ticker alone on the first line does not turn later allocations into equal weights", () => {
+  const result = parseBrokerageCsv("AAPL\nNVDA,75%\nMSFT,25%", known);
+  assert.deepEqual(result.missingAllocationTickers, ["AAPL"]);
+  assert.deepEqual(result.holdings, [{ ticker: "NVDA", value: 75 }, { ticker: "MSFT", value: 25 }]);
+});
+
+test("abbreviated account percentage headers preserve the split", () => {
+  const result = parseBrokerageCsv("Ticker,% of Acct.\nAAPL,80%\nMSFT,20%", known);
+  assert.deepEqual(result.holdings, [{ ticker: "AAPL", value: 80 }, { ticker: "MSFT", value: 20 }]);
+});
+
+test("extra fields cannot truncate a dollar allocation or shift the share count", () => {
+  const result = parseBrokerageCsv('Ticker,Market Value,Quantity\nAAPL,$1,000,4\nMSFT,"$1,000",4', known, prices);
+  assert.deepEqual(result.missingAllocationTickers, ["AAPL"]);
+  assert.deepEqual(result.holdings, [{ ticker: "MSFT", value: 1000 }]);
+});

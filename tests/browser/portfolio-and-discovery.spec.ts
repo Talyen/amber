@@ -116,3 +116,34 @@ test("the filing topic expansion count reflects matching articles", async ({ pag
     await expect(articles).toHaveCount(before + extra);
   }
 });
+
+test("a failed company list request preserves the entire draft for retry", async ({ page }) => {
+  const key = JSON.stringify(["amber-portfolio-draft", null, null, null]);
+  const draft = JSON.stringify({
+    inputMode: "weight",
+    holdings: [{ ticker: "AAPL", value: 80 }, { ticker: "JPM", value: 20 }],
+  });
+  await page.addInitScript(({ key, draft }) => sessionStorage.setItem(key, draft), { key, draft });
+  await page.route("**/api/search-index/portfolio", route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto("/portfolio");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Could not load the company list.");
+  await expect(page.getByRole("slider", { name: "AAPL relative weight" })).toHaveCount(0);
+  expect(await page.evaluate(key => sessionStorage.getItem(key), key)).toBe(draft);
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByRole("slider", { name: "JPM relative weight" })).toHaveValue("20");
+  await expect(page.getByRole("slider", { name: "AAPL relative weight" })).toHaveValue("80");
+});
+
+test("an empty company list cannot replace holdings with a partial CSV import", async ({ page }) => {
+  await page.route("**/api/search-index/portfolio", route => route.fulfill({ json: { entries: [] } }));
+  await page.goto("/portfolio?h=NVDA:100");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const upload = page.locator('input[type="file"]');
+  const file = { name: "positions.csv", mimeType: "text/csv", buffer: Buffer.from("Ticker,% of Acct\nAAPL,80%\nJPM,20%") };
+  await upload.setInputFiles(file);
+  await expect(page.getByText(/Could not load the company list/)).toBeVisible();
+  await expect(page.getByRole("slider", { name: "NVDA relative weight" })).toHaveValue("100");
+  await page.unroute("**/api/search-index/portfolio");
+  await upload.setInputFiles(file);
+  await expect(page.getByRole("slider", { name: "JPM relative weight" })).toHaveValue("20");
+});

@@ -358,3 +358,16 @@ test("portfolio save feedback tracks the version actually written", async ({ pag
   await weight.fill("30");
   await expect(save).toBeEnabled({ timeout: 1500 });
 });
+
+test("a catalog outage cannot expose a partial account portfolio for saving", async ({ page }) => {
+  const portfolio = { inputMode: "dollars", holdings: [{ ticker: "AAPL", value: 450 }, { ticker: "JPM", value: 150 }] };
+  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: session }));
+  await page.route("**/api/portfolio", route => route.fulfill({ json: { authenticated: true, portfolio } }));
+  await page.route("**/api/search-index/portfolio", route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto("/portfolio");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Could not load your saved portfolio.");
+  await expect(page.getByRole("button", { name: "Save Portfolio", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByRole("spinbutton", { name: "JPM dollar allocation" })).toHaveValue("150");
+  await expect(page.getByRole("spinbutton", { name: "AAPL dollar allocation" })).toHaveValue("450");
+});

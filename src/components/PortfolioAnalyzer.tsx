@@ -59,6 +59,7 @@ import {
   computePortfolioThesisSummary,
 } from "@/lib/valuation-presets";
 
+const CATALOG_ERROR = "Could not load the company list.";
 const STARTER_TICKERS: string[] = [...STARTER_PORTFOLIO_TICKERS];
 
 interface PortfolioAnalyzerProps {
@@ -90,7 +91,8 @@ function PortfolioSession({
   const watchlist = useWatchlist();
   const [entries, setEntries] = useState<PortfolioEntry[]>(initialEntries);
   const [catalogLoaded, setCatalogLoaded] = useState(!partialCatalog);
-  const catalogPromiseRef = useRef<Promise<Map<string, PortfolioEntry>> | null>(null);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const catalogPromiseRef = useRef<Promise<Map<string, PortfolioEntry> | null> | null>(null);
   const byTicker = useMemo(
     () => new Map(entries.map((e) => [e.ticker, e])),
     [entries]
@@ -98,14 +100,15 @@ function PortfolioSession({
   const byTickerRef = useRef(byTicker);
   const catalogLoadedRef = useRef(catalogLoaded);
 
-  const ensureFullCatalog = useCallback((): Promise<Map<string, PortfolioEntry>> => {
+  const ensureFullCatalog = useCallback((): Promise<Map<string, PortfolioEntry> | null> => {
     if (catalogLoadedRef.current) return Promise.resolve(byTickerRef.current);
     if (!catalogPromiseRef.current) {
-      catalogPromiseRef.current = fetch("/api/search-index/portfolio")
+      setCatalogFailed(false);
+      catalogPromiseRef.current = fetch("/api/search-index/portfolio", { signal: AbortSignal.timeout(15_000) })
         .then((res) => (res.ok ? (res.json() as Promise<{ entries?: PortfolioEntry[] }>) : null))
         .then((data) => {
           const rows = data?.entries;
-          if (!Array.isArray(rows) || rows.length === 0) return byTickerRef.current;
+          if (!Array.isArray(rows) || rows.length === 0) throw new Error(CATALOG_ERROR);
           const fullMap = new Map(rows.map((e) => [e.ticker, e]));
           byTickerRef.current = fullMap;
           catalogLoadedRef.current = true;
@@ -115,7 +118,8 @@ function PortfolioSession({
         })
         .catch(() => {
           catalogPromiseRef.current = null;
-          return byTickerRef.current;
+          setCatalogFailed(true);
+          return null;
         });
     }
     return catalogPromiseRef.current;
@@ -214,6 +218,7 @@ function PortfolioSession({
   }, []);
 
   useEffect(() => {
+    if (initialLocation) return;
     let active = true;
     const finish = (
       catalog: Map<string, PortfolioEntry>,
@@ -282,19 +287,14 @@ function PortfolioSession({
       }
 
       if (!catalogLoadedRef.current && missingTicker) {
-        void ensureFullCatalog().then((fullMap) => finish(fullMap, raw, rawDraft, addTicker, draftKey));
+        // Revisit the original draft only after the complete catalog arrives.
+        void ensureFullCatalog();
       } else {
         finish(catalog, raw, rawDraft, addTicker, draftKey);
       }
     });
     return () => { active = false; };
-  }, [applyPortfolio, ensureFullCatalog, sessionUserId]);
-
-  useEffect(() => {
-    if (!catalogLoaded && watchlist.tickers.some((t) => !byTicker.has(t))) {
-      void ensureFullCatalog();
-    }
-  }, [catalogLoaded, watchlist.tickers, byTicker, ensureFullCatalog]);
+  }, [applyPortfolio, ensureFullCatalog, sessionUserId, catalogLoaded, initialLocation]);
 
   useEffect(() => {
     if (!sessionUserId || !initialLocation || initialLocation.hasSharedLink || initialLocation.hasDraft ||
@@ -314,8 +314,10 @@ function PortfolioSession({
         }
         let catalog = byTickerRef.current;
         if (!catalogLoadedRef.current && data.portfolio.holdings.some((item) => !catalog.has(item.ticker))) {
-          catalog = await ensureFullCatalog();
+          const fullMap = await ensureFullCatalog();
           if (controller.signal.aborted) return;
+          if (!fullMap) throw new Error(CATALOG_ERROR);
+          catalog = fullMap;
         }
         const valid = data.portfolio.holdings.filter((item) => catalog.has(item.ticker));
         const { addTicker } = initialLocation;
@@ -341,6 +343,11 @@ function PortfolioSession({
     const base = watchlist.tickers.length > 0 ? watchlist.tickers : STARTER_TICKERS;
     return addTicker && !base.includes(addTicker) && base.length < MAX_PORTFOLIO_HOLDINGS ? [addTicker, ...base] : base;
   }, [addTicker, sharedTickers, watchlist.tickers]);
+  const missingHoldings = !catalogLoaded && activeTickers.some(ticker => !byTicker.has(ticker));
+  const waitingForCatalog = !initialLocation || (!waitingForAccount && missingHoldings);
+  useEffect(() => {
+    if (initialLocation && !waitingForAccount && missingHoldings) void ensureFullCatalog();
+  }, [initialLocation, waitingForAccount, missingHoldings, ensureFullCatalog]);
   const usingStarter = sharedTickers === null && !addTicker && watchlist.tickers.length === 0;
 
   const holdings = useMemo(
@@ -386,13 +393,13 @@ function PortfolioSession({
   }), [holdings, inputMode, dollars, weights]);
 
   useEffect(() => {
-    if (!initialLocation || editedVersion.current === 0 || editedVersion.current === savedVersionRef.current) return;
+    if (waitingForCatalog || !initialLocation || editedVersion.current === 0 || editedVersion.current === savedVersionRef.current) return;
     try {
       window.sessionStorage.setItem(initialLocation.draftKey, JSON.stringify(draft));
     } catch {
       // Keep the in-memory draft available when storage is full or disabled.
     }
-  }, [draft, initialLocation]);
+  }, [draft, initialLocation, waitingForCatalog]);
 
   useEffect(() => {
     if (portfolioSaveStatus !== "saved") return;
@@ -651,7 +658,14 @@ function PortfolioSession({
 
   async function applyQuickPaste(e: React.FormEvent) {
     e.preventDefault();
+    const attempt = ++importAttempt.current;
+    const startedAtVersion = editedVersion.current;
     const catalog = catalogLoadedRef.current ? byTickerRef.current : await ensureFullCatalog();
+    if (attempt !== importAttempt.current || startedAtVersion !== editedVersion.current) return;
+    if (!catalog) {
+      setHoldingsMessage(`${CATALOG_ERROR} Try applying the portfolio again.`);
+      return;
+    }
     const tokens = pasteInput
       .split(/[,\n;]+/)
       .map((s) => s.trim())
@@ -717,6 +731,10 @@ function PortfolioSession({
         setHoldingsMessage("The portfolio changed while the file was loading. Select the file again to replace your holdings.");
         return;
       }
+      if (!catalog) {
+        setHoldingsMessage(`${CATALOG_ERROR} Select the file again to retry.`);
+        return;
+      }
       const known = new Set(catalog.keys());
       const priceMap = new Map<string, number>();
       for (const item of catalog.values()) {
@@ -774,16 +792,20 @@ function PortfolioSession({
     });
   }
 
-  if (waitingForAccount) {
+  if (waitingForAccount || waitingForCatalog) {
     return (
       <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
         <TopNav activeRoute="portfolio" />
         <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
           <h1 className="text-2xl font-semibold">Portfolio Analyzer</h1>
-          {accountLoad === "failed" ? (
+          {(waitingForCatalog ? catalogFailed : accountLoad === "failed") ? (
             <div className="mt-3 flex items-center gap-3 text-sm">
-              <p role="alert">Could not load your saved portfolio.</p>
+              <p role="alert">{waitingForCatalog ? CATALOG_ERROR : "Could not load your saved portfolio."}</p>
               <button type="button" onClick={() => {
+                if (waitingForCatalog) {
+                  void ensureFullCatalog();
+                  return;
+                }
                 setAccountLoad("loading");
                 setAccountLoadAttempt((attempt) => attempt + 1);
               }} className="font-semibold text-[var(--amber)] underline">
@@ -791,7 +813,7 @@ function PortfolioSession({
               </button>
             </div>
           ) : (
-            <p role="status" className="mt-3 text-sm text-[var(--text-secondary)]">Loading your saved portfolio…</p>
+            <p role="status" className="mt-3 text-sm text-[var(--text-secondary)]">{waitingForCatalog ? "Loading portfolio…" : "Loading your saved portfolio…"}</p>
           )}
         </main>
         <SiteFooter />
@@ -1122,6 +1144,10 @@ function PortfolioSession({
                         e.preventDefault();
                         const query = addQuery.trim();
                         void ensureFullCatalog().then((fullMap) => {
+                          if (!fullMap) {
+                            setHoldingsMessage(`${CATALOG_ERROR} Try searching again.`);
+                            return;
+                          }
                           const fullSearch = createCompanySearch([...fullMap.values()], { includeSector: false });
                           const match = fullSearch(query, 10).find((c) => !activeTickers.includes(c.ticker));
                           if (match) addToPortfolio(match.ticker);
@@ -1265,6 +1291,7 @@ function PortfolioSession({
                   }
                 }}
                 onChange={(e) => {
+                  importAttempt.current++;
                   setPasteInput(e.target.value);
                   setHoldingsMessage(null);
                 }}

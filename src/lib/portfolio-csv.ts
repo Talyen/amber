@@ -109,8 +109,8 @@ const PLANNED_ALLOCATION = /\b(?:target|model|benchmark|desired|proposed)\b/;
 
 const WEIGHT_PATTERNS = [
   MARKET_VALUE_PERCENT,
-  /^(?:%|percent(?:age)?) of (?:the )?(?:total )?portfolio$/,
-  /^(weight|allocation|% of account|percent of account|portfolio weight|weight %|allocation %)$/,
+  /^(?:%|percent(?:age)?) of (?:the )?(?:total )?(?:portfolio|acct|account)$/,
+  /^(weight|allocation|portfolio weight|weight %|allocation %)$/,
   /\b(weight|allocation|% of account|percent of account)\b/,
 ];
 
@@ -204,7 +204,7 @@ export function parseBrokerageCsv(
   }
 
   // Headerless two-column files use dollars unless the first valid allocation has a percent sign.
-  if (headerRow === -1 && (rows[0]?.length ?? 0) >= 2) {
+  if (headerRow === -1 && rows.some(row => row.length >= 2)) {
     const first = rows.find(([, amount]) =>
       parseNumericCell(amount, amount?.includes("%") ? "weight" : "dollars") !== null
     );
@@ -213,6 +213,7 @@ export function parseBrokerageCsv(
   }
 
   const mode = valueCol >= 0 || (weightCol < 0 && (sharesCol >= 0 || priceCol >= 0)) ? "dollars" : "weight";
+  const columnCount = headerRow < 0 ? 2 : rows[headerRow].length;
   const totals = new Map<string, number>();
   const skippedTickers = new Set<string>();
   const negativeTickers = new Set<string>();
@@ -228,6 +229,12 @@ export function parseBrokerageCsv(
     totalRows++;
     if (!knownTickers.has(ticker)) {
       skippedTickers.add(ticker);
+      continue;
+    }
+
+    // An unquoted thousands separator can shift every subsequent column.
+    if (cells.length > columnCount && cells.slice(columnCount).some(Boolean)) {
+      missingAllocationTickers.add(ticker);
       continue;
     }
 
