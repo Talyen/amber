@@ -8,11 +8,6 @@ import {
   type AnnualFinancials,
 } from "../src/lib/finance.ts";
 import {
-  evaluateValuationTriggers,
-  VALUATION_ALERT_COOLDOWN_MS,
-  type PresetValuationEntry,
-} from "../src/lib/valuation-presets.ts";
-import {
   DEFAULT_USD_PER_UNIT,
   detectReportingCurrency,
   getUsdConversionRate,
@@ -21,80 +16,6 @@ import {
   extractProxyCompHighlights,
   stripHtmlToText,
 } from "../scripts/ingest-proxy.ts";
-
-describe("Phase 1: Valuation Trigger Alerts", () => {
-  it("triggers when live expected IRR meets threshold and respects 7-day cooldown", () => {
-    const entries = new Map<string, PresetValuationEntry>([
-      [
-        "ACME",
-        {
-          ticker: "ACME",
-          scenarioBasis: {
-            price: 100,
-            dilutedShares: 100,
-            netCash: 1_000,
-            revenue: 3_000,
-            trueFcfMargin: 25,
-            operatingMargin: null,
-            netMargin: null,
-            equityLensOnly: false,
-          },
-        },
-      ],
-      [
-        "COOL",
-        {
-          ticker: "COOL",
-          scenarioBasis: {
-            price: 100,
-            dilutedShares: 100,
-            netCash: 1_000,
-            revenue: 3_000,
-            trueFcfMargin: 25,
-            operatingMargin: null,
-            netMargin: null,
-            equityLensOnly: false,
-          },
-        },
-      ],
-    ]);
-
-    const now = Date.parse("2026-11-25T12:00:00Z");
-    const hits = evaluateValuationTriggers(
-      [
-        {
-          id: "u1:ACME",
-          ticker: "ACME",
-          lens: "fcf",
-          revGrowth: 18,
-          targetMargin: 28,
-          exitMultiple: 24,
-          thesisNote: "Strong cash compounder",
-          updatedAt: "2026-11-01T00:00:00Z",
-          lastValuationAlertAt: null,
-        },
-        {
-          id: "u1:COOL",
-          ticker: "COOL",
-          lens: "fcf",
-          revGrowth: 18,
-          targetMargin: 28,
-          exitMultiple: 24,
-          thesisNote: "Already alerted 2 days ago",
-          updatedAt: "2026-11-01T00:00:00Z",
-          lastValuationAlertAt: new Date(now - VALUATION_ALERT_COOLDOWN_MS / 3),
-        },
-      ],
-      entries,
-      15,
-      now
-    );
-
-    assert.equal(hits.length, 1);
-    assert.equal(hits[0].ticker, "ACME");
-    assert.ok(hits[0].irrPct >= 15);
-  });
-});
 
 describe("Phase 2: Quarterly & TTM Momentum", () => {
   it("computes YoY quarter revenue growth, 4Q TTM True FCF margin, and QoQ share change", () => {

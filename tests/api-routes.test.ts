@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   computePortfolioThesisSummary,
-  computePresetExpectedReturn,
+  evaluateValuationTriggers,
   MAX_THESIS_NOTE_LENGTH,
   normalizeValuationPresetInput,
 } from "../src/lib/valuation-presets.ts";
 import { buildCompareCompanyHistory, indexCompareHistory } from "../src/lib/compare-history.ts";
-import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
 import { readExploreLink, writeExploreLink } from "../src/lib/explore-link.ts";
 
 describe("Valuation presets validation", () => {
@@ -47,39 +46,6 @@ describe("Valuation presets validation", () => {
     );
   });
 
-  it("computes expected return and weighted portfolio thesis summary with partial coverage", () => {
-    const holdings = [
-      { ticker: "AAA", scenarioBasis: { price: 100, dilutedShares: 100, netCash: 500, revenue: 2_000, trueFcfMargin: 25, netMargin: null, operatingMargin: null, equityLensOnly: false } },
-      { ticker: "BBB", scenarioBasis: { price: 50, dilutedShares: 100, netCash: 0, revenue: 1_000, trueFcfMargin: 20, netMargin: null, operatingMargin: null, equityLensOnly: false } },
-      { ticker: "CCC", scenarioBasis: { price: 25, dilutedShares: 100, netCash: 0, revenue: 500, trueFcfMargin: 15, netMargin: null, operatingMargin: null, equityLensOnly: false } },
-    ];
-    const presetA = {
-      ticker: "AAA",
-      lens: "fcf" as const,
-      revGrowth: 15,
-      targetMargin: 30,
-      exitMultiple: 22,
-      thesisNote: "High margin core",
-      updatedAt: "2026-11-25T00:00:00.000Z",
-    };
-    const expectedA = computePresetExpectedReturn(presetA, holdings[0]);
-    assert.ok(expectedA !== null);
-    assert.ok(Number.isFinite(expectedA.irrPct));
-    assert.equal(expectedA.thesisNote, "High margin core");
-
-    const weights = new Map([
-      ["AAA", 0.5],
-      ["BBB", 0.5],
-      ["CCC", 0],
-    ]);
-    const summary = computePortfolioThesisSummary(holdings, weights, { AAA: presetA });
-    assert.equal(summary.coveredCount, 1);
-    assert.equal(summary.totalAllocatedCount, 2);
-    assert.equal(summary.coveredWeightPct, 50);
-    assert.equal(summary.weightedIrrPct, Number(expectedA.irrPct.toFixed(1)));
-    assert.equal(summary.byTicker.BBB, undefined);
-  });
-
   it("accepts numeric strings without coercing blank or non-numeric values into assumptions", () => {
     const draft = { ticker: "NVDA", lens: "fcf", revGrowth: "0", targetMargin: "20", exitMultiple: "15" };
     assert.equal(normalizeValuationPresetInput(draft)?.revGrowth, 0);
@@ -91,22 +57,78 @@ describe("Valuation presets validation", () => {
   });
 });
 
-describe("Compare history builder", () => {
-  it("builds up to 5 annual points excluding TTM", () => {
-    const sample = PILOT_TICKERS[0];
-    const history = buildCompareCompanyHistory({
-      ticker: sample.ticker,
-      name: sample.name,
-      sector: sample.sector,
-      annuals: [
-        ...sample.annuals,
-        { ...sample.annuals[sample.annuals.length - 1], fiscalYear: "TTM" },
-      ],
+describe("Saved scenarios and alerts", () => {
+  // Flat $10 annual cash flow per share and resale at cost give exact yields
+  // of 10% at $100 (10x exit) and 20% at $50 (5x exit).
+  function scenario(ticker: string, price: number, exitMultiple: number) {
+    const scenarioBasis = {
+      price, revenue: 1000, dilutedShares: 10, netCash: 0, trueFcfMargin: 10,
+      netMargin: null, operatingMargin: null, equityLensOnly: false,
+    };
+    const preset = {
+      id: ticker, ticker, lens: "fcf" as const, revGrowth: 0, targetMargin: 10,
+      exitMultiple, thesisNote: "Flat cash flow", updatedAt: "2026-11-01T00:00:00Z",
+    };
+    return { holding: { ticker, scenarioBasis }, preset };
+  }
+
+  const slow = scenario("SLOW", 100, 10);
+  const fast = scenario("FAST", 50, 5);
+  const missing = scenario("MISSING", 0, 5);
+
+  it("weights returns only across covered capital and leaves unknown returns blank", () => {
+    const holdings = [slow.holding, fast.holding, missing.holding, scenario("OTHER", 50, 5).holding];
+    const weights = new Map([["SLOW", 0.15], ["FAST", 0.45], ["MISSING", 0.3], ["OTHER", 0.1]]);
+    const summary = computePortfolioThesisSummary(holdings, weights, {
+      SLOW: slow.preset, FAST: fast.preset, MISSING: missing.preset,
     });
-    assert.equal(history.ticker, sample.ticker);
-    assert.ok(history.points.length >= 3 && history.points.length <= 5);
-    assert.ok(history.points.every((p) => p.fiscalYear !== "TTM"));
-    assert.ok(history.points.every((p) => Number.isFinite(p.trueFcfMargin)));
+    assert.equal(summary.coveredCount, 2);
+    assert.equal(summary.totalAllocatedCount, 4);
+    assert.equal(summary.coveredWeightPct, 60);
+    assert.equal(summary.weightedIrrPct, 17.5);
+    assert.equal(summary.byTicker.SLOW.thesisNote, "Flat cash flow");
+    assert.equal(summary.byTicker.MISSING, undefined);
+    assert.equal(summary.byTicker.OTHER, undefined);
+
+    const empty = computePortfolioThesisSummary(holdings, new Map([["FAST", 0], ["MISSING", 1]]),
+      { FAST: fast.preset, MISSING: missing.preset });
+    assert.equal(empty.totalAllocatedCount, 1);
+    assert.equal(empty.coveredWeightPct, 0);
+    assert.equal(empty.weightedIrrPct, null);
+    assert.equal(empty.weightedUpsidePct, null);
+  });
+
+  it("alerts at or above the selected floor and reopens exactly seven days after delivery", () => {
+    const entries = new Map([slow, fast, missing].map(({ holding }) => [holding.ticker, holding]));
+    const last = "2026-11-18T12:00:00Z";
+    const boundary = Date.parse("2026-11-25T12:00:00Z");
+    for (const lastValuationAlertAt of [last, new Date(last)]) {
+      const presets = [slow.preset, missing.preset, { ...fast.preset, lastValuationAlertAt }];
+      assert.deepEqual(evaluateValuationTriggers(presets, entries, 15, boundary - 1), []);
+      const hits = evaluateValuationTriggers(presets, entries, 15, boundary);
+      assert.deepEqual(hits.map(hit => hit.ticker), ["FAST"]);
+      assert.ok(Math.abs(hits[0].irrPct - 20) < 1e-8);
+      assert.deepEqual(evaluateValuationTriggers(presets, entries, hits[0].irrPct, boundary), hits);
+    }
+  });
+});
+
+describe("Compare history builder", () => {
+  it("keeps the latest five fiscal years and withholds misleading margin comparisons", () => {
+    const annuals = ["FY20", "FY21", "FY22", "FY23", "FY24", "FY25", "TTM"].map(fiscalYear => ({
+      fiscalYear, revenue: fiscalYear === "FY24" ? 0 : 300, dilutedShares: 10,
+      operatingCashFlow: 100, capex: 20, sbc: 10, buybacks: 0,
+    }));
+    const company = { ticker: "TEST", name: "Example", sector: "Technology", annuals };
+    const { points } = buildCompareCompanyHistory(company);
+    assert.deepEqual(points.map(p => p.fiscalYear), ["FY21", "FY22", "FY23", "FY24", "FY25"]);
+    assert.equal(points[3].trueFcfMargin, null);
+    assert.equal(points[3].sbcPctRevenue, null);
+    assert.equal(points[4].trueFcfMargin, 23.3);
+    assert.equal(points[4].sbcPctRevenue, 3.3);
+    const bank = buildCompareCompanyHistory({ ...company, sic: 6021 });
+    assert.ok(bank.points.every(p => p.trueFcfMargin === null));
+    assert.equal(bank.points.at(-1)?.sbcPctRevenue, 3.3);
   });
 
   it("indexes each series from its first positive value and skips missing share counts", () => {

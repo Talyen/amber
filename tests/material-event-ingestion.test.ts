@@ -21,13 +21,24 @@ test("8-K ingestion retries a transient SEC response with a per-request deadline
   assert.deepEqual(waits, [500]);
 });
 
+test("8-K retries are bounded and permanent errors fail immediately", async (t) => {
+  for (const status of [429, 503, 403]) {
+    const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status }));
+    const waits: number[] = [];
+    await assert.rejects(fetch8KSubmissions("0000000001", async ms => { waits.push(ms); }), new RegExp(`HTTP ${status}`));
+    assert.deepEqual(waits, status === 403 ? [] : [500, 1000]);
+    assert.equal(fetch.mock.callCount(), waits.length + 1);
+    fetch.mock.restore();
+  }
+});
+
 test("8-K job exits unsuccessfully when it cannot scan any company", async (t) => {
   const directory = tempDir(t, "amber-8k-");
   const files = join(directory, "src/data/generated");
   await mkdir(files, { recursive: true });
   await writeFile(join(files, "companies.json"), JSON.stringify([{ ticker: "ABC", cik: "1", name: "Example" }]));
 
-  const fixture = `globalThis.fetch = async () => new Response(null, { status: 503 });`;
+  const fixture = `globalThis.fetch = async () => new Response(null, { status: 403 });`;
   const script = new URL("../scripts/ingest-8k.ts", import.meta.url);
   const result = spawnSync(process.execPath, [
     "--experimental-strip-types", "--import", `data:text/javascript,${encodeURIComponent(fixture)}`, script.pathname,

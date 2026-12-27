@@ -9,17 +9,9 @@ test("all drizzle SQL migrations are registered in version order in scripts/migr
     .filter((file) => file.endsWith(".sql"))
     .sort();
 
-  const registered: string[] = [...MIGRATION_FILES];
-  const uniqueRegistered = new Set(registered);
-  assert.equal(uniqueRegistered.size, registered.length, "Duplicate migration entry in MIGRATION_FILES.");
-
-  const missing = diskFiles.filter((file) => !uniqueRegistered.has(file));
-  const extra = registered.filter((file) => !diskFiles.includes(file));
-  assert.deepEqual(missing, [], `Unregistered drizzle migration(s): ${missing.join(", ")}`);
-  assert.deepEqual(extra, [], `Missing drizzle file(s) referenced by migrate-db.ts: ${extra.join(", ")}`);
-
+  assert.deepEqual(MIGRATION_FILES, diskFiles);
   let previousPrefix = 0;
-  for (const file of registered) {
+  for (const file of MIGRATION_FILES) {
     const match = /^(\d{4})_[a-z0-9_]+\.sql$/.exec(file);
     assert.ok(match, `Migration filename must match NNNN_snake_case.sql: ${file}`);
     const prefix = Number(match[1]);

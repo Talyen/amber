@@ -14,10 +14,13 @@ test("the real portfolio route isolates accounts and saves an empty portfolio", 
   const holdings = [{ ticker: "NVDA", value: 2500 }];
   const headers = accountHeaders("owner");
   const portfolio = "/api/portfolio";
+  const readOther = async () => (await request.get(portfolio, { headers: accountHeaders("reader") })).json();
+  const other = await readOther();
+  expect(other.authenticated).toBe(true);
   const saved = await request.put(portfolio, { headers, data: { inputMode: "dollars", holdings } });
   expect(await saved.json()).toMatchObject({ ok: true, portfolio: { holdings } });
-  expect(await (await request.get(portfolio, { headers: accountHeaders("reader") })).json())
-    .toMatchObject({ authenticated: true, portfolio: null });
+  expect(await readOther()).toEqual(other);
+  expect(await (await request.get(portfolio)).json()).toEqual({ authenticated: false, portfolio: null });
   expect((await request.put(portfolio, { data: { holdings } })).status()).toBe(401);
 
   const weighted = { inputMode: "weight", holdings: [{ ticker: "NVDA", value: 0.004 }] };
@@ -30,19 +33,81 @@ test("the real portfolio route isolates accounts and saves an empty portfolio", 
     .toMatchObject({ authenticated: true, portfolio: { inputMode: "dollars", holdings: [] } });
 });
 
-test("an oversized portfolio is rejected without changing the saved holdings", async ({ request }) => {
+test("portfolio validation rejects the entire edit without overwriting saved holdings", async ({ request }) => {
   const headers = accountHeaders("reader");
   const path = "/api/portfolio";
-  const previous = { inputMode: "dollars", holdings: [{ ticker: "AAPL", value: 2500 }] };
-  expect((await request.put(path, { headers, data: previous })).ok()).toBe(true);
+  const save = (holdings: unknown) => request.put(path, { headers, data: { inputMode: "dollars", holdings } });
+  const read = async () => (await request.get(path, { headers })).json();
+  const limit = Array.from({ length: 40 }, (_, index) => ({ ticker: `FIX${index}`, value: 100 + index }));
+  expect((await save(limit)).ok()).toBe(true);
+  const previous = await read();
+  expect(previous).toMatchObject({ portfolio: { inputMode: "dollars", holdings: limit } });
 
-  const tooMany = { inputMode: "dollars", holdings: Array.from({ length: 41 }, (_, index) => ({
-    ticker: `FIX${index}`, value: 100 + index,
-  })) };
-  const rejected = await request.put(path, { headers, data: tooMany });
-  expect(rejected.status()).toBe(400);
-  expect(await rejected.json()).toEqual({ error: "A portfolio can contain up to 40 holdings." });
-  expect(await (await request.get(path, { headers })).json()).toMatchObject({ portfolio: previous });
+  const valid = { ticker: "AAPL", value: 25 };
+  for (const holdings of [
+    [...limit, valid],
+    [valid, { ticker: " aapl ", value: 50 }],
+    [valid, { ticker: "MSFT", value: -1 }],
+    [valid, { ticker: "MSFT", value: " " }],
+    [valid, { ticker: "MSFT", value: true }],
+    [valid, null],
+  ]) {
+    const rejected = await save(holdings);
+    expect(rejected.status(), JSON.stringify(holdings.at(-1))).toBe(400);
+    if (holdings.length > limit.length) expect((await rejected.json()).error).toMatch(/40 holdings/);
+    expect(await read()).toEqual(previous);
+  }
+});
+
+test("filing alert retries share a confirmation link and only an explicit, timely POST activates it", async ({ request, page }) => {
+  test.skip(process.env.AMBER_TEST_DIGEST_RESEND !== "1", "Requires simulated email delivery.");
+  const client = new Client({ connectionString: process.env.AMBER_BROWSER_TEST_DATABASE_URL });
+  await client.connect();
+  const email = "owner@example.test";
+  const path = "/api/alerts";
+  const subscribe = async () => {
+    const response = await request.post(path, { data: { email, ticker: "NVDA" } });
+    expect(response.status(), await response.text()).toBe(202);
+  };
+  const active = async () => (await (await request.get(path, { headers: accountHeaders("owner") })).json()).tickers;
+  const messages = async () => (await client.query(`
+    SELECT message->>'html' AS html, attempts FROM fixture_resend_messages
+    WHERE message->'to'->>0 = $1 AND idempotency_key LIKE 'filing-alert-confirm/%'
+    ORDER BY attempts DESC
+  `, [email])).rows;
+  const link = (html: string) => {
+    const url = new URL(html.match(/href="([^"]+)"/)![1].replaceAll("&amp;", "&"));
+    return url.pathname + url.search;
+  };
+  try {
+    // A Playwright retry uses the same database, even in a fresh worker.
+    await client.query("DELETE FROM alert_subscriptions WHERE email = $1 AND ticker = 'NVDA'", [email]);
+    await client.query("DELETE FROM fixture_resend_messages WHERE message->'to'->>0 = $1 AND idempotency_key LIKE 'filing-alert-confirm/%'", [email]);
+    await Promise.all([subscribe(), subscribe()]);
+    const pending = await messages();
+    expect(pending.map(row => row.attempts)).toEqual([2]);
+    const oldLink = link(pending[0].html);
+    await client.query("UPDATE alert_subscriptions SET confirmation_expires_at = now() - interval '1 minute' WHERE email = $1 AND ticker = 'NVDA'", [email]);
+    await page.goto(oldLink);
+    const confirm = page.getByRole("button", { name: "Confirm subscription" });
+    const expired = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/api/alerts/manage"));
+    await confirm.click();
+    expect((await expired).status()).toBe(410);
+
+    await subscribe();
+    const renewed = await messages();
+    expect(renewed.map(row => row.attempts)).toEqual([2, 1]);
+    const newLink = link(renewed[1].html);
+    expect(newLink).not.toBe(oldLink);
+    await page.goto(newLink);
+    expect(await active()).not.toContain("NVDA");
+    await confirm.click();
+    expect(await active()).toContain("NVDA");
+    await subscribe();
+    expect(await messages()).toEqual(renewed);
+  } finally {
+    await client.end();
+  }
 });
 
 test("a verified user cannot subscribe to filing alerts while email delivery is unconfigured", async ({ request }) => {

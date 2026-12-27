@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tempDir } from "./helpers/temp-dir.ts";
 import { join } from "node:path";
 import { valueBank } from "../src/lib/bank-valuation/model.ts";
 import { getPublishedBankValuation } from "../src/lib/bank-valuation/published.ts";
@@ -84,27 +84,37 @@ test("published bank valuation requires both ticker and matching issuer", () => 
   assert.equal(getPublishedBankValuation("JPM", "19617")?.status, "unavailable");
 });
 
-test("bank publication accepts a filing before the actual market close", () => {
-  const directory = mkdtempSync(join(tmpdir(), "amber-bank-publication-"));
+test("bank publication excludes filings at the cutoff and preserves the last valid book", (t) => {
+  const directory = tempDir(t, "amber-bank-publication-");
   const input = join(directory, "input.json");
   const output = join(directory, "output.json");
-  try {
-    writeFileSync(input, JSON.stringify({
-      cutoffUtc: "2026-12-02T21:00:00Z",
-      rows: [{
-        ticker: "TEST", cik: "0000000001", securityId: "NYSE:TEST",
-        accession: "0000000001-26-000001", financialPeriod: "2026-09-30",
-        filingAcceptedAt: "2026-12-02T20:00:00Z",
-        formation: { date: "2026-12-02", close: 50 },
-        tangibleBookPerShare: 40, normalizedReturnOnTangibleEquity: 0.12, payoutRatio: 0.45,
-      }],
-    }));
-    execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types", "scripts/valuation-bank-publish.ts", input, output]);
-    const published = JSON.parse(readFileSync(output, "utf8"));
-    assert.equal(published.valuations[0].ticker, "TEST");
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
+  const source = {
+    cutoffUtc: "2026-12-02T21:00:00Z",
+    rows: [{
+      ticker: "TEST", cik: "0000000001", securityId: "NYSE:TEST",
+      accession: "0000000001-26-000001", financialPeriod: "2026-09-30",
+      filingAcceptedAt: "2026-12-02T20:59:59Z",
+      formation: { date: "2026-12-02", close: 50 },
+      tangibleBookPerShare: 40, normalizedReturnOnTangibleEquity: 0.12, payoutRatio: 0.45,
+    }],
+  };
+  function publish() {
+    writeFileSync(input, JSON.stringify(source));
+    return spawnSync(process.execPath, ["scripts/valuation-bank-publish.ts", input, output], { encoding: "utf8" });
   }
+  const accepted = publish();
+  assert.equal(accepted.status, 0, accepted.stderr);
+  const book = readFileSync(output, "utf8");
+  const [published] = JSON.parse(book).valuations;
+  assert.equal(published.ticker, "TEST");
+  assert.equal(published.filingAcceptedAt, "2026-12-02T20:59:59Z");
+  assert.equal(published.comparison.price, 50);
+
+  source.rows[0].filingAcceptedAt = source.cutoffUtc;
+  const rejected = publish();
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /Invalid bank source identity or filing: TEST/);
+  assert.equal(readFileSync(output, "utf8"), book);
 });
 
 test("bank annual earnings selection ignores interim facts repeated in a 10-K", () => {

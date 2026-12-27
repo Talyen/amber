@@ -1,10 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { searchIndexHealthErrors } from "../scripts/smoke-prod.ts";
 import { resolveLiveValuationInput } from "../src/data/live-valuation-inputs.ts";
 import { buildSearchIndexEntry } from "../src/data/search-index.ts";
@@ -114,29 +109,6 @@ test("smoke checks reject stale quotes, bank DCF, and non-REIT FFO", () => {
   assert.ok(errors.some((error) => error.includes("Price / FFO") && error.includes("NVDA")));
   assert.ok(errors.some((error) => error.includes("official valuation for NVDA")));
   assert.ok(errors.some((error) => error.includes("valuation status for JPM")));
-});
-
-test("a complete quote outage fails the CLI before rewriting the local index", () => {
-  const directory = mkdtempSync(join(tmpdir(), "amber-price-outage-"));
-  try {
-    const output = join(directory, "src/data/generated");
-    mkdirSync(output, { recursive: true });
-    const path = join(output, "companies.json");
-    const source = JSON.stringify([company], null, 2);
-    writeFileSync(path, source);
-    const stub = "data:text/javascript," + encodeURIComponent(
-      'globalThis.fetch = async () => new Response("upstream outage", { status: 403 });'
-    );
-    const result = spawnSync(process.execPath, [
-      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
-      "--import", stub, fileURLToPath(new URL("../scripts/sync-prices.ts", import.meta.url)),
-    ], { cwd: directory, env: { ...process.env, DATABASE_URL: "" }, encoding: "utf8", timeout: 10_000 });
-    assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stderr, /Quote refresh reached 0\/1/);
-    assert.equal(readFileSync(path, "utf8"), source);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
 });
 
 test("filing repairs reconcile revenue, funded debt, and listed share units on the audited period", () => {

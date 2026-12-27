@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { createTestDatabase, readMigration, skipWithoutPostgres } from "./helpers/postgres.ts";
 import { test } from "node:test";
 import { drizzle } from "drizzle-orm/neon-http";
 import { Client } from "pg";
@@ -113,59 +112,40 @@ test("unwraps the handle constraint from Drizzle database errors", () => {
   assert.equal(isArenaHandleConflict(new Error("other constraint")), false);
 });
 
-const postgresUrl = process.env.AMBER_TEST_POSTGRES_URL;
-
 test("Postgres serializes case-insensitive Arena handle claims across profile and portfolio writes", {
-  skip: !postgresUrl && "Set AMBER_TEST_POSTGRES_URL to a local Postgres server",
-}, async () => {
-  const server = new URL(postgresUrl!);
-  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(server.hostname));
-  const name = `amber_test_${randomUUID().replaceAll("-", "")}`;
-  const database = new URL(server);
-  database.pathname = `/${name}`;
-  async function query(url: URL, sql: string) {
-    const client = new Client({ connectionString: url.href, query_timeout: 10_000 });
-    await client.connect();
-    try {
-      await client.query(sql);
-    } finally {
-      await client.end();
-    }
+  skip: skipWithoutPostgres,
+}, async (t) => {
+  const { client, url } = await createTestDatabase(t);
+  await client.query(`
+    CREATE TABLE public."user" (id text PRIMARY KEY, handle text);
+    CREATE TABLE public.arena_portfolios (id text PRIMARY KEY, user_id text, handle text NOT NULL);
+    INSERT INTO public."user" (id) VALUES ('a'), ('b');
+    INSERT INTO public.arena_portfolios VALUES ('bot', NULL, 'bot_handle');
+  `);
+  const migration = readMigration("0003_arena_handle_ownership.sql");
+  await client.query(migration);
+  await client.query(migration);
+
+  // Both claims must be pending before either deferred constraint runs.
+  const rival = new Client({ connectionString: url.href, query_timeout: 10_000 });
+  await rival.connect();
+  try {
+    await client.query(`BEGIN; UPDATE public."user" SET handle = 'Claim' WHERE id = 'a'`);
+    await rival.query(`BEGIN; INSERT INTO public.arena_portfolios VALUES ('entry', 'b', 'cLaIm')`);
+    const claims = await Promise.allSettled([client.query("COMMIT"), rival.query("COMMIT")]);
+    assert.equal(claims.filter(result => result.status === "fulfilled").length, 1);
+    const rejected = claims.find(result => result.status === "rejected");
+    assert.ok(isArenaHandleConflict(rejected?.reason));
+  } finally {
+    await rival.end();
   }
 
-  await query(server, `CREATE DATABASE ${name}`);
-  try {
-    await query(database, `
-      CREATE TABLE public."user" (id text PRIMARY KEY, handle text);
-      CREATE TABLE public.arena_portfolios (id text PRIMARY KEY, user_id text, handle text NOT NULL);
-      INSERT INTO public."user" (id) VALUES ('a'), ('b');
-      INSERT INTO public.arena_portfolios VALUES ('bot', NULL, 'bot_handle');
-    `);
-    const migration = await readFile(new URL("../drizzle/0003_arena_handle_ownership.sql", import.meta.url), "utf8");
-    await query(database, migration);
-    await query(database, migration);
-    const claims = await Promise.allSettled([
-      query(database, `BEGIN; UPDATE public."user" SET handle = 'Claim' WHERE id = 'a'; SELECT pg_sleep(0.15); COMMIT;`),
-      query(database, `BEGIN; INSERT INTO public.arena_portfolios VALUES ('entry', 'b', 'cLaIm'); SELECT pg_sleep(0.15); COMMIT;`),
-    ]);
-    assert.equal(claims.filter(({ status }) => status === "fulfilled").length, 1);
-    const rejected = claims.find((claim) => claim.status === "rejected");
-    assert.match(String(rejected?.reason), /Arena handle already belongs to another owner/);
-    await assert.rejects(
-      query(database, `UPDATE public."user" SET handle = 'BOT_HANDLE' WHERE id = 'a'`),
-      /Arena handle already belongs to another owner/,
-    );
-    await query(database, `BEGIN;
-      UPDATE public."user" SET handle = 'second' WHERE id = 'a';
-      INSERT INTO public.arena_portfolios VALUES ('archive', 'a', 'Second');
-      COMMIT;`);
-    await assert.rejects(
-      query(database, `UPDATE public."user" SET handle = 'SECOND' WHERE id = 'b'`),
-      /Arena handle already belongs to another owner/,
-    );
-  } finally {
-    await query(server, `DROP DATABASE ${name}`);
-  }
+  await assert.rejects(client.query(`UPDATE public."user" SET handle = 'BOT_HANDLE' WHERE id = 'a'`), isArenaHandleConflict);
+  await client.query(`BEGIN;
+    UPDATE public."user" SET handle = 'second' WHERE id = 'a';
+    INSERT INTO public.arena_portfolios VALUES ('archive', 'a', 'Second');
+    COMMIT;`);
+  await assert.rejects(client.query(`UPDATE public."user" SET handle = 'SECOND' WHERE id = 'b'`), isArenaHandleConflict);
 });
 
 const epoch = (date: string) => Date.parse(date) / 1000;
@@ -237,17 +217,33 @@ test("allocations that underflow to zero do not count toward the required holdin
   assert.deepEqual([...weights], [["MSFT", 100]]);
 });
 
-test("withdrawal targets only the selected user's current unfinalized community entry", () => {
-  const { sql, params } = deleteActiveArenaEntry(
-    drizzle.mock(), "account", "2026-11", "active-entry",
-  ).toSQL();
-  assert.deepEqual(params, ["active-entry", "account", 0, "2026-11"]);
-  assert.match(sql, /"arena_portfolios"\."id" = \$1/);
-  assert.match(sql, /"arena_portfolios"\."user_id" = \$2/);
-  assert.match(sql, /"arena_portfolios"\."is_bot" = \$3/);
-  assert.match(sql, /"arena_portfolios"\."final_return_pct" is null/i);
-  assert.match(sql, /coalesce\("arena_portfolios"\."period_key",[\s\S]+\) = \$4/i);
-  assert.match(sql, /returning "id", "handle"$/i);
+test("withdrawal deletes only the selected user's open community entry, including legacy UTC dates", {
+  skip: skipWithoutPostgres,
+}, async (t) => {
+  const { client } = await createTestDatabase(t);
+  await client.query(`
+    CREATE TABLE arena_portfolios (id text PRIMARY KEY, user_id text, handle text, is_bot integer,
+      final_return_pct real, period_key text, locked_at timestamptz);
+    INSERT INTO arena_portfolios VALUES
+      ('active', 'a', 'Alice', 0, null, '2026-11', null),
+      ('rival', 'b', 'Bob', 0, null, '2026-11', null),
+      ('bot', 'a', 'Bot', 1, null, '2026-11', null),
+      ('closed', 'a', 'Alice', 0, 0, '2026-11', null),
+      ('past', 'a', 'Alice', 0, null, '2026-10', null),
+      ('legacy', 'a', 'Alice', 0, null, null, '2026-10-31 22:00:00-07');
+  `);
+  async function withdraw(id: string) {
+    const { sql, params } = deleteActiveArenaEntry(drizzle.mock(), "a", "2026-11", id).toSQL();
+    return (await client.query(sql, params)).rows;
+  }
+  for (const id of ["rival", "bot", "closed", "past", "unknown"]) {
+    assert.deepEqual(await withdraw(id), [], id);
+  }
+  assert.deepEqual(await withdraw("active"), [{ id: "active", handle: "Alice" }]);
+  assert.deepEqual(await withdraw("active"), []);
+  assert.deepEqual(await withdraw("legacy"), [{ id: "legacy", handle: "Alice" }]);
+  const remaining = await client.query("SELECT id FROM arena_portfolios ORDER BY id");
+  assert.deepEqual(remaining.rows.map(row => row.id), ["bot", "closed", "past", "rival"]);
 });
 
 test("roundWeightsToHundred always sums to 100 using largest remainder", () => {

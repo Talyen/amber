@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
-import { test, type TestContext } from "node:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { syncBuiltinESMExports } from "node:module";
+import timers from "node:timers/promises";
+import { after, mock, test, type TestContext } from "node:test";
+import { readFileSync } from "node:fs";
+import { tempDir } from "./helpers/temp-dir.ts";
 import { join } from "node:path";
 import { writeCompanyData } from "../scripts/write-company-data.ts";
 import { extractSingleQuarterMap, hasNewCoverageInputs, ingestCandidate, ingestCoverage, normalizeShareCountToMillions, selectCoverageCandidates } from "../scripts/ingest-edgar.ts";
 import { selectFinancialSnapshots } from "../scripts/seed-neon.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
+
+// Keep the same monotonic clock for the lifetime of the shared SEC request queue.
+// Only advance it when ingestion actually requests a delay.
+let elapsed = 0;
+mock.method(performance, "now", () => elapsed);
+mock.method(timers, "setTimeout", async (ms: number) => { elapsed += ms; });
+syncBuiltinESMExports();
+after(() => {
+  mock.restoreAll();
+  syncBuiltinESMExports();
+});
 
 const candidate = { ticker: "EXAMPLE", name: "Example", cik: "0000000100", exchange: "NYSE" } as const;
 const priorQuarterAccession = "0000000100-25-000001";
@@ -38,12 +51,17 @@ function ytd(prior: number, current: number, monthDay = "06-30") {
 const usd = (...facts: ReturnType<typeof fact>[]) => ({ units: { USD: facts } });
 
 function mockSec(t: TestContext, gaap: Record<string, { units: Record<string, ReturnType<typeof fact>[]> }>,
-  cik: string = candidate.cik) {
+  ciks: string[] = [candidate.cik]) {
+  const unexpected: string[] = [];
+  t.after(() => assert.deepEqual(unexpected, [], "Unexpected SEC requests"));
   t.mock.method(globalThis, "fetch", async (url: string) => {
-    if (url.includes("/companyfacts/")) {
+    if (ciks.some(cik => url === `https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`)) {
       return Response.json({ entityName: candidate.name, facts: { "us-gaap": gaap } });
     }
-    assert.equal(url, `https://data.sec.gov/submissions/CIK${cik}.json`);
+    if (!ciks.some(cik => url === `https://data.sec.gov/submissions/CIK${cik}.json`)) {
+      unexpected.push(url);
+      return new Response(null, { status: 404 });
+    }
     return Response.json({
       filings: {
         recent: {
@@ -176,7 +194,9 @@ test("SEC requests overlap with paced starts including retries, and snapshot ord
 
   assert.equal(starts.length, 5);
   assert.ok(starts[1].url.endsWith(`${next.cik}.json`));
-  assert.ok(starts.slice(1).every(({ at }, index) => at - starts[index].at >= 130));
+  assert.ok(starts.slice(1).every(({ at }, index) => at - starts[index].at >= 140));
+  assert.equal(starts[2].url, starts[1].url);
+  assert.ok(starts[2].at - starts[1].at >= 600, "429 retry must back off");
   assert.deepEqual(companies.map(({ ticker }) => ticker), [candidate.ticker, next.ticker]);
   assert.equal(companies.some(({ edgarFallback }) => edgarFallback), false);
   assert.equal(incompleteNewCoverage, 0);
@@ -274,21 +294,22 @@ test("the ledger retains reported operating cash flow for banks", async (t) => {
 
 
 test("converts the issuer's common shares into current U.S. listing units", async (t) => {
+  const listedIssuers: Record<string, string> = { TSM: "0001046179", GSK: "0001131399", HLN: "0001900304" };
   mockSec(t, {
     Revenues: usd(...annual(1000)),
     NetCashProvidedByUsedInOperatingActivities: usd(...annual(200)),
     CommonStockSharesOutstanding: {
       units: { shares: [fact(undefined, "2025-12-31", 1000, "20-F", "2026-02-15", annualAccession)] },
     },
-  });
+  }, [candidate.cik, ...Object.values(listedIssuers)]);
   for (const [ticker, expectedShares] of [["SNY", 2000], ["AZN", 1000], ["TSM", 200], ["GSK", 500], ["HLN", 500]] as const) {
-    const listedIssuers: Record<string, string> = { TSM: "0001046179", GSK: "0001131399", HLN: "0001900304" };
     const cik = listedIssuers[ticker] ?? candidate.cik;
     const listing = { ...candidate, ticker, cik };
     const previous = { ...PILOT_TICKERS[0], ...listing, price: 50 };
     const result = await ingestCandidate(listing, new Map(), new Map([[ticker, previous]]));
     assert.equal(normalizeShareCountToMillions(1e9, ticker), expectedShares);
-    assert.equal(result?.marketCapShares, expectedShares);
+    assert.equal(result?.lastFiling.accessionNumber, quarterAccession, ticker);
+    assert.equal(result.marketCapShares, expectedShares);
     assert.equal(result?.marketCap, 50 * expectedShares);
   }
 });
@@ -310,7 +331,7 @@ test("persists freshly ingested Sandisk financial and outstanding shares on the 
       fact(undefined, "2026-06-30", 142.289, "10-Q", "2026-08-01", quarterAccession),
     ] } },
   };
-  mockSec(t, filing, "0002023554");
+  mockSec(t, filing, ["0002023554"]);
   const listing = { ...candidate, ticker: "SNDK", cik: "0002023554" };
   const prior = { ...PILOT_TICKERS[0], ...listing, price: 90.07, priceAsOf: "2026-12-02" };
   const snapshot = await ingestCandidate(listing, new Map(), new Map([["SNDK", prior]]));
@@ -330,18 +351,14 @@ test("persists freshly ingested Sandisk financial and outstanding shares on the 
   assert.equal(withoutOutstanding.marketCapShares, undefined);
   assert.equal(withoutOutstanding.marketCap, Math.round(90.07 * 1232));
 
-  const output = mkdtempSync(join(tmpdir(), "amber-sndk-persist-"));
-  try {
-    writeCompanyData(output, [snapshot]);
-    const [saved] = JSON.parse(readFileSync(join(output, "companies.json"), "utf8"));
-    assert.equal(saved.priceAsOf, "2026-12-02");
-    assert.equal(saved.marketCapShares, 1138.312);
-    assert.equal(saved.marketCapSharesAsOf, "2026-06-30");
-    assert.equal(saved.annuals.at(-1).dilutedShares, 1232);
-    assert.ok(saved.quarterlyFinancials.every((row: { dilutedShares: number }) => row.dilutedShares >= 1200));
-  } finally {
-    rmSync(output, { recursive: true, force: true });
-  }
+  const output = tempDir(t, "amber-sndk-persist-");
+  writeCompanyData(output, [snapshot]);
+  const [saved] = JSON.parse(readFileSync(join(output, "companies.json"), "utf8"));
+  assert.equal(saved.priceAsOf, "2026-12-02");
+  assert.equal(saved.marketCapShares, 1138.312);
+  assert.equal(saved.marketCapSharesAsOf, "2026-06-30");
+  assert.equal(saved.annuals.at(-1).dilutedShares, 1232);
+  assert.ok(saved.quarterlyFinancials.every((row: { dilutedShares: number }) => row.dilutedShares >= 1200));
 });
 
 test("does not borrow a curated quote date for an undated saved price", async (t) => {
@@ -349,7 +366,7 @@ test("does not borrow a curated quote date for an undated saved price", async (t
     Revenues: usd(...annual(1000)),
     NetCashProvidedByUsedInOperatingActivities: usd(...annual(200)),
     WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: annual(145) } },
-  }, "0002023554");
+  }, ["0002023554"]);
   const listing = { ...candidate, ticker: "SNDK", cik: "0002023554" };
   const prior = { ...PILOT_TICKERS[0], ...listing, price: 90.07, priceAsOf: undefined };
   const curated = { ...prior, priceAsOf: "2026-12-02" };
