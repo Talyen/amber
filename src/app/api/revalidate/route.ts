@@ -80,6 +80,7 @@ export async function POST(request: Request) {
     revalidateTag("valuation-snapshot");
     pathsToRevalidate.add("/portfolio");
     pathsToRevalidate.add("/api/search-index");
+    pathsToRevalidate.add("/api/search-index/explore");
     pathsToRevalidate.add("/api/search-index/compare");
     pathsToRevalidate.add("/api/search-index/portfolio");
   }
@@ -113,6 +114,7 @@ export async function POST(request: Request) {
     pathsToRevalidate.add("/portfolio");
     pathsToRevalidate.add("/compare");
     pathsToRevalidate.add("/api/search-index");
+    pathsToRevalidate.add("/api/search-index/explore");
     if (!skipUniverse) {
       revalidateTag("company-universe");
       pathsToRevalidate.add("/api/search-index/compact");

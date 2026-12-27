@@ -103,7 +103,7 @@ export default async function HomePage() {
     .map(([sector]) => sector);
   const featuredSet = new Set<string>(featuredTickers);
   const sortedByCap = [...exploreEntries].sort((a, b) => b.marketCap - a.marketCap);
-  const initialEntries = sortedByCap.slice(0, 40);
+  const initialEntries = sortedByCap.slice(0, 30);
   const included = new Set(initialEntries.map((entry) => entry.ticker));
   for (const entry of sortedByCap) {
     if (featuredSet.has(entry.ticker) && !included.has(entry.ticker)) {
@@ -122,7 +122,6 @@ export default async function HomePage() {
         footerDisclosure={<><RssFeedBanner /><HomepageAboutDisclosure /></>}
         entries={initialEntries}
         partialCatalog
-        prefetchFullCatalog
         initialTotalCount={exploreEntries.length}
         initialSectors={initialSectors}
         initialLensCounts={initialLensCounts}

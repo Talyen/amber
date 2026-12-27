@@ -12,7 +12,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import type { ExploreEntry, SearchIndexEntry } from "@/data/search-index";
+import type { ExploreEntry } from "@/data/search-index";
 import type {
   InsiderBuySummary,
   MaterialEventSummary,
@@ -180,59 +180,14 @@ function loadPresetEntries(): Promise<Map<string, PresetValuationEntry> | null> 
 let cachedFullExploreEntries: ExploreEntry[] | null = null;
 let inFlightFullExploreEntries: Promise<ExploreEntry[] | null> | null = null;
 
-function toClientExploreEntry(row: SearchIndexEntry): ExploreEntry {
-  const v = row.officialValuation;
-  const officialValuation = !v
-    ? undefined
-    : v.status === "unavailable"
-      ? { status: v.status, reason: v.reason }
-      : {
-          status: v.status,
-          valuationDate: v.valuationDate,
-          fairValue: v.fairValue,
-          comparison: v.comparison,
-          formationMarketCapUsd: v.formationMarketCapUsd,
-          withinResearchUniverse: v.withinResearchUniverse,
-          bank: Boolean(v.bank),
-        };
-  return {
-    ticker: row.ticker,
-    name: row.name,
-    sector: row.sector,
-    valuationBusiness: row.valuationBusiness,
-    price: row.price,
-    marketCap: row.marketCap,
-    revenue: row.revenue,
-    revenueCagr: row.revenueCagr,
-    salesGrowth: row.salesGrowth,
-    earningsGrowth: row.earningsGrowth,
-    roic: row.roic,
-    highlights: row.highlights,
-    trueFcf: row.trueFcf,
-    trueFcfMargin: row.trueFcfMargin,
-    sbcPctRevenue: row.sbcPctRevenue,
-    netDilutionCagr: row.netDilutionCagr,
-    impliedCagr: row.impliedCagr,
-    scenarioBasis: { equityLensOnly: row.scenarioBasis.equityLensOnly },
-    fairValue: row.fairValue,
-    fairValueUpsidePct: row.fairValueUpsidePct,
-    fairValueIssue: row.fairValueIssue,
-    shareholderYieldPct: row.shareholderYieldPct,
-    priceToTbv: row.priceToTbv,
-    rotcePct: row.rotcePct,
-    priceToFfo: row.priceToFfo,
-    ...(officialValuation ? { officialValuation } : {}),
-  };
-}
-
 function loadFullExploreEntries(): Promise<ExploreEntry[] | null> {
   if (cachedFullExploreEntries) return Promise.resolve(cachedFullExploreEntries);
   if (!inFlightFullExploreEntries) {
-    inFlightFullExploreEntries = fetch("/api/search-index")
-      .then((res) => (res.ok ? (res.json() as Promise<SearchIndexEntry[]>) : null))
+    inFlightFullExploreEntries = fetch("/api/search-index/explore")
+      .then((res) => (res.ok ? (res.json() as Promise<ExploreEntry[]>) : null))
       .then((rows) => {
         if (!Array.isArray(rows) || rows.length === 0) return null;
-        cachedFullExploreEntries = rows.map(toClientExploreEntry);
+        cachedFullExploreEntries = rows;
         return cachedFullExploreEntries;
       })
       .catch(() => null)
@@ -255,7 +210,6 @@ export interface LensReportConfig {
 export function SignalIndex({
   entries: initialEntries,
   partialCatalog = false,
-  prefetchFullCatalog = false,
   initialTotalCount = null,
   initialSectors = null,
   initialLensId = null,
@@ -268,7 +222,6 @@ export function SignalIndex({
 }: {
   entries: ExploreEntry[];
   partialCatalog?: boolean;
-  prefetchFullCatalog?: boolean;
   initialTotalCount?: number | null;
   initialSectors?: string[] | null;
   initialLensId?: string | null;
@@ -391,7 +344,7 @@ export function SignalIndex({
   }
 
   const sectors = useMemo(() => {
-    if (!fullCatalogLoaded && initialSectors && initialSectors.length > 0) {
+    if (initialSectors && initialSectors.length > 0) {
       return ["All", ...initialSectors];
     }
     const counts = new Map<string, number>();
@@ -404,7 +357,7 @@ export function SignalIndex({
         .sort((a, b) => b[1] - a[1])
         .map(([sector]) => sector),
     ];
-  }, [entries, fullCatalogLoaded, initialSectors]);
+  }, [entries, initialSectors]);
 
   const [hydratedLens, setHydratedLens] = useState<string | null>();
   useEffect(() => {
@@ -530,50 +483,32 @@ export function SignalIndex({
     [insiderBuySummaries, materialEventSummaries]
   );
 
-  const needsFullCatalog =
-    partialCatalog &&
-    !fullCatalogLoaded &&
-    (activeLensId !== (initialLens?.id ?? null) ||
-      filter.trim().length > 0 ||
-      watchlistOnly ||
-      selectedSector !== "All" ||
-      screenerOpen ||
-      groupBySector ||
-      visibleLimit > 30 ||
-      sortKey !== (initialLens?.defaultSortKey ?? "marketCap") ||
-      sortDir !== (initialLens?.defaultSortDir ?? "desc"));
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const initialView =
+    activeLensId === (initialLens?.id ?? null) &&
+    !filter.trim() && !watchlistOnly && !hasCustomScreen &&
+    sortKey === (initialLens?.defaultSortKey ?? "marketCap") &&
+    sortDir === (initialLens?.defaultSortDir ?? "desc");
+  // Lens pages already include every match. Home includes the first page plus featured companies.
+  const needsFullCatalog = partialCatalog && !fullCatalogLoaded &&
+    (!initialView || (initialTotalCount !== null && visibleLimit > 30));
 
   useEffect(() => {
-    if (!partialCatalog || fullCatalogLoaded) return;
+    if (!needsFullCatalog || catalogFailed) return;
     let active = true;
-    const load = () => {
-      loadFullExploreEntries().then((loaded) => {
-        if (active && loaded) {
-          setEntries(loaded);
-          setFullCatalogLoaded(true);
-        }
-      });
-    };
-    if (needsFullCatalog) {
-      load();
-      return () => {
-        active = false;
-      };
-    }
-    if (!prefetchFullCatalog) return;
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(load, { timeout: 1500 });
-      return () => {
-        active = false;
-        window.cancelIdleCallback(id);
-      };
-    }
-    const timer = setTimeout(load, 200);
+    loadFullExploreEntries().then((loaded) => {
+      if (!active) return;
+      if (!loaded) {
+        setCatalogFailed(true);
+        return;
+      }
+      setEntries(loaded);
+      setFullCatalogLoaded(true);
+    });
     return () => {
       active = false;
-      clearTimeout(timer);
     };
-  }, [partialCatalog, fullCatalogLoaded, needsFullCatalog, prefetchFullCatalog]);
+  }, [needsFullCatalog, catalogFailed]);
 
   const lensCounts = useMemo(() => {
     if (!fullCatalogLoaded && initialLensCounts) {
@@ -737,7 +672,10 @@ export function SignalIndex({
     });
   }, [filtered, sortKey, sortDir, insiderBuySummaries, lensCtx]);
 
-  const visibleRows = useMemo(() => rows.slice(0, visibleLimit), [rows, visibleLimit]);
+  const resultCount = !fullCatalogLoaded && initialView && initialTotalCount !== null
+    ? initialTotalCount
+    : rows.length;
+  const visibleRows = useMemo(() => rows.slice(0, needsFullCatalog ? 30 : visibleLimit), [rows, needsFullCatalog, visibleLimit]);
 
   const groupedBySector = useMemo(() => {
     if (!groupBySector) return [];
@@ -1049,7 +987,7 @@ export function SignalIndex({
                 </h1>
               </div>
               <div ref={heroSearchRef} className="lg:col-span-5">
-                <CommandSearch variant="hero" shortcutEnabled={heroSearchVisible} initialEntries={fullCatalogLoaded ? entries : undefined} />
+                <CommandSearch variant="hero" totalCount={initialTotalCount} shortcutEnabled={heroSearchVisible} initialEntries={fullCatalogLoaded ? entries : undefined} />
               </div>
             </div>
             <FeaturedCompanies entries={entries} />
@@ -1079,14 +1017,7 @@ export function SignalIndex({
               >
                 <span>Companies</span>
                 <span className="font-mono-num text-xs font-normal text-[var(--text-muted)]">
-                  {!fullCatalogLoaded &&
-                  initialTotalCount !== null &&
-                  !activeLensId &&
-                  !filter.trim() &&
-                  !watchlistOnly &&
-                  selectedSector === "All"
-                    ? initialTotalCount
-                    : rows.length}
+                  {needsFullCatalog && !initialView ? null : resultCount}
                 </span>
               </h2>
 
@@ -1464,7 +1395,20 @@ export function SignalIndex({
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 ? (
+                {needsFullCatalog ? (
+                  <>
+                    {initialView && visibleRows.map((c) => renderRow(c))}
+                    <tr>
+                      <td colSpan={colCount} className="!py-12 !text-center text-sm text-[var(--text-secondary)]">
+                        <div role="status">
+                          {catalogFailed ? (
+                            <>Could not load all companies. <button type="button" className="underline cursor-pointer" onClick={() => setCatalogFailed(false)}>Try again</button></>
+                          ) : "Loading companies…"}
+                        </div>
+                      </td>
+                    </tr>
+                  </>
+                ) : rows.length === 0 ? (
                   <tr>
                     <td
                       colSpan={colCount}
@@ -1532,17 +1476,17 @@ export function SignalIndex({
             </table>
           </div>
 
-          {rows.length > visibleLimit && (
+          {!needsFullCatalog && resultCount > visibleLimit && (
             <div className="mt-4 flex flex-col items-center gap-2">
               <p className="font-mono-num text-2xs text-[var(--text-muted)]" aria-live="polite">
-                Showing {visibleLimit} of {rows.length}
+                Showing {visibleLimit} of {resultCount}
               </p>
               <button
                 type="button"
                 onClick={() => setVisibleLimit((prev) => prev + 40)}
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--amber-border)] hover:text-[var(--amber)] cursor-pointer"
               >
-                Show {Math.min(40, rows.length - visibleLimit)} more
+                Show {Math.min(40, resultCount - visibleLimit)} more
                 <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>

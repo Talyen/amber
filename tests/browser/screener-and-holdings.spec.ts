@@ -123,3 +123,24 @@ test("reopening a custom screen restores its discovery lens, sort and search", a
     lens: "underpriced", cap: "1", sort: "marketCap", dir: "asc",
   });
 });
+
+test("Explore defers its index, preserves the first page on failure and retries", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("**/api/search-index**", route => {
+    requests.push(new URL(route.request().url()).pathname);
+    return requests.length === 1 ? route.abort() : route.continue();
+  });
+  await page.goto("/");
+  const more = page.getByRole("button", { name: "Show 40 more" });
+  await expect(more).toBeVisible();
+  await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
+  expect(requests).toEqual([]);
+  await more.click();
+  await expect(page.getByText("Could not load all companies.", { exact: false })).toBeVisible();
+  await expect(page.locator("tbody tr:has(a)")).toHaveCount(30);
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByText(/^Showing 70 of /)).toBeVisible();
+  await page.getByLabel("Filter companies table").fill("ZION");
+  await expect(page.locator('tbody a[href="/t/ZION"]')).toBeVisible();
+  expect(requests).toEqual(["/api/search-index/explore", "/api/search-index/explore"]);
+});

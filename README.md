@@ -6,7 +6,7 @@ See [Designing Amber](docs/DESIGN.md) for how we organize research, interactions
 
 ## Capabilities
 
-- **Explore & Discovery Lenses (`/`):** Screen 700+ Nasdaq and NYSE companies by True Free Cash Flow margin, Stock-Based Compensation burden, 4-year net dilution, implied 10-year revenue growth, and curated lenses (Cash Machines, Buybacks, Underpriced, Rule of 40, High SBC, Insider Buys, Material Events) plus a composable screener drawer.
+- **Explore & Discovery Lenses (`/`):** Screen 700+ Nasdaq and NYSE companies by True Free Cash Flow margin, Stock-Based Compensation burden, 4-year net dilution, implied 10-year revenue growth, and curated lenses (Cash Machines, Buybacks, Underpriced, Rule of 40, High SBC, Insider Buys, Material Events) plus a composable screener drawer. The homepage renders the first 30 rows and full counts. Filtering, reordering or requesting more rows loads the screener fields from `/api/search-index/explore` on demand.
 - **Company Workspace (`/t/[ticker]`):**
   - **True FCF & Dilution:** Isolates SBC from headline Free Cash Flow, tracks diluted share count expansion, and renders interactive revenue Sankeys, True FCF waterfalls, and Price vs. Fundamentals charts.
   - **Sector-Native Guardrails:** Surfaces Tangible Book Value (P/TBV) & ROTCE/ROE for banks and insurers, and Price/FFO & FFO/share for REITs.

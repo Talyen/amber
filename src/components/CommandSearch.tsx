@@ -43,12 +43,14 @@ function loadSearchIndex(): Promise<CommandSearchEntry[] | null> {
 interface CommandSearchProps {
   variant?: "nav" | "hero";
   shortcutEnabled?: boolean;
+  totalCount?: number | null;
   initialEntries?: readonly (CommandSearchSource | CommandSearchEntry)[];
 }
 
 export function CommandSearch({
   variant = "nav",
   shortcutEnabled = variant === "nav",
+  totalCount,
   initialEntries,
 }: CommandSearchProps) {
   const router = useRouter();
@@ -60,6 +62,7 @@ export function CommandSearch({
   const listboxId = useId();
   const [loadedEntries, setLoadedEntries] = useState<CommandSearchEntry[]>([]);
   const entries = initialEntries?.length ? initialEntries : loadedEntries;
+  const companyCount = entries.length || totalCount;
   const [loadStatus, setLoadStatus] = useState<"idle" | "loading" | "failed">("idle");
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
@@ -177,8 +180,8 @@ export function CommandSearch({
             <span className="truncate">
               <span className="sm:hidden">Search companies…</span>
               <span className="hidden sm:inline">
-                {entries.length > 0
-                  ? `Search ${entries.length} SEC-verified companies…`
+                {companyCount
+                  ? `Search ${companyCount} SEC-verified companies…`
                   : "Search SEC-verified companies…"}
               </span>
             </span>
