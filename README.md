@@ -83,7 +83,15 @@ Run [Verify Filing Alert Email](https://github.com/Talyen/amber/actions/workflow
 
 Sunday Signal is scheduled for Sundays at 16:23 UTC. Delayed runs can deliver until Monday at 16:00 UTC using Sunday’s issue date and 16:00 UTC signup cutoff. A manual run of the Sunday Signal workflow uses Resend’s synthetic test inbox. `pnpm send:digest --preview` renders the next issue as text with a configured database. The scheduled run freezes the issue and uses one delivery key per subscriber and issue. Reconcile delivery records and provider activity before retrying an unresolved send beyond the provider’s idempotency window.
 
-Run `pnpm analytics:report 14` with a configured database to view aggregate chart copies and downloads, iframe copies, embed clicks, and Sunday Signal requests by route and referral group, followed by daily public REST API and MCP request counts by operation, client family (from the User-Agent, which is not stored) and outcome, and daily new accounts, Sunday Signal requests and confirmations, and community Arena entries read from their existing tables. The report contains no visitor identifiers. Landing and page views have not been written to the database since December 7, 2026, so its page-view rows stop there. The root layout loads Vercel Web Analytics, which reports page views, routes and referrers in the Vercel dashboard without writing to Neon. Collection began on December 22, 2026.
+Run `pnpm analytics:report 14` with a configured database to view aggregate chart copies and downloads, iframe copies, embed clicks, and Sunday Signal requests by route and referral group, followed by daily public REST API request and MCP tool call counts by operation, client family (from the User-Agent, which is not stored) and outcome, and daily new accounts, Sunday Signal requests and confirmations, and community Arena entries read from their existing tables. The report contains no visitor identifiers. Landing and page views have not been written to the database since December 7, 2026, so its page-view rows stop there. The root layout loads Vercel Web Analytics, which reports page views, routes and referrers in the Vercel dashboard without writing to Neon. Collection began on December 22, 2026.
+
+Since December 28, 2026, MCP counts include only answered `tools/call` operations. Discovery, health checks, malformed requests and requests rejected before dispatch do not write to Postgres. One batch increments each tool and outcome by its actual call count.
+
+### Public market data and Neon costs
+
+Company details, comparisons, filings and insider signals share compressed Next.js data cache entries grouped by the first character of the symbol. A cache miss loads the group in one read transaction. Portfolio combinations reuse these entries. Daily refreshes invalidate quote data, targeted filing refreshes invalidate affected groups, and social images use a separate seven-day cache. Account and subscription writes still use Postgres directly.
+
+For a free-tier safety margin, target less than 50 CU-hours and 3 GB of public transfer per month. Compare changes in Neon usage over a full week including weekday ingestion and Sunday Signal. Check the actual plan limits and database size before switching tiers. A spending notification alone does not stop billing.
 
 ## Documentation
 

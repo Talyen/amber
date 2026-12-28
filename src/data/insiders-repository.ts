@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
-import { getDb } from "@/db";
+import { marketRows } from "@/data/market-snapshot";
 import { insiderTrades } from "@/db/schema";
-import { cachedDbQuery, isDbAvailable, recordDbError } from "@/data/db-cache";
+import { cachedDbQuery } from "@/data/db-cache";
 import { queryInsiderBuySummaries } from "@/data/filing-summaries";
 import { topRanked } from "@/lib/top-ranked";
 
@@ -40,37 +40,18 @@ function newestInsiderTradesFirst(
   return b.filingDate.localeCompare(a.filingDate);
 }
 
-export function getInsiderTrades(
+export async function getInsiderTrades(
   rawTicker: string,
-  onlyBuys = false
+  onlyBuys = false,
+  refresh: "daily" | "filings" = "filings"
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
 
-  // Per-ticker Form 4 data is busted via ticker-<T> in /api/revalidate whenever
-  // a ticker has new Form 4 activity, so it does not need the global "insiders" tag.
-  return cachedDbQuery({
-    key: ["amber-insider-trades-ticker-tag-v1", ticker, ...(onlyBuys ? ["buys"] : [])],
-    tags: [`ticker-${ticker}`],
-    query: async (db) => {
-      const rows = await db
-        .select()
-        .from(insiderTrades)
-        .where(
-          and(
-            eq(insiderTrades.ticker, ticker),
-            onlyBuys ? eq(insiderTrades.transactionType, "Buy") : undefined
-          )
-        )
-        .orderBy(desc(insiderTrades.filingDate))
-        .limit(COMPANY_INSIDER_LIMIT);
-      return rows.map(toInsiderTradeItem);
-    },
-    fallback: async () =>
-      ((await getStaticInsiderTrades())[ticker] ?? [])
-        .filter((trade) => !onlyBuys || trade.transactionType === "Buy")
-        .toSorted(newestInsiderTradesFirst)
-        .slice(0, COMPANY_INSIDER_LIMIT),
-  });
+  const [data] = await marketRows([ticker], refresh) ?? [];
+  const trades = data ? data.trades.map(toInsiderTradeItem) : (await getStaticInsiderTrades())[ticker] ?? [];
+  return trades.filter(trade => !onlyBuys || trade.transactionType === "Buy")
+    .toSorted(newestInsiderTradesFirst)
+    .slice(0, COMPANY_INSIDER_LIMIT);
 }
 
 function selectStaticMarketInsiders(
@@ -145,54 +126,21 @@ export async function getInsiderTradesForTickers(
   const normalized = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
   if (normalized.length === 0) return [];
 
-  const fallback = async () => {
-    if (!onlyBuys) return [];
-    const trades = await getStaticInsiderTrades();
-    return normalized
-      .flatMap((ticker) =>
-        (trades[ticker] ?? [])
-          .filter((trade) => trade.transactionType === "Buy")
-          .map((trade) => ({ ...trade, ticker }))
-      )
-      .sort(
-        (a, b) =>
-          newestInsiderTradesFirst(a, b) ||
-          b.totalValue - a.totalValue ||
-          a.id.localeCompare(b.id)
-      )
-      .slice(0, limit);
-  };
-
   if (normalized.length === 1) {
     const ticker = normalized[0];
-    // Filter in the query: a run of recent sales would otherwise push older buys past the row limit.
-    const trades = await getInsiderTrades(ticker, onlyBuys);
-    return trades.slice(0, limit).map((trade) => ({ ...trade, ticker }));
+    const trades = await getInsiderTrades(ticker, onlyBuys, "daily");
+    return trades.slice(0, limit).map(trade => ({ ...trade, ticker }));
   }
 
-  if (!isDbAvailable()) return fallback();
-
-  // Multi-ticker callers (/api/portfolio/signals) already cache on the CDN for 24h;
-  // querying Neon directly avoids unbounded per-portfolio ISR Data Cache writes.
-  try {
-    const db = getDb();
-    if (!db) return [];
-    const rows = await db
-      .select()
-      .from(insiderTrades)
-      .where(
-        and(
-          inArray(insiderTrades.ticker, normalized),
-          onlyBuys ? eq(insiderTrades.transactionType, "Buy") : undefined
-        )
-      )
-      .orderBy(desc(insiderTrades.filingDate), desc(insiderTrades.totalValue), asc(insiderTrades.id))
-      .limit(limit);
-    return rows.map((row) => ({ ...toInsiderTradeItem(row), ticker: row.ticker }));
-  } catch (err) {
-    recordDbError(err);
-    return fallback();
-  }
+  const rows = await marketRows(normalized, "daily");
+  if (!rows && !onlyBuys) return [];
+  const fallback = rows ? null : await getStaticInsiderTrades();
+  const trades = rows
+    ? rows.flatMap(({ trades }) => trades.map(row => ({ ...toInsiderTradeItem(row), ticker: row.ticker })))
+    : normalized.flatMap(ticker => (fallback?.[ticker] ?? []).map(trade => ({ ...trade, ticker })));
+  return trades.filter(trade => !onlyBuys || trade.transactionType === "Buy")
+    .sort((a, b) => newestInsiderTradesFirst(a, b) || b.totalValue - a.totalValue || a.id.localeCompare(b.id))
+    .slice(0, limit);
 }
 
 export function getInsiderBuySummaries() {

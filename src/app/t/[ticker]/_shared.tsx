@@ -125,7 +125,7 @@ export async function buildTickerMetadata(
 }
 
 export async function renderTickerView(ticker: string, view: TickerWedgeView) {
-  // SBC and filing-diff wedge routes change when a company files (busted via ticker-<T>),
+  // SBC and filing-diff wedge routes change when a company files,
   // not on daily EOD price ticks; decoupling avoids nightly regeneration across all wedge pages.
   const decoupleDaily = view === "sbc" || view === "filings";
   const company = await getCompanySnapshot(ticker, {
@@ -135,7 +135,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   if (!company) notFound();
 
   const [insiderTrades, sectorContext, relatedComparisons, valuation] = await Promise.all([
-    getInsiderTrades(company.ticker),
+    getInsiderTrades(company.ticker, false, decoupleDaily ? "filings" : "daily"),
     getTickerSectorContext(company.sector, { omitGlobalCompaniesTag: decoupleDaily }),
     view === "overview" ? getRelatedComparisonsForTicker(company.ticker) : Promise.resolve([]),
     tickerValuation(company.ticker, company.cik, decoupleDaily),

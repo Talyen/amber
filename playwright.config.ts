@@ -22,6 +22,7 @@ if (postgresUrl) {
     DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
     RESEND_API_KEY: resendEnabled ? "amber-fixture-resend" : "",
     VERCEL: "1",
+    REVALIDATE_SECRET: "local-fixture-purge",
     BETTER_AUTH_URL: url,
     BETTER_AUTH_SECRET: process.env.AMBER_BROWSER_TEST_AUTH_SECRET,
     AMBER_BROWSER_TEST_DATABASE_URL: process.env.AMBER_BROWSER_TEST_DATABASE_URL,
@@ -32,6 +33,12 @@ if (postgresUrl) {
 export default defineConfig({
   testDir: "./tests/browser",
   globalSetup: postgresUrl ? "./tests/browser/postgres-setup.ts" : undefined,
+  // Purging the shared feed replaces its prerendered fixture with live SQL
+  // rows. Exercise that transition after the journeys using the original feed.
+  projects: [
+    { name: "journeys", testIgnore: /market-snapshot\.spec\.ts$/ },
+    { name: "revalidation", testMatch: /market-snapshot\.spec\.ts$/, dependencies: ["journeys"] },
+  ],
   workers: process.env.CI ? 4 : undefined,
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: url, browserName: "chromium" },

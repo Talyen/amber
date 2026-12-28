@@ -18,7 +18,6 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const MAX_MCP_BATCH_SIZE = 10;
 const MCP_RATE_LIMIT = 60;
-const MCP_LIVENESS_PROBER_RE = /mcpbeat|SentinelOracle|HostedMCPBot|contextdogbot|alalanet-prober|MCPWatch|Glama\/|ainet-probe|RankSharkBot/i;
 
 function isOperatingShadowPreview() {
   return process.env.NODE_ENV === "development" && Boolean(process.env.AMBER_OPERATING_PREVIEW_DIR);
@@ -83,7 +82,6 @@ export async function POST(request: Request) {
   if (!isAllowedOrigin(request)) return new Response(null, { status: 403, headers: HTTP_HEADERS });
   const quota = await consumeQuota(request, "mcp", MCP_RATE_LIMIT);
   if (!quota.allowed) {
-    recordApiUsage(request, "mcp", [{ operation: "request", outcome: "rate_limited" }]);
     return NextResponse.json(
       rpcError(null, -32000, "Rate limit exceeded. Retry shortly."),
       {
@@ -99,7 +97,6 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    recordApiUsage(request, "mcp", [{ operation: "request", outcome: "client_error" }]);
     return NextResponse.json(rpcError(null, -32700, "Parse error: invalid JSON."), { status: 400, headers: HTTP_HEADERS });
   }
 
@@ -112,19 +109,11 @@ export async function POST(request: Request) {
   const messages = Array.isArray(body) ? body : [body];
   const client = apiClientGroup(request.headers.get("user-agent"));
   const answered = await Promise.all(messages.map((message) => handleMessage(message, client)));
-  const isLivenessProber = MCP_LIVENESS_PROBER_RE.test(request.headers.get("user-agent") ?? "");
   const usageOps = messages.flatMap((message, index) => {
     const reply = answered[index];
-    if (!reply || !isRecord(message) || typeof message.method !== "string") return [];
-    if (message.method === "ping") return [];
-    if (isLivenessProber && (
-      message.method === "initialize" ||
-      message.method === "server/discover" ||
-      message.method === "tools/list" ||
-      message.method === "resources/list" ||
-      message.method === "resources/templates/list" ||
-      message.method === "prompts/list"
-    )) return [];
+    // Handshakes, capability probes and unsupported methods must never wake
+    // Postgres. Count individual tool calls even in mixed JSON-RPC batches.
+    if (!reply || !isRecord(message) || message.method !== "tools/call") return [];
     const params = isRecord(message.params) ? message.params : undefined;
     const outcome: ApiOutcome = "error" in reply ? (reply.error.code === -32603 ? "server_error" : "client_error") : "ok";
     return [{ operation: mcpOperation(message.method, typeof params?.name === "string" ? params.name : undefined), outcome }];

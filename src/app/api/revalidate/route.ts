@@ -86,27 +86,14 @@ export async function POST(request: Request) {
   }
 
   if (scope !== "valuations") {
-    if (tickers && scope === "filings") {
-      // Targeted revalidation: only invalidate the changed tickers plus shared index/feed routes.
-      for (const ticker of tickers) {
-        revalidateTag(`ticker-${ticker}`);
-      }
-      revalidateTag("filings");
-      revalidateTag("insiders");
-      revalidateTag("arena");
-    } else {
-      revalidateTag("companies");
-      revalidateTag("filings");
-      revalidateTag("insiders");
-      revalidateTag("arena");
-      // Also bust per-ticker tags for issuers with recent filings/Form 4s so
-      // decoupled routes (/t/[ticker]/insiders, /t/[ticker]/feed.xml) stay fresh
-      // without purging all 747 tickers every night.
-      const recentTickers = tickers ?? (await findRecentlyChangedFilingOrInsiderTickers());
-      for (const ticker of recentTickers) {
-        revalidateTag(`ticker-${ticker}`);
-      }
+    const changed = tickers ?? (await findRecentlyChangedFilingOrInsiderTickers());
+    for (const prefix of new Set(changed.map(ticker => ticker[0]))) {
+      revalidateTag(`market-group-${prefix}`);
     }
+    if (!tickers || scope !== "filings") revalidateTag("companies");
+    revalidateTag("filings");
+    revalidateTag("insiders");
+    revalidateTag("arena");
     pathsToRevalidate.add("/");
     pathsToRevalidate.add("/feed");
     pathsToRevalidate.add("/feed.xml");

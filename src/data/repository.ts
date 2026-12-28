@@ -1,23 +1,18 @@
+import { marketRows } from "@/data/market-snapshot";
 import { cache } from "react";
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import {
   annualFinancials,
   companies,
-  filingDiffs,
   searchIndexSnapshots,
 } from "@/db/schema";
 import {
   cachedDbQuery,
   cachedDerived,
-  isDbAvailable,
   recordDbError,
   type AmberDb,
 } from "@/data/db-cache";
-import {
-  companyFilingDiffColumns,
-  getCompanyFilingDiffs,
-  toFilingDiffItem,
-} from "@/data/filing-diffs-repository";
+import { toFilingDiffItem } from "@/data/filing-diffs-repository";
 import { reconcileFilingInputs } from "@/data/filing-supplements";
 import { resolveLiveValuationInput } from "@/data/live-valuation-inputs";
 import {
@@ -40,7 +35,6 @@ import {
 } from "@/lib/compare";
 import {
   buildCompareCompanyHistory,
-  COMPARE_HISTORY_YEARS,
   type CompareCompanyHistory,
 } from "@/lib/compare-history";
 import { normalizeCompanyName } from "@/lib/company-name";
@@ -67,237 +61,70 @@ export {
   type MarketInsiderFeedItem,
 } from "@/data/insiders-repository";
 
-async function queryCompanyFromDb(
-  db: AmberDb,
-  ticker: string,
-  includeExcerpts = true
-): Promise<CompanySnapshot | null> {
-  try {
-    const [[row], annualRows, diffRows] = await db.batch([
-      db
-        .select({
-          ticker: companies.ticker,
-          cik: companies.cik,
-          name: companies.name,
-          exchange: companies.exchange,
-          sector: companies.sector,
-          businessFacts: companies.businessFacts,
-          tagline: companies.tagline,
-          price: companies.price,
-          priceAsOf: companies.priceAsOf,
-          marketCap: companies.marketCap,
-          cashAndEquiv: companies.cashAndEquiv,
-          totalDebt: companies.totalDebt,
-          lastFilingType: companies.lastFilingType,
-          lastFilingDate: companies.lastFilingDate,
-          lastFilingPeriodEnd: companies.lastFilingPeriodEnd,
-          lastFilingAccession: companies.lastFilingAccession,
-          defaultDcf: companies.defaultDcf,
-          priceHistory: companies.priceHistory,
-          quarterlyFinancials: companies.quarterlyFinancials,
-        })
-        .from(companies)
-        .where(eq(companies.ticker, ticker))
-        .limit(1),
-      db
-        .select({
-          fiscalYear: annualFinancials.fiscalYear,
-          revenue: annualFinancials.revenue,
-          operatingCashFlow: annualFinancials.operatingCashFlow,
-          capex: annualFinancials.capex,
-          sbc: annualFinancials.sbc,
-          buybacks: annualFinancials.buybacks,
-          dilutedShares: annualFinancials.dilutedShares,
-          grossProfit: annualFinancials.grossProfit,
-          rdExpense: annualFinancials.rdExpense,
-          sgaExpense: annualFinancials.sgaExpense,
-          operatingIncome: annualFinancials.operatingIncome,
-          netIncome: annualFinancials.netIncome,
-          stockholdersEquity: annualFinancials.stockholdersEquity,
-          depreciationAmortization: annualFinancials.depreciationAmortization,
-          goodwillIntangibles: annualFinancials.goodwillIntangibles,
-          preferredEquity: annualFinancials.preferredEquity,
-          preferredDividends: annualFinancials.preferredDividends,
-          dividendsPaid: annualFinancials.dividendsPaid,
-          periodEndDate: annualFinancials.periodEndDate,
-          cashAndEquiv: annualFinancials.cashAndEquiv,
-          totalDebt: annualFinancials.totalDebt,
-        })
-        .from(annualFinancials)
-        .where(eq(annualFinancials.ticker, ticker))
-        .orderBy(asc(annualFinancials.sortOrder)),
-      db
-        .select(companyFilingDiffColumns(includeExcerpts))
-        .from(filingDiffs)
-        .where(eq(filingDiffs.ticker, ticker))
-        .orderBy(desc(filingDiffs.filingDate)),
-    ]);
-
-    if (!row || annualRows.length === 0) return null;
-
-    const snapshot: CompanySnapshot = {
-      ticker: row.ticker,
-      cik: row.cik,
-      name: normalizeCompanyName(row.name),
-      exchange: row.exchange === "NYSE" ? "NYSE" : "NASDAQ",
-      sector: row.sector,
-      businessFacts: row.businessFacts,
-      tagline: row.tagline.replace(/\s*[\u2014\u00b7]\s*/g, ", "),
-      price: row.price,
-      priceAsOf: row.priceAsOf,
-      marketCap: row.marketCap,
-      cashAndEquiv: row.cashAndEquiv,
-      totalDebt: row.totalDebt,
-      lastFiling: {
-        type: periodicFilingType(row.lastFilingType),
-        date: row.lastFilingDate,
-        periodEnd: row.lastFilingPeriodEnd,
-        accessionNumber: row.lastFilingAccession,
-      },
-      annuals: annualRows,
-      priceHistory: row.priceHistory ?? undefined,
-      quarterlyFinancials: row.quarterlyFinancials ?? undefined,
-      defaultDcf: row.defaultDcf,
-      filingDiffs: diffRows.map(toFilingDiffItem),
-    };
-    return resolveLiveValuationInput(snapshot);
-  } catch (err) {
-    recordDbError(err);
-    console.warn(`[amber-repo] Neon query failed for ${ticker}, using static snapshot:`, err);
-    return null;
-  }
-}
-
 export async function getCompanySnapshot(
   rawTicker: string,
   options?: { includeExcerpts?: boolean; forSocialImage?: boolean; omitGlobalCompaniesTag?: boolean }
 ) {
   const ticker = rawTicker.trim().toUpperCase();
-  const forSocialImage = options?.forSocialImage ?? false;
-  const omitGlobalCompaniesTag = options?.omitGlobalCompaniesTag ?? false;
-  if (!(options?.includeExcerpts ?? true) || forSocialImage || !isDbAvailable()) {
-    return getCompanyByTicker(
-      ticker,
-      options?.includeExcerpts ?? true,
-      forSocialImage,
-      omitGlobalCompaniesTag
-    );
-  }
-  // Every tab reads the quote and financials from the one summary entry, so the
-  // Filing diffs tab can never show a different close from the Overview tab.
-  const [company, diffs] = await Promise.all([
-    getCompanyByTicker(ticker, false, false, omitGlobalCompaniesTag),
-    getCompanyFilingDiffs(ticker),
-  ]);
-  return company && diffs ? { ...company, filingDiffs: diffs } : company;
+  const refresh = options?.forSocialImage ? "social" : options?.omitGlobalCompaniesTag ? "filings" : "daily";
+  const [data] = await marketRows([ticker], refresh) ?? [];
+  if (!data?.annuals.length) return (await import("@/data/universe")).getCompany(ticker);
+  const { issuer: row, annuals, filings } = data;
+  const snapshot: CompanySnapshot = {
+    ticker: row.ticker,
+    cik: row.cik,
+    name: normalizeCompanyName(row.name),
+    exchange: row.exchange === "NYSE" ? "NYSE" : "NASDAQ",
+    sector: row.sector,
+    businessFacts: row.businessFacts,
+    tagline: row.tagline.replace(/\s*[\u2014\u00b7]\s*/g, ", "),
+    price: row.price,
+    priceAsOf: row.priceAsOf,
+    marketCap: row.marketCap,
+    cashAndEquiv: row.cashAndEquiv,
+    totalDebt: row.totalDebt,
+    lastFiling: {
+      type: periodicFilingType(row.lastFilingType),
+      date: row.lastFilingDate,
+      periodEnd: row.lastFilingPeriodEnd,
+      accessionNumber: row.lastFilingAccession,
+    },
+    annuals,
+    priceHistory: row.priceHistory ?? undefined,
+    quarterlyFinancials: row.quarterlyFinancials ?? undefined,
+    defaultDcf: row.defaultDcf,
+    filingDiffs: filings.map(diff => toFilingDiffItem(diff, options?.includeExcerpts ?? true)),
+  };
+  return resolveLiveValuationInput(snapshot);
 }
-
-const getCompanyByTicker = cache(
-  (
-    ticker: string,
-    includeExcerpts: boolean,
-    forSocialImage: boolean,
-    omitGlobalCompaniesTag: boolean
-  ): Promise<CompanySnapshot | undefined> =>
-    cachedDbQuery({
-      key: [
-        forSocialImage
-          ? "amber-company-og-v1"
-          : omitGlobalCompaniesTag
-            ? "amber-company-ticker-tag-v1"
-            : includeExcerpts
-              ? "amber-company-v8"
-              : "amber-company-summary-v1",
-        ticker,
-      ],
-      tags: forSocialImage
-        ? undefined
-        : omitGlobalCompaniesTag
-          ? [`ticker-${ticker}`]
-          : ["companies", `ticker-${ticker}`],
-      query: async (db) => {
-        const res = await queryCompanyFromDb(db, ticker, includeExcerpts);
-        if (!res) {
-          // Throw so unstable_cache never caches transient DB misses.
-          throw new Error(`Company ${ticker} unavailable from DB`);
-        }
-        return res;
-      },
-      fallback: async () => (await import("@/data/universe")).getCompany(ticker),
-    })
-);
 
 export async function getCompareHistory(
   tickers: readonly string[],
   options?: { omitGlobalCompaniesTag?: boolean }
 ): Promise<CompareCompanyHistory[]> {
-  const omitGlobalCompaniesTag = options?.omitGlobalCompaniesTag ?? false;
-  const histories = await Promise.all(
-    tickers.map((ticker) =>
-      cachedDbQuery({
-        key: [
-          omitGlobalCompaniesTag
-            ? "amber-compare-history-ticker-tag-v1"
-            : "amber-compare-history-v5",
-          ticker,
-        ],
-        tags: omitGlobalCompaniesTag ? [`ticker-${ticker}`] : ["companies", `ticker-${ticker}`],
-        query: async (db) => {
-          const rows = await db
-            .select({
-              company: {
-                name: companies.name,
-                sector: companies.sector,
-                cik: companies.cik,
-                businessFacts: companies.businessFacts,
-                price: companies.price,
-                priceAsOf: companies.priceAsOf,
-                cashAndEquiv: companies.cashAndEquiv,
-                totalDebt: companies.totalDebt,
-              },
-              lastFiling: {
-                date: companies.lastFilingDate,
-                periodEnd: companies.lastFilingPeriodEnd,
-              },
-              annual: {
-                fiscalYear: annualFinancials.fiscalYear,
-                periodEndDate: annualFinancials.periodEndDate,
-                revenue: annualFinancials.revenue,
-                operatingCashFlow: annualFinancials.operatingCashFlow,
-                capex: annualFinancials.capex,
-                sbc: annualFinancials.sbc,
-                buybacks: annualFinancials.buybacks,
-                dilutedShares: annualFinancials.dilutedShares,
-              },
-            })
-            .from(annualFinancials)
-            .innerJoin(companies, eq(companies.ticker, annualFinancials.ticker))
-            .where(and(eq(annualFinancials.ticker, ticker), ne(annualFinancials.fiscalYear, "TTM")))
-            .orderBy(desc(annualFinancials.sortOrder), desc(annualFinancials.id))
-            .limit(COMPARE_HISTORY_YEARS);
-          if (rows.length === 0) throw new Error(`Comparison history unavailable for ${ticker}`);
-
-          const { company, lastFiling } = rows[0];
-          return buildCompareCompanyHistory(
-            reconcileFilingInputs(
-              withValuationBusinessFacts({
-                ...company,
-                ticker,
-                name: normalizeCompanyName(company.name),
-                lastFiling,
-                annuals: rows.reverse().map(({ annual }) => annual),
-              })
-            )
-          );
-        },
-        fallback: async () => {
-          const company = (await import("@/data/universe")).getCompany(ticker);
-          return company ? buildCompareCompanyHistory(company) : null;
-        },
-      })
-    )
-  );
-  return histories.filter((history) => history !== null);
+  const rows = await marketRows(tickers, options?.omitGlobalCompaniesTag ? "filings" : "daily");
+  const histories = await Promise.all(tickers.map(async ticker => {
+    const data = rows?.find(row => row.issuer.ticker === ticker);
+    if (!data || !data.annuals.some(year => year.fiscalYear !== "TTM")) {
+      const company = (await import("@/data/universe")).getCompany(ticker);
+      return company ? buildCompareCompanyHistory(company) : null;
+    }
+    const { issuer, annuals } = data;
+    return buildCompareCompanyHistory(reconcileFilingInputs(withValuationBusinessFacts({
+      ticker,
+      sector: issuer.sector,
+      cik: issuer.cik,
+      businessFacts: issuer.businessFacts,
+      price: issuer.price,
+      priceAsOf: issuer.priceAsOf,
+      cashAndEquiv: issuer.cashAndEquiv,
+      totalDebt: issuer.totalDebt,
+      name: normalizeCompanyName(issuer.name),
+      lastFiling: { date: issuer.lastFilingDate, periodEnd: issuer.lastFilingPeriodEnd },
+      annuals: annuals.filter(year => year.fiscalYear !== "TTM"),
+    })));
+  }));
+  return histories.filter(history => history !== null);
 }
 
 export function getAllTickers(options?: { omitGlobalCompaniesTag?: boolean }): Promise<string[]> {

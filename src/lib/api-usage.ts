@@ -12,14 +12,16 @@ export function recordApiUsage(request: Request, surface: ApiSurface, operations
   const client = apiClientGroup(request.headers.get("user-agent"));
   after(async () => {
     try {
-      for (const { operation, outcome } of operations) {
-        await db.execute(sql`
-          INSERT INTO api_usage_counts (day, surface, operation, client_group, outcome)
-          VALUES ((now() at time zone 'UTC')::date, ${surface}, ${operation}, ${client}, ${outcome})
-          ON CONFLICT (day, surface, operation, client_group, outcome)
-          DO UPDATE SET count = api_usage_counts.count + 1
-        `);
-      }
+      // A JSON-RPC batch can contain repeated calls to the same tool.
+      const values = operations.map(({ operation, outcome }) => sql`(${operation}::text, ${outcome}::text)`);
+      await db.execute(sql`
+        INSERT INTO api_usage_counts (day, surface, operation, client_group, outcome, count)
+        SELECT (now() at time zone 'UTC')::date, ${surface}, operation, ${client}, outcome, count(*)
+        FROM (VALUES ${sql.join(values, sql`, `)}) AS calls(operation, outcome)
+        GROUP BY operation, outcome ORDER BY operation, outcome
+        ON CONFLICT (day, surface, operation, client_group, outcome)
+        DO UPDATE SET count = api_usage_counts.count + excluded.count
+      `);
     } catch (error) {
       console.error("[amber-api-usage] Counter unavailable:", error);
     }

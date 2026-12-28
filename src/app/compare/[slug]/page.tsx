@@ -61,7 +61,7 @@ export default async function HeadToHeadComparePage({
 
   // Decouple head-to-head comparison pages from nightly global "companies" and
   // "valuation-snapshot" purges; per-ticker filing/Form 4 updates still bust
-  // via ticker-<T> from getCompareHistory, with a 7-day fallback TTL.
+  // the affected market groups in getCompareHistory, with a 7-day fallback TTL.
   const [entries, initialHistory] = await Promise.all([
     comparisonEntries(slug),
     getCompareHistory(initialTickers, { omitGlobalCompaniesTag: true }),

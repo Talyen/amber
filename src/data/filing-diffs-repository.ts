@@ -1,8 +1,8 @@
 import { cache } from "react";
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { getDb } from "@/db";
+import { asc, desc, eq, sql } from "drizzle-orm";
+import { marketRows } from "@/data/market-snapshot";
 import { companies, filingDiffs } from "@/db/schema";
-import { cachedDbQuery, isDbAvailable, recordDbError, type AmberDb } from "@/data/db-cache";
+import { cachedDbQuery, type AmberDb } from "@/data/db-cache";
 import { queryMaterialEventSummaries } from "@/data/filing-summaries";
 import { normalizeCompanyName } from "@/lib/company-name";
 import type { CompanySnapshot, FilingDiffItem } from "@/lib/finance";
@@ -58,7 +58,7 @@ export function toFilingDiffItem(row: {
   priorExcerpt: string;
   currentExcerpt: string;
   signalNote: string;
-}): FilingDiffItem {
+}, includeExcerpts = true): FilingDiffItem {
   return {
     id: row.id,
     filingType: row.filingType as FilingDiffItem["filingType"],
@@ -69,8 +69,8 @@ export function toFilingDiffItem(row: {
     materiality: row.materiality as FilingDiffItem["materiality"],
     headline: row.headline,
     summary: row.summary,
-    priorExcerpt: row.priorExcerpt,
-    currentExcerpt: row.currentExcerpt,
+    priorExcerpt: includeExcerpts ? row.priorExcerpt : "",
+    currentExcerpt: includeExcerpts ? row.currentExcerpt : "",
     signalNote: row.signalNote,
   };
 }
@@ -234,22 +234,15 @@ export async function getFilingDiffsForTickers(
   if (normalized.length === 0) return [];
   const includeExcerpts = options?.includeExcerpts ?? false;
 
-  if (isDbAvailable()) {
-    // Callers (/api/portfolio/signals, /api/public/signals) already cache on the CDN
-    // for 24h; querying Neon directly avoids unbounded per-portfolio ISR Data Cache writes.
-    try {
-      const db = getDb();
-      if (!db) throw new Error("DB unavailable");
-      const rows = await selectMarketFilingDiffs(db, includeExcerpts)
-        .where(inArray(filingDiffs.ticker, normalized))
-        .orderBy(...filingDiffOrder)
-        .limit(limit);
-      if (rows.length > 0) return rows.map(toMarketFilingDiff);
-    } catch (err) {
-      recordDbError(err);
-      // Use the bundled filings for these tickers when the live feed is unavailable.
-    }
-  }
+  const rows = await marketRows(normalized, "daily");
+  const items = rows?.flatMap(({ issuer, filings }) => filings.map(diff => ({
+    ...toFilingDiffItem(diff, includeExcerpts),
+    ticker: issuer.ticker,
+    companyName: normalizeCompanyName(issuer.name),
+    sector: issuer.sector,
+    source: diff.source,
+  })));
+  if (items?.length) return items.sort(compareFilingDiffs).slice(0, limit);
 
   const { getCompany } = await import("@/data/universe");
   return normalized
@@ -265,32 +258,10 @@ export async function getCompanyFilingDiffs(rawTicker: string): Promise<FilingDi
   const ticker = rawTicker.trim().toUpperCase();
   if (!ticker) return null;
 
-  return cachedDbQuery({
-    key: ["amber-company-filing-diffs-v1", ticker],
-    tags: [`ticker-${ticker}`],
-    query: async (db): Promise<FilingDiffItem[] | null> => {
-      const [[companyRow], diffRows] = await Promise.all([
-        db
-          .select({ ticker: companies.ticker })
-          .from(companies)
-          .where(eq(companies.ticker, ticker))
-          .limit(1),
-        db
-          .select(companyFilingDiffColumns(true))
-          .from(filingDiffs)
-          .where(eq(filingDiffs.ticker, ticker))
-          .orderBy(desc(filingDiffs.filingDate)),
-      ]);
-      if (!companyRow) return null;
-      return diffRows.map(toFilingDiffItem);
-    },
-    fallbackOnNull: true,
-    fallback: async () => {
-      const { getCompany } = await import("@/data/universe");
-      const company = getCompany(ticker);
-      return company ? company.filingDiffs : null;
-    },
-  });
+  const [data] = await marketRows([ticker]) ?? [];
+  if (data) return data.filings.map(diff => toFilingDiffItem(diff));
+  const { getCompany } = await import("@/data/universe");
+  return getCompany(ticker)?.filingDiffs ?? null;
 }
 
 export function getMaterialEventSummaries() {
