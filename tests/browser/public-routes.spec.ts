@@ -300,3 +300,18 @@ test("the shared Reverse DCF chart restores all four adjusted assumptions", asyn
     for (const [name, value] of assumptions) await expect(page.getByRole("slider", { name })).toHaveValue(value);
   }
 });
+
+test("stock search previews reflect valuation coverage and describe comparison charts", async ({ page }) => {
+  const description = page.locator('meta[name="description"]');
+  await page.goto("/t/AAPL");
+  await expect(page).toHaveTitle(/\(AAPL\) Stock Analysis & Fair Value/);
+  await expect(description).toHaveAttribute("content", /fair value estimate/);
+
+  await page.goto("/t/JPM");
+  await expect(page).toHaveTitle(/\(JPM\) Stock Analysis & SEC Filings/);
+  await expect(description).toHaveAttribute("content", /estimate is unavailable/);
+
+  await page.goto("/compare/AAPL-vs-MSFT");
+  await expect(page).toHaveTitle(/AAPL vs. MSFT Stock Comparison/);
+  await expect(description).toHaveAttribute("content", /Apple.*Microsoft.*revenue and share counts/i);
+});

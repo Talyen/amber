@@ -23,6 +23,22 @@ See [MCP distribution](MCP_DISTRIBUTION.md) for the registry manifest and client
 | [10-year revenue growth priced into Big Tech](https://amberstocks.com/research/big-tech-reverse-dcf) | [big-tech-reverse-dcf.md](launch/big-tech-reverse-dcf.md) |
 | [Semiconductors: True FCF margin vs. priced-in growth](https://amberstocks.com/research/semiconductors-2x2) | [semiconductors-2x2.md](launch/semiconductors-2x2.md) |
 
+## Organic website visits
+
+The first acquisition test targets people searching for a stock or comparing two companies. Use the existing overview and comparison URLs. Keep the sitemap, refresh schedule and data reads unchanged. Count website visits separately from API use, crawler requests and impressions.
+
+Google Search Console reported 3 web clicks and 5.12K impressions for November 26 through December 26, 2026. The December 24 indexing report showed 1.37K indexed pages and 871 discovered but not yet indexed. Page totals below come from the Performance report grouped by URL and can differ from property totals.
+
+| Landing page | URLs with impressions | Impressions | Clicks |
+| --- | ---: | ---: | ---: |
+| Company overview | 349 | 4,295 | 0 |
+| Stock comparison | 69 | 170 | 2 |
+| Home | 1 | 54 | 1 |
+
+The seven-day Vercel Web Analytics report checked December 27, 2026 showed one page view referred by google.com, on a VMC 8-K filing, with isBot false. Collection began December 22. This report has a different window and measures page views, so do not add it to Google clicks. To repeat without new instrumentation, use `vercel metrics vercel.analytics.page_view.count --project amber --scope talyen-s-projects --since 7d --group-by referrerHostname --group-by route --group-by isBot --limit 100`.
+
+Test plain-language stock analysis and comparison titles and descriptions on existing pages. Only mention an available fair value when the published valuation supports it. After Google has picked up the changes, compare equal 31-day windows by page group, checking query mix and position alongside clicks. Cross-check search referrals in Vercel Web Analytics. Three clicks cannot establish a preferred page type or a count of unique human visitors. Hold off on expanding the crawl footprint without evidence of visits.
+
 ## Open work
 
 - [ ] **Show HN & directory submissions.** Ready-to-submit drafts live in [show-hn.md](launch/show-hn.md), [awesome-lists.md](launch/awesome-lists.md), and [google-sheets-template.md](launch/google-sheets-template.md).

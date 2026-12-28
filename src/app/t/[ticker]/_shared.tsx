@@ -41,6 +41,10 @@ export async function getTopWedgeStaticParams() {
 }
 
 const getCompanyValuation = cache(computeCompanyValuation);
+// Metadata and the page share the same published snapshot within a render.
+const tickerValuation = cache(async (ticker: string, cik: string | number | null | undefined, omitValuationTag: boolean) =>
+  (await getValuationLookups({ omitValuationTag })).company(ticker, cik)
+);
 
 const TAB_BY_WEDGE: Record<TickerWedgeView, "overview" | "fcf" | "dcf" | "diffs"> = {
   overview: "overview",
@@ -75,13 +79,19 @@ export async function buildTickerMetadata(
   const reportYearTag = reportYear ? ` (${reportYear})` : "";
   const filingYearTag = filingYear ? ` (${filingYear})` : "";
 
-  let title = `${company.ticker} | ${company.name} Valuation, SEC Filings & Insiders`;
-  let description = `${company.name} (${company.ticker}): ${impliedGrowth ? `${impliedGrowth}/yr implied 10Y growth, ` : ""}${formatCurrencyCompact(latest.trueFcf)} True FCF (${formatPct(latest.trueFcfMargin)} margin), ${formatPct(netDilutionCagr, true)}/yr share count trend, and SEC ${company.lastFiling.type} filing diffs.`;
-  if (sectorNative) {
-    description = `${company.name} (${company.ticker}): sector-specific valuation, ${formatPct(netDilutionCagr, true)}/yr share count trend, and SEC ${company.lastFiling.type} filing diffs.`;
-  }
-
-  if (view === "sbc") {
+  let title: string;
+  let description: string;
+  if (view === "overview") {
+    const { official: valuation } = await tickerValuation(company.ticker, company.cik, false);
+    const stock = `${company.name} (${company.ticker})`;
+    if (valuation.status === "valued") {
+      title = `${stock} Stock Analysis & Fair Value`;
+      description = `Compare ${company.ticker}’s stock price with Amber’s fair value estimate. Check the assumptions, track revenue and share count, and open the SEC filings.`;
+    } else {
+      title = `${stock} Stock Analysis & SEC Filings`;
+      description = `Track ${company.ticker}’s revenue and share count, review insider trades and see what changed in SEC filings. See why a fair value estimate is unavailable.`;
+    }
+  } else if (view === "sbc") {
     title = `${company.ticker} Stock-Based Compensation${reportYearTag}, Dilution${sectorNative ? "" : " & True FCF"} | ${company.name}`;
     const sbc = `${company.name} (${company.ticker}) recorded ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue${reportYear ? `, period ended ${company.lastFiling.periodEnd}` : ""})`;
     description = sectorNative
@@ -92,7 +102,7 @@ export async function buildTickerMetadata(
     description = impliedGrowth
       ? `At $${company.price.toFixed(2)}, Reverse DCF implies ${impliedGrowth}/yr 10-year revenue growth for ${company.name}.`
       : `Explore a 5-year valuation scenario for ${company.name} using SEC ${company.lastFiling.type} filings.`;
-  } else if (view === "filings") {
+  } else {
     title = `${company.ticker} SEC ${company.lastFiling.type !== "10-K" && company.lastFiling.type !== "10-Q" ? company.lastFiling.type : "10-K/10-Q"}${filingYearTag} Filing Changes & Insiders | ${company.name}`;
     description = `Track ${company.name} (${company.ticker}) SEC ${company.lastFiling.type} prose diffs, Form 8-K material events, and Form 4 open-market insider purchases (latest filing ${company.lastFiling.date}).`;
   }
@@ -124,11 +134,11 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   });
   if (!company) notFound();
 
-  const [insiderTrades, sectorContext, relatedComparisons, operatingLookup] = await Promise.all([
+  const [insiderTrades, sectorContext, relatedComparisons, valuation] = await Promise.all([
     getInsiderTrades(company.ticker),
     getTickerSectorContext(company.sector, { omitGlobalCompaniesTag: decoupleDaily }),
     view === "overview" ? getRelatedComparisonsForTicker(company.ticker) : Promise.resolve([]),
-    getValuationLookups({ omitValuationTag: decoupleDaily }),
+    tickerValuation(company.ticker, company.cik, decoupleDaily),
   ]);
 
   const sectorPath = sectorContext.peers.length ? `/sectors/${sectorSlug(company.sector)}` : null;
@@ -143,7 +153,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   const impliedGrowth = reverseDcf && reverseDcf.clamped !== "negative-ev"
     ? formatReverseDcfGrowth(reverseDcf.impliedRevenueCagrPct, reverseDcf.clamped) : null;
   const sectorNative = isFinancialInstitution(company);
-  const { operating: operatingPreview, official } = operatingLookup.company(company.ticker, company.cik);
+  const { operating: operatingPreview, official } = valuation;
   const latestFilingDiff = company.filingDiffs.find(
     (diff) => diff.accessionNumber === company.lastFiling.accessionNumber
   );

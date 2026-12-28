@@ -22,6 +22,8 @@ const getComparisonTickers = cache(async (slug: string) => {
   return tickers;
 });
 
+const comparisonEntries = cache((slug: string) => getComparisonEntries(slug, { omitGlobalTags: true }));
+
 export async function generateStaticParams() {
   if (process.env.AMBER_BROWSER_FIXTURE_BUILD === "1") return [];
   const entries = await getFundamentalsIndex();
@@ -35,8 +37,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const tickers = await getComparisonTickers(slug);
-  const title = `${tickers.join(" vs. ")}: True FCF, SBC & Valuation`;
-  const description = `Compare ${tickers.join(" and ")} side-by-side on SBC-adjusted True Free Cash Flow, net share dilution, and Reverse DCF implied growth.`;
+  const title = `${tickers.join(" vs. ")} Stock Comparison`;
+  const entries = await comparisonEntries(slug);
+  const names = new Intl.ListFormat("en").format(entries.map((entry) => entry.name));
+  const subjects = names && names.length <= 75 ? names : new Intl.ListFormat("en").format(tickers);
+  const description = `Compare ${subjects} side by side. Chart five years of revenue and share counts, then compare growth and valuation.`;
   const canonicalUrl = `${SITE_URL}/compare/${canonicalComparisonSlug(tickers)}`;
   return {
     title,
@@ -58,7 +63,7 @@ export default async function HeadToHeadComparePage({
   // "valuation-snapshot" purges; per-ticker filing/Form 4 updates still bust
   // via ticker-<T> from getCompareHistory, with a 7-day fallback TTL.
   const [entries, initialHistory] = await Promise.all([
-    getComparisonEntries(slug, { omitGlobalTags: true }),
+    comparisonEntries(slug),
     getCompareHistory(initialTickers, { omitGlobalCompaniesTag: true }),
   ]);
 
