@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
-import { marketRows } from "@/data/market-snapshot";
+import { marketDisclosures } from "@/data/market-snapshot";
 import { insiderTrades } from "@/db/schema";
 import { cachedDbQuery } from "@/data/db-cache";
 import { queryInsiderBuySummaries } from "@/data/filing-summaries";
@@ -43,12 +43,14 @@ function newestInsiderTradesFirst(
 export async function getInsiderTrades(
   rawTicker: string,
   onlyBuys = false,
-  refresh: "daily" | "filings" = "filings"
+  _refresh: "daily" | "filings" = "filings"
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
 
-  const [data] = await marketRows([ticker], refresh) ?? [];
-  const trades = data ? data.trades.map(toInsiderTradeItem) : (await getStaticInsiderTrades())[ticker] ?? [];
+  const disclosures = await marketDisclosures([ticker]);
+  const trades = disclosures
+    ? (disclosures.get(ticker)?.trades ?? []).map(toInsiderTradeItem)
+    : (await getStaticInsiderTrades())[ticker] ?? [];
   return trades.filter(trade => !onlyBuys || trade.transactionType === "Buy")
     .toSorted(newestInsiderTradesFirst)
     .slice(0, COMPANY_INSIDER_LIMIT);
@@ -133,11 +135,11 @@ export async function getInsiderTradesForTickers(
     return trades.slice(0, limit).map(trade => ({ ...trade, ticker }));
   }
 
-  const rows = await marketRows(normalized, refresh);
-  if (!rows && !onlyBuys) return [];
-  const fallback = rows ? null : await getStaticInsiderTrades();
-  const trades = rows
-    ? rows.flatMap(({ trades }) => trades.map(row => ({ ...toInsiderTradeItem(row), ticker: row.ticker })))
+  const disclosures = await marketDisclosures(normalized);
+  if (!disclosures && !onlyBuys) return [];
+  const fallback = disclosures ? null : await getStaticInsiderTrades();
+  const trades = disclosures
+    ? Array.from(disclosures.values(), ({ trades }) => trades.map(row => ({ ...toInsiderTradeItem(row), ticker: row.ticker }))).flat()
     : normalized.flatMap(ticker => (fallback?.[ticker] ?? []).map(trade => ({ ...trade, ticker })));
   return trades.filter(trade => !onlyBuys || trade.transactionType === "Buy")
     .sort((a, b) => newestInsiderTradesFirst(a, b) || b.totalValue - a.totalValue || a.id.localeCompare(b.id))

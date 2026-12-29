@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { asc, desc, eq, sql } from "drizzle-orm";
-import { marketRows } from "@/data/market-snapshot";
+import { marketDisclosures } from "@/data/market-snapshot";
 import { companies, filingDiffs } from "@/db/schema";
 import { cachedDbQuery, type AmberDb } from "@/data/db-cache";
 import { queryMaterialEventSummaries } from "@/data/filing-summaries";
@@ -234,15 +234,27 @@ export async function getFilingDiffsForTickers(
   if (normalized.length === 0) return [];
   const includeExcerpts = options?.includeExcerpts ?? false;
 
-  const rows = await marketRows(normalized, "filings");
-  const items = rows?.flatMap(({ issuer, filings }) => filings.map(diff => ({
-    ...toFilingDiffItem(diff, includeExcerpts),
-    ticker: issuer.ticker,
-    companyName: normalizeCompanyName(issuer.name),
-    sector: issuer.sector,
-    source: diff.source,
-  })));
-  if (items?.length) return items.sort(compareFilingDiffs).slice(0, limit);
+  const [disclosures, index] = await Promise.all([
+    marketDisclosures(normalized),
+    (await import("@/data/repository")).getFundamentalsIndex({ omitGlobalCompaniesTag: true }),
+  ]);
+  if (disclosures) {
+    const byTicker = new Map(index.map((entry) => [entry.ticker, entry]));
+    const items: MarketFilingDiffItem[] = [];
+    for (const [ticker, { filings }] of disclosures) {
+      const meta = byTicker.get(ticker);
+      for (const diff of filings) {
+        items.push({
+          ...toFilingDiffItem(diff, includeExcerpts),
+          ticker,
+          companyName: meta?.name ?? ticker,
+          sector: meta?.sector ?? "Other",
+          source: diff.source,
+        });
+      }
+    }
+    if (items.length) return items.sort(compareFilingDiffs).slice(0, limit);
+  }
 
   const { getCompany } = await import("@/data/universe");
   return normalized
@@ -258,8 +270,13 @@ export async function getCompanyFilingDiffs(rawTicker: string): Promise<FilingDi
   const ticker = rawTicker.trim().toUpperCase();
   if (!ticker) return null;
 
-  const [data] = await marketRows([ticker]) ?? [];
-  if (data) return data.filings.map(diff => toFilingDiffItem(diff));
+  const disclosures = await marketDisclosures([ticker]);
+  if (disclosures) {
+    const data = disclosures.get(ticker);
+    if (data) return data.filings.map(diff => toFilingDiffItem(diff));
+    const identity = await (await import("@/data/repository")).getCompanyIdentity(ticker);
+    if (identity) return [];
+  }
   const { getCompany } = await import("@/data/universe");
   return getCompany(ticker)?.filingDiffs ?? null;
 }

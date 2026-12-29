@@ -100,14 +100,15 @@ export function CommandSearch({
     }
   }, []);
 
+  const hasSearchIntent = query.trim().length > 0 || activeIdx > 0;
   useEffect(() => {
-    if (!activeTicker || prefetchedTickers.has(activeTicker)) return;
+    if (!hasSearchIntent || !activeTicker || prefetchedTickers.has(activeTicker)) return;
     const timer = window.setTimeout(() => {
       prefetchedTickers.add(activeTicker);
       router.prefetch(`/t/${activeTicker}`);
     }, PREFETCH_SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [activeTicker, router]);
+  }, [hasSearchIntent, activeTicker, router]);
 
   function selectTicker(ticker: string) {
     closeDialog();

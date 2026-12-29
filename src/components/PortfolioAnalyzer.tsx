@@ -84,6 +84,10 @@ interface PortfolioSignalsSnapshot {
   }>;
 }
 
+const PORTFOLIO_ACCOUNT_CACHE_MS = 5 * 60 * 1000;
+let cachedArenaMe: { userId: string; portfolio: ExistingArenaPortfolio | null; fetchedAt: number } | null = null;
+let cachedAccountPortfolio: { userId: string; portfolio: PortfolioDraft | null; fetchedAt: number } | null = null;
+
 interface PortfolioAnalyzerProps {
   entries: PortfolioEntry[];
   valuationAsOf: number;
@@ -204,7 +208,25 @@ function PortfolioSession({
   // Fetch signed-in user's Arena status banner
   useEffect(() => {
     if (!sessionUserId) {
+      cachedArenaMe = null;
       return;
+    }
+    const invalidateArena = () => {
+      cachedArenaMe = null;
+    };
+    window.addEventListener("amber:arena-updated", invalidateArena);
+    window.addEventListener("amber:profile-updated", invalidateArena);
+    if (
+      arenaReadAttempt === 0 &&
+      cachedArenaMe?.userId === sessionUserId &&
+      Date.now() - cachedArenaMe.fetchedAt < PORTFOLIO_ACCOUNT_CACHE_MS
+    ) {
+      const cached = cachedArenaMe.portfolio;
+      queueMicrotask(() => setMyArena(cached));
+      return () => {
+        window.removeEventListener("amber:arena-updated", invalidateArena);
+        window.removeEventListener("amber:profile-updated", invalidateArena);
+      };
     }
     const controller = new AbortController();
     fetch("/api/arena/me", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
@@ -212,12 +234,19 @@ function PortfolioSession({
         if (!res.ok) throw new Error("Arena entry unavailable");
         const data: { portfolio?: ExistingArenaPortfolio | null } = await res.json();
         if (data.portfolio === undefined) throw new Error("Missing Arena entry");
-        if (!controller.signal.aborted) setMyArena(data.portfolio);
+        if (!controller.signal.aborted) {
+          cachedArenaMe = { userId: sessionUserId, portfolio: data.portfolio, fetchedAt: Date.now() };
+          setMyArena(data.portfolio);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) setArenaReadFailed(true);
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.removeEventListener("amber:arena-updated", invalidateArena);
+      window.removeEventListener("amber:profile-updated", invalidateArena);
+    };
   }, [sessionUserId, arenaReadAttempt]);
 
   const applyPortfolio = useCallback((portfolio: PortfolioDraft) => {
@@ -308,14 +337,29 @@ function PortfolioSession({
   }, [applyPortfolio, ensureFullCatalog, sessionUserId, catalogLoaded, initialLocation]);
 
   useEffect(() => {
-    if (!sessionUserId || !initialLocation || initialLocation.hasSharedLink || initialLocation.hasDraft ||
+    if (!sessionUserId) {
+      cachedAccountPortfolio = null;
+      return;
+    }
+    if (!initialLocation || initialLocation.hasSharedLink || initialLocation.hasDraft ||
       editedVersion.current > 0 || savedVersionRef.current >= 0) return;
     const controller = new AbortController();
-    fetch("/api/portfolio", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
-      .then((res) => {
-        if (!res.ok) throw new Error("Could not load your portfolio.");
-        return res.json() as Promise<{ authenticated?: boolean; portfolio?: PortfolioDraft | null }>;
-      })
+    const loadPortfolio =
+      cachedAccountPortfolio?.userId === sessionUserId &&
+      Date.now() - cachedAccountPortfolio.fetchedAt < PORTFOLIO_ACCOUNT_CACHE_MS
+        ? Promise.resolve({ authenticated: true, portfolio: cachedAccountPortfolio.portfolio })
+        : fetch("/api/portfolio", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
+            .then((res) => {
+              if (!res.ok) throw new Error("Could not load your portfolio.");
+              return res.json() as Promise<{ authenticated?: boolean; portfolio?: PortfolioDraft | null }>;
+            })
+            .then((data) => {
+              if (data?.authenticated && data.portfolio !== undefined) {
+                cachedAccountPortfolio = { userId: sessionUserId, portfolio: data.portfolio, fetchedAt: Date.now() };
+              }
+              return data;
+            });
+    loadPortfolio
       .then(async (data) => {
         if (controller.signal.aborted) return;
         if (!data?.authenticated || data.portfolio === undefined) throw new Error("Could not load your portfolio.");
@@ -445,6 +489,7 @@ function PortfolioSession({
         const body = await res.json().catch(() => null);
         throw new Error(body?.error ?? "Could not save your portfolio.");
       }
+      cachedAccountPortfolio = { userId: sessionUserId, portfolio: draft, fetchedAt: Date.now() };
       setAccountLoad("ready");
       if (!initialLocation.hasSharedLink && savedVersion === editedVersion.current) {
         savedVersionRef.current = savedVersion;

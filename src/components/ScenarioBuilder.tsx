@@ -57,6 +57,12 @@ const LENSES = {
   ffo: { label: "Funds From Operations", margin: "Year-5 FFO / Revenue", multiple: "P/FFO", metric: "Year-5 FFO" },
 };
 const SCENARIO_LENSES = Object.keys(LENSES) as ValuationLens[];
+const SCENARIO_CLIENT_CACHE_MS = 5 * 60 * 1000;
+const communityThesesCache = new Map<string, { items: CommunityThesisItem[]; fetchedAt: number }>();
+const tickerPresetCache = new Map<
+  string,
+  { preset: SavedValuationPreset | null; history: ThesisHistoryEntry[]; fetchedAt: number }
+>();
 
 function readScenarioInput(
   params: URLSearchParams,
@@ -111,6 +117,14 @@ function ScenarioSession({
 
   useEffect(() => {
     if (!showCommunityTheses) return;
+    const cached = communityThesesCache.get(company.ticker);
+    if (cached && Date.now() - cached.fetchedAt < SCENARIO_CLIENT_CACHE_MS) {
+      queueMicrotask(() => {
+        setCommunityTheses(cached.items);
+        setCommunityStatus("loaded");
+      });
+      return;
+    }
     const controller = new AbortController();
     fetch(`/api/community-theses?ticker=${encodeURIComponent(company.ticker)}`, {
       signal: controller.signal,
@@ -121,6 +135,7 @@ function ScenarioSession({
       })
       .then((theses) => {
         if (controller.signal.aborted) return;
+        communityThesesCache.set(company.ticker, { items: theses, fetchedAt: Date.now() });
         setCommunityTheses(theses);
         setCommunityStatus("loaded");
       })
@@ -231,21 +246,37 @@ function ScenarioSession({
 
   useEffect(() => {
     if (!userId || !restoredThesis) return;
+    const cacheKey = `${userId}:${company.ticker}`;
+    const applyRemote = (data: { preset?: SavedValuationPreset | null; history?: ThesisHistoryEntry[] } | null) => {
+      const history = data?.history;
+      if (Array.isArray(history) && history.length > 0) {
+        setThesisHistory((previous) => mergeThesisHistory(previous, history));
+      }
+      const preset = data?.preset;
+      if (!preset || fromSharedLink || editedThesis.current) return;
+      const local = readLocalValuationPreset(company.ticker, userId);
+      if (local?.owner === userId && Date.parse(local.updatedAt) > Date.parse(preset.updatedAt)) return;
+      writeLocalValuationPreset({ ...preset, owner: userId });
+      applySavedThesis(preset);
+    };
+    const cached = tickerPresetCache.get(cacheKey);
+    if (cached && Date.now() - cached.fetchedAt < SCENARIO_CLIENT_CACHE_MS) {
+      queueMicrotask(() => applyRemote(cached));
+      return;
+    }
     const controller = new AbortController();
     fetch(`/api/valuation-presets?ticker=${encodeURIComponent(company.ticker)}&history=1`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { preset?: SavedValuationPreset | null; history?: ThesisHistoryEntry[] } | null) => {
         if (controller.signal.aborted) return;
-        const history = data?.history;
-        if (Array.isArray(history) && history.length > 0) {
-          setThesisHistory((previous) => mergeThesisHistory(previous, history));
+        if (data) {
+          tickerPresetCache.set(cacheKey, {
+            preset: data.preset ?? null,
+            history: Array.isArray(data.history) ? data.history : [],
+            fetchedAt: Date.now(),
+          });
         }
-        const preset = data?.preset;
-        if (!preset || fromSharedLink || editedThesis.current) return;
-        const local = readLocalValuationPreset(company.ticker, userId);
-        if (local?.owner === userId && Date.parse(local.updatedAt) > Date.parse(preset.updatedAt)) return;
-        writeLocalValuationPreset({ ...preset, owner: userId });
-        applySavedThesis(preset);
+        applyRemote(data);
       })
       .catch(() => {});
     return () => controller.abort();
@@ -337,6 +368,8 @@ function ScenarioSession({
       if (pending?.pendingSaveId === saveId) {
         writeLocalValuationPreset({ ...(preset ?? payload), owner: userId });
       }
+      communityThesesCache.delete(company.ticker);
+      tickerPresetCache.delete(`${userId}:${company.ticker}`);
       notifyValuationPresetsUpdated();
       const superseded = preset && (isMeaningfulThesisChange(preset, payload) ||
         Boolean(preset.isPublic) !== Boolean(payload.isPublic));

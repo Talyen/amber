@@ -55,6 +55,11 @@ interface SignalFeedProps {
 }
 
 const MARKET_NEWS_REFRESH_MS = 4 * 60 * 60 * 1000;
+const NEWS_CLIENT_CACHE_MS = 15 * 60 * 1000;
+const newsClientCache = new Map<
+  string,
+  { items: HeadlineItem[]; trending?: TrendingTickerItem[]; fetchedAt: number }
+>();
 
 type FeedScope = "watchlist" | "market";
 type FeedFilter =
@@ -198,6 +203,16 @@ export function SignalFeed({
   useEffect(() => {
     if (!newsQueryUrl) return;
     if (news?.url === newsQueryUrl && !news.stale) return;
+    const cached = newsClientCache.get(newsQueryUrl);
+    if (cached && Date.now() - cached.fetchedAt < NEWS_CLIENT_CACHE_MS) {
+      queueMicrotask(() => {
+        setNews({ url: newsQueryUrl, items: cached.items });
+        if (cached.trending && cached.trending.length > 0) {
+          setTrending(cached.trending);
+        }
+      });
+      return;
+    }
     const isBackgroundRefresh = news?.url === newsQueryUrl && Boolean(news.stale);
     const controller = new AbortController();
     fetch(newsQueryUrl, { signal: controller.signal })
@@ -214,9 +229,15 @@ export function SignalFeed({
         ) => {
           if (controller.signal.aborted) return;
           if (!Array.isArray(data?.items)) throw new Error("Invalid market headlines.");
+          const nextTrending = Array.isArray(data?.trending) && data.trending.length > 0 ? data.trending : undefined;
+          newsClientCache.set(newsQueryUrl, {
+            items: data.items,
+            trending: nextTrending,
+            fetchedAt: Date.now(),
+          });
           setNews({ url: newsQueryUrl, items: data.items });
-          if (Array.isArray(data?.trending) && data.trending.length > 0) {
-            setTrending(data.trending);
+          if (nextTrending) {
+            setTrending(nextTrending);
           }
         }
       )

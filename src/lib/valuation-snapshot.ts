@@ -41,7 +41,10 @@ function getBundledOperatingBaseline() {
   return bundledOperatingBaseline;
 }
 
-const SNAPSHOT_MEMORY_TTL_MS = 5 * 60 * 1000;
+// publicationStamp() invalidates warm instances immediately after a valuation-snapshot
+// purge, so a long memory TTL avoids re-reading and re-validating the ~1.5 MB snapshot
+// every few minutes when nothing has changed.
+const SNAPSHOT_MEMORY_TTL_MS = 6 * 60 * 60 * 1000;
 const SNAPSHOT_FAILURE_BACKOFF_MS = 5 * 60 * 1000;
 
 let lastVerified: ValuationPublication | undefined;

@@ -1,4 +1,4 @@
-import { marketRows } from "@/data/market-snapshot";
+import { marketFundamentals, marketRows } from "@/data/market-snapshot";
 import { cache } from "react";
 import { asc, eq, sql } from "drizzle-orm";
 import {
@@ -63,11 +63,12 @@ export {
 
 export async function getCompanySnapshot(
   rawTicker: string,
-  options?: { includeExcerpts?: boolean; forSocialImage?: boolean; omitGlobalCompaniesTag?: boolean }
+  options?: { includeExcerpts?: boolean; includeFilings?: boolean; forSocialImage?: boolean; omitGlobalCompaniesTag?: boolean }
 ) {
   const ticker = rawTicker.trim().toUpperCase();
   const refresh = options?.forSocialImage ? "social" : options?.omitGlobalCompaniesTag ? "filings" : "daily";
-  const [data] = await marketRows([ticker], refresh) ?? [];
+  const includeFilings = options?.includeFilings ?? !options?.forSocialImage;
+  const [data] = await marketRows([ticker], refresh, { includeDisclosures: includeFilings }) ?? [];
   if (!data?.annuals.length) return (await import("@/data/universe")).getCompany(ticker);
   const { issuer: row, annuals, filings } = data;
   const snapshot: CompanySnapshot = {
@@ -102,7 +103,7 @@ export async function getCompareHistory(
   tickers: readonly string[],
   options?: { omitGlobalCompaniesTag?: boolean }
 ): Promise<CompareCompanyHistory[]> {
-  const rows = await marketRows(tickers, options?.omitGlobalCompaniesTag ? "filings" : "daily");
+  const rows = await marketFundamentals(tickers, options?.omitGlobalCompaniesTag ? "filings" : "daily");
   const histories = await Promise.all(tickers.map(async ticker => {
     const data = rows?.find(row => row.issuer.ticker === ticker);
     if (!data || !data.annuals.some(year => year.fiscalYear !== "TTM")) {

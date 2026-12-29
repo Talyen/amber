@@ -98,6 +98,7 @@ export function LockPortfolioModal({
         setSubmitting(false);
         return;
       }
+      window.dispatchEvent(new Event("amber:arena-updated"));
       closeModal();
       router.push(data.url);
     } catch {

@@ -31,7 +31,7 @@ export default async function EmbedTickerPage({
   params: Promise<{ ticker: string }>;
 }) {
   const { ticker } = await params;
-  const company = await getCompanySnapshot(ticker, { includeExcerpts: false });
+  const company = await getCompanySnapshot(ticker, { includeFilings: false });
   if (!company) notFound();
 
   const valuation = await getOfficialValuation(company.ticker, company.cik);

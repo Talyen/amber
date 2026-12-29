@@ -47,10 +47,15 @@ export default function NavigationFeedback() {
 
   useEffect(() => {
     const prefetch = (href: string | null) => {
-      if (!href || prefetched.current.has(href)) return;
-      if (href === window.location.pathname + window.location.search) return;
-      prefetched.current.add(href);
-      router.prefetch(href);
+      if (!href) return;
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      if (connection?.saveData) return;
+      // No page reads searchParams on the server, so deduplicate and prefetch by pathname
+      // to avoid repeat RSC requests for links that differ only by tab or scenario query params.
+      const pathnameOnly = href.split("?")[0] || "/";
+      if (prefetched.current.has(pathnameOnly) || pathnameOnly === window.location.pathname) return;
+      prefetched.current.add(pathnameOnly);
+      router.prefetch(pathnameOnly);
     };
     const onPointerOver = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
@@ -60,7 +65,12 @@ export default function NavigationFeedback() {
       const href = internalHref(anchor);
       hoverTimer.current = window.setTimeout(() => prefetch(href), HOVER_INTENT_MS);
     };
-    const onIntentNow = (event: Event) => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || event.button !== 0) return;
+      const anchor = anchorFrom(event.target);
+      if (anchor) prefetch(internalHref(anchor));
+    };
+    const onFocusIn = (event: Event) => {
       const anchor = anchorFrom(event.target);
       if (anchor) prefetch(internalHref(anchor));
     };
@@ -84,16 +94,14 @@ export default function NavigationFeedback() {
       }, GIVE_UP_MS);
     };
     document.addEventListener("pointerover", onPointerOver, { passive: true });
-    document.addEventListener("pointerdown", onIntentNow, { passive: true });
-    document.addEventListener("touchstart", onIntentNow, { passive: true });
-    document.addEventListener("focusin", onIntentNow);
+    document.addEventListener("pointerdown", onPointerDown, { passive: true });
+    document.addEventListener("focusin", onFocusIn);
     document.addEventListener("click", onClick, true);
     window.addEventListener(NAVIGATION_START_EVENT, startPending);
     return () => {
       document.removeEventListener("pointerover", onPointerOver);
-      document.removeEventListener("pointerdown", onIntentNow);
-      document.removeEventListener("touchstart", onIntentNow);
-      document.removeEventListener("focusin", onIntentNow);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("click", onClick, true);
       window.removeEventListener(NAVIGATION_START_EVENT, startPending);
       window.clearTimeout(hoverTimer.current);
