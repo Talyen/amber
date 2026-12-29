@@ -121,18 +121,19 @@ export function getRecentMarketInsiders(
 export async function getInsiderTradesForTickers(
   tickers: string[],
   limit = TICKER_INSIDERS_CANONICAL_LIMIT,
-  onlyBuys = false
+  onlyBuys = false,
+  refresh: "daily" | "filings" = "filings"
 ): Promise<MarketInsiderFeedItem[]> {
   const normalized = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
   if (normalized.length === 0) return [];
 
   if (normalized.length === 1) {
     const ticker = normalized[0];
-    const trades = await getInsiderTrades(ticker, onlyBuys, "daily");
+    const trades = await getInsiderTrades(ticker, onlyBuys, refresh);
     return trades.slice(0, limit).map(trade => ({ ...trade, ticker }));
   }
 
-  const rows = await marketRows(normalized, "daily");
+  const rows = await marketRows(normalized, refresh);
   if (!rows && !onlyBuys) return [];
   const fallback = rows ? null : await getStaticInsiderTrades();
   const trades = rows

@@ -31,8 +31,8 @@ export async function GET(request: Request) {
     return NextResponse.json(data, {
       headers: {
         "Cache-Control": hasCustomTickers
-          ? "public, s-maxage=1800, stale-while-revalidate=3600"
-          : "public, s-maxage=3600, stale-while-revalidate=14400",
+          ? "public, max-age=900, s-maxage=1800, stale-while-revalidate=3600"
+          : "public, max-age=900, s-maxage=3600, stale-while-revalidate=14400",
       },
     });
   } catch {

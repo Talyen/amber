@@ -4,7 +4,10 @@ import { canonicalComparisonSlug, resolveComparisonTickers } from "@/lib/compare
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const tickers = resolveComparisonTickers(slug, new Set(await getAllTickers()));
+  const tickers = resolveComparisonTickers(
+    slug,
+    new Set(await getAllTickers({ omitGlobalCompaniesTag: true }))
+  );
   const target = canonicalComparisonSlug(tickers);
   if (tickers.length !== 2 || slug === target) {
     return new Response(null, {

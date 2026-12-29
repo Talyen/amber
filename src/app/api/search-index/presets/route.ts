@@ -18,7 +18,7 @@ export async function GET() {
   }));
   return NextResponse.json(payload, {
     headers: {
-      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
     },
   });
 }

@@ -234,7 +234,7 @@ export async function getFilingDiffsForTickers(
   if (normalized.length === 0) return [];
   const includeExcerpts = options?.includeExcerpts ?? false;
 
-  const rows = await marketRows(normalized, "daily");
+  const rows = await marketRows(normalized, "filings");
   const items = rows?.flatMap(({ issuer, filings }) => filings.map(diff => ({
     ...toFilingDiffItem(diff, includeExcerpts),
     ticker: issuer.ticker,

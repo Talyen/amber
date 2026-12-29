@@ -127,25 +127,11 @@ export async function getCompareHistory(
   return histories.filter(history => history !== null);
 }
 
-export function getAllTickers(options?: { omitGlobalCompaniesTag?: boolean }): Promise<string[]> {
-  const omitGlobalCompaniesTag = options?.omitGlobalCompaniesTag ?? false;
-
-  return cachedDbQuery({
-    key: [omitGlobalCompaniesTag ? "amber-all-tickers-decoupled-v1" : "amber-all-tickers-v2"],
-    tags: omitGlobalCompaniesTag ? undefined : ["companies"],
-    query: async (db) => {
-      const rows = await db
-        .selectDistinct({ ticker: companies.ticker })
-        .from(companies)
-        .innerJoin(annualFinancials, eq(annualFinancials.ticker, companies.ticker))
-        .where(eq(companies.isActive, true));
-      if (rows.length === 0) {
-        throw new Error("Tickers unavailable from DB");
-      }
-      return rows.map((r) => r.ticker);
-    },
-    fallback: async () => (await import("@/data/universe")).getStaticTickers(),
+export async function getAllTickers(options?: { omitGlobalCompaniesTag?: boolean }): Promise<string[]> {
+  const entries = await getFundamentalsIndex({
+    omitGlobalCompaniesTag: options?.omitGlobalCompaniesTag,
   });
+  return entries.map((entry) => entry.ticker);
 }
 
 const SEARCH_INDEX_SNAPSHOT_KEY = "v15";

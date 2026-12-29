@@ -156,6 +156,33 @@ function sortableKeys(lensId: string | null) {
   return getSortColumns(lensId).flatMap(({ key }) => key ? [key] : []);
 }
 
+let cachedSavedScreens: { userId: string; screens: SavedScreen[] } | null = null;
+let inFlightSavedScreens: { userId: string; promise: Promise<SavedScreen[] | null> } | null = null;
+
+function loadAccountSavedScreens(userId: string): Promise<SavedScreen[] | null> {
+  if (cachedSavedScreens?.userId === userId) {
+    return Promise.resolve(cachedSavedScreens.screens);
+  }
+  if (inFlightSavedScreens?.userId === userId) {
+    return inFlightSavedScreens.promise;
+  }
+  const promise = fetch("/api/saved-screens", { signal: AbortSignal.timeout(10_000) })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data: { authenticated?: boolean; screens?: SavedScreen[] } | null) => {
+      if (!data?.authenticated || !Array.isArray(data.screens)) return null;
+      cachedSavedScreens = { userId, screens: data.screens };
+      return data.screens;
+    })
+    .catch(() => null)
+    .finally(() => {
+      if (inFlightSavedScreens?.promise === promise) {
+        inFlightSavedScreens = null;
+      }
+    });
+  inFlightSavedScreens = { userId, promise };
+  return promise;
+}
+
 let cachedPresetEntries: Map<string, PresetValuationEntry> | null = null;
 let inFlightPresetEntries: Promise<Map<string, PresetValuationEntry> | null> | null = null;
 
@@ -317,20 +344,26 @@ export function SignalIndex({
     queueMicrotask(() => {
       if (!controller.signal.aborted) setSavedScreens(library.screens);
     });
-    if (sessionUserId) {
-      fetch("/api/saved-screens", { signal: controller.signal })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { authenticated?: boolean; screens?: SavedScreen[] } | null) => {
-          if (controller.signal.aborted || !data?.authenticated || !Array.isArray(data.screens)) return;
-          // Keep successful edits made while the initial request was in flight.
-          const added = library.screens.filter(s => !local.some(old => old.id === s.id));
-          const removed = local.filter(old => !library.screens.some(s => s.id === old.id));
-          const edited = new Set([...added, ...removed].map(s => s.id));
-          library.screens = [...added, ...data.screens.filter(s => !edited.has(s.id))];
-          setSavedScreens(library.screens);
-          writeLocalSavedScreens(library.screens, sessionUserId);
-        })
-        .catch(() => {});
+    if (!sessionUserId) {
+      cachedSavedScreens = null;
+      inFlightSavedScreens = null;
+    } else if (cachedSavedScreens?.userId === sessionUserId) {
+      library.screens = cachedSavedScreens.screens;
+      queueMicrotask(() => {
+        if (!controller.signal.aborted) setSavedScreens(library.screens);
+      });
+    } else {
+      loadAccountSavedScreens(sessionUserId).then((remoteScreens) => {
+        if (controller.signal.aborted || !remoteScreens) return;
+        // Keep successful edits made while the initial request was in flight.
+        const added = library.screens.filter(s => !local.some(old => old.id === s.id));
+        const removed = local.filter(old => !library.screens.some(s => s.id === old.id));
+        const edited = new Set([...added, ...removed].map(s => s.id));
+        library.screens = [...added, ...remoteScreens.filter(s => !edited.has(s.id))];
+        cachedSavedScreens = { userId: sessionUserId, screens: library.screens };
+        setSavedScreens(library.screens);
+        writeLocalSavedScreens(library.screens, sessionUserId);
+      });
     }
     return () => controller.abort();
   }, [sessionUserId]);
@@ -339,6 +372,9 @@ export function SignalIndex({
     const library = screenLibrary.current;
     if (!library || library.controller.signal.aborted || library.userId !== sessionUserId) return;
     library.screens = screens;
+    if (sessionUserId) {
+      cachedSavedScreens = { userId: sessionUserId, screens };
+    }
     setSavedScreens(screens);
     writeLocalSavedScreens(screens, sessionUserId);
   }
@@ -1535,7 +1571,7 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
         const history = c.highlights ?? [];
         return (
           <li key={c.ticker} className="min-w-0 w-[92%] max-w-96 shrink-0 snap-start sm:w-[22rem] lg:w-full">
-            <Link href={`/t/${c.ticker}`} prefetch={false} data-warm
+            <Link href={`/t/${c.ticker}`} prefetch={false}
               title={`Valued ${shortDate(valuation.valuationDate)}`}
               className="card group block h-full p-3 transition-colors hover:border-[var(--amber-border)] sm:p-4">
               <span className="flex items-center gap-2 text-xs">

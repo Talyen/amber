@@ -12,6 +12,8 @@ interface WatchlistEdit {
 
 type WatchlistMutation = WatchlistEdit | { tickers: string[] };
 
+const WATCHLIST_REFRESH_TTL_MS = 5 * 60 * 1000;
+
 interface WatchlistSession {
   userId: string;
   controller: AbortController;
@@ -21,6 +23,7 @@ interface WatchlistSession {
   pending: WatchlistEdit[];
   queue: Promise<void>;
   loading: boolean;
+  loadedAt: number | null;
 }
 
 function applyEdit(tickers: string[], { ticker, action }: WatchlistEdit) {
@@ -32,10 +35,12 @@ export function createWatchlistSync({
   read,
   write,
   request,
+  now = Date.now,
 }: {
   read: () => SavedWatchlist;
   write: (value: SavedWatchlist) => void;
   request: (signal: AbortSignal, mutation?: WatchlistMutation) => Promise<string[]>;
+  now?: () => number;
 }) {
   let session: WatchlistSession | null = null;
 
@@ -64,6 +69,7 @@ export function createWatchlistSync({
       current.confirmed = remote;
     }
     current.needsGuestImport = false;
+    current.loadedAt = now();
   }
 
   function connect(userId: string | null) {
@@ -89,12 +95,19 @@ export function createWatchlistSync({
         pending: [],
         queue: Promise.resolve(),
         loading: false,
+        loadedAt: null,
       };
       if (cached.owner !== null && cached.owner !== userId) publish(session);
     }
 
     const current = session;
-    if (current.loading || current.pending.length > 0) return;
+    if (
+      current.loading ||
+      current.pending.length > 0 ||
+      (current.loadedAt !== null && now() - current.loadedAt < WATCHLIST_REFRESH_TTL_MS)
+    ) {
+      return;
+    }
     current.loading = true;
     current.queue = current.queue.then(async () => {
       const { signal } = current.controller;
@@ -144,6 +157,7 @@ export function createWatchlistSync({
         signal.throwIfAborted();
         submitted = true;
         current.confirmed = await request(signal, edit);
+        current.loadedAt = now();
       } catch {
         // The write may have reached the server before the response failed.
         if (submitted && !signal.aborted) {

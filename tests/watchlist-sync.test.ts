@@ -3,7 +3,7 @@ import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { createWatchlistSync, type SavedWatchlist } from "../src/lib/watchlist-sync.ts";
 
-function watchlistFixture(initial: SavedWatchlist = { owner: null, tickers: [] }) {
+function watchlistFixture(initial: SavedWatchlist = { owner: null, tickers: [] }, now?: () => number) {
   let saved = initial;
   const requests: {
     signal: AbortSignal;
@@ -18,6 +18,7 @@ function watchlistFixture(initial: SavedWatchlist = { owner: null, tickers: [] }
       requests.push({ signal, mutation, response });
       return response.promise;
     },
+    ...(now ? { now } : {}),
   });
   return { ...sync, requests, snapshot: () => saved, updateFromOtherTab: (value: SavedWatchlist) => { saved = value; } };
 }
@@ -163,4 +164,29 @@ test("a failed edit in one tab rolls back to the latest same-account snapshot", 
   fixture.requests[2].response.reject(new Error("refresh failed"));
   await setImmediate();
   assert.deepEqual(fixture.snapshot().tickers, ["MSFT", "AAPL"]);
+});
+
+test("skips redundant watchlist reads while the synced session is still fresh", async () => {
+  let clock = 1_000;
+  const fixture = watchlistFixture({ owner: "account", tickers: ["AAPL"] }, () => clock);
+  fixture.connect("account");
+  await setImmediate();
+  assert.equal(fixture.requests.length, 1);
+  fixture.requests[0].response.resolve(["AAPL", "MSFT"]);
+  await setImmediate();
+
+  // Subsequent mounts within the 5-minute window reuse the synced watchlist.
+  clock += 60_000;
+  fixture.connect("account");
+  await setImmediate();
+  assert.equal(fixture.requests.length, 1);
+
+  // Once stale, reconnecting refreshes from the server.
+  clock += 5 * 60 * 1000;
+  fixture.connect("account");
+  await setImmediate();
+  assert.equal(fixture.requests.length, 2);
+  fixture.requests[1].response.resolve(["AAPL", "MSFT", "NVDA"]);
+  await setImmediate();
+  assert.deepEqual(fixture.snapshot().tickers, ["AAPL", "MSFT", "NVDA"]);
 });

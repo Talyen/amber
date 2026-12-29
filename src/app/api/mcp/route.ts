@@ -233,7 +233,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
         });
       }
       const [insiders, lookups] = await Promise.all([
-        getInsiderTradesForTickers([company.ticker], 5, true),
+        getInsiderTradesForTickers([company.ticker], 5, true, "daily"),
         getValuationLookups(),
       ]);
       const { operating, official } = lookups.company(company.ticker, company.cik);

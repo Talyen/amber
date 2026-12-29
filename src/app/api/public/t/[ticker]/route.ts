@@ -25,7 +25,7 @@ export async function GET(
     }
 
     const [insiderTrades, lookups] = await Promise.all([
-      getInsiderTradesForTickers([company.ticker], 5, true),
+      getInsiderTradesForTickers([company.ticker], 5, true, "daily"),
       getValuationLookups(),
     ]);
     const { operating, official } = lookups.company(company.ticker, company.cik);

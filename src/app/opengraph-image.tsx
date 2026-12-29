@@ -2,6 +2,8 @@ import { ImageResponse } from "next/og";
 import { OpenGraphFrame, openGraphSize } from "@/components/OpenGraphFrame";
 import { SITE_HOST } from "@/lib/site";
 
+export const dynamic = "force-static";
+
 export const size = openGraphSize;
 
 export const contentType = "image/png";
