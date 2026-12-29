@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { companies, userValuationHistory, userValuationPresets, userValuationSaves } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import {
   normalizeValuationPresetInput,
   thesisHistoryId,
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getServerSession(request.headers);
     const userId = session?.user?.id;
     if (!userId) {
       return NextResponse.json(
@@ -134,7 +134,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
 
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   const userId = session?.user?.id;
   if (!userId) {
     return NextResponse.json({ error: "Sign in to sync saved theses." }, { status: 401 });
@@ -254,7 +254,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
 
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   const userId = session?.user?.id;
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });

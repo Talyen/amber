@@ -4,7 +4,7 @@ import { activeArenaEntryForUser } from "@/data/arena-entry";
 import { getDb } from "@/db";
 import { arenaPortfolios, arenaPositions } from "@/db/schema";
 import { arenaMonth } from "@/lib/arena-period";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 
 export async function GET(request: Request) {
   const db = getDb();
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getServerSession(request.headers);
     if (!session?.user) {
       return NextResponse.json({ error: "Sign in to view your Arena entry." }, { status: 401 });
     }

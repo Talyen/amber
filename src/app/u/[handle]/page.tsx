@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { ArrowLeft, ArrowRight, Bot, Sparkles, Trophy } from "lucide-react";
-import { getDb } from "@/db";
+import { cachedDbQuery } from "@/data/db-cache";
 import { user, userValuationPresets } from "@/db/schema";
 import {
   getArenaPortfoliosByHandle,
@@ -21,8 +21,84 @@ import {
 } from "@/lib/valuation-presets";
 import { SITE_URL } from "@/lib/site";
 
-// Published notes must reflect current visibility on every request.
-export const dynamic = "force-dynamic";
+// Profile and thesis mutations revalidate the "community-theses" and "arena" tags
+// so visibility changes take effect immediately while crawlers and repeat visits hit ISR.
+export const revalidate = 604800;
+export const dynamicParams = true;
+
+export function generateStaticParams() {
+  return [];
+}
+
+interface CachedProfileTheses {
+  owner: { id: string; handle: string; avatarIcon: string };
+  presets: Array<{
+    ticker: string;
+    lens: string;
+    revGrowth: number;
+    targetMargin: number;
+    exitMultiple: number;
+    thesisNote: string | null;
+    updatedAt: string;
+  }>;
+}
+
+function getCachedInvestorProfile(handle: string): Promise<CachedProfileTheses | null> {
+  const normalized = handle.trim().toLowerCase();
+  if (!normalized) return Promise.resolve(null);
+  return cachedDbQuery<CachedProfileTheses | null>({
+    key: ["amber-investor-profile-v1", normalized],
+    tags: ["community-theses"],
+    query: async (db) => {
+      const [owner] = await db
+        .select({
+          id: user.id,
+          handle: user.handle,
+          avatarIcon: user.avatarIcon,
+        })
+        .from(user)
+        .where(sql`lower(${user.handle}) = ${normalized}`)
+        .limit(1);
+      if (!owner?.handle) return null;
+      const rows = await db
+        .select({
+          ticker: userValuationPresets.ticker,
+          lens: userValuationPresets.lens,
+          revGrowth: userValuationPresets.revGrowth,
+          targetMargin: userValuationPresets.targetMargin,
+          exitMultiple: userValuationPresets.exitMultiple,
+          thesisNote: userValuationPresets.thesisNote,
+          updatedAt: userValuationPresets.updatedAt,
+        })
+        .from(userValuationPresets)
+        .where(
+          and(
+            eq(userValuationPresets.userId, owner.id),
+            eq(userValuationPresets.isPublic, true)
+          )
+        )
+        .orderBy(desc(userValuationPresets.updatedAt))
+        .limit(12);
+      return {
+        owner: {
+          id: owner.id,
+          handle: owner.handle,
+          avatarIcon: owner.avatarIcon,
+        },
+        presets: rows.map((row) => ({
+          ticker: row.ticker,
+          lens: row.lens,
+          revGrowth: row.revGrowth,
+          targetMargin: row.targetMargin,
+          exitMultiple: row.exitMultiple,
+          thesisNote: row.thesisNote ?? null,
+          updatedAt: row.updatedAt.toISOString(),
+        })),
+      };
+    },
+    fallback: () => null,
+  });
+}
 
 export async function generateMetadata({
   params,
@@ -44,10 +120,13 @@ export default async function InvestorProfilePage({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const entries = await getArenaPortfoliosByHandle(handle);
+  const [entries, cachedProfile] = await Promise.all([
+    getArenaPortfoliosByHandle(handle),
+    getCachedInvestorProfile(handle),
+  ]);
 
-  // Fetch user profile + any published Saved Theses for this investor handle
-  let profileOwner: { id: string; handle: string; avatarIcon: string } | null = null;
+  // Build published Saved Theses for this investor handle
+  const profileOwner = cachedProfile?.owner ?? null;
   let publishedTheses: Array<{
     ticker: string;
     name: string;
@@ -59,73 +138,39 @@ export default async function InvestorProfilePage({
     irrPct: number | null;
     fairValueToday: number | null;
   }> = [];
-  const db = getDb();
-  if (db) {
-    try {
-      const [owner] = await db
-        .select({
-          id: user.id,
-          handle: user.handle,
-          avatarIcon: user.avatarIcon,
-        })
-        .from(user)
-        .where(sql`lower(${user.handle}) = lower(${handle})`)
-        .limit(1);
-      if (owner && owner.handle) {
-        profileOwner = {
-          id: owner.id,
-          handle: owner.handle,
-          avatarIcon: owner.avatarIcon,
-        };
-        const rows = await db
-          .select()
-          .from(userValuationPresets)
-          .where(
-            and(
-              eq(userValuationPresets.userId, owner.id),
-              eq(userValuationPresets.isPublic, true)
-            )
-          )
-          .orderBy(desc(userValuationPresets.updatedAt))
-          .limit(12);
-        if (rows.length > 0) {
-          const index = await getFundamentalsIndex();
-          const byTicker = new Map(index.map((e) => [e.ticker, e]));
-          publishedTheses = rows.map((row) => {
-            const entry = byTicker.get(row.ticker);
-            const lens: SavedScenarioLens =
-              isScenarioLens(row.lens) ? row.lens : "fcf";
-            const proj = entry
-              ? computePresetExpectedReturn(
-                  {
-                    ticker: row.ticker,
-                    lens,
-                    revGrowth: row.revGrowth,
-                    targetMargin: row.targetMargin,
-                    exitMultiple: row.exitMultiple,
-                    thesisNote: row.thesisNote,
-                    updatedAt: row.updatedAt.toISOString(),
-                  },
-                  entry
-                )
-              : null;
-            return {
+  if (cachedProfile && cachedProfile.presets.length > 0) {
+    const index = await getFundamentalsIndex();
+    const byTicker = new Map(index.map((e) => [e.ticker, e]));
+    publishedTheses = cachedProfile.presets.map((row) => {
+      const entry = byTicker.get(row.ticker);
+      const lens: SavedScenarioLens =
+        isScenarioLens(row.lens) ? row.lens : "fcf";
+      const proj = entry
+        ? computePresetExpectedReturn(
+            {
               ticker: row.ticker,
-              name: entry?.name ?? row.ticker,
               lens,
               revGrowth: row.revGrowth,
               targetMargin: row.targetMargin,
               exitMultiple: row.exitMultiple,
-              thesisNote: row.thesisNote ?? null,
-              irrPct: proj?.irrPct ?? null,
-              fairValueToday: proj?.fairValueToday ?? null,
-            };
-          });
-        }
-      }
-    } catch {
-      // Public theses are optional
-    }
+              thesisNote: row.thesisNote,
+              updatedAt: row.updatedAt,
+            },
+            entry
+          )
+        : null;
+      return {
+        ticker: row.ticker,
+        name: entry?.name ?? row.ticker,
+        lens,
+        revGrowth: row.revGrowth,
+        targetMargin: row.targetMargin,
+        exitMultiple: row.exitMultiple,
+        thesisNote: row.thesisNote,
+        irrPct: proj?.irrPct ?? null,
+        fairValueToday: proj?.fairValueToday ?? null,
+      };
+    });
   }
 
   if (entries.length === 0 && !profileOwner) notFound();

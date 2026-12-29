@@ -4,7 +4,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { activeArenaEntryForUser } from "@/data/arena-entry";
 import { getDb } from "@/db";
 import { alertSubscriptions, arenaPortfolios, user } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import { arenaMonth } from "@/lib/arena-period";
 import {
   SettingsWorkspace,
@@ -26,7 +26,7 @@ export default async function SettingsPage() {
 
   try {
     const db = getDb();
-    const session = await getAuth().api.getSession({ headers: await headers() });
+    const session = await getServerSession(await headers());
     if (db && session?.user) {
       initialUserId = session.user.id;
       const normalizedEmail = session.user.email?.trim().toLowerCase() ?? "";

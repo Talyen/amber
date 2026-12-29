@@ -96,7 +96,7 @@ function createAuthInstance() {
     session: {
       cookieCache: {
         enabled: true,
-        maxAge: 300,
+        maxAge: 1800,
       },
     },
     socialProviders,
@@ -116,6 +116,17 @@ function createAuthInstance() {
 type AmberAuth = ReturnType<typeof createAuthInstance>;
 
 let cachedAuth: AmberAuth | null = null;
+
+const SESSION_TOKEN_COOKIE_RE = /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=/;
+
+export function hasSessionCookie(headers: Headers): boolean {
+  return SESSION_TOKEN_COOKIE_RE.test(headers.get("cookie") ?? "");
+}
+
+export async function getServerSession(headers: Headers) {
+  if (!hasSessionCookie(headers)) return null;
+  return getAuth().api.getSession({ headers });
+}
 
 export function getAuth(): AmberAuth {
   if (!cachedAuth) {

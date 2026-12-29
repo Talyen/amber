@@ -11,7 +11,7 @@ import {
   companies,
   user,
 } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import { isArenaHandleConflict } from "@/lib/arena-handle";
 import { arenaMonth, arenaPeriodBounds } from "@/lib/arena-period";
 import { parseArenaWeights } from "@/lib/arena-weights";
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   if (!session?.user) {
     return NextResponse.json(
       { error: "Please sign in to publish or rebalance an Arena portfolio." },

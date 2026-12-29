@@ -21,13 +21,13 @@ export async function GET(request: Request) {
     );
   }
 
-  const series = await getCompareHistory(tickers);
+  const series = await getCompareHistory(tickers, { omitGlobalCompaniesTag: true });
 
   return NextResponse.json(
     { series },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=86400",
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
       },
     }
   );

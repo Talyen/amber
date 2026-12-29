@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, desc, eq, exists, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { companies, userWatchlists } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import { parseWatchlistRequest } from "@/lib/watchlist-request";
 
 function selectTickers(db: NonNullable<ReturnType<typeof getDb>>, userId: string) {
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   if (!db) return NextResponse.json({ tickers: [], authenticated: false });
 
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getServerSession(request.headers);
     if (!session?.user) {
       return NextResponse.json({ tickers: [], authenticated: false });
     }
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
 
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }

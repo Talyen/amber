@@ -178,7 +178,7 @@ export function SignalFeed({
     if (watchlistOnly) {
       if (watchlist.tickers.length === 0) return null;
       return `/api/watchlist-news?tickers=${encodeURIComponent(
-        watchlist.tickers.slice(0, 14).join(",")
+        [...watchlist.tickers.slice(0, 14)].sort().join(",")
       )}&scope=watchlist`;
     }
     return `/api/watchlist-news?scope=market`;

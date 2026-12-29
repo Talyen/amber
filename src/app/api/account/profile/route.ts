@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { activeArenaEntryForUser, deleteActiveArenaEntry } from "@/data/arena-entry";
 import { getDb } from "@/db";
 import { alertSubscriptions, arenaPortfolios, user } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import { isArenaHandleConflict } from "@/lib/arena-handle";
 import { arenaMonth } from "@/lib/arena-period";
 import { normalizeAvatarId } from "@/lib/avatars";
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
 
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   if (!session?.user) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
@@ -66,7 +66,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
 
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
@@ -134,7 +134,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
 
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }

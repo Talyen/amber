@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { userSavedScreens } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import {
   MAX_SAVED_SCREENS,
   normalizeSavedScreenFilters,
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ authenticated: false, screens: [] });
   }
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getServerSession(request.headers);
     const userId = session?.user?.id;
     if (!userId) {
       return NextResponse.json({ authenticated: false, screens: [] });
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   if (!db) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   const userId = session?.user?.id;
   if (!userId) {
     return NextResponse.json({ error: "Sign in to save screens." }, { status: 401 });
@@ -102,7 +102,7 @@ export async function DELETE(request: Request) {
   if (!db) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   const userId = session?.user?.id;
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });

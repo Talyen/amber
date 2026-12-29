@@ -53,7 +53,7 @@ export async function GET(
       ? metricParam
       : "true-fcf";
 
-  const entries = await getFundamentalsIndex();
+  const entries = /^[A-Z0-9.-]{1,10}$/.test(normalized) ? await getFundamentalsIndex() : [];
   const entry = entries.find((e) => e.ticker === normalized);
 
   if (!entry) {
@@ -62,7 +62,7 @@ export async function GET(
       status: 404,
       headers: {
         "Content-Type": "image/svg+xml; charset=utf-8",
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": "public, max-age=300, s-maxage=3600",
       },
     });
   }

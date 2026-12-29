@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { userAlertPreferences } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 
 export interface AlertPreferencesPayload {
   watchlistDigest: boolean;
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ authenticated: false, preferences: DEFAULT_PREFS });
   }
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getServerSession(request.headers);
     const userId = session?.user?.id;
     if (!userId) {
       return NextResponse.json({ authenticated: false, preferences: DEFAULT_PREFS });
@@ -68,7 +68,7 @@ export async function PUT(request: Request) {
   if (!db) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   const userId = session?.user?.id;
   if (!userId) {
     return NextResponse.json({ error: "Sign in to update alert preferences." }, { status: 401 });

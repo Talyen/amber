@@ -3,7 +3,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { requestAlertConfirmation, saveVerifiedAlerts } from "@/data/alert-subscriptions";
 import { getDb } from "@/db";
 import { alertSubscriptions, companies, userWatchlists } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import { alertActionUrl, defaultAlertSender, escapeAlertHtml, filingAlertEmailIsVerified, sendAlertEmail } from "@/lib/alert-email";
 import { SITE_URL } from "@/lib/site";
 
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
   if (!db) return NextResponse.json({ tickers: [], authenticated: false });
 
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getServerSession(request.headers);
     const email = session?.user?.email?.trim().toLowerCase();
     if (!email) {
       return NextResponse.json({ tickers: [], authenticated: false });
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
   }
   let account: { id?: string; email: string; emailVerified: boolean } | undefined;
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getServerSession(request.headers);
     account = session?.user;
   } catch {
     // Email confirmation is available without an authenticated session.
@@ -213,7 +213,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
 
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   const email = session?.user?.email?.trim().toLowerCase();
   if (!email) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });

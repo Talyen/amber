@@ -62,13 +62,41 @@ import {
 const CATALOG_ERROR = "Could not load the company list.";
 const STARTER_TICKERS: string[] = [...STARTER_PORTFOLIO_TICKERS];
 
+interface PortfolioSignalsSnapshot {
+  key: string;
+  diffs: Array<{
+    id: string;
+    ticker: string;
+    filingType: string;
+    filingDate: string;
+    section: string;
+    materiality: string;
+    headline: string;
+    summary: string;
+  }>;
+  insiderBuys: Array<{
+    id: string;
+    ticker: string;
+    filingDate: string;
+    insiderName: string;
+    insiderTitle: string;
+    totalValue: number;
+  }>;
+}
+
 interface PortfolioAnalyzerProps {
   entries: PortfolioEntry[];
   valuationAsOf: number;
   partialCatalog?: boolean;
+  initialStarterSignals?: PortfolioSignalsSnapshot;
 }
 
-export function PortfolioAnalyzer({ entries, valuationAsOf, partialCatalog = false }: PortfolioAnalyzerProps) {
+export function PortfolioAnalyzer({
+  entries,
+  valuationAsOf,
+  partialCatalog = false,
+  initialStarterSignals,
+}: PortfolioAnalyzerProps) {
   const { data: session } = authClient.useSession();
   const sessionUserId = session?.user?.id ?? null;
   return (
@@ -77,6 +105,7 @@ export function PortfolioAnalyzer({ entries, valuationAsOf, partialCatalog = fal
       entries={entries}
       valuationAsOf={valuationAsOf}
       partialCatalog={partialCatalog}
+      initialStarterSignals={initialStarterSignals}
       sessionUserId={sessionUserId}
     />
   );
@@ -86,6 +115,7 @@ function PortfolioSession({
   entries: initialEntries,
   valuationAsOf,
   partialCatalog = false,
+  initialStarterSignals,
   sessionUserId,
 }: PortfolioAnalyzerProps & { sessionUserId: string | null }) {
   const watchlist = useWatchlist();
@@ -167,28 +197,9 @@ function PortfolioSession({
   const [portfolioSaveStatus, setPortfolioSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [portfolioSaveError, setPortfolioSaveError] = useState<string | null>(null);
   const [signalAttempt, setSignalAttempt] = useState(0);
-  const [signalsState, setSignalsState] = useState<{
-    key: string;
-    failed?: boolean;
-    diffs: Array<{
-      id: string;
-      ticker: string;
-      filingType: string;
-      filingDate: string;
-      section: string;
-      materiality: string;
-      headline: string;
-      summary: string;
-    }>;
-    insiderBuys: Array<{
-      id: string;
-      ticker: string;
-      filingDate: string;
-      insiderName: string;
-      insiderTitle: string;
-      totalValue: number;
-    }>;
-  }>({ key: "", diffs: [], insiderBuys: [] });
+  const [signalsState, setSignalsState] = useState<PortfolioSignalsSnapshot & { failed?: boolean }>(() =>
+    initialStarterSignals ?? { key: "", diffs: [], insiderBuys: [] }
+  );
 
   // Fetch signed-in user's Arena status banner
   useEffect(() => {
@@ -358,10 +369,11 @@ function PortfolioSession({
     [activeTickers, byTicker]
   );
 
-  const holdingsKey = holdings.map((h) => h.ticker).join(",");
+  const holdingsKey = [...holdings.map((h) => h.ticker)].sort().join(",");
   const holdingSignals = signalsState.key === holdingsKey ? signalsState : { failed: false, diffs: [], insiderBuys: [] };
+  const signalsResolved = signalsState.key === holdingsKey && !signalsState.failed;
   useEffect(() => {
-    if (!holdingsKey || waitingForAccount) return;
+    if (!holdingsKey || waitingForAccount || signalsResolved) return;
     const controller = new AbortController();
     fetch(`/api/portfolio/signals?tickers=${encodeURIComponent(holdingsKey)}`, {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
@@ -382,7 +394,7 @@ function PortfolioSession({
         if (!controller.signal.aborted) setSignalsState({ key: holdingsKey, failed: true, diffs: [], insiderBuys: [] });
       });
     return () => controller.abort();
-  }, [holdingsKey, waitingForAccount, signalAttempt]);
+  }, [holdingsKey, waitingForAccount, signalsResolved, signalAttempt]);
 
   const draft = useMemo<PortfolioDraft>(() => ({
     inputMode,

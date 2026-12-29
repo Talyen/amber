@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
-import { getPortfolioEntries } from "@/data/repository";
+import {
+  getFilingDiffsForTickers,
+  getInsiderTradesForTickers,
+  getPortfolioEntries,
+} from "@/data/repository";
 import { PortfolioAnalyzer } from "@/components/PortfolioAnalyzer";
 import { STARTER_PORTFOLIO_TICKERS } from "@/lib/portfolio-link";
 
@@ -14,8 +18,27 @@ export const metadata: Metadata = {
 };
 
 export default async function PortfolioPage() {
-  const { entries, valuationAsOf } = await getPortfolioEntries();
+  const starterTickers = [...STARTER_PORTFOLIO_TICKERS];
+  const [{ entries, valuationAsOf }, starterDiffs, starterInsiderBuys] = await Promise.all([
+    getPortfolioEntries(),
+    getFilingDiffsForTickers(starterTickers, 12),
+    getInsiderTradesForTickers(starterTickers, 8, true),
+  ]);
   const starterSet = new Set<string>(STARTER_PORTFOLIO_TICKERS);
   const starterEntries = entries.filter((entry) => starterSet.has(entry.ticker));
-  return <PortfolioAnalyzer entries={starterEntries} valuationAsOf={valuationAsOf} partialCatalog />;
+  const initialStarterSignals = {
+    key: starterEntries.map((entry) => entry.ticker).sort().join(","),
+    diffs: starterDiffs.map(({ id, ticker, filingType, filingDate, section, materiality, headline, summary }) =>
+      ({ id, ticker, filingType, filingDate, section, materiality, headline, summary })),
+    insiderBuys: starterInsiderBuys.map(({ id, ticker, filingDate, insiderName, insiderTitle, totalValue }) =>
+      ({ id, ticker, filingDate, insiderName, insiderTitle, totalValue })),
+  };
+  return (
+    <PortfolioAnalyzer
+      entries={starterEntries}
+      valuationAsOf={valuationAsOf}
+      partialCatalog
+      initialStarterSignals={initialStarterSignals}
+    />
+  );
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { userPortfolios, type UserPortfolioHoldingJson } from "@/db/schema";
-import { getAuth } from "@/lib/auth";
+import { getServerSession } from "@/lib/auth";
 import { MAX_PORTFOLIO_HOLDINGS, PORTFOLIO_HOLDING_LIMIT_MESSAGE } from "@/lib/portfolio-link";
 
 function normalizeHoldings(raw: unknown, inputMode: "dollars" | "weight"): UserPortfolioHoldingJson[] | null {
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ authenticated: false, portfolio: null });
   }
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getServerSession(request.headers);
     const userId = session?.user?.id;
     if (!userId) {
       return NextResponse.json({ authenticated: false, portfolio: null });
@@ -60,7 +60,7 @@ export async function PUT(request: Request) {
   if (!db) {
     return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
   }
-  const session = await getAuth().api.getSession({ headers: request.headers });
+  const session = await getServerSession(request.headers);
   const userId = session?.user?.id;
   if (!userId) {
     return NextResponse.json({ error: "Sign in to save your portfolio." }, { status: 401 });

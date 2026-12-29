@@ -61,11 +61,11 @@ export function CompareHistoryCharts({
     series: CompareCompanyHistory[];
     failed?: boolean;
   }>(() => ({
-    key: initialHistory.map((h) => h.ticker).join(","),
+    key: [...initialHistory.map((h) => h.ticker)].sort().join(","),
     series: initialHistory,
   }));
 
-  const tickerKey = tickers.join(",");
+  const tickerKey = [...tickers].sort().join(",");
   const historyResolved = historyState.key === tickerKey;
 
   useEffect(() => {
