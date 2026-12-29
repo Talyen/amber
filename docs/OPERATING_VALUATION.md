@@ -1,71 +1,108 @@
 # Amber's standard valuation
 
-Amber publishes one official result per issuer and listed share class. The result gives a five-year expected share price, fair value per share on the valuation date, and the highest entry price that would provide a 20% discount. All amounts are USD per share. If Amber cannot verify an estimate, the result gives the reason.
+Amber publishes one official valuation per issuer and listed share class, in USD per share. Each record reports three numbers:
 
-## How the estimate works
+- **Five-year target:** expected share price five years from the valuation date.
+- **Fair value:** the target discounted back to the valuation date (plus the present value of projected distributions where modeled).
+- **Entry ceiling:** the highest price that offers a 20% discount to fair value.
 
-| Business | Calculation | What to check |
+If Amber cannot verify the required inputs, it publishes the reason instead of an estimate.
+
+Price comparisons use one shared formula across the product:
+
+- `Discount = 1 - (price / fair value)`
+- `Upside = (fair value / price) - 1`
+
+For example, a $100 fair value sets an $80 entry ceiling (a 20% discount and 25% upside to fair value).
+
+Company pages, the Underpriced screener, Compare, Portfolio Analyzer, exports, embeds, the public REST API, and MCP all read the same published snapshot. Company pages also show the **implied five-year IRR** at the comparison close (including projected dividends for banks) and a **fundamental sensitivity range** from operating and discount-rate shocks. The Underpriced screener applies additional size, growth, and eligibility filters, so its list is smaller than the full set of valued companies. User-edited scenarios, saved theses, thesis alerts, and reverse DCF answer separate questions; resetting the official scenario restores the dated published estimate.
+
+## Valuation methods
+
+| Business type | Method | Primary inputs |
 | --- | --- | --- |
-| Profitable operating company | Start from the share price and a 10% annual reference path. Adjust the forecast using the company's revenue growth, margin change, price relative to operating earnings and share dilution compared with peers. Combine it with a growth-at-a-reasonable-price estimate when the inputs support it. The growth estimate can move the operating forecast by up to 40% of the starting share price. Discount the five-year target at 10% annually. | Check the valuation date, filing, method, and provisional status. A company outside the original healthy, growing research group can have an estimate with weaker supporting evidence. |
-| Deposit-taking bank with verified inputs | Start with tangible common equity per share. Project earnings from normalized returns on tangible equity. Estimate the dividend payout from three fiscal years of cash dividends paid to common shareholders divided by those years’ combined common earnings. Use 45% when the filings lack a complete, economically valid ratio. Retain capital for growth before paying dividends. Discount the five-year terminal price and the intervening distributions separately and add them. Optional model parameters also support partial franchise ROTCE persistence, through-the-cycle credit provision adjustments, and buyback accretion or dilution relative to tangible book value. | Preferred equity, goodwill and other intangible assets must be accounted for (preferred equity may be reconciled from total stockholders' equity minus unambiguous common equity components when corroborated by preferred stock disclosures, and goodwill plus finite-lived intangibles are accepted when indefinite-lived intangibles are absent). Missing inputs can prevent a valuation even for a large bank. |
-| Other or incomplete | Give the reason, including missing comparable filings, uncertain share basis, or unsupported business economics. A previous verified operating estimate may still be available on its original date. Dedicated challenger engines for REITs (`reit-ffo-v1`), insurers (`insurer-roe-v1`), unprofitable high-growth issuers (`growth-bridge-v1`), and nuanced operating companies (`operating-nuanced-v2`, using EV/EBIT, sector-shrunk peer medians, multi-year margin normalization, cash conversion, dividend present value, and a fundamental anchor) are available for out-of-sample cohort testing before any default cutover. | The company can still have financial statements, price data, sector multiples, and user scenarios. |
+| Profitable operating company | Operating and growth blend | Share price, revenue growth, operating margin change, price/EBIT, dilution, peers |
+| Deposit-taking bank | Tangible book and ROTCE | Tangible common equity, normalized ROTCE, common dividend payout |
+| Other or incomplete | Unvalued (reason published) | Prior dated operating estimate may still be shown if available |
 
-The company page rationale displays both the **implied five-year IRR** at the comparison close (including projected distributions for banks) and a **fundamental range** derived from non-price operating sensitivity shocks alongside discount-rate sensitivity.
+### Profitable operating companies
 
-A share with $100 of estimated fair value has an $80 entry ceiling. At $80 the discount is 20% and the upside to fair value is 25%. The company page and the Underpriced screener identify the comparison close. The screener applies additional size, growth and eligibility filters. Its list can be much smaller than the number of valued companies.
+1. Start from the current share price on a 10% annual reference path.
+2. Adjust the five-year forecast using revenue growth, operating margin change, price relative to operating earnings, and share dilution compared with peers.
+3. Blend with a growth-at-a-reasonable-price estimate when inputs support it (capped at 40% of the starting share price).
+4. Discount the five-year target at 10% per year to get fair value.
 
-Company pages, comparisons, Portfolio Analyzer, exports, embeds, the public API and MCP use the same published record. For programmatic use read `officialValuation.status`, then its value, date and method or its reason. `operatingValuation` and the deprecated `operatingValuationShadow` are compatibility fields for operating-company details. Amber's API policy requires at least 90 days' notice for an announced retirement. User-edited assumptions, saved theses, alerts against those theses, and reverse DCF each answer a separate question. Resetting the official scenario restores the dated estimate.
+Check the valuation date, source filing, method, and provisional flag. Companies outside the original large, growing research group have thinner historical evidence.
 
-## How a filing qualifies
+### Deposit-taking banks
 
-Amber requires a dated filing, comparable financial periods, a verified listed share class and a matching market close.
+1. Start from tangible common equity per share. Preferred equity, goodwill, and other intangibles must all be verified (preferred equity can be reconciled from total equity minus unambiguous common components when corroborated by disclosures; goodwill plus finite-lived intangibles are accepted when indefinite-lived intangibles are absent).
+2. Project earnings from normalized return on tangible common equity (ROTCE).
+3. Estimate the common dividend payout from three fiscal years of cash common dividends divided by combined common earnings, falling back to 45% when filings lack a complete, valid ratio. Retain capital for growth before paying dividends.
+4. Discount the five-year terminal price and interim distributions separately, then add them.
 
-- **Operating income.** If the standard subtotal is missing, Amber follows the calculation referenced or embedded in the filing. It reconciles pretax income, identified nonoperating items and their component amounts to the original consolidated statement for both periods, allowing for the issuer’s rounding. For newly discovered calculations it verifies the consolidated revenue line used for growth and margins. A mixed expense that cannot be separated can keep a company unvalued. An issuer line with an ambiguous name counts as nonoperating only after a review of its itemized breakdown. IBM’s “Other (income) and expense” is the one reviewed line.
-- **Revenue and margins.** When a US GAAP periodic filing gives competing revenue amounts for either comparable period, Amber follows the primary income statement’s calculation to identify the revenue line used in operating income. It verifies that line in both periods before measuring sales growth and operating margin. An unresolved conflict withholds the new estimate.
-- **Common stock.** The filing cover can distinguish a direct common listing from notes or a separately listed preferred security. For a single listed preferred series, Amber requires a filed preferred claim no larger than 5% of common market cap. This is a coverage safeguard. Ambiguous instruments, unverified preferred claims and unresolved common classes still require separate evidence. Both periods’ earnings and diluted EPS must corroborate a unit correction. A split after period end also needs matching exchange price history. When a filing reports diluted shares only by class, Amber uses the listed class’s count if consolidated net income divided by that count gives the class’s reported diluted EPS in both periods. Visa’s class A count qualifies because it includes the other classes as converted.
-- **Bank intangibles.** JPMorgan and Wells Fargo print other intangible balances without tagging them. Amber uses reviewed amounts recorded by filing accession, and only while the filing’s tagged goodwill matches. A new filing withholds the bank until its balance is reviewed. Wells Fargo’s amount includes intangibles held by consolidated portfolio companies and excludes mortgage servicing rights.
-- **Foreign statements.** Amber reads timely 20-F, 40-F and interim 6-K filings. It can join earnings and per-share tables in consolidated quarterly statements, matching their dates, currencies, units and diluted EPS. It verifies the listed receipt ratio against the filing and converts both periods using the same dated USD exchange rate. If the index mixes an ADR price with ordinary shares, a separate dated filing must reconcile issued shares, treasury shares and voting rights. A fair value can qualify while balance-sheet health or shortlist eligibility remains unverified.
+Optional model parameters also support partial franchise ROTCE persistence, through-the-cycle credit provision adjustments, and buyback accretion or dilution relative to tangible book value. Missing equity or intangible inputs can withhold a valuation even for a large bank.
 
-Amber calculates headline market cap by multiplying the listed price by outstanding shares expressed in that security’s units. Filing history and per-share forecasts use the applicable period’s diluted shares in the same units. The share registry records each corrected issuer, receipt ratio, outstanding-share measurement date, publication date and filing links. GSK, Haleon, JD.com, KE Holdings, Li Auto, Tenaris and TIM Brasil needed receipt conversions. Embraer’s November 16 ADS split changed each receipt from four ordinary shares to one. Rio Tinto’s group cap includes its two economically equivalent listed classes. Sandisk’s annual, trailing and quarterly denominators reflect its eight-for-one split when paired with a post-split quote. [Listed-share evidence](../src/data/verified-listed-shares.json), [Split evidence](../src/data/verified-share-splits.json)
+### Unvalued companies and challenger models
 
-### TSMC and Anthropic coverage
+When comparable filings, share basis, or business economics cannot be verified, Amber withholds the estimate and records the reason. Financial statements, price history, sector multiples, and custom user scenarios remain available.
 
-TSMC trades in New York as TSM. The 20-F cover footnote identifies the depositary listing, and the filing specifies five common shares per ADS. The quarterly forecast uses the consolidated TWD income statement and the diluted EPS note for the same quarter and prior-year quarter. The company ledger uses the 2025 annual filing’s NT$31.37 per USD translation for its three comparative years. Trailing amounts combine annual and nine-month figures in TWD before translation at the December 1 FX rate. [Annual filing](https://www.sec.gov/Archives/edgar/data/1046179/000162828026025362/tsm-20251231.htm), [Quarterly filing](https://www.sec.gov/Archives/edgar/data/1046179/000104617926000801/a2026q3consolidatedreport-.htm)
+Dedicated challenger engines for REITs (`reit-ffo-v1`), insurers (`insurer-roe-v1`), unprofitable high-growth issuers (`growth-bridge-v1`), and nuanced operating companies (`operating-nuanced-v2`) run only in out-of-sample cohort testing and do not replace the default models until validated.
 
-Anthropic trades on Nasdaq as ANT. Its November prospectus supplies three fiscal years and the nine-month comparison through September. The ledger uses the historical balance sheet and weighted-average shares. The initial market cap uses the post-offering Class A and Class N economic shares, including the exercised overallotment. It excludes the wholly owned subsidiary’s Class N shares and the two shares without economic rights. The prospectus supplies financial history while the operating model awaits an eligible periodic filing. [Final prospectus, capitalization and financial statements](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm), [Closing announcement](https://www.anthropic.com/news/ipo-close)
+## Reading the API
 
-## What the historical tests support
+For programmatic access, read `officialValuation.status`, then use its value, date, and method (or its `reason` when unavailable). `operatingValuation` and the deprecated `operatingValuationShadow` remain as compatibility fields for operating-company details. Amber gives at least 90 days' notice before retiring any public API field.
 
-On 80 matched large-company observations across eight overlapping dates, the operating candidate's average absolute five-year price error was $64.58 per $100 of starting price, versus $78.92 for fixed 8% annual growth and $73.50 for 10%. The five-largest-company subset also favored the model. The separate test of individual stock picks was mixed. The expanded set of peers and companies has less historical evidence than the original group. [Operating research decision and evidence](VALUATION_RESEARCH.md)
+## Filing and share-basis rules
 
-The bank replay uses the latest quarterly balance sheet available on each June formation date, as the published model does. Both versions use identical filings, prices and capital assumptions. Across 18 of 56 candidate observations (three banks, seven overlapping June dates from 2015 through 2021), using filed payouts reduced mean absolute five-year share-price error from $34.01 to $29.56 per $100 of starting price. Each date receives equal weight, and each bank within a date receives equal weight. Only two banks supplied enough dividend history to change a forecast. [Bank development results](../research/valuation/bank-largecap-development-receipt.json)
+Every published estimate requires a dated filing, comparable financial periods, a verified listed share class, and a matching market close.
 
-A second check started with all 122 common equity holdings in the regional-bank ETF KRE’s March 2020 filing and excluded previously tested issuers. Eleven banks supported a June 2020 forecast. Ten had a June 2025 closing price independently confirmed against the fund’s reported position in the same share class. The filed payout changed six forecasts. Five moved closer to the realized price and one moved farther away. Mean absolute error fell from $71.05 to $63.43 per $100 of starting price. The fixed payout underestimated all ten terminal prices. The revised model underestimated eight. The small samples, incomplete filing coverage and single regional-bank formation date limit generalization. Both tests measure share prices and exclude dividends from the realized outcome. [Regional-bank inputs and exclusions](../research/valuation/bank-regional-development-panel.json), [Scored results](../research/valuation/bank-regional-development-receipt.json)
+- **Operating income and revenue:** If the standard operating income subtotal is missing, Amber follows the filing's own calculation and reconciles pretax income and nonoperating items back to the consolidated statement for both periods (within issuer rounding). Ambiguous lines are excluded unless their itemized breakdown has been reviewed (currently IBM's "Other (income) and expense"). When a US GAAP filing reports competing revenue figures, Amber uses the line tied to operating income on the primary income statement, or withholds the estimate if unresolved.
+- **Share class, units, and splits:** Amber separates direct common listings from debt notes and preferred stock. A single listed preferred series is allowed only when its filed claim is at most 5% of common market cap. Any unit or split adjustment must reconcile with reported earnings, diluted EPS, and exchange prices across both periods. For multi-class issuers that report diluted shares by class, Amber uses the listed class count only when consolidated net income divided by that count matches reported diluted EPS in both periods (for example, Visa's as-converted Class A count).
+- **Foreign filings and ADRs:** Amber reads timely 20-F, 40-F, and interim 6-K filings, verifies depositary receipt ratios against the filing, and translates both comparable periods using the same dated USD exchange rate. If an index mixes an ADR price with ordinary shares, a dated filing must reconcile issued shares, treasury shares, and voting rights.
+- **Untagged bank intangibles:** JPMorgan and Wells Fargo print other intangible balances without XBRL tags. Amber uses reviewed figures keyed by filing accession in [`verified-bank-intangibles.json`](../src/data/verified-bank-intangibles.json) while tagged goodwill matches, and withholds new filings until reviewed.
+- **Share registries:** Headline market cap multiplies the listed price by outstanding shares in that security's units; per-share forecasts use diluted shares in the same units. Verified receipt conversions, post-split denominators, dual-class adjustments, and special filing cases (such as TSMC's 20-F/6-K ADS translation and Anthropic's IPO prospectus) are tracked in [`verified-listed-shares.json`](../src/data/verified-listed-shares.json) and [`verified-share-splits.json`](../src/data/verified-share-splits.json).
 
-To reproduce either set of scores, pass its development panel and an output path to `node --experimental-strip-types scripts/valuation-bank-benchmark.ts`. The receipts include both payout assumptions’ five-year targets for every matched observation.
+## Historical test summary
+
+All errors below are mean absolute five-year share-price errors per $100 of starting price, measured against fixed-growth baselines on point-in-time filings.
+
+| Cohort | Sample | Model MAE | Baseline MAE | Notes and evidence |
+| --- | --- | ---: | ---: | --- |
+| Large operating companies | 80 matched obs. (8 overlapping dates) | $64.58 | $73.50 (10%) / $78.92 (8%) | Top-5 subset also favored the model; individual stock picks were mixed. [Research decision](VALUATION_RESEARCH.md) |
+| Large-cap banks | 18 of 56 obs. (3 banks, 7 June dates 2015 to 2021) | $29.56 | $34.01 (fixed payout) | Equal weight per date and bank; only 2 banks had enough dividend history to change forecasts. [Receipt](../research/valuation/bank-largecap-development-receipt.json) |
+| Regional banks (KRE) | 10 matched obs. (June 2020 to June 2025) | $63.43 | $71.05 (fixed payout) | Filed payout changed 6 forecasts (5 closer, 1 farther); revised model underestimated 8 of 10 vs. 10 of 10 for fixed payout. [Panel](../research/valuation/bank-regional-development-panel.json), [receipt](../research/valuation/bank-regional-development-receipt.json) |
+
+**Limits to keep in mind:** Small samples, overlapping formation dates, incomplete filing coverage, and a single regional-bank formation date limit generalization. Both bank tests score share prices alone and exclude dividends from realized outcomes.
+
+To reproduce either bank benchmark, pass its panel file and an output path to `node --experimental-strip-types scripts/valuation-bank-benchmark.ts`.
 
 ## Rules for changing the method
 
-Keep one official answer per security. The calculation, the rule that selects a method by business type, and the reader that serves the published result stay in distinct roles: a page reads the result, and a refresh invokes the engine.
-
-- **Five-year target** means the expected price of one share at the end of year five. Track dividends separately when scoring total shareholder returns. Express both the forecast and observed price on a verified comparable share basis.
-- **Fair value** is the model's estimate at the valuation date. For the released operating method, preserve the calculation that discounts the five-year target at the stated hurdle rate. Where a method explicitly values interim distributions, reconcile their present value and the terminal value. Document how much comes from each.
-- **Price comparison** uses one shared calculation. Discount is `1 − price / fair value`. Upside is `fair value / price − 1`. A $100 fair value gives an $80 entry ceiling at a 20% margin of safety and 25% upside at that price. Retain the original close and its date. A later quote can produce a dated comparison after identity and split checks. If comparability is uncertain, show the last verified comparison with its date.
-- **A new method** needs a distinct economic reason, obtainable inputs and a historical comparison. Document its selection rule before observing outcomes. Use the coverage report (`pnpm valuation:coverage`) to choose which gap to close next.
-- **Historical tests** use point-in-time filings and the share class available on each forecast date. Compare matched five-year price errors against the fixed 8% and 10% paths, report the largest issuers separately, evaluate the 20% discount calls separately, and report missing outcomes, delistings, mergers and repeated issuers.
-- **Refreshes** publish a whole version atomically and reproduce the same output from the same inputs. A failed refresh leaves the last verified snapshot in place with its original date.
+- **Keep roles separate:** Calculators compute estimates, selection rules map business types to methods, and pages only read published snapshots. Keep one official answer per security.
+- **Keep definitions stable:** The five-year target is always price per share (track dividends separately when scoring total returns). Fair value always discounts the target at the stated hurdle rate, documenting terminal and distribution components separately where both are modeled.
+- **Use one price comparison:** Always compute discount and upside with the shared formulas, keep the original close and date, and only update comparisons against newer quotes after identity and split checks.
+- **Require pre-registered evidence:** Any new method needs a distinct economic rationale, obtainable inputs, a selection rule documented before seeing outcomes, and point-in-time historical tests. Compare matched five-year errors against 8% and 10% paths, report the largest issuers and 20% discount calls separately, and disclose missing outcomes, delistings, mergers, and repeated issuers. Run `pnpm valuation:coverage` to prioritize coverage gaps.
+- **Publish atomically:** Identical inputs must reproduce identical output. A failed refresh leaves the last verified snapshot in place with its original date.
 
 ## Publication and recovery
 
-The [hosted valuation refresh](../.github/workflows/valuation-refresh.yml) captures the listed Amber universe, SEC filing data and exchange closes. It calculates and validates the operating and bank records before publishing a combined snapshot to the `valuation-data` branch. The application reads this snapshot with caching. The application release also bundles verified data for recovery. The refresh compares every official result in the live search index with the publication. If a provider omits a closing observation on a repeat run, Amber can recover a previously verified close only for that same session, filing and security after checking the current listing and split history. Valuation publication and lookup can run without Neon. Product pages can consult the database separately for company fundamentals and user accounts.
+The [hosted valuation refresh](../.github/workflows/valuation-refresh.yml) collects the listed Amber universe, SEC filings, and exchange closes, runs and validates the operating and bank models, and publishes a combined snapshot to the `valuation-data` branch. The app reads this snapshot through cached fetches and also bundles verified data in releases for recovery. Publication and lookup run without Neon.
 
-The data branch keeps `latest.json` and the prior publication in `previous.json`. To roll back, use a clean checkout of that branch, verify the date and contents of the desired snapshot, restore the verified version as `latest.json`, and commit and push normally. Refresh the same product caches used by the scheduled job and verify the public company and screener endpoints against the restored file. The application release commit and the data publication commit identify different changes.
+If a price provider omits a closing quote on a repeat run, Amber can reuse a previously verified close only for the exact same session, filing, and security after rechecking listing and split history.
 
-For the original registered research cohorts, follow the [private evidence recovery instructions](VALUATION_RESEARCH_RECOVERY.md). Their frozen forecasts and model definitions support historical review.
+### Roll back a bad publication
+
+The `valuation-data` branch keeps `latest.json`, `previous.json`, and the matching compressed inputs (`operating-inputs.json.gz`, `bank-inputs.json.gz`). To roll back:
+
+1. Start from a clean checkout of `valuation-data` and verify the date and contents of the known-good snapshot.
+2. Restore both `latest.json` and the two compressed input files from that same commit (so replay stays intact).
+3. Commit and push normally.
+4. Refresh the product caches used by the scheduled job and verify the company and screener endpoints against the restored file.
 
 ### Replay a publication
 
-From a clean application checkout at the generating revision, use Node 24, Git and an empty output directory. Fetch the data branch and set `DATA_REV` to the data commit being checked. The workflow run identifies the corresponding application revision. The two compressed files contain the normalized public inputs used by the calculators.
+From a clean app checkout at the generating revision (identified in the workflow run), with Node 24 and Git installed:
 
 ```sh
 git fetch origin valuation-data
@@ -80,4 +117,6 @@ git show "$DATA_REV:latest.json" > "$out/expected.json"
 node --experimental-strip-types scripts/valuation-verify-replay.ts "$out/expected.json" "$out/replay.json"
 ```
 
-The replay comparison checks every field and number sign, with absolute and relative numerical tolerances of 1e-12 for differences in floating-point calculations across platforms. Byte comparison is also useful when replaying on the original runner. During a rollback, restore both compressed inputs from the same known-good commit as the snapshot. This preserves replay for the restored publication.
+The verifier checks every field and sign within an absolute and relative tolerance of `1e-12` for cross-platform floating-point differences.
+
+For the archived research cohorts, see the [research recovery guide](VALUATION_RESEARCH_RECOVERY.md).
