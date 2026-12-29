@@ -7,15 +7,12 @@ const nextConfig: NextConfig = {
   // Only the offline Playwright build uses synthetic quote dates.
   ...(process.env.AMBER_BROWSER_FIXTURE_BUILD === "1" && !process.env.VERCEL && {
     env: { AMBER_OFFLINE_BROWSER_BUILD: "1" },
-    // CI runs `pnpm lint` and `pnpm typecheck` separately; skip duplicating them in the fixture build.
-    eslint: { ignoreDuringBuilds: true },
+    // CI runs `pnpm lint` and `pnpm typecheck` separately; skip duplicating typecheck in the fixture build.
     typescript: { ignoreBuildErrors: true },
-    webpack(config, { webpack }) {
-      config.plugins.push(new webpack.NormalModuleReplacementPlugin(
-        /^@\/data\/generated\/companies\.json$/,
-        require.resolve("./tests/browser/scenario-companies.ts"),
-      ));
-      return config;
+    turbopack: {
+      resolveAlias: {
+        "@/data/generated/companies.json": "./tests/browser/scenario-companies.ts",
+      },
     },
   }),
   reactStrictMode: true,
@@ -38,11 +35,29 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
+        source: "/((?!embed(?:/|$)).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+          },
+        ],
+      },
+      {
         source: "/embed/:path*",
         headers: [
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors *",
+            value: "frame-ancestors *; base-uri 'self'; object-src 'none'",
           },
         ],
       },

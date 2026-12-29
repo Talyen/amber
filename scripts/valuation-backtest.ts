@@ -4,6 +4,8 @@ import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import ts from "typescript";
+import { isExportDeclaration, isImportDeclaration, isStringLiteral, SyntaxKind } from "typescript/ast";
+import { collectImportedFiles, withTsSourceParser } from "./ts-source-parse.ts";
 import { compareForecasts, isDate, panelWindow, prepareBacktestBaseline, primaryMetrics, readObservations } from "./valuation-backtest-metrics.ts";
 import type { BacktestEngine, PrimaryMetric } from "./valuation-backtest-metrics.ts";
 import { frozenResearchForecasts, qualifyResearch, readDecisionRule, researchDecisionFingerprint, validationInventoryCoverage,
@@ -77,21 +79,23 @@ const hash = (value: string | Buffer) => createHash("sha256").update(value).dige
 const overlapping = (a: Window, b: Window) => a.from <= b.through && b.from <= a.through;
 function scorerDigest() {
   const localSources = new Map<string, string>();
-  const collect = (path: string) => {
-    const key = relative(repo, path);
-    if (localSources.has(key)) return;
-    const source = readFileSync(path, "utf8");
-    localSources.set(key, hash(source));
-    for (const statement of ts.createSourceFile(path, source, ts.ScriptTarget.Latest).statements) {
-      const runtimeImport = ts.isImportDeclaration(statement) && !statement.importClause?.isTypeOnly;
-      const runtimeExport = ts.isExportDeclaration(statement) && !statement.isTypeOnly;
-      if ((runtimeImport || runtimeExport) && statement.moduleSpecifier &&
-          ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text.startsWith(".")) {
-        collect(resolve(dirname(path), statement.moduleSpecifier.text));
+  withTsSourceParser((parse) => {
+    const collect = (path: string) => {
+      const key = relative(repo, path);
+      if (localSources.has(key)) return;
+      const source = readFileSync(path, "utf8");
+      localSources.set(key, hash(source));
+      for (const statement of parse(path, source).statements) {
+        const runtimeImport = isImportDeclaration(statement) && statement.importClause?.phaseModifier !== SyntaxKind.TypeKeyword;
+        const runtimeExport = isExportDeclaration(statement) && !statement.isTypeOnly;
+        if ((runtimeImport || runtimeExport) && statement.moduleSpecifier &&
+            isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text.startsWith(".")) {
+          collect(resolve(dirname(path), statement.moduleSpecifier.text));
+        }
       }
-    }
-  };
-  collect(fileURLToPath(import.meta.url));
+    };
+    collect(fileURLToPath(import.meta.url));
+  });
   return hash(JSON.stringify({ typescript: ts.version, files: [...localSources.entries()].sort(([a], [b]) => a.localeCompare(b)) }));
 }
 
@@ -115,19 +119,21 @@ function writeJson(path: string, value: unknown) {
 
 function freezeModel(root: string, store: string): Model {
   const sources = new Map<string, Buffer>();
-  function collect(path: string) {
-    const key = relative(root, path);
-    if (key.startsWith("../") || isAbsolute(key)) throw new Error(`Model dependency escapes the source directory: ${key}`);
-    if (sources.has(key)) return;
-    const contents = readFileSync(path);
-    sources.set(key, contents);
-    for (const { fileName } of ts.preProcessFile(contents.toString("utf8"), true).importedFiles) {
-      if (!fileName.startsWith(".")) throw new Error(`Model dependency must be bundled with its source: ${fileName}`);
-      collect(resolve(dirname(path), fileName));
+  withTsSourceParser((parse) => {
+    function collect(path: string) {
+      const key = relative(root, path);
+      if (key.startsWith("../") || isAbsolute(key)) throw new Error(`Model dependency escapes the source directory: ${key}`);
+      if (sources.has(key)) return;
+      const contents = readFileSync(path);
+      sources.set(key, contents);
+      for (const fileName of collectImportedFiles(parse, path, contents.toString("utf8"))) {
+        if (!fileName.startsWith(".")) throw new Error(`Model dependency must be bundled with its source: ${fileName}`);
+        collect(resolve(dirname(path), fileName));
+      }
     }
-  }
 
-  collect(resolve(root, entry));
+    collect(resolve(root, entry));
+  });
   const files = Object.fromEntries([...sources.keys()].sort().map((key) => [key, hash(sources.get(key)!)]));
   const digest = hash(JSON.stringify(files));
   for (const [key, contents] of sources) {

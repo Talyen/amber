@@ -230,7 +230,7 @@ export async function POST(request: Request) {
         );
       }
 
-      revalidateTag("arena");
+      revalidateTag("arena", { expire: 0 });
       revalidatePath("/arena");
       revalidatePath(`/arena/${existing.id}`);
       if (existing.handle) revalidatePath(`/u/${existing.handle}`);
@@ -289,7 +289,7 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    revalidateTag("arena");
+    revalidateTag("arena", { expire: 0 });
     revalidatePath("/arena");
     revalidatePath(`/u/${handle}`);
 

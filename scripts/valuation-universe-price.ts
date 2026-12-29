@@ -38,7 +38,7 @@ assert.ok(Number.isFinite(Date.parse(input.cutoffUtc)) && Date.parse(input.cutof
 assert.ok(input.companies.length >= 20, "The operating valuation requires at least 20 qualified peers.");
 assert.ok(Array.isArray(input.captures) && input.captures.length > 0);
 for (const company of input.companies) {
-  assert.ok(/^[A-Z0-9.\-]+$/.test(company.ticker) && /^\d{10}$/.test(company.issuerId));
+  assert.ok(/^[A-Z0-9.-]+$/.test(company.ticker) && /^\d{10}$/.test(company.issuerId));
   assert.ok(Number.isFinite(company.capitalizationUsd) && company.capitalizationUsd > 0 && company.netIncomeUsd > 0);
   assert.ok(company.filing.accession && Date.parse(company.filing.acceptedAt) <= Date.parse(input.cutoffUtc));
 }

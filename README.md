@@ -22,7 +22,7 @@ See [Designing Amber](docs/DESIGN.md) for how we organize research, interactions
 
 ## Stack
 
-- **App & Hosting:** Next.js 15 (App Router, TypeScript) on Vercel
+- **App & Hosting:** Next.js 16 (App Router, TypeScript) on Vercel
 - **Database & Auth:** Neon Postgres (Drizzle ORM) + Better Auth
 - **Styling & Visuals:** Tailwind CSS v4, custom precision SVG charts, `Inter` + `JetBrains Mono` (`tabular-nums`), adaptive light/dark tokens, 2× PNG card exports
 - **Batch Pipeline:** Free SEC EDGAR XBRL, Form 4, Form 8-K, and 2-stage 10-K/10-Q prose diff pipelines run after each US trading day via GitHub Actions ([`.github/workflows/ingest-filings.yml`](.github/workflows/ingest-filings.yml)) - zero live LLM calls on user page loads
@@ -45,7 +45,7 @@ pnpm exec playwright install chromium
 pnpm lint && pnpm typecheck && pnpm test && pnpm test:python && pnpm build:fixture && pnpm test:browser
 ```
 
-`test:python` runs the valuation/filing-parser tests (which need Python 3.11 with `lxml`, `numpy`, `openpyxl`, `xlrd`) and the Python client tests in `clients/python/tests`.
+`test:python` runs the valuation/filing-parser tests (which need Python 3.13 with `lxml`, `numpy`, `openpyxl`, `xlrd`) and the Python client tests in `clients/python/tests`.
 
 This suite runs in CI on pull requests and pushes to `main`. Run the relevant parts locally before pushing directly to `main`.
 

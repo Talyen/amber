@@ -7,7 +7,7 @@ const COMPARE_PATH_RE = /^\/compare\/([^/]+)\/?$/;
 const TICKER_PATH_RE = /^\/t\/([^/]+)(\/.*)?$/;
 const TICKER_SEGMENT_RE = /^[A-Za-z0-9.-]{1,10}$/;
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isRead = request.method === "GET" || request.method === "HEAD";
   const wantsMarkdown = isRead && !request.headers.has("rsc") && prefersMarkdown(request.headers.get("accept"), "text/html");
@@ -17,6 +17,7 @@ export function middleware(request: NextRequest) {
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
         "Cache-Control": "no-store",
+        "Vercel-CDN-Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
         Vary: "Accept, RSC",
         Link: AGENT_DISCOVERY_LINKS,
       },
@@ -51,7 +52,7 @@ export function middleware(request: NextRequest) {
   }
 
   // Unmatched document URLs can fall back to a Markdown 404 after Next.js has
-  // checked the actual routes. Only middleware can set the fallback flag.
+  // checked the actual routes. Only proxy can set the fallback flag.
   const headers = new Headers(request.headers);
   headers.delete("x-amber-markdown-fallback");
   if (wantsMarkdown) headers.set("x-amber-markdown-fallback", "1");

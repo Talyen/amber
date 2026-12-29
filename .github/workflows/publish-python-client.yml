@@ -24,7 +24,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.13"
 
       - name: Run Python client unit tests
         run: PYTHONPATH=clients/python python3 -B -m unittest discover -s clients/python/tests

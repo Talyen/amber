@@ -8,7 +8,7 @@ type SymbolListing = { act_symbol: string; security_name: string | null; listing
 type Quote = { act_symbol: string; date: string; close: string; volume: string };
 type Response<Row> = { repository_owner: string; repository_name: string; query_execution_status: string; sql_query: string; rows: Row[] };
 
-export const lookupTicker = /^[A-Z0-9.\-]{1,12}$/;
+export const lookupTicker = /^[A-Z0-9.-]{1,12}$/;
 export const heldQuotePage = /^held-quotes-\d{2}\.json$/;
 const symbolPage = /^held-symbols-\d{2}\.json$/;
 

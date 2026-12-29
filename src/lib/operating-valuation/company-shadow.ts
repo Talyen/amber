@@ -58,7 +58,7 @@ export function validatePublishedOperatingBook(book: typeof PublishedBook) {
   assert.ok(book.benchmarkRate > -1 && book.minimumDiscount > 0 && book.minimumDiscount < 1);
   const identities = new Set<string>();
   for (const company of book.valued) {
-    assert.ok(company.status === "valued" && /^[A-Z0-9.\-]+$/.test(company.ticker) && /^\d{10}$/.test(company.issuerId));
+    assert.ok(company.status === "valued" && /^[A-Z0-9.-]+$/.test(company.ticker) && /^\d{10}$/.test(company.issuerId));
     const identity = company.ticker + "/" + company.issuerId;
     assert.ok(!identities.has(identity), `Duplicate operating valuation identity: ${identity}`);
     identities.add(identity);

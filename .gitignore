@@ -31,9 +31,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# eslint
-.eslintcache
-
 # Playwright reports
 /test-results/
 /playwright-report/

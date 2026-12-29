@@ -91,7 +91,7 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
   const operatingTickers = new Set<string>();
   for (const row of [...book.valued, ...book.withheld]) {
     const id = `${row.ticker}/${row.issuerId}`;
-    if (!/^[A-Z0-9.\-]+$/.test(row.ticker) || identities.has(id) || operatingTickers.has(row.ticker)) throw new Error("Invalid valuation identity.");
+    if (!/^[A-Z0-9.-]+$/.test(row.ticker) || identities.has(id) || operatingTickers.has(row.ticker)) throw new Error("Invalid valuation identity.");
     identities.add(id);
     operatingTickers.add(row.ticker);
     if ("reason" in row) {
@@ -126,7 +126,7 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
   const bankIds = new Set<string>();
   for (const row of [...snapshot.bank.valuations, ...snapshot.bank.unavailable]) {
     const id = `${row.ticker}/${row.issuerId}`;
-    if (!/^[A-Z0-9.\-]+$/.test(row.ticker) || !/^\d{10}$/.test(row.issuerId) || bankIds.has(id) ||
+    if (!/^[A-Z0-9.-]+$/.test(row.ticker) || !/^\d{10}$/.test(row.issuerId) || bankIds.has(id) ||
         !identities.has(id)) {
       throw new Error("Invalid bank valuation identity.");
     }
@@ -157,7 +157,7 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
     const reitIds = new Set<string>();
     for (const row of [...snapshot.reit.valuations, ...snapshot.reit.unavailable]) {
       const id = `${row.ticker}/${row.issuerId}`;
-      if (!/^[A-Z0-9.\-]+$/.test(row.ticker) || !row.issuerId || !/^\d{10}$/.test(row.issuerId) || reitIds.has(id)) {
+      if (!/^[A-Z0-9.-]+$/.test(row.ticker) || !row.issuerId || !/^\d{10}$/.test(row.issuerId) || reitIds.has(id)) {
         throw new Error("Invalid REIT valuation identity.");
       }
       reitIds.add(id);

@@ -1,3 +1,4 @@
+import { metric } from "@vercel/functions";
 import { gte, or } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
@@ -31,6 +32,7 @@ async function findRecentlyChangedFilingOrInsiderTickers(): Promise<string[]> {
 }
 
 export async function POST(request: Request) {
+  const startedAt = performance.now();
   const secret = process.env.REVALIDATE_SECRET;
   if (!secret) {
     return NextResponse.json(
@@ -69,8 +71,10 @@ export async function POST(request: Request) {
   }
 
   if (scope === "universe") {
-    revalidateTag("company-universe");
+    revalidateTag("company-universe", { expire: 0 });
     revalidatePath("/api/search-index/compact");
+    metric("revalidate.requests", 1, { scope, outcome: "ok" });
+    metric("revalidate.duration_ms", performance.now() - startedAt, { scope });
     return NextResponse.json({ revalidated: true, scope });
   }
 
@@ -80,7 +84,7 @@ export async function POST(request: Request) {
   // Valuation publication does not change quote or SEC caches.
   if (scope !== "filings") {
     clearValuationSnapshotMemoryCache();
-    revalidateTag("valuation-snapshot");
+    revalidateTag("valuation-snapshot", { expire: 0 });
     pathsToRevalidate.add("/portfolio");
     pathsToRevalidate.add("/api/search-index");
     pathsToRevalidate.add("/api/search-index/explore");
@@ -91,12 +95,12 @@ export async function POST(request: Request) {
   if (scope !== "valuations") {
     const changed = tickers ?? (await findRecentlyChangedFilingOrInsiderTickers());
     for (const prefix of new Set(changed.map(ticker => ticker[0]))) {
-      revalidateTag(`market-group-${prefix}`);
+      revalidateTag(`market-group-${prefix}`, { expire: 0 });
     }
-    if (!tickers || scope !== "filings") revalidateTag("companies");
-    revalidateTag("filings");
-    revalidateTag("insiders");
-    revalidateTag("arena");
+    if (!tickers || scope !== "filings") revalidateTag("companies", { expire: 0 });
+    revalidateTag("filings", { expire: 0 });
+    revalidateTag("insiders", { expire: 0 });
+    revalidateTag("arena", { expire: 0 });
     pathsToRevalidate.add("/");
     pathsToRevalidate.add("/feed");
     pathsToRevalidate.add("/feed.xml");
@@ -106,7 +110,7 @@ export async function POST(request: Request) {
     pathsToRevalidate.add("/api/search-index");
     pathsToRevalidate.add("/api/search-index/explore");
     if (!skipUniverse) {
-      revalidateTag("company-universe");
+      revalidateTag("company-universe", { expire: 0 });
       pathsToRevalidate.add("/api/search-index/compact");
     }
     pathsToRevalidate.add("/api/search-index/compare");
@@ -119,5 +123,7 @@ export async function POST(request: Request) {
     revalidatePath(path);
   }
 
+  metric("revalidate.requests", 1, { scope, outcome: "ok" });
+  metric("revalidate.duration_ms", performance.now() - startedAt, { scope });
   return NextResponse.json({ revalidated: true, scope, ...(tickers ? { tickers } : {}) });
 }

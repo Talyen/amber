@@ -100,7 +100,7 @@ export async function readOriginalFundFiling(fund: FundIdentity, reportDate: str
     const directory = `${origin}/Archives/edgar/data/${fund.cik}/${accession.replaceAll("-", "")}/`;
     assert.equal(indexUrl, `${directory}${accession}-index.htm`);
     const index = (await read(`${prefix}-${accession}-index.html`, indexUrl)).toString("utf8");
-    const indexedAcceptance = index.match(/>Accepted<\/div>\s*<div class="info">([\d :\-]+)<\/div>/)?.[1];
+    const indexedAcceptance = index.match(/>Accepted<\/div>\s*<div class="info">([\d :-]+)<\/div>/)?.[1];
     assert.equal(indexedAcceptance, localAcceptance.format(new Date(acceptedAt)), `${fund.ticker} EDGAR acceptance differs.`);
     const indexedPeriod = index.match(/>Period of Report<\/div>\s*<div class="info">(\d{4}-\d{2}-\d{2})<\/div>/)?.[1];
     assert.ok(indexedPeriod, `${fund.ticker} has no reporting period in the filing index.`);

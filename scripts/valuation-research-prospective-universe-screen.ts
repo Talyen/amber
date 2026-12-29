@@ -21,7 +21,7 @@ export function readProspectiveFundRosters(sources: string, observedAt: string) 
     const indexBytes = readFileSync(join(sources, `${ticker}-index.html`));
     const directory = `https://www.sec.gov/Archives/edgar/data/${fund.cik}/${fund.accession.replaceAll("-", "")}/`;
     const index = indexBytes.toString("utf8");
-    const accepted = index.match(/>Accepted<\/div>\s*<div class="info">([\d :\-]+)<\/div>/)?.[1];
+    const accepted = index.match(/>Accepted<\/div>\s*<div class="info">([\d :-]+)<\/div>/)?.[1];
     assert.equal(new Date(accepted?.replace(" ", "T") + "-05:00").toISOString(), new Date(fund.acceptedAt).toISOString());
     assert.ok(Date.parse(fund.acceptedAt) < Date.parse(observedAt) && Date.parse(fund.acceptedAt) < Date.parse(firstDecision));
     assert.ok(index.includes(new URL("primary_doc.xml", directory).pathname));

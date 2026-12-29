@@ -113,9 +113,9 @@ export async function PATCH(request: Request) {
     );
   }
 
-  revalidateTag("community-theses");
+  revalidateTag("community-theses", { expire: 0 });
   if (previous) {
-    revalidateTag("arena");
+    revalidateTag("arena", { expire: 0 });
     revalidatePath("/arena");
     revalidatePath(`/arena/${previous.id}`);
     revalidatePath(`/u/${previous.handle}`);
@@ -151,7 +151,7 @@ export async function DELETE(request: Request) {
     if (!withdrawn) {
       return NextResponse.json({ error: "This Arena entry is no longer active." }, { status: 409 });
     }
-    revalidateTag("arena");
+    revalidateTag("arena", { expire: 0 });
     revalidatePath("/arena");
     revalidatePath(`/arena/${withdrawn.id}`);
     revalidatePath(`/u/${withdrawn.handle}`);
@@ -192,8 +192,8 @@ export async function DELETE(request: Request) {
     await deleteUser;
   }
 
-  revalidateTag("arena");
-  revalidateTag("community-theses");
+  revalidateTag("arena", { expire: 0 });
+  revalidateTag("community-theses", { expire: 0 });
   revalidatePath("/arena");
   if (userRow[0]?.handle) revalidatePath(`/u/${userRow[0].handle}`);
   for (const p of existingPorts) {

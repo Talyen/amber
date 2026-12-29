@@ -6,6 +6,20 @@ import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import ts from "typescript";
+import {
+  isCallExpression,
+  isExportDeclaration,
+  isIdentifier,
+  isImportDeclaration,
+  isNamedExports,
+  isNamedImports,
+  isNewExpression,
+  isPropertyAccessExpression,
+  isStringLiteral,
+  SyntaxKind,
+  type Node,
+} from "typescript/ast";
+import { withTsSourceParser } from "./ts-source-parse.ts";
 import { withFrozenEngine, type EngineBundle, type EngineManifest } from "./valuation-research-engine-archive.ts";
 import { encode, sha256 } from "./valuation-research-hash.ts";
 
@@ -51,51 +65,53 @@ export function verifyProductCheckpointScorerSource(repoRoot: string, commit: st
 
 function scorerGraph(repoRoot: string) {
   const root = realpathSync(repoRoot), sources = new Map<string, Buffer>(), native = new Set<string>();
-  function visit(file: string) {
-    const actual = realpathSync(file), name = inside(root, actual);
-    if (sources.has(name)) return;
-    const bytes = readFileSync(actual);
-    assert.ok(bytes.length <= maxBytes && sources.size < maxFiles, "Frozen scorer source limit exceeded.");
-    sources.set(name, bytes);
-    assert.ok(/\.tsx?$/.test(name), "Frozen scorer imports must be TypeScript source files.");
-    const source = ts.createSourceFile(name, bytes.toString("utf8"), ts.ScriptTarget.Latest, true);
-    function imported(specifier: string) {
-      if (specifier.startsWith("node:")) {
-        assert.ok(builtins.has(specifier.slice(5)) && specifier !== "node:module",
-          `Unknown or dynamic-loading Node builtin: ${specifier}.`);
-        native.add(specifier);
-      } else {
-        assert.ok(specifier.startsWith("."), `Frozen scorer requires an unbundled external dependency: ${specifier}.`);
-        visit(resolve(dirname(actual), specifier));
-      }
-    }
-    function walk(node: ts.Node) {
-      if (ts.isImportDeclaration(node)) {
-        const clause = node.importClause;
-        const onlyTypes = clause?.isTypeOnly || (clause && !clause.name && clause.namedBindings &&
-          ts.isNamedImports(clause.namedBindings) && clause.namedBindings.elements.every((element) => element.isTypeOnly));
-        if (!onlyTypes) {
-          assert.ok(ts.isStringLiteral(node.moduleSpecifier));
-          imported(node.moduleSpecifier.text);
+  withTsSourceParser((parse) => {
+    function visit(file: string) {
+      const actual = realpathSync(file), name = inside(root, actual);
+      if (sources.has(name)) return;
+      const bytes = readFileSync(actual);
+      assert.ok(bytes.length <= maxBytes && sources.size < maxFiles, "Frozen scorer source limit exceeded.");
+      sources.set(name, bytes);
+      assert.ok(/\.tsx?$/.test(name), "Frozen scorer imports must be TypeScript source files.");
+      const source = parse(name, bytes.toString("utf8"));
+      function imported(specifier: string) {
+        if (specifier.startsWith("node:")) {
+          assert.ok(builtins.has(specifier.slice(5)) && specifier !== "node:module",
+            `Unknown or dynamic-loading Node builtin: ${specifier}.`);
+          native.add(specifier);
+        } else {
+          assert.ok(specifier.startsWith("."), `Frozen scorer requires an unbundled external dependency: ${specifier}.`);
+          visit(resolve(dirname(actual), specifier));
         }
-      } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && !node.isTypeOnly) {
-        const onlyTypes = node.exportClause && ts.isNamedExports(node.exportClause) &&
-          node.exportClause.elements.every((element) => element.isTypeOnly);
-        if (!onlyTypes) { assert.ok(ts.isStringLiteral(node.moduleSpecifier)); imported(node.moduleSpecifier.text); }
-      } else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-          ts.isIdentifier(node.expression) && ["require", "eval", "Function"].includes(node.expression.text) ||
-          ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "getBuiltinModule")) {
-        throw new Error("Dynamic scorer dependencies must be frozen explicitly.");
       }
-      if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "Function") {
-        throw new Error("Dynamic scorer dependencies must be frozen explicitly.");
+      function walk(node: Node) {
+        if (isImportDeclaration(node)) {
+          const clause = node.importClause;
+          const onlyTypes = clause?.phaseModifier === SyntaxKind.TypeKeyword || (clause && !clause.name && clause.namedBindings &&
+            isNamedImports(clause.namedBindings) && clause.namedBindings.elements.every((element) => element.isTypeOnly));
+          if (!onlyTypes) {
+            assert.ok(isStringLiteral(node.moduleSpecifier));
+            imported(node.moduleSpecifier.text);
+          }
+        } else if (isExportDeclaration(node) && node.moduleSpecifier && !node.isTypeOnly) {
+          const onlyTypes = node.exportClause && isNamedExports(node.exportClause) &&
+            node.exportClause.elements.every((element) => element.isTypeOnly);
+          if (!onlyTypes) { assert.ok(isStringLiteral(node.moduleSpecifier)); imported(node.moduleSpecifier.text); }
+        } else if (isCallExpression(node) && (node.expression.kind === SyntaxKind.ImportKeyword ||
+            isIdentifier(node.expression) && ["require", "eval", "Function"].includes(node.expression.text) ||
+            isPropertyAccessExpression(node.expression) && node.expression.name.text === "getBuiltinModule")) {
+          throw new Error("Dynamic scorer dependencies must be frozen explicitly.");
+        }
+        if (isNewExpression(node) && isIdentifier(node.expression) && node.expression.text === "Function") {
+          throw new Error("Dynamic scorer dependencies must be frozen explicitly.");
+        }
+        node.forEachChild(walk);
       }
-      ts.forEachChild(node, walk);
+      walk(source);
     }
-    walk(source);
-  }
-  visit(resolve(root, entry));
-  visit(resolve(root, clockEntry));
+    visit(resolve(root, entry));
+    visit(resolve(root, clockEntry));
+  });
   return { files: [...sources].sort(([a], [b]) => a.localeCompare(b)), native: [...native].sort() };
 }
 

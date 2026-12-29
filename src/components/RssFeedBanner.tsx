@@ -6,6 +6,7 @@ export function RssFeedBanner() {
     <section aria-label="Subscribe to SEC signals" className="mt-8 card px-5 py-4">
       <SundaySignalSignup
         rss={
+          // oxlint-disable-next-line nextjs/no-html-link-for-pages
           <a
             href="/feed.xml"
             aria-label="Subscribe via RSS"

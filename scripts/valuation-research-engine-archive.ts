@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
-import ts from "typescript";
+import { collectImportedFiles, withTsSourceParser } from "./ts-source-parse.ts";
 import { encode, sha256 } from "./valuation-research-hash.ts";
 export { encode, sha256 } from "./valuation-research-hash.ts";
 
@@ -23,19 +23,21 @@ function inSource(root: string, file: string) {
 export function captureEngine(root: string, entries: string[]): EngineBundle {
   const directory = realpathSync(root);
   const sources = new Map<string, Buffer>();
-  function visit(file: string) {
-    const resolved = realpathSync(file);
-    const key = inSource(directory, resolved);
-    if (sources.has(key)) return;
-    const bytes = readFileSync(resolved);
-    sources.set(key, bytes);
-    if (!/\.tsx?$/.test(key)) return;
-    for (const { fileName } of ts.preProcessFile(bytes.toString("utf8"), true).importedFiles) {
-      if (!fileName.startsWith(".")) throw new Error(`Engine import requires a separately frozen dependency: ${fileName}.`);
-      visit(resolve(dirname(resolved), fileName));
+  withTsSourceParser((parse) => {
+    function visit(file: string) {
+      const resolved = realpathSync(file);
+      const key = inSource(directory, resolved);
+      if (sources.has(key)) return;
+      const bytes = readFileSync(resolved);
+      sources.set(key, bytes);
+      if (!/\.tsx?$/.test(key)) return;
+      for (const fileName of collectImportedFiles(parse, key, bytes.toString("utf8"))) {
+        if (!fileName.startsWith(".")) throw new Error(`Engine import requires a separately frozen dependency: ${fileName}.`);
+        visit(resolve(dirname(resolved), fileName));
+      }
     }
-  }
-  for (const item of entries) visit(resolve(directory, item));
+    for (const item of entries) visit(resolve(directory, item));
+  });
   const items = [...sources].sort(([a], [b]) => a.localeCompare(b));
   return {
     bytes: gzipSync(encode({ schemaVersion: 1, files: Object.fromEntries(items.map(([path, bytes]) => [path, bytes.toString("base64")])) }), { level: 9 }),

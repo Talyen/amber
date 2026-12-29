@@ -1,3 +1,4 @@
+import { metric } from "@vercel/functions";
 import { unstable_cache } from "next/cache";
 import { getDb } from "@/db";
 
@@ -36,6 +37,7 @@ function isNeonQuotaError(err: unknown): boolean {
 export function recordDbError(err: unknown, now = Date.now()) {
   if (isNeonQuotaError(err)) {
     neonQuotaBackoffUntil = now + NEON_QUOTA_BACKOFF_MS;
+    metric("db.neon_quota_backoff", 1);
   }
 }
 

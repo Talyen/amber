@@ -1,3 +1,4 @@
+import { metric } from "@vercel/functions";
 import { NextResponse } from "next/server";
 import { mediaTypeQuality } from "@/lib/http-accept";
 import { consumeQuota } from "@/lib/public-api";
@@ -79,6 +80,7 @@ export function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const startedAt = performance.now();
   if (!isAllowedOrigin(request)) return new Response(null, { status: 403, headers: HTTP_HEADERS });
   const quota = await consumeQuota(request, "mcp", MCP_RATE_LIMIT);
   if (!quota.allowed) {
@@ -120,6 +122,14 @@ export async function POST(request: Request) {
   });
   if (usageOps.length > 0) {
     recordApiUsage(request, "mcp", usageOps);
+    const countsByOutcome = new Map<ApiOutcome, number>();
+    for (const op of usageOps) {
+      countsByOutcome.set(op.outcome, (countsByOutcome.get(op.outcome) ?? 0) + 1);
+    }
+    for (const [outcome, count] of countsByOutcome) {
+      metric("mcp.tool_calls", count, { outcome });
+    }
+    metric("mcp.duration_ms", performance.now() - startedAt);
   }
   const replies = answered.filter((reply) => reply !== undefined);
   return replies.length

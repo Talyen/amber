@@ -35,24 +35,27 @@ export default function DocsPage() {
             <ul className="mt-3 list-disc space-y-1.5 pl-5 font-mono-num text-xs">
               <li>
                 Agent Index:{" "}
+                {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
                 <a href="/llms.txt" className="text-[var(--amber)] hover:underline">
                   {SITE_URL}/llms.txt
                 </a>
               </li>
               <li>
                 OpenAPI 3.1 Spec:{" "}
+                {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
                 <a href="/openapi.json" className="text-[var(--amber)] hover:underline">
                   {SITE_URL}/openapi.json
                 </a>
               </li>
               <li>
                 Streamable HTTP MCP Server:{" "}
-                <a href="/mcp" className="text-[var(--amber)] hover:underline">
+                <Link href="/mcp" className="text-[var(--amber)] hover:underline">
                   {SITE_URL}/api/mcp
-                </a>
+                </Link>
               </li>
               <li>
                 RSS / Atom Feed:{" "}
+                {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
                 <a href="/feed.xml" className="text-[var(--amber)] hover:underline">
                   {SITE_URL}/feed.xml
                 </a>

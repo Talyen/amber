@@ -241,7 +241,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "This thesis has been deleted." }, { status: 409 });
     }
     if (priorPreset?.isPublic || preset.isPublic) {
-      revalidateTag("community-theses");
+      revalidateTag("community-theses", { expire: 0 });
     }
     return NextResponse.json({
       ok: true,
@@ -282,7 +282,7 @@ export async function DELETE(request: Request) {
   ]);
 
   if (deleted.some((row) => row.isPublic)) {
-    revalidateTag("community-theses");
+    revalidateTag("community-theses", { expire: 0 });
   }
   return NextResponse.json({ ok: true, deleted: ticker });
 }

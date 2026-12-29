@@ -4,6 +4,7 @@ import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { AMBER_HOME_TITLE } from "@/lib/agent-readiness";
 import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import NavigationFeedback from "@/components/NavigationFeedback";
 import "./globals.css";
 
@@ -75,6 +76,7 @@ export default function RootLayout({
         </Suspense>
         {children}
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
