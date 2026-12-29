@@ -9,13 +9,24 @@ export type { HeadlineItem, TrendingTickerItem };
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const rawTickers = searchParams.get("tickers");
+  const rawTickers = searchParams.get("tickers") ?? "";
+  const canonicalTickers = [
+    ...new Set(
+      rawTickers
+        .split(",")
+        .map((t) => t.trim().toUpperCase())
+        .filter((t) => /^[A-Z0-9.-]{1,10}$/.test(t))
+    ),
+  ]
+    .sort()
+    .slice(0, 14)
+    .join(",");
 
   try {
-    const hasCustomTickers = Boolean(rawTickers && rawTickers.trim().length > 0);
+    const hasCustomTickers = canonicalTickers.length > 0;
     // CDN Cache-Control below handles caching for free; calling fetchCuratedNews
     // directly avoids 4-hourly ISR Data Cache writes.
-    const data = await fetchCuratedNews(hasCustomTickers ? rawTickers : null);
+    const data = await fetchCuratedNews(hasCustomTickers ? canonicalTickers : null);
 
     return NextResponse.json(data, {
       headers: {

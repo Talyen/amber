@@ -32,7 +32,7 @@ test("follow a company, retry its watchlist headlines and unfollow after navigat
   await page.getByRole("button", { name: "Follow", exact: true }).click();
   await expect(page.getByRole("button", { name: "Following", exact: true })).toBeVisible();
   let available = false;
-  await page.route("**/api/watchlist-news?tickers=NVDA&scope=watchlist", route => route.fulfill(
+  await page.route("**/api/watchlist-news?tickers=NVDA", route => route.fulfill(
     available ? { json: { items: [{ title: "Nvidia opens a new office", tickers: ["NVDA"], source: "Reuters",
       link: "https://example.org/nvda", pubDate: "Tue, 01 Dec 2026 15:00:00 GMT", tier: 1 }] } }
       : { status: 503, json: {} }));
@@ -63,13 +63,15 @@ test("metric help stays open after a click and supports keyboard dismissal", asy
   await expect(page.getByRole("tooltip")).toBeVisible();
 });
 
-test("public theses show the model's fair value to the cent", async ({ page }) => {
-  await page.route("**/api/community-theses", route => route.fulfill({ json: [{
-    ticker: "NVDA", companyName: "Nvidia", lens: "fcf", revGrowth: 4, targetMargin: 5, exitMultiple: 6,
-    fairValueToday: 0.42, irrPct: null, handle: "Researcher", updatedAt: "2026-12-01",
-  }] }));
+test("arena renders community theses from the server without a client API request", async ({ page }) => {
+  let communityRequests = 0;
+  await page.route("**/api/community-theses*", route => {
+    communityRequests += 1;
+    return route.fulfill({ json: [] });
+  });
   await page.goto("/arena");
-  await expect(page.getByRole("link", { name: "Thesis value $0.42 →" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(communityRequests).toBe(0);
 });
 
 test("Ctrl K opens search and only a committed Enter navigates to the company", async ({ page }) => {

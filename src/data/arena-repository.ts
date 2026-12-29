@@ -200,10 +200,12 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioSummary[]> {
   if (!db) return [];
 
   try {
-    const [portRows, posRows, searchIndex, spyBenchmarks] =
+    const [[portRows, posRows], searchIndex, spyBenchmarks] =
       await Promise.all([
-        db.select().from(arenaPortfolios).orderBy(desc(arenaPortfolios.lockedAt)),
-        db.select().from(arenaPositions),
+        db.batch([
+          db.select().from(arenaPortfolios).orderBy(desc(arenaPortfolios.lockedAt)),
+          db.select().from(arenaPositions),
+        ]),
         getFundamentalsIndex(),
         getSpyBenchmarks(),
       ]);
@@ -290,16 +292,18 @@ async function queryArenaPortfolioByIdFromDb(
       .limit(1);
     if (!port) return null;
 
-    const [rawPositions, rebRows, searchIndex, spyBenchmarks] = await Promise.all([
-      db
-        .select()
-        .from(arenaPositions)
-        .where(eq(arenaPositions.portfolioId, port.id)),
-      db
-        .select()
-        .from(arenaRebalances)
-        .where(eq(arenaRebalances.portfolioId, port.id))
-        .orderBy(desc(arenaRebalances.createdAt)),
+    const [[rawPositions, rebRows], searchIndex, spyBenchmarks] = await Promise.all([
+      db.batch([
+        db
+          .select()
+          .from(arenaPositions)
+          .where(eq(arenaPositions.portfolioId, port.id)),
+        db
+          .select()
+          .from(arenaRebalances)
+          .where(eq(arenaRebalances.portfolioId, port.id))
+          .orderBy(desc(arenaRebalances.createdAt)),
+      ]),
       getFundamentalsIndex({ forSocialImage }),
       port.finalReturnPct === null && isArenaIndexBot({ ...port, isBot: port.isBot === 1 })
         ? getSpyBenchmarks({ forSocialImage }) : undefined,

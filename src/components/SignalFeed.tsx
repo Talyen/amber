@@ -141,7 +141,7 @@ export function SignalFeed({
   const [news, setNews] = useState<{ url: string; items: HeadlineItem[]; failed?: boolean; stale?: boolean } | null>(() =>
     initialHeadlines.length > 0
       ? {
-          url: "/api/watchlist-news?scope=market",
+          url: "/api/watchlist-news",
           items: initialHeadlines,
           stale:
             typeof initialHeadlinesFetchedAt === "number" &&
@@ -173,15 +173,15 @@ export function SignalFeed({
   const newsQueryUrl = useMemo(() => {
     if (!watchlist.ready) return null;
     if (selectedTicker) {
-      return `/api/watchlist-news?tickers=${encodeURIComponent(selectedTicker)}&scope=custom`;
+      return `/api/watchlist-news?tickers=${encodeURIComponent(selectedTicker)}`;
     }
     if (watchlistOnly) {
       if (watchlist.tickers.length === 0) return null;
       return `/api/watchlist-news?tickers=${encodeURIComponent(
         [...watchlist.tickers.slice(0, 14)].sort().join(",")
-      )}&scope=watchlist`;
+      )}`;
     }
-    return `/api/watchlist-news?scope=market`;
+    return `/api/watchlist-news`;
   }, [watchlist.ready, selectedTicker, watchlistOnly, watchlist.tickers]);
 
   const headlines = (

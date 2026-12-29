@@ -8,10 +8,13 @@ import { clearValuationSnapshotMemoryCache } from "@/lib/valuation-snapshot";
 async function findRecentlyChangedFilingOrInsiderTickers(): Promise<string[]> {
   const db = getDb();
   if (!db) return [];
-  const sinceCreated = new Date(Date.now() - 48 * 60 * 60 * 1000);
-  const sinceFilingDate = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  // Nightly ingestion runs every 24h Tue-Sat. A 28h createdAt window and 2-day
+  // filingDate window cover late-day SEC filings and workflow jitter without
+  // re-purging the same market-group buckets for four consecutive nights.
+  const sinceCreated = new Date(Date.now() - 28 * 60 * 60 * 1000);
+  const sinceFilingDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   try {
-    const [diffRows, insiderRows] = await Promise.all([
+    const [diffRows, insiderRows] = await db.batch([
       db
         .selectDistinct({ ticker: filingDiffs.ticker })
         .from(filingDiffs)

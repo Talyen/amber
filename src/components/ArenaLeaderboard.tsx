@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Bot, Info, Trophy } from "lucide-react";
 import type { ArenaLeaderboardEntry } from "@/data/arena-repository";
+import type { MarketCommunityThesisItem } from "@/data/community-theses";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CommunityThesesPanel } from "@/components/CommunityThesesPanel";
@@ -17,6 +18,7 @@ interface ArenaLeaderboardProps {
   portfolios: ArenaLeaderboardEntry[];
   benchmarks: Record<string, number>;
   entryBenchmarks: Record<string, number>;
+  communityTheses?: MarketCommunityThesisItem[];
 }
 
 type Timeframe = "monthly" | "yearly" | "all";
@@ -48,6 +50,7 @@ export function ArenaLeaderboard({
   portfolios,
   benchmarks,
   entryBenchmarks,
+  communityTheses,
 }: ArenaLeaderboardProps) {
   const [timeframe, setTimeframe] = useState<Timeframe>("monthly");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
@@ -429,7 +432,7 @@ export function ArenaLeaderboard({
             </div>
           )}
         </section>
-        <CommunityThesesPanel />
+        <CommunityThesesPanel initialTheses={communityTheses} />
         <SiteFooter />
       </main>
     </div>

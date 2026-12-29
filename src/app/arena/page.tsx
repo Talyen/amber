@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getArenaEntryBenchmarks, getArenaLeaderboard, getSpyBenchmarks, toArenaLeaderboardEntry } from "@/data/arena-repository";
+import { getCachedMarketCommunityTheses } from "@/data/community-theses";
 import { ArenaLeaderboard } from "@/components/ArenaLeaderboard";
 import { arenaMonth } from "@/lib/arena-period";
 import { SITE_URL } from "@/lib/site";
@@ -15,10 +16,11 @@ export const metadata: Metadata = {
 
 export default async function ArenaPage() {
   const entries = getArenaLeaderboard();
-  const [portfolios, entryBenchmarks, benchmarks] = await Promise.all([
+  const [portfolios, entryBenchmarks, benchmarks, communityTheses] = await Promise.all([
     entries,
     entries.then(getArenaEntryBenchmarks),
     getSpyBenchmarks(),
+    getCachedMarketCommunityTheses(),
   ]);
   return (
     <ArenaLeaderboard
@@ -26,6 +28,7 @@ export default async function ArenaPage() {
       portfolios={portfolios.map(toArenaLeaderboardEntry)}
       benchmarks={benchmarks}
       entryBenchmarks={entryBenchmarks}
+      communityTheses={communityTheses}
     />
   );
 }

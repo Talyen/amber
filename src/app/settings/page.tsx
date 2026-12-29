@@ -30,23 +30,25 @@ export default async function SettingsPage() {
     if (db && session?.user) {
       initialUserId = session.user.id;
       const normalizedEmail = session.user.email?.trim().toLowerCase() ?? "";
-      const [userRows, portRows, alertRows] = await Promise.all([
-        db
-          .select({
-            email: user.email,
-            handle: user.handle,
-            avatarIcon: user.avatarIcon,
-          })
-          .from(user)
-          .where(eq(user.id, session.user.id))
-          .limit(1),
-        db
-          .select()
-          .from(arenaPortfolios)
-          .where(activeArenaEntryForUser(session.user.id, arenaMonth(new Date())))
-          .limit(1),
-        normalizedEmail
-          ? db
+      const userQuery = db
+        .select({
+          email: user.email,
+          handle: user.handle,
+          avatarIcon: user.avatarIcon,
+        })
+        .from(user)
+        .where(eq(user.id, session.user.id))
+        .limit(1);
+      const portQuery = db
+        .select()
+        .from(arenaPortfolios)
+        .where(activeArenaEntryForUser(session.user.id, arenaMonth(new Date())))
+        .limit(1);
+      const [userRows, portRows, alertRows] = normalizedEmail
+        ? await db.batch([
+            userQuery,
+            portQuery,
+            db
               .select({ ticker: alertSubscriptions.ticker })
               .from(alertSubscriptions)
               .where(
@@ -55,9 +57,9 @@ export default async function SettingsPage() {
                   isNull(alertSubscriptions.confirmationExpiresAt)
                 )
               )
-              .orderBy(desc(alertSubscriptions.createdAt))
-          : Promise.resolve([]),
-      ]);
+              .orderBy(desc(alertSubscriptions.createdAt)),
+          ])
+        : [...(await db.batch([userQuery, portQuery])), [] as Array<{ ticker: string }>];
 
       const dbUser = userRows[0];
       const port = portRows[0] ?? null;

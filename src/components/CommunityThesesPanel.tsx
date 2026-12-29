@@ -7,11 +7,16 @@ import type { MarketCommunityThesisItem } from "@/app/api/community-theses/route
 import { formatPct, scenarioIrrLabel, formatSharePrice } from "@/lib/finance";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 
-export function CommunityThesesPanel() {
-  const [theses, setTheses] = useState<MarketCommunityThesisItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
+export function CommunityThesesPanel({
+  initialTheses,
+}: {
+  initialTheses?: MarketCommunityThesisItem[];
+}) {
+  const [theses, setTheses] = useState<MarketCommunityThesisItem[]>(initialTheses ?? []);
+  const [loaded, setLoaded] = useState(initialTheses !== undefined);
 
   useEffect(() => {
+    if (initialTheses !== undefined) return;
     const controller = new AbortController();
     fetch("/api/community-theses", {
       signal: controller.signal,
@@ -27,7 +32,7 @@ export function CommunityThesesPanel() {
         if (!controller.signal.aborted) setLoaded(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [initialTheses]);
 
   if (!loaded || theses.length === 0) return null;
 

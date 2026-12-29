@@ -143,6 +143,7 @@ test("unpublishing removes a note from fresh ticker and profile reads after warm
   }
   expect(await (await request.get(tickerPage)).text()).not.toContain(thesis.thesisNote);
   expect(await (await request.get(profilePage)).text()).toContain(thesis.thesisNote);
+  expect(await (await request.get("/arena")).text()).toContain(thesis.thesisNote);
 
   await page.goto(`${tickerPage}?tab=dcf&model=scenario`);
   const community = page.getByRole("button", { name: "Community Theses" });
@@ -155,6 +156,7 @@ test("unpublishing removes a note from fresh ticker and profile reads after warm
     expect(await (await request.get(path)).json()).toEqual([]);
   }
   expect(await (await request.get(tickerPage)).text()).not.toContain(thesis.thesisNote);
+  expect(await (await request.get("/arena")).text()).not.toContain(thesis.thesisNote);
   await page.goto(profilePage);
   await expect(page.getByRole("heading", { name: "FixtureOwner", exact: true })).toBeVisible();
   await expect(page.getByText("0 published valuation theses")).toBeVisible();

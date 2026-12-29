@@ -94,7 +94,7 @@ export function getRecentMarketInsiders(
     tags: omitGlobalTags ? undefined : ["insiders"],
     query: async (db) => {
       // Reserve room for purchases alongside higher-volume sales.
-      const [buyRows, sellRows] = await Promise.all([
+      const [buyRows, sellRows] = await db.batch([
         db
           .select()
           .from(insiderTrades)

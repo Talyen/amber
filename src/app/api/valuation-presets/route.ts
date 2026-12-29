@@ -85,7 +85,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Invalid ticker." }, { status: 400 });
     }
 
-    const [row] = await db
+    const presetQuery = db
       .select()
       .from(userValuationPresets)
       .where(
@@ -96,10 +96,10 @@ export async function GET(request: Request) {
       )
       .limit(1);
 
-    let history: ReturnType<typeof serializeHistoryRow>[] | undefined;
     if (searchParams.get("history") === "1") {
-      try {
-        const histRows = await db
+      const [[row], histRows] = await db.batch([
+        presetQuery,
+        db
           .select()
           .from(userValuationHistory)
           .where(
@@ -109,17 +109,20 @@ export async function GET(request: Request) {
             )
           )
           .orderBy(desc(userValuationHistory.createdAt), desc(userValuationHistory.id))
-          .limit(15);
-        history = histRows.map(serializeHistoryRow);
-      } catch {
-        history = [];
-      }
+          .limit(15),
+      ]);
+      return NextResponse.json({
+        authenticated: true,
+        preset: row ? serializePreset(row) : null,
+        history: histRows.map(serializeHistoryRow),
+      });
     }
+
+    const [row] = await presetQuery;
 
     return NextResponse.json({
       authenticated: true,
       preset: row ? serializePreset(row) : null,
-      ...(history !== undefined ? { history } : {}),
     });
   } catch {
     return NextResponse.json(
@@ -219,8 +222,11 @@ export async function PUT(request: Request) {
   try {
     // Batch runs in one transaction. Taking the lock in its own statement gives a
     // waiting save a fresh snapshot of the journal and receipts after it acquires the lock.
-    const [, , [preset], [historyEntry]] = await db.batch([
+    const [, [priorPreset], , [preset], [historyEntry]] = await db.batch([
       db.execute(lockThesis(userId, ticker)),
+      db.select({ isPublic: userValuationPresets.isPublic }).from(userValuationPresets)
+        .where(and(eq(userValuationPresets.userId, userId), eq(userValuationPresets.ticker, ticker)))
+        .limit(1),
       db.execute(writes),
       db.select().from(userValuationPresets)
         .where(and(eq(userValuationPresets.userId, userId), eq(userValuationPresets.ticker, ticker)))
@@ -234,7 +240,9 @@ export async function PUT(request: Request) {
     if (!preset) {
       return NextResponse.json({ error: "This thesis has been deleted." }, { status: 409 });
     }
-    revalidateTag("community-theses");
+    if (priorPreset?.isPublic || preset.isPublic) {
+      revalidateTag("community-theses");
+    }
     return NextResponse.json({
       ok: true,
       preset: serializePreset(preset),
@@ -266,12 +274,15 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Invalid ticker." }, { status: 400 });
   }
 
-  await db.batch([
+  const [, deleted] = await db.batch([
     db.execute(lockThesis(userId, ticker)),
     db.delete(userValuationPresets)
-      .where(and(eq(userValuationPresets.userId, userId), eq(userValuationPresets.ticker, ticker))),
+      .where(and(eq(userValuationPresets.userId, userId), eq(userValuationPresets.ticker, ticker)))
+      .returning({ isPublic: userValuationPresets.isPublic }),
   ]);
 
-  revalidateTag("community-theses");
+  if (deleted.some((row) => row.isPublic)) {
+    revalidateTag("community-theses");
+  }
   return NextResponse.json({ ok: true, deleted: ticker });
 }

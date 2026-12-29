@@ -39,6 +39,7 @@ import { openAuthDialog } from "@/components/AuthButton";
 import { ThesisHistoryPanel } from "@/components/ThesisHistoryPanel";
 import { UpsidePill } from "@/components/UpsidePill";
 import { authClient } from "@/lib/auth-client";
+import { notifyValuationPresetsUpdated } from "@/lib/use-saved-valuation-presets";
 
 interface ScenarioBuilderProps {
   hasFreshQuote: boolean;
@@ -336,6 +337,7 @@ function ScenarioSession({
       if (pending?.pendingSaveId === saveId) {
         writeLocalValuationPreset({ ...(preset ?? payload), owner: userId });
       }
+      notifyValuationPresetsUpdated();
       const superseded = preset && (isMeaningfulThesisChange(preset, payload) ||
         Boolean(preset.isPublic) !== Boolean(payload.isPublic));
       setSupersededDraft(superseded ? payload : null);

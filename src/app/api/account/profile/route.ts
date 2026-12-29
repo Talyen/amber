@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 
-  const [userRows, portRows] = await Promise.all([
+  const [userRows, portRows] = await db.batch([
     db
       .select({
         email: user.email,
@@ -163,7 +163,7 @@ export async function DELETE(request: Request) {
   }
 
   // Fetch the affected routes before the account cascade deletes the portfolio records.
-  const [userRow, existingPorts] = await Promise.all([
+  const [userRow, existingPorts] = await db.batch([
     db
       .select({ handle: user.handle, email: user.email })
       .from(user)

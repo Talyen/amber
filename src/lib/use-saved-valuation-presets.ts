@@ -4,6 +4,53 @@ import { useEffect, useState } from "react";
 import { readAllLocalValuationPresets, type SavedValuationPreset } from "./valuation-presets";
 
 const EMPTY_PRESETS: Readonly<Record<string, SavedValuationPreset>> = {};
+const PRESETS_UPDATED_EVENT = "amber:valuation-presets-updated";
+
+let cachedServerPresets: { owner: string; presets: SavedValuationPreset[] } | null = null;
+let inFlightServerPresets: { owner: string; promise: Promise<SavedValuationPreset[] | null> } | null = null;
+
+export function notifyValuationPresetsUpdated() {
+  cachedServerPresets = null;
+  inFlightServerPresets = null;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(PRESETS_UPDATED_EVENT));
+  }
+}
+
+function loadServerPresets(owner: string): Promise<SavedValuationPreset[] | null> {
+  if (cachedServerPresets?.owner === owner) {
+    return Promise.resolve(cachedServerPresets.presets);
+  }
+  if (inFlightServerPresets?.owner === owner) {
+    return inFlightServerPresets.promise;
+  }
+  const promise = fetch("/api/valuation-presets", { signal: AbortSignal.timeout(10_000) })
+    .then((response) => (response.ok ? (response.json() as Promise<{ presets?: SavedValuationPreset[] }>) : null))
+    .then((data) => {
+      if (!Array.isArray(data?.presets)) return null;
+      cachedServerPresets = { owner, presets: data.presets };
+      return data.presets;
+    })
+    .catch(() => null)
+    .finally(() => {
+      if (inFlightServerPresets?.promise === promise) {
+        inFlightServerPresets = null;
+      }
+    });
+  inFlightServerPresets = { owner, promise };
+  return promise;
+}
+
+function mergePresets(local: Record<string, SavedValuationPreset>, server: SavedValuationPreset[]) {
+  const merged: Record<string, SavedValuationPreset> = { ...local };
+  for (const preset of server) {
+    const existing = merged[preset.ticker];
+    if (!existing || Date.parse(preset.updatedAt) >= Date.parse(existing.updatedAt)) {
+      merged[preset.ticker] = preset;
+    }
+  }
+  return merged;
+}
 
 export function useSavedValuationPresets(owner: string | null) {
   const [snapshot, setSnapshot] = useState<{
@@ -12,32 +59,42 @@ export function useSavedValuationPresets(owner: string | null) {
   }>();
 
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    const local = readAllLocalValuationPresets(owner);
-    queueMicrotask(() => {
-      if (!signal.aborted) setSnapshot({ owner, presets: local });
-    });
-
-    if (owner) {
-      fetch("/api/valuation-presets", { signal })
-        .then((response) => response.ok ? response.json() as Promise<{ presets?: SavedValuationPreset[] }> : null)
-        .then((data) => {
-          if (signal.aborted || !Array.isArray(data?.presets)) return;
-          const merged: Record<string, SavedValuationPreset> = { ...local };
-          for (const preset of data.presets) {
-            const existing = merged[preset.ticker];
-            if (!existing || Date.parse(preset.updatedAt) >= Date.parse(existing.updatedAt)) {
-              merged[preset.ticker] = preset;
-            }
-          }
-          setSnapshot({ owner, presets: merged });
-        })
-        .catch(() => {
-          // Retain locally saved theses while the account is unavailable.
+    let active = true;
+    const sync = () => {
+      const local = readAllLocalValuationPresets(owner);
+      if (!owner) {
+        cachedServerPresets = null;
+        inFlightServerPresets = null;
+        queueMicrotask(() => {
+          if (active) setSnapshot({ owner, presets: local });
         });
-    }
-    return () => controller.abort();
+        return;
+      }
+
+      if (cachedServerPresets?.owner === owner) {
+        const merged = mergePresets(local, cachedServerPresets.presets);
+        queueMicrotask(() => {
+          if (active) setSnapshot({ owner, presets: merged });
+        });
+        return;
+      }
+
+      queueMicrotask(() => {
+        if (active) setSnapshot({ owner, presets: local });
+      });
+
+      loadServerPresets(owner).then((presets) => {
+        if (!active || !presets) return;
+        setSnapshot({ owner, presets: mergePresets(local, presets) });
+      });
+    };
+
+    sync();
+    window.addEventListener(PRESETS_UPDATED_EVENT, sync);
+    return () => {
+      active = false;
+      window.removeEventListener(PRESETS_UPDATED_EVENT, sync);
+    };
   }, [owner]);
 
   return snapshot?.owner === owner ? snapshot.presets : EMPTY_PRESETS;

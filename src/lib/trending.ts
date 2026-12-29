@@ -32,7 +32,7 @@ async function queryTrendingDbSignals(): Promise<{
       .toISOString()
       .slice(0, 10);
 
-    const [recentBuys, topWatched, topArena] = await Promise.all([
+    const [recentBuys, topWatched, topArena] = await db.batch([
       db
         .select({ ticker: insiderTrades.ticker })
         .from(insiderTrades)
