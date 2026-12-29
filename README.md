@@ -45,7 +45,7 @@ pnpm exec playwright install chromium
 pnpm lint && pnpm typecheck && pnpm test && pnpm test:python && pnpm build:fixture && pnpm test:browser
 ```
 
-`test:python` runs the valuation/filing-parser tests (which need Python 3.13 with `lxml`, `numpy`, `openpyxl`, `xlrd`) and the Python client tests in `clients/python/tests`.
+`test:python` runs the valuation/filing-parser tests (which need Python 3.11 with `lxml`, `numpy`, `openpyxl`, `xlrd`) and the Python client tests in `clients/python/tests`.
 
 This suite runs in CI on pull requests and pushes to `main`. Run the relevant parts locally before pushing directly to `main`.
 
