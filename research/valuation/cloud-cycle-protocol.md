@@ -1,44 +1,57 @@
 # Five-year cloud valuation across market cycles
 
-Use the full public SaaS roster published by Scale Venture Partners on May 12, 2015. Form the portfolio at the May 15, 2015 close and score May 15, 2020. This interval ends before the existing March 2021–March 2026 test begins. Within the roster use the original eligibility rules for US listed operating companies, recent annual filings (185 days), $1 billion equity on weighted-average basic shares, and operating or net losses. Use all eligible profitable constituents to set peer margins and enterprise value to sales. Retain acquisitions and failures as original-shareholder outcomes. Hold cash from early exits at face value. Repeat the candidate on the existing 2021 sample as a development check.
+**Verdict: Keep in research.** Adding customer retention, incremental gross profit, and funding adjustments improved the March 2021 cloud cohort ($54.45 -> $47.09 MAE), but failed completely on the earlier May 2015 to May 2020 cycle ($295.57 vs. $186.16 for 10% growth and $208.71 for flat price), and worsened underlying operating forecast errors in both cohorts.
 
-## Candidate specified before scoring the earlier cycle
+## Protocol
 
-Reuse the original year-five operating DCF. Use these three changes separately and together.
+- **Earlier-cycle cohort:** Full public SaaS roster published by [Scale Venture Partners (May 12, 2015)](https://www.scalevp.com/blog/the-current-state-of-saas), formed at the May 15, 2015 close and scored on May 15, 2020 (ending before the March 2021 test begins).
+- **Eligibility & baselines:** Same rules as [loss-making-five-year-protocol.md](loss-making-five-year-protocol.md) (US listed operating companies, annual filing within 185 days, >= $1B equity on weighted-average basic shares, operating or net losses; profitable constituents set peer margins and EV/sales). Cash exits are held at face value. Repeat the candidate on the 2021 cohort as a development check.
+- **Publishing bar:** Must beat the unchanged DCF, flat price, and 10% annual growth across both cycles, with leave-one-out sensitivity disclosed.
 
-- **Retention.** Use the issuer's latest dated dollar-based net retention or expansion on an existing customer cohort, including churn, contraction and expansion. Count explicit bounds separately and use the disclosed floor when it exceeds 110%. Exclude logo retention, gross renewal rates, metrics that omit departing customers, and measures including new customer sales. The initial revenue growth rate stays anchored to actual sales. Adjust annual growth by half the difference between disclosed net retention and 110%, bounded to ±10 percentage points. Phase the adjustment from zero in year one to full in year four and back to zero in year ten.
-- **Incremental gross profit.** If sales increased by at least 5%, compare the incremental gross profit per dollar of incremental sales with the median recent gross margin of contemporaneous profitable peers. Shift the mature operating margin by 35% of this difference, bounding the difference to ±30 points and preserving the original 2–40% terminal operating margin limits.
-- **Funding.** Calculate recent cash generation after capital spending and employee equity compensation. Compare that margin with the model's starting after-interest, after-tax operating earnings less its growth reinvestment. Add the difference (capped at ±25% of revenue) to projected cash generation at full strength in year one and fade to zero in year five. The existing cash, debt, tax, and financing-share arithmetic then determines the share price. Treat reported loss-year tax benefits as zero in the model. Exclude acquisitions from ordinary capital spending.
+### Three candidate adjustments (tested individually and combined)
 
-Missing inputs leave that component neutral. Never infer an issuer's retention from sector performance. Report coverage and ablate each change on the same set of issuers. Measure absolute fifth-year price error per $100 of entry price, median error, paired wins and downside/upside coverage. Report comparable revenue growth, operating margin and share growth where measured. Compare with the unchanged model, flat entry price, 10% annual price growth and original peer EV/sales. An improvement suitable for publishing should beat the unchanged model and the two simple price paths across both samples, with sensitivity to extreme observations disclosed.
+Missing inputs leave that component neutral (retention is never inferred from peers):
+
+- **Customer retention:** Uses the latest disclosed dollar-based net retention on an existing cohort (including churn, contraction, and expansion; uses disclosed floor if > 110%; excludes logo retention, gross renewal, and new-customer sales). Shifts annual revenue growth by half of `(net retention - 110%)`, capped at +/- 10 pts, ramping from 0 in year 1 to full in year 4 and fading to 0 by year 10.
+- **Incremental gross profit:** When sales grow >= 5%, compares incremental gross margin with the median gross margin of contemporaneous profitable peers, shifting mature operating margin by 35% of the gap (gap capped at +/- 30 pts; terminal margin remains bounded to 2% to 40%).
+- **Funding:** Compares recent cash margin (after ordinary CapEx and SBC, excluding acquisitions) with the model's starting unlevered cash margin. Adds the gap (capped at +/- 25% of revenue) at full strength in year 1, fading to 0 by year 5. Loss-year tax benefits are treated as zero.
 
 ## Results
 
-Mean absolute fifth-year price error is expressed per $100 of starting share price. Each issuer receives equal weight within its formation date.
+Equal-weighted mean absolute fifth-year price error per $100 of starting share price:
 
-| Forecast | May 2015 to May 2020, 14 issuers | March 2021 to March 2026, 32 issuers |
-|---|---:|---:|
+| Forecast | May 2015 to May 2020 (14 issuers) | March 2021 to March 2026 (32 issuers) |
+| --- | ---: | ---: |
 | Original operating DCF | $296.10 | $54.45 |
-| Add customer retention only | $296.09 | $53.23 |
-| Add incremental gross profit only | $297.08 | $48.02 |
-| Add funding only | $293.77 | $55.16 |
-| All three inputs | $295.57 | $47.09 |
+| + Customer retention only | $296.09 | $53.23 |
+| + Incremental gross profit only | $297.08 | $48.02 |
+| + Funding only | $293.77 | $55.16 |
+| **All three inputs** | **$295.57** | **$47.09** |
 | Flat share price | $208.71 | $56.32 |
-| 10% annual growth in share price | $186.16 | $101.79 |
-| Original peer EV/sales benchmark | $295.91 | $324.55 |
+| 10% annual price growth | $186.16 | $101.79 |
+| Original peer EV/sales | $295.91 | $324.55 |
 
-In the 2015 group the flat price was closer for all 14 issuers. Six cash acquisitions are included. The combined model's median absolute error rose from $138.36 to $151.96, and its stress range covered two outcomes. Its modest $0.53 mean improvement over the original disappears when certain single issuers are removed. In the 2021 group, the combined model improved 20 of 32 central forecasts and the range covered 29 outcomes. Its mean advantage over the original survived removal of any single issuer, ranging from $2.58 to $9.03 per $100.
+### What broke and why
 
-Comparable retention was available for two earlier issuers and 23 later issuers. Incremental gross profit was available for 13 and 31, respectively. Funding inputs were available for all 46 observations. The earlier group is a subset of Scale's 44 public SaaS companies. Five profitable peers set the earlier terminal margin distribution. Eligibility used the annual weighted-average share proxy, which can understate equity capitalization soon after an IPO. Two names lacked a recent comparable annual filing in the packet and one lacked a verified entry price. The funds and issuer mix differ across samples, so market conditions alone cannot explain the difference in accuracy. [Scale’s May 2015 constituents](https://www.scalevp.com/blog/the-current-state-of-saas)
-
-The adjustment also missed operating outcomes. Among the eight earlier issuers with comparable fifth-year financials, annual revenue growth error rose from 9.66 to 10.02 percentage points and operating margin error from 5.77 to 6.19 points. In the later group these errors rose from 9.06 to 10.71 and from 9.63 to 9.98 points across 20 issuers. Annual share growth errors rose from 2.19 to 3.30 points on the earlier eight and from 2.95 to 3.12 on 19 later issuers.
+- **2015 cohort (14 of Scale's 44 SaaS names; 6 cash acquisitions, 5 profitable peers):** Flat price beat the model on all 14 issuers. Median error rose from $138.36 to $151.96, the stress range covered only 2 outcomes, and the tiny $0.53 mean gain vanished when dropping single issuers.
+- **2021 cohort (32 issuers):** Improved 20 of 32 central forecasts (range covered 29 of 32), with a leave-one-out advantage of $2.58 to $9.03 per $100 over the original DCF.
+- **Coverage gaps:** Retention was available for only 2 of 14 earlier issuers (23 of 32 later); incremental gross profit for 13 and 31; funding for all 46. Weighted-average basic share proxies can understate post-IPO market cap, and issuer mix differed across samples.
+- **Worse operating accuracy:** Across issuers with comparable year-5 filings (8 earlier, 20 later), the combined model increased errors across the board:
+  - Revenue CAGR error: `9.66 -> 10.02 pts` (2015) and `9.06 -> 10.71 pts` (2021)
+  - Operating margin error: `5.77 -> 6.19 pts` (2015) and `9.63 -> 9.98 pts` (2021)
+  - Share-count CAGR error: `2.19 -> 3.30 pts` (2015, 8 firms) and `2.95 -> 3.12 pts` (2021, 19 firms)
 
 ## Implications for Amber
 
-Keep this version in research. The 2015 profitable peers had a median operating margin of 6.0%, compared with 18.7% in 2021. The model uses that margin as its starting assumption for mature profitability and fades every issuer to 2.5% revenue growth by year ten. Salesforce illustrates the sensitivity to what comes after year five. The combined model projected $16.63B of revenue against $17.10B reported, yet projected $17.05 per share against a $171.33 close. For further development, estimate how long growth can persist and how much gross profit can convert to cash as the business matures. Contemporary peer operating margins and standard sales-to-capital assumptions need independent validation as inputs to that calculation.
-
-For Anthropic, the September 2026 quarter's approximately 900% net revenue retention measures revenue from qualifying customers relative to the same customers a year earlier. It excludes fixed-price Pro, Max and Ultra subscriptions. Consumption accounted for 79% of nine-month revenue. The prospectus puts compute and infrastructure expense at $18.8B for those nine months and includes research and model development alongside customer serving costs. It estimates $70.7B of contractual payments in the following twelve months, including $4.2B subject to conditions or termination rights. Estimate paid usage per cohort, the cost of serving that usage, and the timing and utilization of committed capacity before converting growth to per-share value. The SaaS candidate gives its maximum retention adjustment to any issuer at 130% or above. Its retention formula cannot distinguish Anthropic’s expansion from much smaller increases. [Anthropic’s final prospectus](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm)
+- **Terminal value dominates:** In 2015, profitable SaaS peers had a median operating margin of just 6.0% (vs. 18.7% in 2021), and the model fades every issuer to 2.5% growth by year 10. At Salesforce, the combined model nailed year-5 revenue ($16.63B projected vs. $17.10B reported) yet estimated $17.05/share against a $171.33 close. Next step: model growth duration and mature cash conversion directly (tested in [cloud-continuation-study.md](cloud-continuation-study.md)).
+- **Anthropic note:** In the September 2026 quarter, [Anthropic's final prospectus](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm) reported ~900% net revenue retention on qualifying customers (excluding fixed-price Pro/Max/Ultra subscriptions; consumption was 79% of 9-month revenue), $18.8B in 9-month compute/infrastructure expense (mixing R&D with serving costs), and $70.7B in next-12-month contractual commitments ($4.2B conditional/terminable). Because the SaaS retention cap saturates at 130%, this formula cannot distinguish Anthropic's expansion from much smaller increases; Anthropic requires explicit cohort usage, serving-cost, and capacity-utilization modeling.
 
 ## Replay
 
-Run `python3 scripts/valuation-cloud-cycle.py` from the repository root. The portable formation packet includes filing links, the raw driver inputs, peer margins and issuer exclusions. The separate outcome packet records shareholder consideration for exits, closing prices and available subsequent filing accessions. The generated score includes all eight comparisons per issuer and the effect of omitting one company at a time. The first study’s original forecasts were reproduced exactly.
+Run from the repository root:
+
+```sh
+python3 scripts/valuation-cloud-cycle.py
+```
+
+The portable formation and outcome packets store filing links, raw driver inputs, peer margins, exclusions, exit consideration, closing prices, and leave-one-out scores (reproducing the earlier study's forecasts exactly).

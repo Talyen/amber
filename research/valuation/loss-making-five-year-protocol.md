@@ -1,29 +1,59 @@
 # Five-year loss-making operating-company development test
 
-**Decision.** Compare the central five-year estimate per original common share with (1) the entry price compounded at 10% for five years and (2) the contemporaneous profitable-peer median EV/sales applied to the same projected fifth-year sales, cash, debt and financing dilution. Measure absolute errors in dollars per $100 of entry price, then average within each issuer before averaging issuers. Score the broad and cloud panels separately. Publishing requires a win against both benchmarks, evidence that the scenario range covers useful outcomes, and confirmation in another time period. This is a development sample.
+**Verdict: Keep in research.** The operating DCF beat the 10% and peer EV/sales benchmarks on the March 2021 cloud cohort, but lost badly to both 10% growth and flat price on the broader loss-making panel and only narrowly edged out flat price on cloud ($54.45 vs. $56.32).
 
-**Selection.** Use dated US index holdings for September 2014, June and September 2020, and March 2021. Require at least $1B of equity, positive revenue, reported operating and net income with at least one nonpositive, and comparable prior sales. Exclude financial issuers and REITs. Supplement this with the September 2020 WCLD holdings, public before the March 2021 decision. For the cloud panel use recent public annual financials, weighted-average basic common shares as an equity-cap proxy and profitable members as peers. For the broad panel use filing-dated quarterly or annual inputs, reported shares outstanding, and profitable peers on the same date and narrowest SIC prefix with at least five observations. Record availability and unresolved exits. Use no terminal fundamentals or prices to select companies or set forecasts.
+## Protocol
 
-**Model.** Fade the historical sales growth rate (bounded to −30% through 80%) to 2.5% by year ten. Move the initial operating margin to the peer lower quartile, median or upper quartile (bounded to 2–40%) over nine, seven or five years. Downside/upside initial growth offsets are −10/+10 percentage points. Charge growth reinvestment at 1.25/2/3 dollars of incremental sales per dollar invested. Keep reported stock compensation in operating expenses. Through year five, retain cash, charge 5% on existing debt, apply 25% tax on positive pretax income, and fund deficits with new shares at 50%/75%/90% of the 10% price path. In the downside, common equity is wiped out if external funding exceeds half the initial market cap. After year five, discount five more years of unlevered cash flow and a stable-growth terminal value at 13%/11%/9%, then add year-five net cash and divide by the resulting share count. Downside/upside outputs are stress scenarios with no assigned probabilities. These assumptions are fixed across issuers.
+- **Decision bar:** Score the broad and cloud panels separately using equal-weighted mean absolute error (MAE) per $100 of starting share price (averaged within each issuer first). Publishing requires beating both 10% annual price growth and contemporaneous profitable-peer EV/sales, useful scenario-range coverage, and confirmation in a second time period.
+- **Sample selection:** Dated US index holdings (Sep 2014, Jun 2020, Sep 2020, Mar 2021) plus Sep 2020 WCLD holdings for the March 2021 cloud panel. Eligibility: >= $1B equity, positive comparable revenue, nonpositive operating or net income, excluding financials and REITs. No terminal data is used in selection or forecasting.
+  - *Cloud panel:* Recent annual filings, weighted-average basic shares as equity-cap proxy, profitable roster members as peers.
+  - *Broad panel:* Filing-dated quarterly or annual inputs, reported shares outstanding, profitable peers in the narrowest matching SIC prefix (>= 5 observations).
+- **Outcomes:** Split-adjusted end prices and verified shareholder consideration (cash proceeds held idle, ordinary dividends excluded, unresolved security changes kept explicit). Standalone year-five filings (within 100 days of the anniversary) also track revenue CAGR, operating margin, and share-count CAGR errors.
 
-**Outcomes.** Measure split-adjusted end prices and verified shareholder consideration. Hold early cash proceeds idle through the endpoint. Exclude ordinary dividends from all targets. Maintain explicit unresolved statuses for security changes and incomplete distributions. Track year-five revenue CAGR, operating margin and split-adjusted share-count CAGR errors on available standalone annual reports, using fiscal ends within 100 days of the five-year anniversary of the initial fiscal period. Report fast growers (at least 20% at formation), cancellations, acquisitions and heavy dilution (at least 50% cumulative). Score missing fundamentals and missing end prices independently.
+### Fixed model assumptions (downside / base / upside)
 
-## Results and product decision
+Downside and upside outputs are stress scenarios with no assigned probabilities.
 
-Five-year mean absolute error per $100 of starting share price, with each issuer equally weighted. The flat-price column is an additional diagnostic calculated after the two planned comparisons.
+| Lever | Setting |
+| --- | --- |
+| Initial sales growth | Historical growth (bounded to -30% to 80%), with -10 / 0 / +10 pt offsets; fades to 2.5% by year 10 |
+| Mature operating margin | Moves to peer 25th / 50th / 75th percentile (bounded to 2% to 40%) over 9 / 7 / 5 years; SBC stays in opex |
+| Growth reinvestment | $1.25 / $2.00 / $3.00 of incremental sales per $1 invested |
+| Financing (years 1 to 5) | Retain cash, 5% debt interest, 25% tax on positive pretax income; fund deficits with new shares at 50% / 75% / 90% of the 10% path (downside wipes out equity if external funding > 50% of initial market cap) |
+| Terminal valuation (after year 5) | Discount 5 more years of unlevered cash flow plus stable terminal value at 13% / 11% / 9%, add year-5 net cash, divide by ending shares |
 
-| Cohort | Resolved observations | Model | 10% annual price growth | Peer EV/sales | Flat price |
-|---|---:|---:|---:|---:|---:|
-| Broad operating companies | 110 of 135 (82 issuers scored) | $102.57 | $83.23 | $172.00 | $73.25 |
+## Results
+
+Five-year MAE per $100 of starting share price (equal weight per issuer). Flat price was added as a post-hoc diagnostic.
+
+| Cohort | Resolved obs. | Model | 10% growth | Peer EV/sales | Flat price |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Broad operating companies | 110 of 135 (82 issuers) | $102.57 | $83.23 | $172.00 | $73.25 |
 | March 2021 cloud companies | 32 of 32 | $54.45 | $101.79 | $324.55 | $56.32 |
-| Cloud companies growing sales at least 20% | 25 of 25 | $55.18 | $109.06 | $317.41 | $62.76 |
+| Cloud growing >= 20% | 25 of 25 | $55.18 | $109.06 | $317.41 | $62.76 |
 
-The cloud panel includes 11 acquisitions and one common-equity cancellation. The central estimate fell below the observed outcome for 22 of 32 companies. The scenario range covered 28 of 32, with a zero-dollar lower bound in 25 cases. Twenty cloud issuers had comparable fifth-year revenues and margins. Forecast errors averaged 9.1 percentage points in annualized revenue growth and 9.6 points in operating margin. Annualized share-count growth error averaged 3.0 points across 19 issuers. In the broad panel, three measured share counts increased by at least 50%. The model's mean price error for those three was $89.15 against $48.69 for the 10% path. Only 53 broad observations had comparable share counts, and incomplete security changes and distributions left 25 broad prices unresolved.
+### Key findings and caveats
 
-Cloudflare illustrates the difference between forecasting the business and forecasting its share price. The model projected $2.27B in sales against $2.17B reported. Its projected operating margin was +6.3% against −9.6% reported. The central estimate was $14.60 and the upper scenario $48.69, against a $206.34 closing price. The model explicitly fades sales growth and caps the mature margin. This test cannot establish which long-run assumptions investors actually used. At 2U the central estimate was $52.97. The downside reached zero, the amount common shareholders received.
-
-Keep the model in research. Cloud results come from one March 2021 formation and the model only narrowly improved on the flat-price diagnostic. The broad panel includes pandemic losses and cyclical businesses with different recovery patterns. For another market cycle, test whether retention, incremental gross profit, and the cost of serving additional demand improve forecasts of growth duration and cash generation. For usage-priced AI companies, separate usage from contracted recurring revenue and model compute commitments and financing claims explicitly. The historical panel contains listed common stock and supplies no validation of a private share class or preferred-stock waterfall.
+- **Cloud panel (32 issuers, including 11 acquisitions and 1 equity cancellation):** The central forecast underestimated 22 of 32 outcomes. The scenario range covered 28 of 32 (with a $0 lower bound in 25 cases). Across 20 issuers with standalone year-5 filings, errors averaged 9.1 pts in revenue CAGR, 9.6 pts in operating margin, and 3.0 pts in share-count CAGR (19 issuers).
+- **Broad panel:** 25 prices remained unresolved due to incomplete security changes/distributions, and only 53 observations had comparable share counts. On the 3 issuers with >= 50% cumulative dilution, model MAE was $89.15 vs. $48.69 for the 10% path.
+- **Illustrative cases:**
+  - *Cloudflare:* Projected $2.27B sales (actual $2.17B) and +6.3% margin (actual -9.6%), yielding a $14.60 central ($48.69 upside) estimate vs. a $206.34 close, showing how hard growth fades and margin caps can diverge from market multiples.
+  - *2U:* Central estimate was $52.97; the downside hit $0, matching the actual common-equity wipeout.
+- **Next research direction:** Test another market cycle (see [cloud-cycle-protocol.md](cloud-cycle-protocol.md)) using retention, incremental gross profit, and serving costs. For usage-priced AI companies, model usage vs. contracted recurring revenue, compute commitments, and financing waterfalls explicitly (this listed common-stock panel does not validate private or preferred share classes).
 
 ## Replay
 
-From the repository root, run `python3 scripts/valuation-loss-making.py score`. This uses the portable formation, cloud and outcome packets and requires only the Python standard library. The score file includes per-company forecasts, actuals, benchmarks, scenario bounds and metric denominators. With the original local research archives available, `python3 scripts/valuation-loss-making.py freeze` rebuilds the broad formation and `python3 scripts/valuation-loss-making-evidence.py` rebuilds cloud formation and outcomes. The source packet contains the WCLD issuer mapping, filing accessions, reviewed balance-sheet amounts and consummated deal references. Public inputs are available from [SEC historical cloud holdings](https://www.sec.gov/Archives/edgar/data/1350487/000175272420248324/primary_doc.xml), [SEC financial statement data](https://www.sec.gov/data-research/sec-markets-data/financial-statement-data-sets), and [the historical market archive](https://www.dolthub.com/repositories/post-no-preference/stocks).
+Run from the repository root (uses only the Python standard library and the portable packets):
+
+```sh
+python3 scripts/valuation-loss-making.py score
+```
+
+With the original local research archives available, rebuild formations and evidence via:
+
+```sh
+python3 scripts/valuation-loss-making.py freeze
+python3 scripts/valuation-loss-making-evidence.py
+```
+
+Public source links: [SEC historical cloud holdings](https://www.sec.gov/Archives/edgar/data/1350487/000175272420248324/primary_doc.xml), [SEC financial statement data](https://www.sec.gov/data-research/sec-markets-data/financial-statement-data-sets), [historical market archive](https://www.dolthub.com/repositories/post-no-preference/stocks).
