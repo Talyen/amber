@@ -1,18 +1,40 @@
 # Recover the company valuation research
 
-A portable private filesystem package contains the research source snapshot, update patch, content-addressed archive objects and custody handoff. Preserve the package and use a single writer for each authoritative ledger. Copy the complete directory when moving to another runner.
+The archived valuation studies live in a portable private filesystem package containing the source snapshot, update patch, content-addressed archive objects, and custody handoff. Copy the entire directory when moving between machines, and keep one writer per authoritative ledger.
 
-For a read-only check from Amber main, install the project dependencies and the pinned Python packages in `scripts/valuation-research-replay-requirements.txt`. Run `VALUATION_PYTHON=/path/to/python pnpm valuation:offline-review /path/to/private-package`. The command checks the package digest and verifies all six registered forecasts in a temporary checkout. It uses the filesystem archive.
+Production valuation refreshes do not need this package; see [Amber's standard valuation](OPERATING_VALUATION.md#publication-and-recovery).
 
-Run `pnpm valuation:verify-models --package /path/to/private-package` for the full historical model replay. The verifier restores the historical study drivers and uses this checkout’s maintained implementations. It compares their results against the package’s frozen registrations, receipts and cached source objects in a temporary directory. Set `VALUATION_PYTHON` to the interpreter with the replay dependencies. You can also select the package with `AMBER_RESEARCH_PACKAGE`. With neither option, the command looks for a single `portable-company-research-*` directory under `.valuation-backtest/`.
+## Prerequisites and environment
 
-The same command accepts `--archive-inventory`, `--export-cache <directory>` and `--export-forecast-cache <directory>`. Export destinations are relative to the directory where you invoke the command. For a single historical challenger or diagnostic, restore the checkout below and run its original `scripts/valuation-research-*.py` command there. That checkout contains the study-specific registrations and reference results. This includes the 1996–2012 studies, the December 2020 formation, the June 2021 price audit, and the historical calendar and issuer-accuracy scorecards.
+You need Node 24, Python 3.11, Git, pnpm, and the pinned Python packages from `scripts/valuation-research-replay-requirements.txt`.
 
-The `valuation:company-outcomes` and `valuation:company-outcome-review` commands and their historical Python study scripts use the same verified package. Set `AMBER_RESEARCH_PACKAGE` to its directory, or keep one `portable-company-research-*` directory under `.valuation-backtest/`. The drivers load their registered inputs alongside current Amber implementations. Existing local research JSON files take precedence, including the current custody history. Relative capture and output paths resolve from the calling directory. These commands honor the caller's archive mode, cache and authoritative store. To use an existing object store, the study launcher needs only the trusted `SHA256SUMS`, `source-base.tar.gz` and `operating-model.patch.gz` in the package directory. Full offline verification checks every listed object.
+Set two environment variables for the commands below:
 
-For example, `pnpm valuation:company-outcomes december-2021 --forecast-inventory` prints the registered object digests. A restored writable checkout can run the original drivers directly for repeated studies.
+- `VALUATION_PYTHON`: path to the Python 3.11 interpreter with the replay packages installed.
+- `AMBER_RESEARCH_PACKAGE`: path to the private package directory. If omitted, commands auto-discover a single `portable-company-research-*` directory under `.valuation-backtest/`.
 
-To restore a writable research checkout, use Node 24, Python 3.11, Git and pnpm. Set the package path on the receiving machine.
+## Read-only verification from Amber `main`
+
+Run these from a normal Amber checkout to check the package without modifying it:
+
+- **Verify package digest and all 6 registered forecasts:**
+  ```sh
+  pnpm valuation:offline-review /path/to/private-package
+  ```
+- **Replay full historical models against frozen receipts and cached inputs:**
+  ```sh
+  pnpm valuation:verify-models --package /path/to/private-package
+  ```
+  Optional flags: `--archive-inventory`, `--export-cache <dir>`, and `--export-forecast-cache <dir>` (export paths resolve from your current directory).
+- **Inspect registered forecast digests or outcomes:**
+  ```sh
+  pnpm valuation:company-outcomes december-2021 --forecast-inventory
+  ```
+  `pnpm valuation:company-outcomes`, `pnpm valuation:company-outcome-review`, and their Python drivers all use `AMBER_RESEARCH_PACKAGE` (or the auto-discovered directory). Existing local research JSON files take precedence over packaged files, and relative paths resolve from your calling directory. To point at an existing object store instead of a full offline bundle, only `SHA256SUMS`, `source-base.tar.gz`, and `operating-model.patch.gz` are required in the package directory.
+
+## Restore a writable research checkout
+
+Restore the original checkout to run study-specific `scripts/valuation-research-*.py` challengers or diagnostics (including the 1996 to 2012 studies, December 2020 formation, June 2021 price audit, and historical scorecards):
 
 ```sh
 : "${RESEARCH_PACKAGE:?Set an absolute path to the private package}"
@@ -35,12 +57,28 @@ export AMBER_RESEARCH_AUTHORITATIVE_STORE="$PWD/.valuation-backtest/recovered-co
 pnpm valuation:company-outcome-review --verify-forecasts --summary
 ```
 
-Local archive mode saves new objects to the chosen filesystem cache and can run without Neon. Read-only offline replay uses `AMBER_RESEARCH_ARCHIVE_MODE=offline`. Keep the cache, current handoff, ledger and capture directories together for the next runner. The restored source snapshot contains the detailed research runbook and original records.
+- **Archive modes:** `AMBER_RESEARCH_ARCHIVE_MODE=local` writes new objects to the filesystem cache without Neon. Use `offline` for strictly read-only replay.
+- **Portability:** Keep the cache, current handoff, ledger, and capture directories together when moving to another runner. The restored checkout includes the original research runbook and records.
 
-The published model refreshes through the hosted workflow described in [Amber's standard valuation](OPERATING_VALUATION.md#publication-and-recovery); this research package is not needed for it.
+## Offline diagnostics
+
+Four standalone Node 24 scripts live in `research/valuation/offline-diagnostics`. Each takes the restored checkout path as its first argument:
+
+| Script | Additional arguments |
+| --- | --- |
+| `issuer-size.mjs` | Frozen development archive listed in `research/valuation/history.json` |
+| `filing-context.mjs` | September 2023 formation directory and its shortlist JSON |
+| `split-invariance.mjs` | September 2023 formation directory, shortlist JSON, frozen ledger JSON, and output path |
+| `split-trim.mjs` | Same arguments as `split-invariance.mjs` |
+
+Both split diagnostics verify the original ledger and market-evidence digests before scoring.
 
 ## Check the local scheduler
 
-Run `pnpm valuation:check-scheduler` on the Mac before retiring a research worktree or after restoring the scheduler. It reads the installed `jobs.json`, verifies the working directories and entry points, and compares Git HEADs with the scheduler runtime pins. A failed check lists the affected jobs and exits with status 1. Use `--config /path/to/jobs.json` to check a candidate configuration before installing it. Update the pins in `scripts/check-valuation-scheduler.py` when activating a new runtime revision.
+Before retiring a research worktree or after restoring the local Mac scheduler, run:
 
-Four additional offline diagnostics are in `research/valuation/offline-diagnostics`. Each takes the path to the restored research checkout as its first argument. Run them with Node 24. The issuer-size report takes the frozen development archive listed in `research/valuation/history.json`. The filing-context report takes the September 2023 formation directory and its shortlist JSON. The two split screens take the same directory and shortlist, followed by the frozen ledger JSON and a destination for the result. Both check the original ledger and market-evidence digests before scoring.
+```sh
+pnpm valuation:check-scheduler
+```
+
+It validates `jobs.json` paths, entry points, and Git HEAD pins against `scripts/check-valuation-scheduler.py` (exiting with status 1 on mismatch). Pass `--config /path/to/jobs.json` to test a candidate config before installing it, and update the pins in `scripts/check-valuation-scheduler.py` when activating a new runtime revision.

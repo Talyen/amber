@@ -1,52 +1,52 @@
 # Amber company valuation research
 
-Research closed December 3, 2026 using the historical evidence available at closeout. Amber selected the five-year operating earnings and growth blend for covered issuers and released it in production. It had lower historical price error than the fixed-growth controls on the modern development sample. The evidence for identifying future winners was mixed, and independent outperformance remains unverified.
+Research closed on December 3, 2026 using the historical evidence available at closeout. Amber shipped the five-year operating earnings and growth blend to production because it beat fixed-growth baselines on modern development price error. Stock-picking evidence was mixed, and independent prospective outperformance remains unverified.
 
-## Objective
+For how the live model works, how snapshots publish, and how to roll them back, see [Amber's standard valuation](OPERATING_VALUATION.md).
 
-Estimate future fair value per share for large, profitable operating companies, with emphasis on the most widely followed businesses. Identify companies trading at least 20% below estimated current fair value when the evidence supports it. Assess price accuracy and individual company calls separately. Banks, holding companies, and other specialized structures fall outside the primary research group. Portfolio results are secondary and one-year outcomes carry no model-selection weight.
+## Scope and objective
 
-The production decision uses five years. Three years remains an alternative for future research, and seven years remains exploratory.
+- **Target universe:** Large, profitable operating companies, focusing on the most widely followed businesses. Banks, holding companies, and other specialized structures sit outside this research group.
+- **Primary goal:** Estimate five-year fair value per share and flag companies trading at least 20% below snapshot-date fair value when evidence supports it.
+- **Evaluation rules:** Price accuracy and individual stock calls are scored separately. Portfolio results are secondary, and one-year outcomes carry zero model-selection weight.
+- **Horizons:** Five years is the production horizon. Three years remains an alternative for future work, and seven years is exploratory.
 
-## Production model
+## Development evidence
 
-The primary five-year estimate combines an operating earnings forecast with a growth-at-a-reasonable-price forecast. The growth estimate can move the operating estimate by at most 40% of the initial share price. Amber discounts the future estimate at its stated annual reference rate to express an estimate at the snapshot date. It applies the 20% discount separately to produce an entry ceiling.
+All price errors below are capitalization-weighted mean absolute errors per $100 of starting price unless noted otherwise.
 
-The company page, screener, JSON, and MCP use the same dated forecast. Each published record requires matching issuer identity, filing, price and peer inputs. The hosted refresh, publication and rollback are described in [Amber's standard valuation](OPERATING_VALUATION.md).
+| Test | Sample | Model | Baselines | Takeaway |
+| --- | --- | ---: | ---: | --- |
+| 5-year modern (primary) | 80 matched obs. (8 overlapping windows) | 64.58 | 73.50 (10%) / 78.92 (8%) | Lower error than both fixed-growth controls; equal-weighting issuers narrows the 10% edge from 8.91 to 4.96 points. |
+| 5-year top 5 per date | 38 of 40 available obs. | 65.19 | 77.57 (10%) | Candidate led on 6 of 8 formation dates. |
+| 5-year stock discovery | 16 same-size large-company picks | 5 major winners | 6 (growth alts) / 6 (cap control) | Mixed results; lower price error did not guarantee better individual picks. |
+| 1996 to 2001 replay | Historical cycle check | Trailing | Fixed 10% led | Older market regime favored fixed 10%. |
+| 3-year modern | Overlapping development windows | 50.91 | 54.86 (10%) | Removing NVIDIA shrank the edge to 0.82 points; fixed 8% led three small older checks. |
 
-## Evidence
+**Limits and other candidates:** Overlapping windows and repeated issuers reduce the effective sample size, so these development results do not prove prospective superiority. Growth scenarios and incremental-margin approaches qualified for independent review; wider parameter sweeps and adaptive style selection showed no durable improvement.
 
-In eight overlapping modern formation windows, the five-year candidate produced capitalization-weighted absolute price error of 64.58 points of starting price per $100 versus 73.50 for a fixed 10% annual price path and 78.92 for 8%. The comparison includes 80 verified large-company observations. For the five largest eligible companies per date, 38 of 40 observations were available. Error was 65.19 versus 77.57 for the 10% path, and the candidate led in six of eight dates. Overlapping periods and repeated companies reduce the effective sample size. These are development results and do not establish prospective superiority.
+## Published December 2026 calls
 
-Stock discovery results were mixed. In 16 same-size large-company picks, the capped blend found five major winners, while growth alternatives and the capitalization control found six each.
-
-The five-year capped operating and growth blend is the primary price candidate. Its development error was lower than the 8% and 10% fixed-growth controls, while same-size stock selection was mixed. Giving each issuer one weight reduced its five-year advantage over fixed 10% from 8.91 to 4.96 points. A 1996–2001 replay favored fixed 10%. The results should be read with their sample, coverage and date limitations.
-
-At three years the operating model was the leading modern development candidate, with 50.91 points of error versus 54.86 for fixed 10%. Removing NVIDIA reduced the advantage to 0.82 points. Fixed 8% led three small older comparisons. Seven-year evidence remains exploratory.
-
-Growth scenarios and incremental margin approaches qualified for independent review in development. Wider parameter sweeps and adaptive style selection did not show durable improvement. Ranking and price-error findings measure different outcomes and are reported separately.
-
-## Published company calls
-
-The December 1, 2026 release valued 57 companies. Forty had formation market capitalizations of at least $100 billion. Eleven of those 40 traded at least 20% below the model’s snapshot-date fair value. Ten also had positive historical revenue CAGR in Amber’s December 2 index: NVDA, AVGO, MU, AMAT, LRCX, NFLX, ANET, APH, APP and STX. REGN met the price threshold with negative revenue CAGR. The NVDA and AMAT estimates used provisional earnings. [Published valuation snapshot](../src/data/generated/operating-valuation.json)
-
-At the December 2 close, 13 of the 40 prices were below their December 1 entry ceilings. ADI and TXN crossed the threshold, and 11 of the 13 had positive revenue CAGR. This next-close comparison holds the prior estimates fixed and assumes comparable per-share units. The registered December 1 calls remain frozen. Accuracy and subsequent outperformance require realized outcomes.
+- **December 1, 2026 release:** Valued 57 companies, including 40 with formation market caps of at least $100 billion ([published snapshot](../src/data/generated/operating-valuation.json)).
+- **Entry-ceiling crossings (Dec 1):** 11 of those 40 traded at least 20% below snapshot-date fair value. Ten also had positive historical revenue CAGR in Amber's December 2 index (`NVDA`, `AVGO`, `MU`, `AMAT`, `LRCX`, `NFLX`, `ANET`, `APH`, `APP`, `STX`), while `REGN` had negative revenue CAGR. `NVDA` and `AMAT` used provisional earnings.
+- **Next-close check (Dec 2):** Holding the December 1 estimates fixed, `ADI` and `TXN` also crossed below their entry ceilings (13 of 40 total, 11 with positive revenue CAGR). The registered December 1 calls stay frozen until realized outcomes can be scored.
 
 ## Economic rationale
 
-Academic research motivates the hypotheses, while Amber's forecasts still require their own matched company tests.
+Academic studies motivated the model hypotheses, though portfolio-level papers do not establish single-company accuracy.
 
-| Hypothesis | Use | Primary research |
+| Hypothesis | How Amber applies it | Primary research |
 | --- | --- | --- |
-| Price and sustainable earnings matter | Compare price with normalized or forward earnings, allowing for growth and financing. | [Lakonishok, Shleifer and Vishny](https://doi.org/10.1111/j.1540-6261.1994.tb04772.x), [Frankel and Lee](https://doi.org/10.1016/S0165-4101(98)00026-3) |
-| Profitability and reinvestment can contain information | Test gross profit, cash profitability and returns on new investment. | [Novy-Marx](https://doi.org/10.1016/j.jfineco.2013.01.003), [Ball and coauthors](https://doi.org/10.1016/j.jfineco.2016.03.002) |
-| Growth and margins can revert | Challenge long-run sales and margin projections and reconcile earnings, cash, investment and shares. | [Chan, Karceski and Lakonishok](https://www.nber.org/papers/w8282), [Fama and French](https://doi.org/10.1086/209638) |
-| Repeated selection can overstate an apparent edge | Register candidates, track trials, consider overlapping windows and retain independent outcomes. | [Harvey, Liu and Zhu](https://www.nber.org/papers/w20592), [McLean and Pontiff](https://doi.org/10.1111/jofi.12365) |
+| Price and sustainable earnings matter | Compare price with normalized or forward earnings, accounting for growth and financing. | [Lakonishok, Shleifer and Vishny](https://doi.org/10.1111/j.1540-6261.1994.tb04772.x), [Frankel and Lee](https://doi.org/10.1016/S0165-4101(98)00026-3) |
+| Profitability and reinvestment carry signal | Test gross profit, cash profitability, and returns on new investment. | [Novy-Marx](https://doi.org/10.1016/j.jfineco.2013.01.003), [Ball et al.](https://doi.org/10.1016/j.jfineco.2016.03.002) |
+| Growth and margins revert | Challenge long-run projections and reconcile earnings, cash, investment, and share count. | [Chan, Karceski and Lakonishok](https://www.nber.org/papers/w8282), [Fama and French](https://doi.org/10.1086/209638) |
+| Repeated selection overstates edge | Pre-register candidates, track trials, account for overlap, and keep independent outcomes. | [Harvey, Liu and Zhu](https://www.nber.org/papers/w20592), [McLean and Pontiff](https://doi.org/10.1111/jofi.12365) |
 
-The [largest-company registration](../research/valuation/fair-value-largest-company-registration.json) describes selection and sensitivity rules. Its [receipt](../research/valuation/fair-value-largest-company-receipt.json) pins the detailed score in the private archive.
+Selection and sensitivity rules live in the [largest-company registration](../research/valuation/fair-value-largest-company-registration.json), with its detailed score pinned in the [receipt](../research/valuation/fair-value-largest-company-receipt.json).
 
-These papers provide economic context. Their portfolio-level results do not establish the accuracy of any particular company estimate.
+## Archive status
 
-## Archived independent evaluation protocol (closed)
+Scheduled prospective cohort capture and research workflows closed on December 22, 2026 so Amber can focus on product, coverage, and user growth. Historical registrations, study write-ups, and the portable private research package remain archived:
 
-Prospective cohort capture and scheduled research workflows were closed out on December 22, 2026 so Amber can focus on product, coverage, and user growth. No further scheduled cohort captures or readouts are active. The historical registrations and portable private research package remain archived for reference. See [research recovery](VALUATION_RESEARCH_RECOVERY.md).
+- [Study index and archived prospective protocol](../research/valuation/README.md)
+- [Recover and replay the frozen research package](VALUATION_RESEARCH_RECOVERY.md)
