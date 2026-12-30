@@ -13,7 +13,9 @@ export function SiteFooter({ rightExtra, className = "mt-24" }: SiteFooterProps)
   return (
     <footer className={`${className} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[var(--border)] pt-5 text-2xs text-[var(--text-muted)]`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <span>© {new Date().getFullYear()} Amber</span>
+        {/* Cached HTML can carry last year across January 1. */}
+        {/* oxlint-disable-next-line react/purity */}
+        <span suppressHydrationWarning>© {new Date().getFullYear()} Amber</span>
         <Link href="/rankings" prefetch={false} className="transition-colors hover:text-[var(--text-primary)]">
           Rankings
         </Link>

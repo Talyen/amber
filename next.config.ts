@@ -3,6 +3,25 @@ import { AGENT_DISCOVERY_LINKS } from "./src/lib/agent-readiness";
 
 const browserFixture = process.env.AMBER_BROWSER_TEST_DATABASE_URL;
 
+// Next.js inlines its bootstrap scripts. Its dev server also evaluates modules at runtime,
+// and Vercel's analytics packages load debug builds from their CDN in development.
+const scriptSources = `'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`;
+
+function contentSecurityPolicy(frameAncestors: string): string {
+  return [
+    "default-src 'self'",
+    `script-src ${scriptSources}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "frame-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    `frame-ancestors ${frameAncestors}`,
+  ].join("; ");
+}
+
 const nextConfig: NextConfig = {
   // Only the offline Playwright build uses synthetic quote dates.
   ...(process.env.AMBER_BROWSER_FIXTURE_BUILD === "1" && !process.env.VERCEL && {
@@ -48,12 +67,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
-          },
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'",
+            value: contentSecurityPolicy("'self'"),
           },
         ],
       },
@@ -62,12 +76,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors *; base-uri 'self'; object-src 'none'",
-          },
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors *",
+            value: contentSecurityPolicy("*"),
           },
         ],
       },

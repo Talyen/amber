@@ -24,6 +24,8 @@ export default async function FeedPage() {
     getRecentFilingDiffs(160),
     getCachedMarketNewsForFeed().catch(() => ({ items: [], trending: [], fetchedAt: undefined })),
   ]);
+  // oxlint-disable-next-line react/purity -- the cached page needs its own render time for hydration.
+  const renderedAt = Date.now();
   const entries: FeedCompanyEntry[] = fullEntries.map((e) => ({
     ticker: e.ticker,
     name: e.name,
@@ -44,6 +46,7 @@ export default async function FeedPage() {
       initialTrending={marketNews.trending}
       initialHeadlines={marketNews.items}
       initialHeadlinesFetchedAt={marketNews.fetchedAt}
+      renderedAt={renderedAt}
     />
   );
 }

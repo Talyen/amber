@@ -26,7 +26,7 @@ See [Designing Amber](docs/DESIGN.md) for product and chart principles, and [Wee
 
 ## Local development
 
-Use Node.js 24 and pnpm 11, matching CI. Amber runs locally with bundled company data; add variables from [`.env.example`](.env.example) to `.env.local` for database-backed features like sign-in.
+Use Node.js 24 and pnpm 11, matching CI. `package.json` pins both, and Vercel follows its Node.js version. Amber runs locally with bundled company data; add variables from [`.env.example`](.env.example) to `.env.local` for database-backed features like sign-in.
 
 ```bash
 pnpm install

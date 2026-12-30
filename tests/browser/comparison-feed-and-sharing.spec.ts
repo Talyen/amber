@@ -108,3 +108,34 @@ test("email signup keeps the submitted address visible until the request finishe
   await expect(field).toBeEditable();
   await expect(page.getByText("Please check your email address.")).toBeVisible();
 });
+
+test("cached pages hydrate on a later day and across the new year", async ({ browser }) => {
+  const context = await browser.newContext({ timezoneId: "America/Los_Angeles" });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.clock.setFixedTime(new Date(Date.UTC(new Date().getUTCFullYear() + 1, 0, 2, 20)));
+  for (const path of ["/feed", "/rankings"]) {
+    await page.goto(path);
+    await page.waitForLoadState("load");
+    if (path === "/feed") await expect(page.getByText(/^\w+day, Jan 2, \d{4}$/)).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test("the enforced content policy allows Amber's own pages and blocks other origins", async ({ page }) => {
+  await page.addInitScript(() => {
+    const blocked: string[] = [];
+    Object.assign(window, { blocked });
+    document.addEventListener("securitypolicyviolation", (event) => blocked.push(event.blockedURI));
+  });
+  const blocked = () => page.evaluate(() => (window as unknown as { blocked: string[] }).blocked);
+  for (const path of ["/", "/t/NVDA", "/widgets", "/embed/NVDA"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["content-security-policy"]).toContain("default-src 'self'");
+    expect(await blocked(), path).toEqual([]);
+  }
+  await page.evaluate(() => fetch("https://example.test/").catch(() => undefined));
+  await expect.poll(blocked).toEqual(["https://example.test/"]);
+});

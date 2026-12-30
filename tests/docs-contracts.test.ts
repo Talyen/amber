@@ -186,6 +186,11 @@ test("Node.js and pnpm versions documented in README.md match GitHub Actions wor
   assert.ok(match, "README.md must document the Node.js and pnpm major versions matching CI");
   const [, expectedNode, expectedPnpm] = match;
 
+  // Vercel and pnpm/action-setup read these fields, so production, CI and local runs share one toolchain.
+  const manifest = JSON.parse(readRepoFile("package.json"));
+  assert.equal(manifest.engines?.node, `${expectedNode}.x`);
+  assert.match(manifest.packageManager ?? "", new RegExp(`^pnpm@${expectedPnpm}\\.\\d+\\.\\d+$`));
+
   const workflows = readdirSync(join(REPO_ROOT, ".github/workflows"))
     .filter((file) => file.endsWith(".yml"))
     .sort();

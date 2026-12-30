@@ -3,7 +3,7 @@
 import { shortDate, withoutTrailingDate } from "@/lib/display-date";
 import Link from "next/link";
 import { isQuotePageHeadline } from "@/lib/headline-quality";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -52,6 +52,8 @@ interface SignalFeedProps {
   initialTrending?: TrendingTickerItem[];
   initialHeadlines?: HeadlineItem[];
   initialHeadlinesFetchedAt?: number;
+  /** Server render time. Hydration reuses it so cached HTML and the first client render agree. */
+  renderedAt: number;
 }
 
 const MARKET_NEWS_REFRESH_MS = 4 * 60 * 60 * 1000;
@@ -107,10 +109,12 @@ function cleanEntity(str: string): string {
   return decoded;
 }
 
-function formatRelativeTime(pubDate: string): string {
+const subscribeToHydration = () => () => {};
+
+function formatRelativeTime(pubDate: string, now = Date.now()): string {
   const ms = Date.parse(pubDate);
   if (!Number.isFinite(ms)) return "Date unavailable";
-  const diffMin = Math.max(1, Math.round((Date.now() - ms) / 60000));
+  const diffMin = Math.max(1, Math.round((now - ms) / 60000));
   if (diffMin < 60) return `${diffMin}m ago`;
   const diffHr = Math.round(diffMin / 60);
   if (diffHr < 24) return `${diffHr}h ago`;
@@ -119,12 +123,13 @@ function formatRelativeTime(pubDate: string): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-function formatEditionDate(nowMs: number): string {
+function formatEditionDate(nowMs: number, timeZone?: string): string {
   return new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone,
   }).format(new Date(nowMs));
 }
 
@@ -135,6 +140,7 @@ export function SignalFeed({
   initialTrending = [],
   initialHeadlines = [],
   initialHeadlinesFetchedAt,
+  renderedAt,
 }: SignalFeedProps) {
   const watchlist = useWatchlist();
   const [scope, setScope] = useState<FeedScope | null>(null);
@@ -156,7 +162,11 @@ export function SignalFeed({
   );
   const [trending, setTrending] = useState<TrendingTickerItem[]>(initialTrending);
   const [showAllHeadlines, setShowAllHeadlines] = useState(false);
-  const [nowMs] = useState(() => Date.now());
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const [openedAt] = useState(() => Date.now());
+  const nowMs = hydrated ? openedAt : renderedAt;
+  const headlineNow = hydrated ? undefined : renderedAt;
+  const today = useMemo(() => new Date(nowMs), [nowMs]);
   const hasWatchlist = watchlist.tickers.length > 0;
   const watchlistOnly = scope === "watchlist" || (scope === null && hasWatchlist);
 
@@ -383,7 +393,7 @@ export function SignalFeed({
               <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
                 Feed
               </h1>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">{formatEditionDate(nowMs)}</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">{formatEditionDate(nowMs, hydrated ? undefined : "UTC")}</p>
             </div>
 
             {!isEmptyWatchlist && (
@@ -670,7 +680,7 @@ export function SignalFeed({
                               </span>
                             </div>
                             <span className="font-mono-num col-start-2 row-start-1 shrink-0 text-xs text-[var(--text-muted)]">
-                              {shortDate(briefInsiderBuy.filingDate)}
+                              {shortDate(briefInsiderBuy.filingDate, today)}
                             </span>
                           </Link>
                         )}
@@ -699,7 +709,7 @@ export function SignalFeed({
                               </span>
                             </div>
                             <span className="font-mono-num col-start-2 row-start-1 shrink-0 text-xs text-[var(--text-muted)]">
-                              {shortDate(diff.filingDate)}
+                              {shortDate(diff.filingDate, today)}
                             </span>
                           </Link>
                         ))}
@@ -781,7 +791,7 @@ export function SignalFeed({
                                   {formatCurrencyCompact(t.totalValue)}
                                 </span>
                                 <span className="font-mono-num hidden text-2xs text-[var(--text-muted)] sm:inline">
-                                  {shortDate(t.filingDate)}
+                                  {shortDate(t.filingDate, today)}
                                 </span>
                               </div>
                             </Link>
@@ -832,7 +842,7 @@ export function SignalFeed({
                           <div key={item.link} className="group px-4 py-3">
                             <div className="mb-1 flex items-center justify-between gap-2 text-2xs text-[var(--text-muted)]">
                               <span className="truncate font-medium text-[var(--text-secondary)]">
-                                {item.source || "Wire"}, {formatRelativeTime(item.pubDate)}
+                                {item.source || "Wire"}, {formatRelativeTime(item.pubDate, headlineNow)}
                               </span>
                               {(item.tickers ?? []).length > 0 && (
                                 <Link
@@ -927,7 +937,7 @@ export function SignalFeed({
                                 {c.ticker}
                               </span>
                               <span className="font-mono-num text-2xs text-[var(--text-muted)]">
-                                {c.lastFilingType} on {shortDate(c.lastFilingDate)}
+                                {c.lastFilingType} on {shortDate(c.lastFilingDate, today)}
                               </span>
                             </div>
                             <span
@@ -980,7 +990,7 @@ export function SignalFeed({
                               {diff.filingType} ({diff.materiality})
                             </span>
                             <span className="font-mono-num text-[var(--text-muted)]">
-                              {shortDate(diff.filingDate)}
+                              {shortDate(diff.filingDate, today)}
                             </span>
                           </div>
                           <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--amber)]">
@@ -1002,7 +1012,7 @@ export function SignalFeed({
                               Insider Buy
                             </span>
                             <span className="font-mono-num text-[var(--text-muted)]">
-                              {shortDate(briefInsiderBuy.filingDate)}
+                              {shortDate(briefInsiderBuy.filingDate, today)}
                             </span>
                           </div>
                           <div className="mt-1 flex items-baseline gap-1.5">
@@ -1072,7 +1082,7 @@ export function SignalFeed({
                               {heroStory.source || "Financial Wire"}
                             </span>
                             <span className="font-mono-num text-[var(--text-muted)]">
-                              {formatRelativeTime(heroStory.pubDate)}
+                              {formatRelativeTime(heroStory.pubDate, headlineNow)}
                             </span>
                           </div>
 
@@ -1157,7 +1167,7 @@ export function SignalFeed({
                                       {item.source || "Financial Wire"}
                                     </span>
                                     <span className="font-mono-num">
-                                      {formatRelativeTime(item.pubDate)}
+                                      {formatRelativeTime(item.pubDate, headlineNow)}
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-1">
@@ -1249,7 +1259,7 @@ export function SignalFeed({
                                 {item.source || "Financial Wire"}
                               </span>
                               <span className="font-mono-num">
-                                {formatRelativeTime(item.pubDate)}
+                                {formatRelativeTime(item.pubDate, headlineNow)}
                               </span>
                               {(item.tickers ?? []).map((sym) => (
                                 <Link
@@ -1477,7 +1487,7 @@ export function SignalFeed({
                                     {t.transactionType}
                                   </span>
                                   <span className="font-mono-num text-2xs text-[var(--text-muted)]">
-                                    {shortDate(t.filingDate)}
+                                    {shortDate(t.filingDate, today)}
                                   </span>
                                 </div>
                                 <span
