@@ -109,28 +109,38 @@ jobs:
             curl -fsS --compressed --max-time 30 "${AMBER_PROD_URL%/}/api/search-index" -o "$RUNNER_TEMP/published-index.json" &&
               node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-verify-publication.ts "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/published-index.json" "$AMBER_PROD_URL"
           }
+          purge() {
+            curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
+              -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
+              -d "$1" > /dev/null
+          }
           if [ "$EVENT_NAME" = "workflow_run" ]; then
             reval_scope="all"
             if [ "$CONTENT_CHANGED" = false ]; then
               reval_scope="filings"
             fi
-            curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
-              -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
-              -d "{\"scope\":\"${reval_scope}\",\"skipUniverse\":true}" > /dev/null
+            purge "{\"scope\":\"${reval_scope}\",\"skipUniverse\":true}"
           else
             if [ "$CONTENT_CHANGED" = false ] && verify_publication; then
               exit 0
             fi
-            curl -fsS --max-time 30 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
-              -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
-              -d '{"scope":"valuations"}' > /dev/null
+            purge '{"scope":"valuations"}'
           fi
+          # GitHub caches the snapshot for 5 minutes in each region, so Amber can read the old copy
+          # after this runner sees the new one, then keep it until the next purge. Purge again once
+          # that copy has expired.
+          purged_at=$SECONDS
           expected=$(sha256sum "$RUNNER_TEMP/latest.json" | cut -d' ' -f1)
-          for attempt in {1..30}; do
+          for attempt in {1..40}; do
             if curl -fsS --max-time 10 "${AMBER_PROD_URL%/}/api/search-index/revision" -o "$RUNNER_TEMP/public-revision.json" &&
               jq -e --arg revision "$expected" '.revision == $revision' "$RUNNER_TEMP/public-revision.json" > /dev/null &&
               verify_publication; then
               exit 0
+            fi
+            if (( SECONDS - purged_at >= 330 )); then
+              echo 'Amber does not serve the published snapshot yet. Purging it again.'
+              purge '{"scope":"valuations"}' || true
+              purged_at=$SECONDS
             fi
             sleep 20
           done

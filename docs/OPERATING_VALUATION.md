@@ -91,7 +91,7 @@ To reproduce either bank benchmark, pass its panel file and an output path to `n
 
 ## Publication and recovery
 
-The [hosted valuation refresh](../.github/workflows/valuation-refresh.yml) collects the listed Amber universe, SEC filings, and exchange closes, runs and validates the operating and bank models, and publishes a combined snapshot to the `valuation-data` branch. The app reads this snapshot through cached fetches and also bundles verified data in releases for recovery. Publication and lookup run without Neon.
+The [hosted valuation refresh](../.github/workflows/valuation-refresh.yml) collects the listed Amber universe, SEC filings, and exchange closes, runs and validates the operating and bank models, and publishes a combined snapshot to the `valuation-data` branch. The app reads this snapshot through cached fetches and also bundles verified data in releases for recovery. Publication and lookup run without Neon. GitHub caches the hosted file for five minutes in each region, so if Amber still serves the earlier snapshot after that, the workflow purges it again before reporting a failure.
 
 If a price provider omits a closing quote on a repeat run, Amber can reuse a previously verified close only for the exact same session, filing, and security after rechecking listing and split history.
 
