@@ -52,7 +52,7 @@ vercel metrics vercel.analytics.page_view.count --project amber --scope talyen-s
 
 ## Recurring coverage maintenance
 
-Run `pnpm valuation:coverage` to check current valuation counts and gaps. Two manual upkeep items remain:
+Run `pnpm valuation:coverage` to list valuation counts and gaps. It reads the latest published snapshot and the company list bundled in the checkout, so market caps can be older than the valuations. Two manual upkeep items remain:
 
 - **Untagged bank intangibles (`JPM`, `WFC`):** Add reviewed balances to [`verified-bank-intangibles.json`](../src/data/verified-bank-intangibles.json) after each new 10-Q or 10-K. Until updated, the bank's valuation is withheld and its page falls back from P/TBV to P/B.
 - **Holding-company CIK moves (e.g. `SYY` -> `0002134688`):** Add a `PREDECESSOR_CIK` entry in `ingest-edgar.ts` whenever an issuer reorganizes under a new CIK so its product page keeps historical filings and adopts the new CIK cleanly.

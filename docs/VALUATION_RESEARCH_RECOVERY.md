@@ -6,7 +6,7 @@ Production valuation refreshes do not need this package; see [Amber's standard v
 
 ## Prerequisites and environment
 
-You need Node 24, Python 3.11, Git, pnpm, and the pinned Python packages from `scripts/valuation-research-replay-requirements.txt`.
+You need Node 24, Python 3.11, Git, pnpm, `jq`, and the pinned Python packages from `scripts/valuation-research-replay-requirements.txt`.
 
 Set two environment variables for the commands below:
 
@@ -31,6 +31,8 @@ Run these from a normal Amber checkout to check the package without modifying it
   pnpm valuation:company-outcomes december-2021 --forecast-inventory
   ```
   `pnpm valuation:company-outcomes`, `pnpm valuation:company-outcome-review`, and their Python drivers all use `AMBER_RESEARCH_PACKAGE` (or the auto-discovered directory). Existing local research JSON files take precedence over packaged files, and relative paths resolve from your calling directory. To point at an existing object store instead of a full offline bundle, only `SHA256SUMS`, `source-base.tar.gz`, and `operating-model.patch.gz` are required in the package directory.
+
+These replays copy this repository's current `scripts/` and `src/` files over the packaged checkout, and packaged drivers import some helpers that look unused here. Before removing an export or renaming a file under `scripts/valuation-research-*`, run the forecast inventory command above and confirm it still succeeds.
 
 ## Restore a writable research checkout
 

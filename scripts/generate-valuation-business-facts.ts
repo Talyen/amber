@@ -41,7 +41,7 @@ for (const [cik, filing] of [...companies.entries()].sort(([a], [b]) => a.locale
     await sleep(180);
     try {
       const response = await fetch(url, {
-        headers: { "User-Agent": process.env.SEC_USER_AGENT ?? "AmberStocks valuation research support@amberstocks.com" },
+        headers: { "User-Agent": process.env.SEC_USER_AGENT ?? "AmberStocks research@amberstocks.com" },
         signal: AbortSignal.timeout(12_000),
       });
       if (!response.ok) { unavailable.add(cik); return; }

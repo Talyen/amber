@@ -1,6 +1,6 @@
 # Amber company valuation research
 
-Research closed on December 3, 2026 using the historical evidence available at closeout. Amber shipped the five-year operating earnings and growth blend to production because it beat fixed-growth baselines on modern development price error. Stock-picking evidence was mixed, and independent prospective outperformance remains unverified.
+Research closed on December 3, 2026 using the historical evidence available at closeout. Amber shipped the five-year operating earnings and growth blend to production because it beat fixed-growth baselines on modern development price error. Stock-picking evidence was mixed, and independent prospective outperformance remains unverified. Individual rule changes have been tested one at a time since then, and the [study index](../research/valuation/README.md) lists each result.
 
 For how the live model works, how snapshots publish, and how to roll them back, see [Amber's standard valuation](OPERATING_VALUATION.md).
 

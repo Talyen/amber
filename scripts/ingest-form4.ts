@@ -1,7 +1,7 @@
 /**
  * Amber SEC Form 4 Open-Market Insider Activity Ingestor
  *
- * Scans all 625+ companies in our SEC universe for open-market Form 4 purchases
+ * Scans every company in our SEC universe for open-market Form 4 purchases
  * (Code P, >= $25K) and sales (Code S, >= $100K), filtering out routine RSU grants,
  * option exercises, and tax withholdings.
  *

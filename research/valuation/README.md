@@ -1,6 +1,6 @@
 # Valuation research archive
 
-**Status:** Closed on December 22, 2026. Scheduled prospective research workflows were retired so Amber can focus on product, coverage, and user growth. Production valuation refreshes continue in [`valuation-refresh.yml`](../../.github/workflows/valuation-refresh.yml).
+**Status:** The scheduled prospective program closed on December 22, 2026 so Amber can focus on product, coverage, and user growth. Changes to a published rule are still registered and tested one at a time, and their studies are listed below. Production valuation refreshes continue in [`valuation-refresh.yml`](../../.github/workflows/valuation-refresh.yml).
 
 - [Research decision, evidence, and limits](../../docs/VALUATION_RESEARCH.md)
 - [Recover and replay the private research package](../../docs/VALUATION_RESEARCH_RECOVERY.md)

@@ -79,7 +79,7 @@ test("MCP manifests, distribution docs, and skill stay in sync with mcp-metadata
   }
 });
 
-test("pnpm scripts documented in AGENTS.md, README.md, and docs/ exist in package.json", () => {
+test("pnpm scripts documented in guides exist in package.json", () => {
   const pkg = JSON.parse(readRepoFile("package.json")) as { scripts: Record<string, string> };
   const scripts = new Set(Object.keys(pkg.scripts));
   const builtins = new Set(["install", "exec", "run", "test", "start"]);
@@ -90,12 +90,13 @@ test("pnpm scripts documented in AGENTS.md, README.md, and docs/ exist in packag
     ...readdirSync(join(REPO_ROOT, "docs"))
       .filter((file) => file.endsWith(".md"))
       .map((file) => join("docs", file)),
+    "research/valuation/README.md",
   ];
 
   const missing: string[] = [];
   for (const doc of docFiles) {
     const text = readRepoFile(doc);
-    for (const match of text.matchAll(/`pnpm\s+([a-z0-9:_-]+)/g)) {
+    for (const match of text.matchAll(/(?:`|^\s*|&& )pnpm\s+([a-z0-9:_-]+)/gm)) {
       const cmd = match[1];
       if (!scripts.has(cmd) && !builtins.has(cmd)) {
         missing.push(`${doc}: pnpm ${cmd}`);

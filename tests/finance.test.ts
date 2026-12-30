@@ -8,7 +8,6 @@ import {
   computeFinancialSectorMetrics,
   computeFiveYearScenario,
   computeGroundedDefaultDcf,
-  computeLatestRevenueGrowth,
   computeNetDilutionCagr,
   computeRevenueCagr,
   isFinancialInstitution,
@@ -132,9 +131,7 @@ describe("Amber finance engine", () => {
       sampleAnnuals[4],
     ];
     assert.ok(Math.abs(computeRevenueCagr(annuals) - 10) < 1e-10);
-    assert.equal(computeLatestRevenueGrowth(annuals), null);
     assert.equal(computeAnnualMetrics(annuals)[1].yoyShareChangePct, null);
-    assert.equal(computeLatestRevenueGrowth(sampleAnnuals), (2500 / 14500) * 100);
   });
 
   it("displays the same minimum target margin that Reverse DCF models", () => {

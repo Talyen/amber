@@ -83,7 +83,7 @@ All errors below are mean absolute five-year share-price errors per $100 of star
 
 **Limits to keep in mind:** Small samples, overlapping formation dates, incomplete filing coverage, and a single regional-bank formation date limit generalization. Both bank tests score share prices alone and exclude dividends from realized outcomes.
 
-To reproduce either bank benchmark, pass its panel file and an output path to `node --experimental-strip-types scripts/valuation-bank-benchmark.ts`.
+To reproduce either bank benchmark, pass its panel file and an output path to `node --experimental-strip-types scripts/valuation-bank-benchmark.ts`. `scripts/valuation-bank-panel.py` rebuilds the large-cap panel from saved SEC and price files.
 
 ## Rules for changing the method
 

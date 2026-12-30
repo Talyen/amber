@@ -219,16 +219,6 @@ export function computeRevenueCagr(annuals: AnnualFinancials[]): number {
   return measureRevenueCagr(annuals) ?? 0;
 }
 
-export function computeLatestRevenueGrowth(annuals: AnnualFinancials[]): number | null {
-  const fiscal = annuals.filter((row) => row.fiscalYear !== "TTM");
-  if (fiscal.length < 2) return null;
-  const previous = fiscal[fiscal.length - 2];
-  const current = fiscal[fiscal.length - 1];
-  const years = fiscalYearsBetween(previous, current);
-  if (previous.revenue <= 0 || (years !== undefined && years !== 1)) return null;
-  return ((current.revenue - previous.revenue) / previous.revenue) * 100;
-}
-
 /**
  * Computes realistic, business-model-grounded default DCF assumptions anchored
  * to the company's own historical FCF margin (so a 2% margin retailer like WMT
