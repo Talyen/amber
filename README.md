@@ -22,7 +22,7 @@ See [Designing Amber](docs/DESIGN.md) for product and chart principles, and [Wee
 - **App & Hosting:** Next.js 16 (App Router, TypeScript 7) on Vercel
 - **Database & Auth:** Neon Postgres (Drizzle ORM) + Better Auth
 - **Styling & Visuals:** Tailwind CSS v4, custom precision SVG charts, `Inter` + `JetBrains Mono` (`tabular-nums`), light/dark tokens, 2x PNG card exports
-- **Batch Pipeline:** Nightly GitHub Actions SEC EDGAR XBRL, Form 4, Form 8-K, and 10-K/10-Q prose diff ingestion ([`.github/workflows/ingest-filings.yml`](.github/workflows/ingest-filings.yml)), with zero live LLM calls on user page loads
+- **Batch Pipeline:** Nightly GitHub Actions ingestion of SEC EDGAR XBRL, Form 4, Form 8-K, DEF 14A proxies, and 10-K/10-Q prose diffs ([`.github/workflows/ingest-filings.yml`](.github/workflows/ingest-filings.yml)), with zero live LLM calls on user page loads
 
 ## Local development
 
@@ -42,7 +42,7 @@ pnpm exec playwright install chromium
 pnpm lint && pnpm typecheck && pnpm test && pnpm test:python && pnpm build:fixture && pnpm test:browser
 ```
 
-- `pnpm test:python` runs filing-parser/valuation tests (requiring Python 3.11 with `lxml`, `numpy`, `openpyxl`, `xlrd`) and the Python client tests in `clients/python/tests`.
+- `pnpm test:python` runs filing-parser/valuation tests (requiring Python 3.11 with the `lxml`, `numpy`, `openpyxl` and `xlrd` versions pinned in [`checks.yml`](.github/workflows/checks.yml)) and the Python client tests in `clients/python/tests`.
 - `pnpm build:fixture` builds without `.env.local` database credentials, matching CI so prerendered pages align with the bundled test data.
 - Set `AMBER_TEST_POSTGRES_URL` to a disposable local Postgres instance to enable concurrency, share repair, seeder replay, authenticated API, and simulated Resend Sunday Signal tests (`AMBER_TEST_DIGEST_RESEND` defaults to `1` when set; pass `0` to test the unconfigured-sender path).
 
@@ -56,19 +56,14 @@ The nightly job screens up to 900 Nasdaq and NYSE issuers from the SEC ticker di
 - **Sectors:** Follow the SEC industry code ([`sector-classification.ts`](src/lib/sector-classification.ts)). Codes that mix unrelated businesses, such as 7389, can take a reviewed sector from [`reviewed-sectors.json`](src/data/reviewed-sectors.json).
 - **Manual supplements:** Filing values missing from SEC Company Facts live in [`src/data/filing-supplements.ts`](src/data/filing-supplements.ts) with source links and reporting periods.
 
-Company pages, the Underpriced screener, Compare, Portfolio Analyzer, and public APIs all read one official published five-year valuation per security. User scenarios and reverse DCF are labeled separately.
-
-- [Standard valuation methods, coverage, refresh, recovery, and rules](docs/OPERATING_VALUATION.md)
-- [Valuation research decision, evidence, and limitations](docs/VALUATION_RESEARCH.md)
-- [Recover the frozen research package](docs/VALUATION_RESEARCH_RECOVERY.md)
-- [Development study index and archived prospective protocol](research/valuation/README.md)
+Company pages, the Underpriced screener, Compare, Portfolio Analyzer, and public APIs all read one official published five-year valuation per security. User scenarios and reverse DCF are labeled separately. See [Amber's standard valuation](docs/OPERATING_VALUATION.md) for the methods and rules.
 
 ## Production operations
 
 - **Releases:** Git pushes do not auto-deploy. Run `pnpm release` to apply and verify SQL migrations in `drizzle/` against production and deploy to Vercel, then run `pnpm smoke:prod -- --vercel`. On a fresh database, run a successful quote sync after `0012_company_quote_date.sql` before using Arena publish or rebalance. See [AGENTS.md](AGENTS.md) for release rules.
 - **Filing alerts & email:** Set a sending-scoped `RESEND_API_KEY` in GitHub Actions (nightly dispatch) and Vercel production (confirmations). Default sender is `alerts@amberstocks.com`; override with `ALERT_FROM_EMAIL` in both places. Test delivery anytime with [Verify Filing Alert Email](https://github.com/Talyen/amber/actions/workflows/check-filing-alert-email.yml).
 - **Sunday Signal:** Runs Sundays at 16:23 UTC (delayed runs can send through Monday 16:00 UTC using Sunday's issue date and 16:00 UTC cutoff). Preview the next issue locally with `pnpm send:digest --preview`. Manual workflow runs target Resend's synthetic test inbox. The same workflow rebuilds the [weekly snapshot](docs/WEEKLY_SNAPSHOT.md) from the live site (`pnpm snapshot:weekly`) and leaves the previous one in place if the site returns an error. Reconcile delivery records before retrying unresolved sends past the provider's idempotency window.
-- **Analytics:** Run `pnpm analytics:report 14` (with DB configured) for privacy-safe aggregate counts of exports, embeds, Sunday Signal sign-ups, new accounts, Arena entries, REST API calls, and answered MCP `tools/call` operations. API and MCP calls are Vercel custom metrics (`api.requests`, kept for 90 days), so they never wake Neon; the report needs a signed-in Vercel CLI to read them and adds the earlier counts stored in Postgres. Page views and referrers are tracked in Vercel Web Analytics.
+- **Analytics:** Run `pnpm analytics:report 14` (with DB configured) for privacy-safe aggregate counts of exports, embeds, Sunday Signal sign-ups, new accounts, Arena entries, REST API calls, and answered MCP `tools/call` operations. Exports, embeds, sign-up requests, API calls and MCP calls are Vercel custom metrics (`distribution.events` and `api.requests`, kept for 90 days), so they never wake Neon; the report needs a signed-in Vercel CLI to read them and adds the earlier counts stored in Postgres. Page views and referrers are tracked in Vercel Web Analytics.
 - **Caching & Neon budget:** Public company, comparison, filing, and insider reads share compressed Next.js data cache entries grouped by the ticker's first character, invalidated by daily quote and targeted filing refreshes (social images use a 7-day cache; filing permalinks read the same disclosure entries as company pages). After the nightly purge, `POST /api/revalidate` with `{"scope":"warm"}` reloads those groups and the weekly recaps in one pass, so visitors do not wake Neon one group at a time. Cache entries survive releases, so bump the version in a cache key when its stored shape changes. Target under 50 CU-hours and 3 GB public transfer per month for free-tier headroom, evaluated over a full week including weekday ingestion and Sunday Signal.
 
 ## Documentation
@@ -78,6 +73,10 @@ Company pages, the Underpriced screener, Compare, Portfolio Analyzer, and public
 | [AGENTS.md](AGENTS.md) | Checking, committing, migrating, and releasing Amber |
 | [Designing Amber](docs/DESIGN.md) | UI, chart, and copy principles, plus featured metric definitions |
 | [Standard valuation](docs/OPERATING_VALUATION.md) | Valuation models, filing rules, refresh, rollback, and replay |
+| [Valuation research](docs/VALUATION_RESEARCH.md) | Research decision, evidence, and limitations |
+| [Research recovery](docs/VALUATION_RESEARCH_RECOVERY.md) | Restoring and replaying the frozen research package |
+| [Research archive](research/valuation/README.md) | Study index and archived prospective protocol |
+| [Weekly snapshot](docs/WEEKLY_SNAPSHOT.md) | Generated rankings table, rebuilt every Sunday |
 | [MCP distribution](docs/MCP_DISTRIBUTION.md) | Registry manifest, client setup, and MCP smoke test |
 | [Amber Finance skill](skills/amber-finance/SKILL.md) | Agent skill instructions for Amber MCP and API |
 | [Post-launch plan](docs/POST_LAUNCH_PLAN.md) | Distribution channels, organic baseline, and open growth work |

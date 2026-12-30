@@ -105,17 +105,15 @@ test("pnpm scripts documented in AGENTS.md, README.md, and docs/ exist in packag
   assert.deepEqual(missing, [], `Documented pnpm scripts missing from package.json:\n${missing.join("\n")}`);
 });
 
-test("relative markdown links in core documentation resolve to existing paths", () => {
+test("relative markdown links in documentation resolve to existing paths", () => {
   const docFiles = [
     "AGENTS.md",
     "README.md",
     "skills/amber-finance/SKILL.md",
     "clients/python/README.md",
     "examples/README.md",
-    "research/valuation/README.md",
-    ...readdirSync(join(REPO_ROOT, "docs"))
-      .filter((file) => file.endsWith(".md"))
-      .map((file) => join("docs", file)),
+    ...collectFiles("research", ".md"),
+    ...collectFiles("docs", ".md"),
   ];
 
   const broken: string[] = [];

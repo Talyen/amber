@@ -53,7 +53,7 @@ Estimates before `bank-equity-v3` moved every bank to 11% in a straight line. Th
 
 When comparable filings, share basis, or business economics cannot be verified, Amber withholds the estimate and records the reason. Financial statements, price history, sector multiples, and custom user scenarios remain available.
 
-Dedicated challenger engines for REITs (`reit-ffo-v1`), insurers (`insurer-roe-v1`), unprofitable high-growth issuers (`growth-bridge-v1`), and nuanced operating companies (`operating-nuanced-v2`) run only in out-of-sample cohort testing and do not replace the default models until validated.
+Dedicated challenger engines for REITs (`reit-ffo-v1`), insurers (`insurer-roe-v1`), unprofitable high-growth issuers (`growth-bridge-v1`), and nuanced operating companies (`operating-nuanced-v2`) are kept in the code for research and tests. None has passed validation, and the scheduled refresh publishes only the operating and bank models.
 
 ## Reading the API
 
