@@ -4,6 +4,7 @@ import { getFilingPermalinkGroup } from "@/data/filing-diffs-repository";
 import { warmMarketGroup } from "@/data/market-snapshot";
 import {
   getCompactSearchIndex,
+  getCompanyDirectory,
   getComparisonEntries,
   getFundamentalsIndex,
   getInsiderBuySummaries,
@@ -33,7 +34,7 @@ export async function warmMarketCaches() {
     getCachedMarketCommunityTheses(),
     getWeeklyRecapSummaries(),
   ]);
-  await Promise.all([getComparisonEntries(), getTrendingTickers()]);
+  await Promise.all([getCompanyDirectory(), getComparisonEntries(), getTrendingTickers()]);
 
   const tickers = await getFundamentalsIndex();
   const prefixes = Array.from(new Set(tickers.map(({ ticker }) => ticker[0])));

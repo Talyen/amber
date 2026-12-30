@@ -93,3 +93,18 @@ test("detachPageTags keeps coarse Data Cache tags off the page while attachPageT
   });
   assert.equal(queries, 1);
 });
+
+test("a detached derived entry leaves its tags off the page", async () => {
+  stale = false;
+  let builds = 0;
+  const directory = () => cachedDerived({
+    key: ["directory-test"],
+    tags: ["companies"],
+    detachPageTags: true,
+    build: async () => { builds++; return ["AAPL"]; },
+  });
+
+  assert.deepEqual(await renderPage(directory), { value: ["AAPL"], tags: null });
+  assert.deepEqual(await renderPage(directory), { value: ["AAPL"], tags: null });
+  assert.equal(builds, 1);
+});

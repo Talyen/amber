@@ -223,7 +223,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
         return rpcError(id, -32602, "Missing required argument: ticker");
       }
       const [
-        { getCompanySnapshot, getFundamentalsIndex, getInsiderTradesForTickers },
+        { getCompanyDirectory, getCompanySnapshot, getInsiderTradesForTickers },
         { getValuationLookups },
         { buildPublicCompanyPayload, formatCompanyMarkdown },
       ] = await Promise.all([
@@ -233,7 +233,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       ]);
       let company = await getCompanySnapshot(normalizedTicker, { includeExcerpts: false });
       if (!company) {
-        const index = await getFundamentalsIndex();
+        const index = await getCompanyDirectory();
         const resolved = resolveTickerFromIndex(rawTicker, index);
         if (resolved && resolved !== normalizedTicker) {
           company = await getCompanySnapshot(resolved, { includeExcerpts: false });
@@ -394,7 +394,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
       const normalizedTicker = normalizeTickerSymbol(rawTicker);
       const type = args.type ?? "all";
       const limit = parseWholeNumberArg(args.limit, 10, 1, 25);
-      const [{ getFundamentalsIndex }, { getPublicSignals, isPublicSignalType }, { formatInsiderName, formatInsiderTitle }] = await Promise.all([
+      const [{ getCompanyDirectory }, { getPublicSignals, isPublicSignalType }, { formatInsiderName, formatInsiderTitle }] = await Promise.all([
         import("@/data/repository"),
         import("@/data/public-market"),
         import("@/lib/insider-format"),
@@ -403,7 +403,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
         return rpcError(id, -32602, "Select all, diffs, or insiders and a whole-number limit between 1 and 25.");
       }
       const ticker = normalizedTicker
-        ? resolveTickerFromIndex(rawTicker, await getFundamentalsIndex()) ?? normalizedTicker
+        ? resolveTickerFromIndex(rawTicker, await getCompanyDirectory()) ?? normalizedTicker
         : undefined;
       const { diffs, buys } = await getPublicSignals({ ticker, type, limit });
 

@@ -188,6 +188,8 @@ export async function cachedDbQuery<T>({
 export interface CachedDerivedOptions<T> {
   key: string[];
   tags?: readonly string[];
+  /** Refreshes the entry with its tags without also purging the pages that read it. */
+  detachPageTags?: boolean;
   build: () => Promise<T>;
 }
 
@@ -198,11 +200,12 @@ export interface CachedDerivedOptions<T> {
 export async function cachedDerived<T>({
   key,
   tags,
+  detachPageTags = false,
   build,
 }: CachedDerivedOptions<T>): Promise<T> {
   if (!isDbAvailable()) return build();
 
-  const cachedFetch = sharedCache(build, key, buildCacheOptions(tags));
+  const cachedFetch = sharedCache(build, key, { ...buildCacheOptions(tags), detachPageTags });
   try {
     return await cachedFetch();
   } catch (err) {

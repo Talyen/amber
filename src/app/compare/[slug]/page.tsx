@@ -16,7 +16,7 @@ export const dynamicParams = true;
 const getComparisonTickers = cache(async (slug: string) => {
   const tickers = resolveComparisonTickers(
     slug,
-    new Set(await getAllTickers({ omitGlobalCompaniesTag: true }))
+    new Set(await getAllTickers())
   );
   if (tickers.length === 0) notFound();
   return tickers;

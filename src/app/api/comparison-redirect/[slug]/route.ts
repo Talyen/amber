@@ -6,7 +6,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { slug } = await params;
   const tickers = resolveComparisonTickers(
     slug,
-    new Set(await getAllTickers({ omitGlobalCompaniesTag: true }))
+    new Set(await getAllTickers())
   );
   const target = canonicalComparisonSlug(tickers);
   if (tickers.length !== 2 || slug === target) {

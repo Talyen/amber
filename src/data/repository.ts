@@ -129,11 +129,8 @@ export async function getCompareHistory(
   return histories.filter(history => history !== null);
 }
 
-export async function getAllTickers(options?: { omitGlobalCompaniesTag?: boolean }): Promise<string[]> {
-  const entries = await getFundamentalsIndex({
-    omitGlobalCompaniesTag: options?.omitGlobalCompaniesTag,
-  });
-  return entries.map((entry) => entry.ticker);
+export async function getAllTickers(): Promise<string[]> {
+  return (await getCompanyDirectory()).map((entry) => entry.ticker);
 }
 
 const SEARCH_INDEX_SNAPSHOT_KEY = "v15";
@@ -323,12 +320,28 @@ export function getFundamentalsIndex(options?: {
   return getCurrentIndex(Boolean(options?.forSocialImage || options?.omitGlobalCompaniesTag));
 }
 
+export type CompanyDirectoryEntry = Pick<FundamentalsEntry, "ticker" | "name" | "sector">;
+
+/**
+ * Names and sectors for lookups that need no metrics. The full index is about 18 times
+ * larger, and every feed, insider page and comparison would otherwise download and parse it.
+ */
+export const getCompanyDirectory = cache((): Promise<CompanyDirectoryEntry[]> =>
+  cachedDerived({
+    key: ["amber-company-directory-v1"],
+    tags: ["companies"],
+    detachPageTags: true,
+    build: async () =>
+      (await getCurrentIndex()).map(({ ticker, name, sector }) => ({ ticker, name, sector })),
+  })
+);
+
 export async function getCompanyIdentity(
   rawTicker: string
 ): Promise<{ ticker: string; name: string } | null> {
   const ticker = rawTicker.trim().toUpperCase();
   if (!ticker) return null;
-  const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
+  const entries = await getCompanyDirectory();
   const match = entries.find((entry) => entry.ticker === ticker);
   return match ? { ticker: match.ticker, name: match.name } : null;
 }

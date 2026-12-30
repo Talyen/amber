@@ -240,7 +240,7 @@ export async function getFilingDiffsForTickers(
 
   const [disclosures, index] = await Promise.all([
     marketDisclosures(normalized, "filings"),
-    (await import("@/data/repository")).getFundamentalsIndex({ omitGlobalCompaniesTag: true }),
+    (await import("@/data/repository")).getCompanyDirectory(),
   ]);
   if (disclosures) {
     const byTicker = new Map(index.map((entry) => [entry.ticker, entry]));
