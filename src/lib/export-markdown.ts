@@ -43,14 +43,14 @@ export function buildTickerMarkdown(
       ? `- **True Free Cash Flow (${latest.fiscalYear}):** **${formatCurrencyCompact(latest.trueFcf)}** (${formatPct(latest.revenue > 0 ? latest.trueFcfMargin : null)} margin) vs. ${formatCurrencyCompact(latest.reportedFcf)} Reported FCF`
       : "- **True Free Cash Flow:** Unavailable for this sector",
     `- **Stock-Based Comp (SBC):** ${formatCurrencyCompact(latest.sbc)} (${sbcRatios.join(" | ")})`,
-    `- **Net Share Dilution (4Y CAGR):** ${formatPct(dilution, true)} (${latest.dilutedShares.toLocaleString()}M diluted shares)`,
+    `- **Net Share Dilution (4Y CAGR):** ${formatPct(dilution, true)} (${latest.dilutedShares.toLocaleString("en-US")}M diluted shares)`,
     `- **Market-Implied 10Y Revenue CAGR:** ${impliedCagr === null ? "Unavailable" : `${formatPct(impliedCagr)}/yr`}`,
     "",
     "| Period | Revenue | Reported FCF | SBC | True FCF | True Margin | Shares (M) |",
     "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...[...series].reverse().map(
       (r) =>
-        `| ${r.fiscalYear} | ${formatCurrencyCompact(r.revenue)} | ${showFcf ? formatCurrencyCompact(r.reportedFcf) : "N/A"} | ${formatCurrencyCompact(r.sbc)} | ${showFcf ? `**${formatCurrencyCompact(r.trueFcf)}**` : "N/A"} | ${showFcf ? formatPct(r.revenue > 0 ? r.trueFcfMargin : null) : "N/A"} | ${r.dilutedShares.toLocaleString()}M |`
+        `| ${r.fiscalYear} | ${formatCurrencyCompact(r.revenue)} | ${showFcf ? formatCurrencyCompact(r.reportedFcf) : "N/A"} | ${formatCurrencyCompact(r.sbc)} | ${showFcf ? `**${formatCurrencyCompact(r.trueFcf)}**` : "N/A"} | ${showFcf ? formatPct(r.revenue > 0 ? r.trueFcfMargin : null) : "N/A"} | ${r.dilutedShares.toLocaleString("en-US")}M |`
     ),
     "",
     `*Source: SEC EDGAR ${company.lastFiling.type} (${company.lastFiling.date}) | Interactive model on [Amber](${siteOrigin}/t/${company.ticker})*`,
@@ -80,7 +80,7 @@ export function buildTickerPlainText(
       ? `True FCF: ${formatCurrencyCompact(latest.trueFcf)} (${formatPct(latest.revenue > 0 ? latest.trueFcfMargin : null)} margin) vs. ${formatCurrencyCompact(latest.reportedFcf)} Reported FCF`
       : "True FCF: Unavailable for this sector",
     `Stock-Based Comp: ${formatCurrencyCompact(latest.sbc)} (${formatPct(latest.revenue > 0 ? latest.sbcPctRevenue : null)} of rev)`,
-    `Share Count (4Y CAGR): ${formatPct(dilution, true)}/yr (${latest.dilutedShares.toLocaleString()}M shares)`,
+    `Share Count (4Y CAGR): ${formatPct(dilution, true)}/yr (${latest.dilutedShares.toLocaleString("en-US")}M shares)`,
     `Implied 10Y Revenue Growth: ${impliedCagr === null ? "Unavailable" : `${formatPct(impliedCagr)}/yr`}`,
     "",
     `Source: SEC EDGAR ${company.lastFiling.type} (${company.lastFiling.date}) - ${siteOrigin}/t/${company.ticker}`,
@@ -109,12 +109,12 @@ export function buildTickerAiContext(
     `- Market Cap: ${formatCurrencyCompact(company.marketCap)} | Enterprise Value: ${formatCurrencyCompact(ev)}`,
     `- Cash & Equivalents: ${formatCurrencyCompact(company.cashAndEquiv)} | Total Debt: ${formatCurrencyCompact(company.totalDebt)}`,
     `- Implied 10Y Revenue CAGR (Reverse DCF): ${impliedCagr === null ? "Unavailable" : `${formatPct(impliedCagr)}/yr`}`,
-    `- 4Y Net Share Dilution CAGR: ${formatPct(dilution, true)}/yr (${latest.dilutedShares.toLocaleString()}M diluted shares)`,
+    `- 4Y Net Share Dilution CAGR: ${formatPct(dilution, true)}/yr (${latest.dilutedShares.toLocaleString("en-US")}M diluted shares)`,
     "",
     `Financial History ($M):`,
     ...series.map(
       (r) =>
-        `- ${r.fiscalYear}: Rev ${formatCurrencyCompact(r.revenue)}${showFcf ? `, Rep FCF ${formatCurrencyCompact(r.reportedFcf)}` : ""}, SBC ${formatCurrencyCompact(r.sbc)} (${formatPct(r.revenue > 0 ? r.sbcPctRevenue : null)})${showFcf ? `, True FCF ${formatCurrencyCompact(r.trueFcf)} (${formatPct(r.revenue > 0 ? r.trueFcfMargin : null)} margin)` : ""}, Shares ${r.dilutedShares.toLocaleString()}M`
+        `- ${r.fiscalYear}: Rev ${formatCurrencyCompact(r.revenue)}${showFcf ? `, Rep FCF ${formatCurrencyCompact(r.reportedFcf)}` : ""}, SBC ${formatCurrencyCompact(r.sbc)} (${formatPct(r.revenue > 0 ? r.sbcPctRevenue : null)})${showFcf ? `, True FCF ${formatCurrencyCompact(r.trueFcf)} (${formatPct(r.revenue > 0 ? r.trueFcfMargin : null)} margin)` : ""}, Shares ${r.dilutedShares.toLocaleString("en-US")}M`
     ),
   ];
 

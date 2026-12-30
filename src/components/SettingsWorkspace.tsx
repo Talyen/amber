@@ -96,6 +96,7 @@ export function SettingsWorkspace({
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
   const [error, setError] = useState("");
+  const [removalError, setRemovalError] = useState("");
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -265,7 +266,7 @@ export function SettingsWorkspace({
     const entryId = profile?.portfolio?.id;
     if (!entryId) return;
     setDeleting(true);
-    setError("");
+    setRemovalError("");
     try {
       const params = new URLSearchParams({ scope: "portfolio", id: entryId });
       const res = await fetch(`/api/account/profile?${params}`, {
@@ -278,11 +279,12 @@ export function SettingsWorkspace({
             : prev
         );
         setConfirmWithdraw(false);
+        window.dispatchEvent(new Event("amber:arena-updated"));
       } else {
-        setError("Could not withdraw portfolio.");
+        setRemovalError("Could not withdraw portfolio.");
       }
     } catch {
-      setError("Network error. Please try again.");
+      setRemovalError("Network error. Please try again.");
     } finally {
       setDeleting(false);
     }
@@ -290,7 +292,7 @@ export function SettingsWorkspace({
 
   async function handleDeleteAccount() {
     setDeleting(true);
-    setError("");
+    setRemovalError("");
     try {
       const res = await fetch("/api/account/profile?scope=account", {
         method: "DELETE",
@@ -300,11 +302,11 @@ export function SettingsWorkspace({
         router.push("/");
         router.refresh();
       } else {
-        setError("Could not delete account.");
+        setRemovalError("Could not delete account.");
         setDeleting(false);
       }
     } catch {
-      setError("Network error. Please try again.");
+      setRemovalError("Network error. Please try again.");
       setDeleting(false);
     }
   }
@@ -418,7 +420,7 @@ export function SettingsWorkspace({
                   />
                 </div>
 
-                {error && <p className="text-xs text-[var(--negative)]">{error}</p>}
+                {error && <p role="alert" className="text-xs text-[var(--negative)]">{error}</p>}
 
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <span className="inline-flex items-center gap-1.5 text-xs text-[var(--positive)]">
@@ -590,6 +592,8 @@ export function SettingsWorkspace({
 
                 <SignOutButton />
               </div>
+
+              {removalError && <p role="alert" className="text-xs text-[var(--negative)]">{removalError}</p>}
 
               {confirmWithdraw && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">

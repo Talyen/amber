@@ -190,7 +190,7 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-[var(--text-secondary)]">True Free Cash Flow</dt>
-              <dd className="font-mono-num font-medium text-[var(--text-primary)]">${trueFcfB.toFixed(2)}B</dd>
+              <dd className="font-mono-num font-medium text-[var(--text-primary)]">{`${trueFcfB < 0 ? "−" : ""}$${Math.abs(trueFcfB).toFixed(2)}B`}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-[var(--text-secondary)]">Enterprise Value</dt>

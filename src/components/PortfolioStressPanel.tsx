@@ -215,7 +215,7 @@ export function PortfolioStressPanel({
             </div>
             {dollarImpact !== null && (
               <div className="font-mono-num text-2xs text-[var(--text-secondary)]">
-                {dollarImpact < 0 ? `−$${Math.abs(dollarImpact).toLocaleString()}` : "$0"}
+                {dollarImpact < 0 ? `−$${Math.abs(dollarImpact).toLocaleString("en-US")}` : "$0"}
               </div>
             )}
           </div>

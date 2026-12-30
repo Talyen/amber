@@ -210,7 +210,8 @@ export function PriceVsFundamentalsChart({
                 onMouseEnter={() => setHoveredIdx(i)}
                 onFocus={() => setHoveredIdx(i)}
                 tabIndex={0}
-                className="cursor-pointer outline-none"
+                className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--amber)]"
+                aria-label={`${d.fiscalYear}: share price ${formatPct(d.priceIdx - 100, true, 0)}, ${fundLabel} ${formatPct(d.fundIdx - 100, true, 0)}`}
               >
                 <rect
                   x={cx - 28}

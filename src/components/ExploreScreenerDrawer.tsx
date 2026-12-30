@@ -33,13 +33,13 @@ export const SCREENER_PRESETS: ScreenerPreset[] = [
   {
     id: "clean-cannibals",
     label: "Clean Cannibals",
-    description: "True FCF >= 15%, shrinking share count (<= -1.5%/yr)",
+    description: "True FCF >= 15%, Stock Comp <= 3%, shrinking share count (<= -1.5%/yr)",
     values: { fcf: "15", sbc: "3", imp: "", dil: "-1.5", cap: "", sector: "All" },
   },
   {
     id: "total-yield-leaders",
     label: "Shareholder Yield",
-    description: "Buybacks + Dividends − SBC >= 4% of Market Cap",
+    description: "Buybacks + Dividends − SBC >= 4% of Market Cap, True FCF >= 10%, Stock Comp <= 3%",
     values: { fcf: "10", sbc: "3", minShareholderYield: "4", sector: "All" },
   },
   {
@@ -144,7 +144,7 @@ export function ExploreScreenerDrawer({
   const [saveOpen, setSaveOpen] = useState(false);
   const [screenName, setScreenName] = useState("");
   const [saving, setSaving] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState<boolean | null>(null);
 
   const hasAdvancedValues = Boolean(
     minShareholderYield.trim() ||
@@ -155,7 +155,7 @@ export function ExploreScreenerDrawer({
   );
   const isSectorSpecialized =
     selectedSector === "Financials" || selectedSector === "Real Estate & REITs";
-  const showAdvanced = advancedOpen || hasAdvancedValues || isSectorSpecialized;
+  const showAdvanced = advancedOpen ?? (hasAdvancedValues || isSectorSpecialized);
 
   const activeChips: Array<{ label: string; onClear: () => void }> = [];
   if (selectedSector !== "All") {
@@ -386,7 +386,7 @@ export function ExploreScreenerDrawer({
       <div>
         <button
           type="button"
-          onClick={() => setAdvancedOpen((prev) => !prev)}
+          onClick={() => setAdvancedOpen(!showAdvanced)}
           aria-expanded={showAdvanced}
           className="inline-flex items-center gap-1.5 text-2xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--amber)] cursor-pointer"
         >

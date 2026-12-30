@@ -127,7 +127,7 @@ export function FinancialLedgerTable({
                   </>
                 )}
                 <td data-label="Diluted Shares" className="font-mono-num">
-                  {row.dilutedShares.toLocaleString()}M
+                  {row.dilutedShares.toLocaleString("en-US")}M
                   {row.yoyShareChangePct !== null && (
                     <span
                       className={`ml-1.5 text-2xs ${

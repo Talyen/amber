@@ -62,7 +62,7 @@ export default async function OpenGraphImage({
     {
       label: "NET DILUTION (CAGR)",
       value: formatPct(netDilutionCagr, true),
-      sub: `${latest.dilutedShares.toLocaleString()}M diluted shares`,
+      sub: `${latest.dilutedShares.toLocaleString("en-US")}M diluted shares`,
       accent: netDilutionCagr > 1.5 ? "#F87171" : netDilutionCagr < -0.5 ? "#4ADE80" : "#F2F2F3",
     },
     {

@@ -44,7 +44,7 @@ const ExploreScreenerDrawer = dynamic(
   { ssr: false }
 );
 import {
-  getValuationBusiness, matchesReitPriceToFfo, formatCurrencyCompact, formatPct, formatSharePrice } from "@/lib/finance";
+  getValuationBusiness, matchesReitPriceToFfo, formatCurrencyCompact, formatPct, formatSharePrice, impliedFiveYearIrrPct } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 import {
   compareInsiderBuyDates,
@@ -100,9 +100,7 @@ const columnStorage = "amber-explore-columns-v1";
 
 function entryImpliedIrrPct(c: ExploreEntry): number | null {
   if (c.officialValuation?.status !== "valued") return null;
-  const upside = c.officialValuation.comparison.upside;
-  if (!Number.isFinite(upside) || upside <= -1) return null;
-  return (((1 + upside) ** 0.2) * 1.1 - 1) * 100;
+  return impliedFiveYearIrrPct(c.officialValuation.comparison.upside);
 }
 
 function metricLabel(c: ExploreEntry, key: SortKey) {
@@ -274,7 +272,8 @@ export function SignalIndex({
   const [metrics, setMetrics] = useState(initialMetrics);
   function chooseMetrics(next: string[]) {
     setMetrics(next);
-    if (sortKey !== "marketCap" && sortKey !== "fairValueUpsidePct" && !next.includes(sortKey)) {
+    // A lens can sort by a measure that is not a chosen column, so only react when its column goes away.
+    if (metrics.includes(sortKey) && !next.includes(sortKey)) {
       setSortKey("marketCap");
       setSortDir("desc");
     }

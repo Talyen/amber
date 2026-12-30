@@ -1,3 +1,4 @@
+import { SCENARIO_INPUT_RANGES } from "../src/lib/valuation-presets.ts";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -287,4 +288,12 @@ it("compact amounts below one thousand preserve dollars and cents", () => {
   assert.equal(formatCurrencyCompact(-999.6), "−$1.0B");
   assert.equal(formatCurrencyCompact(999_499), "$999B");
   assert.equal(formatCurrencyCompact(999_500), "$1.00T");
+});
+
+it("the scenario margin slider changes the result across its whole range", () => {
+  const value = (targetTrueFcfMarginPct: number) => computeFiveYearScenario({
+    baseRevenue: 1000, currentTrueFcfMarginPct: 50, targetTrueFcfMarginPct, revGrowthPct: 10,
+    exitMultiple: 20, dilutedShares: 100, currentPrice: 50, netCash: 0,
+  }).fairValueToday;
+  assert.ok(value(SCENARIO_INPUT_RANGES.margin.max) > value(65));
 });

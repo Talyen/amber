@@ -99,7 +99,7 @@ export default async function RankingDetailPage({
   const formatRankingMarkdownCell = (row: (typeof rows)[number]) => {
     const { entry, insiderBuy } = row;
     if (isInsiderRanking && insiderBuy) {
-      return `$${(insiderBuy.totalBuyValue / 1e6).toFixed(2)}M`;
+      return formatCurrencyCompact(insiderBuy.totalBuyValue);
     }
     if (isBankRanking) {
       return typeof entry.priceToTbv === "number" ? `${entry.priceToTbv.toFixed(2)}x` : "N/A";

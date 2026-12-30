@@ -31,7 +31,7 @@ import { openAuthDialog } from "@/components/AuthButton";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MetricHint } from "@/components/MetricHint";
-import { formatAllocationPct, formatPct, scenarioIrrLabel, formatSharePrice } from "@/lib/finance";
+import { formatAllocationPct, formatPct, scenarioIrrLabel, formatSharePrice, impliedFiveYearIrrPct } from "@/lib/finance";
 import { formatInsiderName, formatInsiderTitle } from "@/lib/insider-format";
 
 import type { ExistingArenaPortfolio } from "@/components/LockPortfolioModal";
@@ -86,6 +86,12 @@ interface PortfolioSignalsSnapshot {
 
 const PORTFOLIO_ACCOUNT_CACHE_MS = 5 * 60 * 1000;
 let cachedArenaMe: { userId: string; portfolio: ExistingArenaPortfolio | null; fetchedAt: number } | null = null;
+if (typeof window !== "undefined") {
+  // Entries also change from Settings, while this page is not mounted.
+  for (const event of ["amber:arena-updated", "amber:profile-updated"]) {
+    window.addEventListener(event, () => { cachedArenaMe = null; });
+  }
+}
 let cachedAccountPortfolio: { userId: string; portfolio: PortfolioDraft | null; fetchedAt: number } | null = null;
 
 interface PortfolioAnalyzerProps {
@@ -211,11 +217,6 @@ function PortfolioSession({
       cachedArenaMe = null;
       return;
     }
-    const invalidateArena = () => {
-      cachedArenaMe = null;
-    };
-    window.addEventListener("amber:arena-updated", invalidateArena);
-    window.addEventListener("amber:profile-updated", invalidateArena);
     if (
       arenaReadAttempt === 0 &&
       cachedArenaMe?.userId === sessionUserId &&
@@ -223,10 +224,7 @@ function PortfolioSession({
     ) {
       const cached = cachedArenaMe.portfolio;
       queueMicrotask(() => setMyArena(cached));
-      return () => {
-        window.removeEventListener("amber:arena-updated", invalidateArena);
-        window.removeEventListener("amber:profile-updated", invalidateArena);
-      };
+      return;
     }
     const controller = new AbortController();
     fetch("/api/arena/me", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
@@ -242,11 +240,7 @@ function PortfolioSession({
       .catch(() => {
         if (!controller.signal.aborted) setArenaReadFailed(true);
       });
-    return () => {
-      controller.abort();
-      window.removeEventListener("amber:arena-updated", invalidateArena);
-      window.removeEventListener("amber:profile-updated", invalidateArena);
-    };
+    return () => controller.abort();
   }, [sessionUserId, arenaReadAttempt]);
 
   const applyPortfolio = useCallback((portfolio: PortfolioDraft) => {
@@ -493,6 +487,8 @@ function PortfolioSession({
       setAccountLoad("ready");
       if (!initialLocation.hasSharedLink && savedVersion === editedVersion.current) {
         savedVersionRef.current = savedVersion;
+        // Keep the added company once its link parameter is cleared below.
+        if (initialLocation.addTicker) applyPortfolio(draft);
         try {
           window.sessionStorage.removeItem(initialLocation.draftKey);
           if (initialLocation.addTicker) {
@@ -1288,7 +1284,7 @@ function PortfolioSession({
                   <span>
                     Total:{" "}
                     <strong className="font-mono-num text-[var(--text-primary)]">
-                      ${totalDollars.toLocaleString()}
+                      ${totalDollars.toLocaleString("en-US")}
                     </strong>
                   </span>
                 ) : null}
@@ -1505,7 +1501,7 @@ function PortfolioSession({
                             <UpsidePill pct={h.officialValuation.comparison.upside * 100} />
                             {h.officialValuation.comparison.upside > -1 && (
                               <span className="mt-0.5 text-2xs font-normal text-[var(--text-secondary)]">
-                                {formatPct((((1 + h.officialValuation.comparison.upside) ** 0.2) * 1.1 - 1) * 100)}/yr IRR
+                                {formatPct(impliedFiveYearIrrPct(h.officialValuation.comparison.upside))}/yr IRR
                               </span>
                             )}
                           </div>

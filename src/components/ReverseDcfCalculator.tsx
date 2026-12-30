@@ -47,7 +47,7 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
       : DEFAULT_CUSTOM.targetReportedFcfMarginPct
   );
   const [sbcDragPct, setSbcDragPct] = useState<number>(() =>
-    initialPreset ? Math.max(0, Math.min(25, Number(initialPreset.sbcPctRevenue.toFixed(1)))) : DEFAULT_CUSTOM.sbcDragPct
+    initialPreset ? Math.max(0, Number(initialPreset.sbcPctRevenue.toFixed(1))) : DEFAULT_CUSTOM.sbcDragPct
   );
   const [waccPct, setWaccPct] = useState<number>(DEFAULT_CUSTOM.waccPct);
   const [terminalMultiple, setTerminalMultiple] = useState<number>(DEFAULT_CUSTOM.terminalMultiple);
@@ -64,7 +64,7 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
     setTargetReportedFcfMarginPct(
       Math.max(8, Math.min(60, Number((preset.trueFcfMargin + preset.sbcPctRevenue).toFixed(1))))
     );
-    setSbcDragPct(Math.max(0, Math.min(25, Number(preset.sbcPctRevenue.toFixed(1)))));
+    setSbcDragPct(Math.max(0, Number(preset.sbcPctRevenue.toFixed(1))));
     setWaccPct(10);
     setTerminalMultiple(20);
   }
@@ -98,6 +98,7 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
 
   const solved = !result.clamped;
   const activePreset = presets.find((p) => p.ticker === selectedTicker) ?? null;
+  const sbcMax = Math.max(25, Math.ceil(activePreset?.sbcPctRevenue ?? 0));
 
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -206,7 +207,7 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
             label="Long-Term SBC Drag (% Revenue)"
             value={sbcDragPct}
             min={0}
-            max={25}
+            max={sbcMax}
             step={0.5}
             suffix="%"
             onChange={setSbcDragPct}

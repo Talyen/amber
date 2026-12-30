@@ -229,7 +229,7 @@ export function TrueFcfChart({
             Diluted Shares
           </div>
           <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-            {active.dilutedShares.toLocaleString()}M
+            {active.dilutedShares.toLocaleString("en-US")}M
             {active.yoyShareChangePct !== null && (
               <span
                 className={`ml-1 text-2xs font-normal ${
@@ -377,14 +377,14 @@ export function TrueFcfChart({
         <div className="flex items-baseline justify-between gap-3 text-xs">
           <span className="text-[var(--text-secondary)]">Diluted shares</span>
           <span className="font-mono-num text-[var(--text-muted)]">
-            {first.dilutedShares.toLocaleString()}M → <strong className="text-[var(--text-primary)]">{last.dilutedShares.toLocaleString()}M</strong>
+            {first.dilutedShares.toLocaleString("en-US")}M → <strong className="text-[var(--text-primary)]">{last.dilutedShares.toLocaleString("en-US")}M</strong>
           </span>
         </div>
         <svg
           viewBox={`0 0 ${W} ${SH}`}
           className="mt-2 h-auto w-full select-none"
           role="img"
-          aria-label={`${company.ticker} diluted share count from ${first.dilutedShares.toLocaleString()}M to ${last.dilutedShares.toLocaleString()}M`}
+          aria-label={`${company.ticker} diluted share count from ${first.dilutedShares.toLocaleString("en-US")}M to ${last.dilutedShares.toLocaleString("en-US")}M`}
         >
           <path
             d={sharePath}

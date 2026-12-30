@@ -345,6 +345,12 @@ function solveScenarioIrr(cashFlows: number[], investment: number): number | nul
   return Number.isFinite(result) ? result : null;
 }
 
+/** Annual return if the price reaches fair value in five years while value grows at the 10% hurdle rate. */
+export function impliedFiveYearIrrPct(upside: number): number | null {
+  if (!Number.isFinite(upside) || upside <= -1) return null;
+  return ((1 + upside) ** 0.2 * 1.1 - 1) * 100;
+}
+
 function projectFiveYearCashFlows(
   inputs: FiveYearScenarioInputs,
   annualForecasts?: FiveYearScenarioResult["annualForecasts"],
@@ -354,7 +360,7 @@ function projectFiveYearCashFlows(
   const growth = inputs.revGrowthPct / 100;
   const terminalGrowth = (inputs.terminalGrowthPct ?? inputs.revGrowthPct) / 100;
   const startMargin = Math.max(-0.15, Math.min(0.6, inputs.currentTrueFcfMarginPct / 100));
-  const endMargin = Math.max(0.01, Math.min(0.65, inputs.targetTrueFcfMarginPct / 100));
+  const endMargin = Math.max(0.01, Math.min(0.75, inputs.targetTrueFcfMarginPct / 100));
 
   let rev = inputs.baseRevenue;
   let yr5TrueFcf = 0;

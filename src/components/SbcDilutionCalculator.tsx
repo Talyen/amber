@@ -220,7 +220,7 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
         <div>
           <p className="text-xs font-medium text-[var(--text-muted)]">SBC-adjusted True Free Cash Flow</p>
           <div className="font-mono-num mt-1 text-3xl font-semibold text-[var(--amber)]">
-            ${trueFcfB.toFixed(2)}B
+            {`${trueFcfB < 0 ? "−" : ""}$${Math.abs(trueFcfB).toFixed(2)}B`}
           </div>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             True FCF margin {formatPct(trueFcfMargin)} vs. headline {formatPct(reportedFcfMargin)}

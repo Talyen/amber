@@ -210,7 +210,7 @@ export function buildCompanyBriefing(
       id: "buyback-cannibal",
       tag: "Shareholder Tailwind",
       title: `Share count shrank ${Math.abs(dilutionCagr).toFixed(1)}%/yr`,
-      detail: `${company.name} reduced diluted shares from ${firstFiscal.dilutedShares.toLocaleString()}M to ${lastFiscal.dilutedShares.toLocaleString()}M, giving existing owners a larger slice of future cash flows automatically.`,
+      detail: `${company.name} reduced diluted shares from ${firstFiscal.dilutedShares.toLocaleString("en-US")}M to ${lastFiscal.dilutedShares.toLocaleString("en-US")}M, giving existing owners a larger slice of future cash flows automatically.`,
       tone: "positive",
     });
   } else if (firstFiscal && lastFiscal && dilutionCagr >= 2.2) {
@@ -218,7 +218,7 @@ export function buildCompanyBriefing(
       id: "dilution-headwind",
       tag: "Ownership Dilution",
       title: `Diluted shares expanded +${dilutionCagr.toFixed(1)}%/yr`,
-      detail: `Share count grew from ${firstFiscal.dilutedShares.toLocaleString()}M to ${lastFiscal.dilutedShares.toLocaleString()}M, so business growth has to outrun ~${dilutionCagr.toFixed(1)}%/yr of dilution just to keep per-share value flat.`,
+      detail: `Share count grew from ${firstFiscal.dilutedShares.toLocaleString("en-US")}M to ${lastFiscal.dilutedShares.toLocaleString("en-US")}M, so business growth has to outrun ~${dilutionCagr.toFixed(1)}%/yr of dilution just to keep per-share value flat.`,
       tone: "negative",
     });
   }

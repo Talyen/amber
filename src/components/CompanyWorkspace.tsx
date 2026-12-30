@@ -1077,6 +1077,8 @@ function KpiCell({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => {
+        // The hint button inside handles its own keys.
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           onClick();
