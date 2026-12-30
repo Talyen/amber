@@ -24,10 +24,20 @@ export function approvedRevision(options?: { cwd?: string; remote?: string }): s
   return commit;
 }
 
+/** An older pushed commit would put replaced code back in production. Call after approvedRevision, which fetches. */
+export function assertIncludesMain(options?: { cwd?: string; remote?: string }): void {
+  const main = `${options?.remote ?? "origin"}/main`;
+  const behind = Number(git(["rev-list", "--count", `HEAD..${main}`], options?.cwd));
+  if (behind !== 0) {
+    throw new Error(`This checkout is missing ${behind} commit${behind === 1 ? "" : "s"} from ${main}. Update it before releasing Amber.`);
+  }
+}
+
 /** Migrates production and deploys the checked-out commit. A lock keeps two releases from overlapping. */
 function release() {
   if (process.argv.length > 2) throw new Error("Usage: pnpm release");
   const commit = approvedRevision();
+  assertIncludesMain();
   const lockPath = join(git(["rev-parse", "--path-format=absolute", "--git-common-dir"]), "amber-release.lock");
   const lock = openSync(lockPath, "wx");
   try {

@@ -29,6 +29,7 @@ Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock 
 - Run the scripts, checks and git commands needed to complete an authorized task yourself using existing commands and connected credentials. Never leave routine commands for the user to run manually. Hand work back only when progress requires access the owner must grant, a product decision outside the agreed scope, or approval for a destructive operation.
 - **Standing git approval.** The owner has approved this in advance for every agent and task here: commit, push to `main` (even when a session or tool assigns you a working branch), open and merge pull requests when one helps, and delete branches you created once merged. Do not ask before these steps or end by offering them; execute and report what you did.
 - **Landing on `main`.** Finished work belongs on `main`. Once checks pass, fetch, rebase unpushed commits (or merge if `main` has moved), fast-forward `main`, push and remove the working branch. Confirm CI passes for the pushed commit, and fix or revert your change if it does not.
+- **Main checkout.** Other sessions start from the main checkout, so keep it current. After pushing from a worktree, run `git merge --ff-only origin/main` there if it is on `main` with no uncommitted changes. Otherwise leave it alone and say so in your report.
 - **Boundaries.** Ask before force-pushing, rewriting pushed history on `main`, or deleting work you did not create. Leave the `valuation-data` branch to its workflow. Hold a push when the owner asks to wait or the work is unfinished.
 
 ## Database migrations
@@ -41,6 +42,6 @@ Amber is a Next.js app on Vercel (Neon Postgres, Drizzle) for fundamental stock 
 
 - Git pushes do not auto-deploy Amber. Release whenever a change is ready; there is no release window.
 - A release covers applying needed schema migrations, deploying, and verifying production:
-  1. Start from a clean checkout of a verified commit that has already been pushed to GitHub so production always matches a pushed commit.
+  1. Start from a clean checkout of a verified commit that has already been pushed to GitHub so production always matches a pushed commit. It must include everything on `origin/main`; `pnpm release` stops if it does not.
   2. Run `pnpm release`. It takes a release lock so releases cannot overlap, runs `pnpm db:migrate:production` and deploys to `talyen-s-projects/amber`. Do not run the migration separately. Confirm any other Vercel command you run (`logs`, `env`, `inspect`) targets `talyen-s-projects/amber`.
   3. After deployment, run `pnpm smoke:prod -- --vercel`, confirm the `amberstocks.com` alias points at the new deployment, and check the runtime logs.

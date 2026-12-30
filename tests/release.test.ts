@@ -4,7 +4,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { tempDir } from "./helpers/temp-dir.ts";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { approvedRevision } from "../scripts/release.ts";
+import { approvedRevision, assertIncludesMain } from "../scripts/release.ts";
 
 function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -50,6 +50,24 @@ test("approvedRevision requires a clean checkout of a commit pushed to origin", 
   assert.equal(approvedRevision({ cwd: workDir }), secondCommit);
 });
 
+test("assertIncludesMain rejects a pushed commit that is behind origin/main", (t) => {
+  const root = tempDir(t, "amber-release-main-");
+  const workDir = join(root, "work");
+  git(root, "init", "--bare", "remote.git");
+  git(root, "clone", join(root, "remote.git"), workDir);
+  git(workDir, "config", "user.email", "test@amberstocks.com");
+  git(workDir, "config", "user.name", "Amber Test");
+  git(workDir, "checkout", "-b", "main");
+  git(workDir, "commit", "--allow-empty", "-m", "first");
+  git(workDir, "commit", "--allow-empty", "-m", "second");
+  git(workDir, "push", "origin", "main");
+  assertIncludesMain({ cwd: workDir });
+
+  git(workDir, "checkout", "--detach", "HEAD~1");
+  approvedRevision({ cwd: workDir });
+  assert.throws(() => assertIncludesMain({ cwd: workDir }), /missing 1 commit from origin\/main/);
+});
+
 test("release holds the lock through migration and deployment and stops on failure or a changed revision", (t) => {
   // Only fixture executables are reachable. No inherited credentials or real remote.
   const cwd = tempDir(t, "amber-release-cli-");
@@ -62,6 +80,7 @@ test("release holds the lock through migration and deployment and stops on failu
     case "$1" in
       status|fetch) exit 0 ;;
       branch) echo origin/main ;;
+      rev-list) if [ "$CASE" = behind ]; then echo 2; else echo 0; fi ;;
       rev-parse)
         if [ "$2" != HEAD ]; then echo "$PWD"
         elif [ "$CASE" = changed ] && [ -s commands ]; then echo changed
@@ -89,6 +108,8 @@ test("release holds the lock through migration and deployment and stops on failu
   assert.equal(run("busy"), "");
   assert.equal(readFileSync(lock, "utf8"), "other release");
   unlinkSync(lock);
+  assert.equal(run("behind"), "");
+  assert.equal(existsSync(lock), false);
   for (const mode of ["failed", "changed"]) {
     assert.equal(run(mode), "db:migrate:production");
     assert.equal(existsSync(lock), false);
