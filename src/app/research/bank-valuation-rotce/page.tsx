@@ -5,7 +5,7 @@ import { getFundamentalsIndex } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -49,7 +49,7 @@ export default async function BankValuationRotceGuidePage() {
     "| --- | ---: | ---: | ---: | ---: |",
     ...banks.map(
       (e) =>
-        `| [${e.ticker}](${SITE_URL}/t/${e.ticker}) (${e.name}) | ${formatCurrencyCompact(e.marketCap)} | ${(e.priceToTbv ?? 0).toFixed(2)}x | ${typeof e.rotcePct === "number" ? formatPct(e.rotcePct) : "N/A"} | ${formatPct(e.netDilutionCagr, true)}/yr |`
+        `| [${e.ticker}](${SITE_URL}/t/${e.ticker}) (${e.name}) | ${formatCurrencyCompact(e.marketCap)} | ${(e.priceToTbv ?? 0).toFixed(2)}x | ${typeof e.rotcePct === "number" ? formatPct(e.rotcePct) : "N/A"} | ${formatAnnualRate(e.netDilutionCagr)} |`
     ),
     "",
     `Source: [Amber Bank Valuation Guide](${canonicalUrl}) from SEC EDGAR filings`,
@@ -183,7 +183,7 @@ export default async function BankValuationRotceGuidePage() {
                           {typeof entry.rotcePct === "number" ? formatPct(entry.rotcePct) : "N/A"}
                         </td>
                         <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-secondary)]">
-                          {formatPct(entry.netDilutionCagr, true)}/yr
+                          {formatAnnualRate(entry.netDilutionCagr)}
                         </td>
                       </tr>
                     ))}

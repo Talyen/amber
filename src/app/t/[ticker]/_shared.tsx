@@ -15,8 +15,8 @@ import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
 import { TickerAlertBanner } from "@/components/TickerAlertBanner";
 import {
   computeCompanyValuation,
-  formatCurrencyCompact,
-  formatPct,
+  formatCurrencyCompact, formatShareCount,
+  formatAnnualRate, formatPct,
   isFinancialInstitution,
 } from "@/lib/finance";
 import { isFreshPriceDate } from "@/lib/market-price";
@@ -95,8 +95,8 @@ export async function buildTickerMetadata(
     title = `${company.ticker} Stock-Based Compensation${reportYearTag}, Dilution${sectorNative ? "" : " & True FCF"} | ${company.name}`;
     const sbc = `${company.name} (${company.ticker}) recorded ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue${reportYear ? `, period ended ${company.lastFiling.periodEnd}` : ""})`;
     description = sectorNative
-      ? `${sbc}, with ${formatPct(netDilutionCagr, true)}/yr 4Y share change.`
-      : `${sbc}, reducing headline FCF to ${formatCurrencyCompact(latest.trueFcf)} True FCF (${formatPct(latest.trueFcfMargin)} margin) with ${formatPct(netDilutionCagr, true)}/yr 4Y share change.`;
+      ? `${sbc}${netDilutionCagr === null ? "" : `, with ${formatAnnualRate(netDilutionCagr)} 4Y share change`}.`
+      : `${sbc}, reducing headline FCF to ${formatCurrencyCompact(latest.trueFcf)} True FCF (${formatPct(latest.trueFcfMargin)} margin)${netDilutionCagr === null ? "" : ` with ${formatAnnualRate(netDilutionCagr)} 4Y share change`}.`;
   } else if (view === "valuation") {
     title = `${company.ticker} ${reverseDcf ? "Reverse DCF & " : ""}5-Year Valuation Model | ${company.name}`;
     description = impliedGrowth
@@ -173,7 +173,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         text: `${company.name} (${company.ticker}) recorded ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue) as of its ${company.lastFiling.type} for the period ended ${company.lastFiling.periodEnd}.${sectorNative ? "" : ` Deducting SBC reduces headline Free Cash Flow to ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin).`}`,
       },
     });
-    faqEntities.push({
+    if (netDilutionCagr !== null) faqEntities.push({
       "@type": "Question",
       name: `Is ${company.ticker} diluting shareholders or shrinking its share count?`,
       acceptedAnswer: {
@@ -240,7 +240,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         name: `What is ${company.ticker}'s True Free Cash Flow after stock-based compensation?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: `${company.name} (${company.ticker}) generated ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin) after deducting ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue). Over 4 years, diluted shares changed at ${formatPct(netDilutionCagr, true)}/yr.`,
+          text: `${company.name} (${company.ticker}) generated ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin) after deducting ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue).${netDilutionCagr === null ? "" : ` Over 4 years, diluted shares changed at ${formatAnnualRate(netDilutionCagr)}.`}`,
         },
       });
     }
@@ -288,7 +288,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
 
   const annualRows = [...company.annuals].slice(-5).reverse();
   const ssrSummarySentence = sectorNative
-    ? `As of its ${company.lastFiling.type} filed ${company.lastFiling.date} (period ended ${company.lastFiling.periodEnd}), ${company.name} (${company.ticker}) reported ${formatCurrencyCompact(latest.revenue)} in revenue, ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue), and a ${formatPct(netDilutionCagr, true)}/yr 4-year diluted share count trend.`
+    ? `As of its ${company.lastFiling.type} filed ${company.lastFiling.date} (period ended ${company.lastFiling.periodEnd}), ${company.name} (${company.ticker}) reported ${formatCurrencyCompact(latest.revenue)} in revenue and ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue)${netDilutionCagr === null ? "" : `, with a ${formatAnnualRate(netDilutionCagr)} 4-year diluted share count trend`}.`
     : `As of its ${company.lastFiling.type} filed ${company.lastFiling.date} (period ended ${company.lastFiling.periodEnd}), ${company.name} (${company.ticker}) reported ${formatCurrencyCompact(latest.revenue)} in revenue, ${formatCurrencyCompact(latest.reportedFcf)} in headline Free Cash Flow, ${formatCurrencyCompact(latest.sbc)} in stock-based compensation (${formatPct(latest.sbcPctRevenue)} of revenue), and ${formatCurrencyCompact(latest.trueFcf)} in True Free Cash Flow (${formatPct(latest.trueFcfMargin)} margin).`;
 
   const markdownHistory = sectorNative
@@ -300,7 +300,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         ...annualRows.map((row) => {
           const sbcPct = row.revenue > 0 ? (row.sbc / row.revenue) * 100 : 0;
           const netInc = typeof row.netIncome === "number" ? formatCurrencyCompact(row.netIncome) : "N/A";
-          return `| ${row.fiscalYear} | ${formatCurrencyCompact(row.revenue)} | ${netInc} | ${formatCurrencyCompact(row.sbc)} | ${formatPct(sbcPct)} | ${row.dilutedShares.toFixed(1)}M |`;
+          return `| ${row.fiscalYear} | ${formatCurrencyCompact(row.revenue)} | ${netInc} | ${formatCurrencyCompact(row.sbc)} | ${formatPct(sbcPct)} | ${formatShareCount(row.dilutedShares)} |`;
         }),
         "",
         `Source: [Amber (${company.ticker})](${SITE_URL}/t/${company.ticker}) from SEC EDGAR filings`,
@@ -314,7 +314,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
           const reportedFcf = row.operatingCashFlow - row.capex;
           const trueFcf = reportedFcf - row.sbc;
           const sbcPct = row.revenue > 0 ? (row.sbc / row.revenue) * 100 : 0;
-          return `| ${row.fiscalYear} | ${formatCurrencyCompact(row.revenue)} | ${formatCurrencyCompact(reportedFcf)} | ${formatCurrencyCompact(row.sbc)} | ${formatPct(sbcPct)} | ${formatCurrencyCompact(trueFcf)} | ${row.dilutedShares.toFixed(1)}M |`;
+          return `| ${row.fiscalYear} | ${formatCurrencyCompact(row.revenue)} | ${formatCurrencyCompact(reportedFcf)} | ${formatCurrencyCompact(row.sbc)} | ${formatPct(sbcPct)} | ${formatCurrencyCompact(trueFcf)} | ${formatShareCount(row.dilutedShares)} |`;
         }),
         "",
         `Source: [Amber (${company.ticker})](${SITE_URL}/t/${company.ticker}) from SEC EDGAR filings`,
@@ -415,7 +415,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
                             </td>
                           )}
                           <td className="font-mono-num px-4 py-2 text-right text-[var(--text-secondary)]">
-                            {row.dilutedShares.toFixed(1)}M
+                            {formatShareCount(row.dilutedShares)}
                           </td>
                         </tr>
                       );

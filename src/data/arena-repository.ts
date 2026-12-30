@@ -90,6 +90,7 @@ function computeArenaFundamentals(
   let wSbc = 0;
   let wImplied = 0;
   let wDilution = 0;
+  let dilutionW = 0;
 
   for (const p of positions) {
     const entry = indexByTicker.get(p.ticker);
@@ -105,7 +106,10 @@ function computeArenaFundamentals(
       growthW += w;
       wImplied += entry.impliedCagr * w;
     }
-    wDilution += entry.netDilutionCagr * w;
+    if (entry.netDilutionCagr !== null) {
+      dilutionW += w;
+      wDilution += entry.netDilutionCagr * w;
+    }
   }
 
   if (coveredW < 0.5) return {};
@@ -113,7 +117,7 @@ function computeArenaFundamentals(
     weightedTrueFcfMargin: cashW >= 0.5 ? Number((wMargin / cashW).toFixed(1)) : undefined,
     weightedSbcPct: Number((wSbc / coveredW).toFixed(1)),
     weightedImpliedCagr: growthW >= 0.5 ? Number((wImplied / growthW).toFixed(1)) : undefined,
-    weightedDilutionCagr: Number((wDilution / coveredW).toFixed(2)),
+    weightedDilutionCagr: dilutionW >= 0.5 ? Number((wDilution / dilutionW).toFixed(2)) : undefined,
   };
 }
 

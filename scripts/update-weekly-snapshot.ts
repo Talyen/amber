@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { SearchIndexEntry } from "../src/data/search-index.ts";
 import { buildRankingRows, type RankingSlug } from "../src/lib/rankings.ts";
+import { formatAnnualRate } from "../src/lib/finance.ts";
 import { SITE_URL } from "../src/lib/site.ts";
 
 export interface SnapshotInsider {
@@ -60,7 +61,7 @@ export function buildWeeklySnapshotMarkdown(
     "| --- | --- | ---: | ---: | ---: | ---: |",
     ...highestSbc.map(
       (c) =>
-        `| [${c.ticker}](${siteUrl}/t/${c.ticker}/sbc) (${c.name}) | ${c.sector} | ${fmtCap(c.marketCap)} | ${fmtPct(c.sbcPctRevenue)} | ${fmtPct(c.trueFcfMargin)} | ${fmtPct(c.netDilutionCagr, true)}/yr |`
+        `| [${c.ticker}](${siteUrl}/t/${c.ticker}/sbc) (${c.name}) | ${c.sector} | ${fmtCap(c.marketCap)} | ${fmtPct(c.sbcPctRevenue)} | ${fmtPct(c.trueFcfMargin)} | ${formatAnnualRate(c.netDilutionCagr)} |`
     ),
     "",
     "## Fastest Share-Count Shrinkers (Buyback Cannibals)",
@@ -71,7 +72,7 @@ export function buildWeeklySnapshotMarkdown(
     "| --- | --- | ---: | ---: | ---: | ---: |",
     ...buybackCannibals.map(
       (c) =>
-        `| [${c.ticker}](${siteUrl}/t/${c.ticker}/sbc) (${c.name}) | ${c.sector} | ${fmtCap(c.marketCap)} | ${fmtPct(c.netDilutionCagr, true)}/yr | ${fmtPct(c.trueFcfMargin)} | ${fmtPct(c.sbcPctRevenue)} |`
+        `| [${c.ticker}](${siteUrl}/t/${c.ticker}/sbc) (${c.name}) | ${c.sector} | ${fmtCap(c.marketCap)} | ${formatAnnualRate(c.netDilutionCagr)} | ${fmtPct(c.trueFcfMargin)} | ${fmtPct(c.sbcPctRevenue)} |`
     ),
     "",
     "## Highest True Free Cash Flow Margins (FCF Minus SBC)",

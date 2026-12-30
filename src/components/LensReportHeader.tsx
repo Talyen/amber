@@ -69,7 +69,7 @@ export function LensReportHeader({
       c.scenarioBasis.equityLensOnly ? "" : Math.round(c.trueFcf),
       c.scenarioBasis.equityLensOnly ? "" : c.trueFcfMargin.toFixed(2),
       c.sbcPctRevenue.toFixed(2),
-      c.netDilutionCagr.toFixed(2),
+      c.netDilutionCagr?.toFixed(2) ?? "",
       c.impliedCagr !== null ? c.impliedCagr.toFixed(2) : "",
     ]);
     downloadCsv(`amber-${lensId}-${year}.csv`, headers, rows);
@@ -171,7 +171,7 @@ export function LensReportHeader({
       ctx.fillStyle = sbcColor;
       ctx.fillText(formatPct(c.sbcPctRevenue), 925, y + 23);
 
-      ctx.fillStyle = c.netDilutionCagr < -0.5 ? posColor : textPrimary;
+      ctx.fillStyle = (c.netDilutionCagr ?? 0) < -0.5 ? posColor : textPrimary;
       ctx.fillText(formatPct(c.netDilutionCagr, true), 1075, y + 23);
       ctx.textAlign = "left";
     });

@@ -28,7 +28,7 @@ interface LensCompany {
   market_cap_m: number;
   true_fcf_margin_pct: number | null;
   sbc_pct_revenue: number;
-  net_dilution_4y_cagr_pct: number;
+  net_dilution_4y_cagr_pct: number | null;
   implied_10y_revenue_cagr_pct: number | null;
   fair_value_upside_pct: number | null;
   url: string;

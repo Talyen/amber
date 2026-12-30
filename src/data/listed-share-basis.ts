@@ -85,6 +85,21 @@ export function verifiedOutstandingListedMillions(...args: Parameters<typeof ver
   return verifiedOutstandingListedShares(...args)?.millions;
 }
 
+/** Snapshots that stored ordinary counts without a unit flag. A smaller stored count is still on the ordinary basis. */
+const storedOrdinaryCounts: Record<string, { belowMillions: number }> = {
+  // https://www.mizuhogroup.com/investors/financial-information/stock-information
+  MFG: { belowMillions: 4000 },
+};
+
+export function hasStoredOrdinaryCounts(ticker: string): boolean {
+  return ticker in storedOrdinaryCounts;
+}
+
+export function listedShareCount(ticker: string, shares: number): number {
+  const stored = storedOrdinaryCounts[ticker];
+  return stored && shares > 0 && shares < stored.belowMillions ? shares / ADR_SHARE_RATIO[ticker] : shares;
+}
+
 type SharePeriod = { fiscalYear: string; periodEndDate?: string | null; dilutedShares: number };
 type StoredCompany = {
   ticker: string; cik?: string; price: number; priceAsOf?: string | null; marketCap?: number;

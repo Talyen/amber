@@ -52,6 +52,8 @@ The nightly job screens up to 900 Nasdaq and NYSE issuers from the SEC ticker di
 
 - **Operating companies:** Requires recent USD financials, identifiable cash CapEx (including E&P spending), shares outstanding, and a valid close.
 - **Financials, Insurers & REITs (`SIC 6000-6799`):** Extracts preferred stock and goodwill/intangibles for Bank P/TBV and ROTCE on common equity (withholding P/TBV when preferred dividends lack a usable balance) and D&A for REIT FFO.
+- **Share counts:** Company Facts omits counts filed by share class, so those come from the filing itself. Splits are read from restated comparatives. A year without a reported count is unavailable, never copied from another year. The 4-year share trend needs two counts exactly four fiscal years apart, and is withheld when the latest count differs from the last fiscal year by more than 25%, or when any year falls by more than 25% or grows by more than 75%.
+- **Sectors:** Follow the SEC industry code ([`sector-classification.ts`](src/lib/sector-classification.ts)). Codes that mix unrelated businesses, such as 7389, can take a reviewed sector from [`reviewed-sectors.json`](src/data/reviewed-sectors.json).
 - **Manual supplements:** Filing values missing from SEC Company Facts live in [`src/data/filing-supplements.ts`](src/data/filing-supplements.ts) with source links and reporting periods.
 
 Company pages, the Underpriced screener, Compare, Portfolio Analyzer, and public APIs all read one official published five-year valuation per security. User scenarios and reverse DCF are labeled separately.

@@ -32,7 +32,7 @@ export interface SearchIndexEntry extends Partial<ReturnType<typeof financialSum
   trueFcfMargin: number;
   sbcPctRevenue: number;
   sbcPctReportedFcf: number | null;
-  netDilutionCagr: number;
+  netDilutionCagr: number | null;
   impliedCagr: number | null;
   scenarioBasis: ScenarioBasis;
   fairValue?: number;
@@ -241,7 +241,7 @@ export function buildSearchIndexEntry(raw: SearchIndexCompany, now: number): Sea
     trueFcfMargin: Number(latest.trueFcfMargin.toFixed(1)),
     sbcPctRevenue: Number(latest.sbcPctRevenue.toFixed(1)),
     sbcPctReportedFcf: latest.sbcPctReportedFcf === null ? null : Number(latest.sbcPctReportedFcf.toFixed(1)),
-    netDilutionCagr: Number(netDilutionCagr.toFixed(2)),
+    netDilutionCagr: netDilutionCagr === null ? null : Number(netDilutionCagr.toFixed(2)),
     impliedCagr: impliedGrowth === null ? null : Number(impliedGrowth.toFixed(1)),
     fairValue: baseCase?.fairValue,
     fairValueUpsidePct: baseCase?.upsidePct,

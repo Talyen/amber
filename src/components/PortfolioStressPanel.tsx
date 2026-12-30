@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { rangeProgressStyle } from "@/lib/range-progress";
 import Link from "next/link";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
-import { formatAllocationPct, formatPct } from "@/lib/finance";
+import { formatAllocationPct, formatAnnualRate, formatPct } from "@/lib/finance";
 import {
   computePortfolioStress,
   computeSbcDilutionAttribution,
@@ -300,7 +300,7 @@ export function PortfolioStressPanel({
                     {row.shareOfPortfolioSbcPct}% of drag
                   </span>
                   <span className="ml-2 text-[var(--text-muted)]">
-                    ({formatPct(row.netDilutionCagr, true)}/yr)
+                    ({formatAnnualRate(row.netDilutionCagr)})
                   </span>
                 </div>
               </div>

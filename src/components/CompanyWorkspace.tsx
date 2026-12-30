@@ -32,7 +32,7 @@ import {
   computeQuarterlyMomentum,
   computeShareholderYieldMetrics,
   formatCurrencyCompact,
-  formatPct,
+  formatAnnualRate, formatPct,
   getValuationBusiness,
   isFinancialInstitution as checkFinancialInstitution,
   isReit as checkIsReit,
@@ -282,6 +282,10 @@ export function CompanyWorkspace({
   const { series, latest, enterpriseValue, netDilutionCagr, reverseDcf, defaultDcf } =
     useMemo(() => computeCompanyValuation(company), [company]);
   const impliedGrowth = solvedReverseDcfGrowth(reverseDcf);
+  const shareTrendTone = netDilutionCagr === null ? undefined
+    : netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined;
+  const shareTrendDetail = netDilutionCagr === null ? "No comparable 4-year count"
+    : netDilutionCagr < 0 ? "Fewer diluted shares" : netDilutionCagr > 0 ? "More diluted shares" : "Stable share count";
   const latestFy = useMemo(() => {
     const fy = series.filter((s) => s.fiscalYear !== "TTM");
     return fy[fy.length - 1] ?? latest;
@@ -634,9 +638,9 @@ export function CompanyWorkspace({
                   />
                   <KpiCell
                     label="Share count"
-                    value={`${formatPct(netDilutionCagr, true)}/yr`}
-                    tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
-                    detail={netDilutionCagr < 0 ? "Fewer diluted shares" : netDilutionCagr > 0 ? "More diluted shares" : "Stable share count"}
+                    value={formatAnnualRate(netDilutionCagr)}
+                    tone={shareTrendTone}
+                    detail={shareTrendDetail}
                     onClick={() => setActiveTab("fcf")}
                   />
                   <KpiCell
@@ -688,9 +692,9 @@ export function CompanyWorkspace({
                   />
                   <KpiCell
                     label="Share count"
-                    value={`${formatPct(netDilutionCagr, true)}/yr`}
-                    tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
-                    detail={netDilutionCagr < 0 ? "Fewer diluted shares" : netDilutionCagr > 0 ? "More diluted shares" : "Stable share count"}
+                    value={formatAnnualRate(netDilutionCagr)}
+                    tone={shareTrendTone}
+                    detail={shareTrendDetail}
                     onClick={() => setActiveTab("fcf")}
                   />
                 </>
@@ -698,9 +702,9 @@ export function CompanyWorkspace({
                 <>
                   <KpiCell
                     label="Share count"
-                    value={`${formatPct(netDilutionCagr, true)}/yr`}
-                    tone={netDilutionCagr <= -0.5 ? "positive" : netDilutionCagr >= 2 ? "negative" : undefined}
-                    detail={netDilutionCagr < 0 ? "Fewer diluted shares" : netDilutionCagr > 0 ? "More diluted shares" : "Stable share count"}
+                    value={formatAnnualRate(netDilutionCagr)}
+                    tone={shareTrendTone}
+                    detail={shareTrendDetail}
                     onClick={() => setActiveTab("fcf")}
                   />
                   <KpiCell

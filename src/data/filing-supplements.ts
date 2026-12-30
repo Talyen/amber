@@ -1,4 +1,4 @@
-import { normalizeStoredListedShares } from "./listed-share-basis.ts";
+import { hasStoredOrdinaryCounts, listedShareCount, normalizeStoredListedShares } from "./listed-share-basis.ts";
 import verifiedSplits from "./verified-share-splits.json" with { type: "json" };
 import type { AnnualFinancials, ResolvedValuationInputs } from "../lib/finance.ts";
 
@@ -130,33 +130,39 @@ export const FILING_SUPPLEMENTS: Record<string, Record<string, FilingSupplement>
   },
 };
 
-// One ordinary share represents five Mizuho ADRs. Early snapshots stored ordinary
-// share counts. The threshold distinguishes those rows from already converted data.
-// https://www.mizuhogroup.com/investors/financial-information/stock-information
-const MIZUHO_ORDINARY_SHARES_MAX_M = 4000;
-
 type ListedSecurity = { ticker: string; cik?: string; priceAsOf?: string | null };
 
-export function listedShareCount(ticker: string, shares: number): number {
-  return ticker === "MFG" && shares > 0 && shares < MIZUHO_ORDINARY_SHARES_MAX_M
-    ? shares * 5 : shares;
+type VerifiedSplit = {
+  ticker: string;
+  issuerId: string;
+  effective: string;
+  newPerOld: number;
+  /** Stored counts carry no split flag. A count below this level predates the split. */
+  preSplitSharesBelowMillions?: number;
+};
+
+/** The reviewed split that stored share counts may predate. Depositary ratio changes are handled in listed-share-basis. */
+export function storedShareSplit({ ticker, cik }: ListedSecurity) {
+  const split = (verifiedSplits as VerifiedSplit[]).find((event) => event.ticker === ticker);
+  return split?.preSplitSharesBelowMillions !== undefined && (!cik || cik.padStart(10, "0") === split.issuerId)
+    ? { ...split, preSplitSharesBelowMillions: split.preSplitSharesBelowMillions } : undefined;
 }
 
 export function splitAdjustedValuationShares(
-  { ticker, cik, priceAsOf }: ListedSecurity,
+  company: ListedSecurity,
   shares: number,
   periodEndDate: string | null | undefined,
 ): number {
-  const split = verifiedSplits.find(event => event.ticker === ticker);
-  if (split && ticker === "SNDK" && (!cik || cik.padStart(10, "0") === split.issuerId) && priceAsOf && priceAsOf >= split.effective &&
-      periodEndDate && periodEndDate < split.effective && shares > 0 && shares < 300) {
+  const split = storedShareSplit(company);
+  if (split && company.priceAsOf && company.priceAsOf >= split.effective &&
+      periodEndDate && periodEndDate < split.effective && shares > 0 && shares < split.preSplitSharesBelowMillions) {
     return shares * split.newPerOld;
   }
   return shares;
 }
 
-/** Keep saved share denominators on the basis of the saved, dated SNDK quote. */
-export function normalizeSndkQuoteShares<T extends {
+/** Keep saved share denominators on the basis of the saved, dated quote. */
+export function normalizeSplitQuoteShares<T extends {
   ticker: string;
   cik?: string;
   price: number;
@@ -168,7 +174,7 @@ export function normalizeSndkQuoteShares<T extends {
   lastFiling?: { periodEnd?: string | null };
   valuationInputs?: ResolvedValuationInputs;
 }>(company: T): T {
-  if (company.ticker !== "SNDK" || company.cik?.padStart(10, "0") !== "0002023554" ||
+  if (!company.cik || !storedShareSplit(company) ||
       !Number.isFinite(company.price) || company.price <= 0 || !company.priceAsOf) return company;
 
   const normalizeRow = (row: AnnualFinancials, quarterly = false) => ({
@@ -218,7 +224,8 @@ export function reconcileFilingInputs<T extends {
   const company = normalizeStoredListedShares(raw);
   const cik = company.cik?.padStart(10, "0");
   const supplements = cik && FILING_SUPPLEMENTS[cik];
-  if (!supplements && company.ticker !== "MFG") return company;
+  const unflaggedShares = hasStoredOrdinaryCounts(company.ticker) || storedShareSplit(company) !== undefined;
+  if (!supplements && !unflaggedShares) return company;
 
   function quotedShares(row: AnnualFinancials, shares: number, quarterly = false) {
     // The undated TTM and quarter rows in older snapshots end no later than their filing.
@@ -236,7 +243,7 @@ export function reconcileFilingInputs<T extends {
       totalDebt: supplement?.totalDebt ?? row.totalDebt,
     };
   });
-  const quarters = Array.isArray(company.quarterlyFinancials) && (company.ticker === "SNDK" || company.ticker === "MFG")
+  const quarters = Array.isArray(company.quarterlyFinancials) && unflaggedShares
     ? company.quarterlyFinancials.map(row => ({ ...row, dilutedShares: quotedShares(row, row.dilutedShares, true) })) : undefined;
   const latest = annuals.at(-1);
   const prior = company.annuals.at(-1);

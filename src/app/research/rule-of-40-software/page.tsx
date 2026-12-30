@@ -39,7 +39,7 @@ interface RuleOf40Row {
   trueFcfMargin: number;
   headlineRuleOf40: number;
   trueRuleOf40: number;
-  netDilutionCagr: number;
+  netDilutionCagr: number | null;
 }
 
 export default async function RuleOf40SoftwareResearchPage() {

@@ -5,6 +5,7 @@ import type { SearchIndexEntry } from "@/data/search-index";
 import {
   computeCompanyValuation,
   formatCurrencyCompact,
+  formatAnnualRate,
   formatPct,
   asciiSigns,
   isFinancialInstitution,
@@ -51,7 +52,7 @@ export interface PublicCompanyPayload {
     true_fcf_m: number | null;
     true_fcf_margin_pct: number | null;
     diluted_shares_m: number;
-    net_dilution_4y_cagr_pct: number;
+    net_dilution_4y_cagr_pct: number | null;
     implied_10y_revenue_cagr_pct: number | null;
     reverse_dcf: {
       status: "solved" | "low" | "high" | "negative-ev";
@@ -163,7 +164,7 @@ export function buildPublicCompanyPayload(
       true_fcf_m: equityLensOnly ? null : Math.round(latest.trueFcf),
       true_fcf_margin_pct: equityLensOnly ? null : Number(latest.trueFcfMargin.toFixed(2)),
       diluted_shares_m: Number(latest.dilutedShares.toFixed(1)),
-      net_dilution_4y_cagr_pct: Number(netDilutionCagr.toFixed(2)),
+      net_dilution_4y_cagr_pct: netDilutionCagr === null ? null : Number(netDilutionCagr.toFixed(2)),
       implied_10y_revenue_cagr_pct:
         reverseDcf && reverseDcf.clamped !== "negative-ev"
           ? Number(reverseDcf.impliedRevenueCagrPct.toFixed(2))
@@ -222,7 +223,7 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
     `| Reported FCF | ${m.reported_fcf_m === null ? "N/A (Sector-native lens)" : formatCurrencyCompact(m.reported_fcf_m)} |`,
     `| Stock-Based Compensation (SBC) | ${formatCurrencyCompact(m.sbc_m)} (${formatPct(m.sbc_pct_revenue)} of revenue) |`,
     `| **True FCF (FCF − SBC)** | ${m.true_fcf_m === null ? "N/A (Sector-native lens)" : `**${formatCurrencyCompact(m.true_fcf_m)} (${formatPct(m.true_fcf_margin_pct)} margin)**`} |`,
-    `| 4Y Share Count Trend | ${formatPct(m.net_dilution_4y_cagr_pct, true)}/yr (${m.diluted_shares_m.toLocaleString("en-US")}M diluted shares) |`,
+    `| 4Y Share Count Trend | ${formatAnnualRate(m.net_dilution_4y_cagr_pct)} (${m.diluted_shares_m.toLocaleString("en-US")}M diluted shares) |`,
     `| Reverse DCF Priced-In 10Y Growth | ${growth === "N/A" ? growth : `${growth}/yr`} |`,
     "",
   ];
@@ -394,7 +395,7 @@ export function screenCompaniesForAgent<T extends SearchIndexEntry>(
     );
   }
   if (typeof filters.maxDilution === "number" && Number.isFinite(filters.maxDilution)) {
-    list = list.filter((e) => e.netDilutionCagr <= filters.maxDilution!);
+    list = list.filter((e) => e.netDilutionCagr !== null && e.netDilutionCagr <= filters.maxDilution!);
   }
   if (typeof filters.minMarketCapB === "number" && Number.isFinite(filters.minMarketCapB)) {
     list = list.filter((e) => e.marketCap >= filters.minMarketCapB! * 1000);
@@ -447,7 +448,7 @@ function formatScreenerMatches<T extends SearchIndexEntry>(
       true_fcf_m: c.scenarioBasis.equityLensOnly ? null : Math.round(c.trueFcf),
       true_fcf_margin_pct: c.scenarioBasis.equityLensOnly ? null : Number(c.trueFcfMargin.toFixed(2)),
       sbc_pct_revenue: Number(c.sbcPctRevenue.toFixed(2)),
-      net_dilution_4y_cagr_pct: Number(c.netDilutionCagr.toFixed(2)),
+      net_dilution_4y_cagr_pct: c.netDilutionCagr === null ? null : Number(c.netDilutionCagr.toFixed(2)),
       implied_10y_revenue_cagr_pct:
         c.impliedCagr !== null ? Number(c.impliedCagr.toFixed(2)) : null,
       url: `${SITE_URL}/t/${c.ticker}`,

@@ -572,7 +572,7 @@ export function exportComparisonCard(
       label: "Net Dilution (4Y CAGR)",
       format: (i) => formatPct(i.netDilutionCagr, true),
       color: (i) =>
-        i.netDilutionCagr > 1.5 ? theme.negativeBar : theme.textPrimary,
+        (i.netDilutionCagr ?? 0) > 1.5 ? theme.negativeBar : theme.textPrimary,
     },
     {
       label: "Implied 10Y Rev CAGR",
@@ -629,7 +629,7 @@ export interface PortfolioExportPayload {
   coveredWeight: number;
   cashWeight: number;
   wSbcPct: number;
-  wDilution: number;
+  wDilution: number | null;
   topSector: [string, number] | null;
 }
 
@@ -682,7 +682,7 @@ export function exportPortfolioCard(
     {
       label: "WEIGHTED NET DILUTION",
       val: formatPct(payload.wDilution, true),
-      color: payload.wDilution > 1 ? theme.negativeBar : theme.textPrimary,
+      color: (payload.wDilution ?? 0) > 1 ? theme.negativeBar : theme.textPrimary,
     },
   ];
 

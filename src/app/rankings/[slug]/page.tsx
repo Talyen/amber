@@ -11,7 +11,7 @@ import {
   getRankingDefinition,
   RANKING_DEFINITIONS,
 } from "@/lib/rankings";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { shortDate } from "@/lib/display-date";
 import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
@@ -116,10 +116,10 @@ export default async function RankingDetailPage({
       return formatPct(yieldPct);
     }
     if (def.slug === "highest-stock-based-compensation" || def.slug === "most-diluted-tech-stocks") {
-      return `${formatPct(entry.sbcPctRevenue)} (${formatPct(entry.netDilutionCagr, true)}/yr)`;
+      return `${formatPct(entry.sbcPctRevenue)} (${formatAnnualRate(entry.netDilutionCagr)})`;
     }
     if (def.slug === "biggest-share-buybacks") {
-      return `${formatPct(entry.netDilutionCagr, true)}/yr`;
+      return formatAnnualRate(entry.netDilutionCagr);
     }
     if (def.slug === "lowest-implied-growth") {
       return entry.impliedCagr !== null ? `${formatPct(entry.impliedCagr, true)}/yr` : "N/A";

@@ -2,7 +2,7 @@ import {
   type CompanySnapshot,
   type ComputedAnnual,
   computeLatestRevenueGrowth,
-  computeNetDilutionCagr,
+  measureShareTrend,
   computeRevenueCagr,
   formatCurrencyCompact,
   formatPct,
@@ -57,7 +57,8 @@ export function buildCompanyBriefing(
   const prev = series.length >= 2 ? series[series.length - 2] : null;
   const revenueCagr = computeRevenueCagr(company.annuals);
   const latestRevGrowth = computeLatestRevenueGrowth(company.annuals);
-  const dilutionCagr = computeNetDilutionCagr(company.annuals);
+  const shareTrend = measureShareTrend(company.annuals);
+  const dilutionCagr = shareTrend?.annualizedPct ?? 0;
   const netCash = company.cashAndEquiv - company.totalDebt;
   const capexPctRev = latest.revenue > 0 ? (latest.capex / latest.revenue) * 100 : 0;
   const usesSectorValuation = isFinancialInstitution(company) || getValuationBusiness(company) === "financing-exposed";
@@ -205,20 +206,20 @@ export function buildCompanyBriefing(
     });
   }
 
-  if (firstFiscal && lastFiscal && dilutionCagr <= -1.2) {
+  if (shareTrend && dilutionCagr <= -1.2) {
     standouts.push({
       id: "buyback-cannibal",
       tag: "Shareholder Tailwind",
       title: `Share count shrank ${Math.abs(dilutionCagr).toFixed(1)}%/yr`,
-      detail: `${company.name} reduced diluted shares from ${firstFiscal.dilutedShares.toLocaleString("en-US")}M to ${lastFiscal.dilutedShares.toLocaleString("en-US")}M, giving existing owners a larger slice of future cash flows automatically.`,
+      detail: `${company.name} reduced diluted shares from ${shareTrend.first.dilutedShares.toLocaleString("en-US")}M to ${shareTrend.last.dilutedShares.toLocaleString("en-US")}M, giving existing owners a larger slice of future cash flows automatically.`,
       tone: "positive",
     });
-  } else if (firstFiscal && lastFiscal && dilutionCagr >= 2.2) {
+  } else if (shareTrend && dilutionCagr >= 2.2) {
     standouts.push({
       id: "dilution-headwind",
       tag: "Ownership Dilution",
       title: `Diluted shares expanded +${dilutionCagr.toFixed(1)}%/yr`,
-      detail: `Share count grew from ${firstFiscal.dilutedShares.toLocaleString("en-US")}M to ${lastFiscal.dilutedShares.toLocaleString("en-US")}M, so business growth has to outrun ~${dilutionCagr.toFixed(1)}%/yr of dilution just to keep per-share value flat.`,
+      detail: `Share count grew from ${shareTrend.first.dilutedShares.toLocaleString("en-US")}M to ${shareTrend.last.dilutedShares.toLocaleString("en-US")}M, so business growth has to outrun ~${dilutionCagr.toFixed(1)}%/yr of dilution just to keep per-share value flat.`,
       tone: "negative",
     });
   }
@@ -408,9 +409,9 @@ export const DISCOVERY_LENSES: DiscoveryLens[] = [
     filter: (c) =>
       !isFinancialInstitution(c) &&
       c.revenue >= 500 &&
-      c.netDilutionCagr <= -1.5 &&
+      (c.netDilutionCagr ?? 0) <= -1.5 &&
       c.trueFcf > 0,
-    sort: (a, b) => a.netDilutionCagr - b.netDilutionCagr,
+    sort: (a, b) => (a.netDilutionCagr ?? 0) - (b.netDilutionCagr ?? 0),
   },
   {
     id: "underpriced",

@@ -169,28 +169,54 @@ function fiscalYearsBetween(first: AnnualFinancials, last: AnnualFinancials) {
   return start !== undefined && end !== undefined && end > start ? end - start : undefined;
 }
 
-function computeFiscalCagr(
-  annuals: AnnualFinancials[],
-  metric: "revenue" | "dilutedShares"
-) {
-  const fiscal = annuals.filter((row) => row.fiscalYear !== "TTM");
-  if (fiscal.length < 2) return undefined;
-  const first = fiscal[0];
-  const last = fiscal[fiscal.length - 1];
-  if (
-    first[metric] <= 0 || last[metric] < 0 ||
-    (metric === "dilutedShares" && last.dilutedShares === 0)
-  ) return undefined;
-  const years = fiscalYearsBetween(first, last) ?? fiscal.length - 1;
-  return (Math.pow(last[metric] / first[metric], 1 / years) - 1) * 100;
+function compoundRate(first: number, last: number, years: number) {
+  return (Math.pow(last / first, 1 / years) - 1) * 100;
 }
 
-export function computeNetDilutionCagr(annuals: AnnualFinancials[]): number {
-  return computeFiscalCagr(annuals, "dilutedShares") ?? 0;
+const SHARE_TREND_YEARS = 4;
+/** A larger gap means the two counts describe a different capital structure, not repurchases or stock compensation. */
+const SHARE_TREND_MAX_BREAK = 0.25;
+/** An IPO converts preferred stock and a debt exchange issues new stock at this scale. */
+const SHARE_TREND_MAX_ANNUAL_MULTIPLE = 1.75;
+
+/**
+ * Annualized change in diluted shares over exactly four fiscal years, or null when it cannot be measured.
+ * A merger, large issuance or partial-year IPO average can leave the last fiscal year
+ * far from the latest count. The annual trend would then misstate today's shareholder.
+ * A steep one-year fall comes from a redemption, spin-off or change of share class rather than buybacks,
+ * and a count that grows by over three quarters from an IPO conversion or restructuring.
+ */
+export function measureShareTrend(annuals: AnnualFinancials[]): {
+  first: AnnualFinancials; last: AnnualFinancials; annualizedPct: number;
+} | null {
+  const fiscal = annuals.filter((row) => row.fiscalYear !== "TTM");
+  const last = fiscal.at(-1);
+  const latest = annuals.at(-1);
+  if (!last || !latest) return null;
+  const first = fiscal.find((row) => fiscalYearsBetween(row, last) === SHARE_TREND_YEARS);
+  if (!first || ![first, last, latest].every((row) => row.dilutedShares > 0)) return null;
+  if (Math.abs(latest.dilutedShares / last.dilutedShares - 1) > SHARE_TREND_MAX_BREAK) return null;
+  const reported = fiscal.slice(fiscal.indexOf(first)).filter((row) => row.dilutedShares > 0);
+  const annualMultiples = reported.slice(1).map((row, i) => row.dilutedShares / reported[i].dilutedShares);
+  if (annualMultiples.some((multiple) =>
+    multiple < 1 - SHARE_TREND_MAX_BREAK || multiple > SHARE_TREND_MAX_ANNUAL_MULTIPLE)) return null;
+  return { first, last, annualizedPct: compoundRate(first.dilutedShares, last.dilutedShares, SHARE_TREND_YEARS) };
+}
+
+export function computeNetDilutionCagr(annuals: AnnualFinancials[]): number | null {
+  return measureShareTrend(annuals)?.annualizedPct ?? null;
+}
+
+function measureRevenueCagr(annuals: AnnualFinancials[]): number | undefined {
+  const fiscal = annuals.filter((row) => row.fiscalYear !== "TTM");
+  const first = fiscal[0];
+  const last = fiscal.at(-1);
+  if (fiscal.length < 2 || !last || first.revenue <= 0 || last.revenue < 0) return undefined;
+  return compoundRate(first.revenue, last.revenue, fiscalYearsBetween(first, last) ?? fiscal.length - 1);
 }
 
 export function computeRevenueCagr(annuals: AnnualFinancials[]): number {
-  return computeFiscalCagr(annuals, "revenue") ?? 0;
+  return measureRevenueCagr(annuals) ?? 0;
 }
 
 export function computeLatestRevenueGrowth(annuals: AnnualFinancials[]): number | null {
@@ -216,7 +242,7 @@ export function computeGroundedDefaultDcf(
 
 export function defaultDcfFromMetrics(computed: ComputedAnnual[]): CompanySnapshot["defaultDcf"] {
   const latest = computed[computed.length - 1];
-  const revCagr = computeFiscalCagr(computed, "revenue") ?? 6;
+  const revCagr = measureRevenueCagr(computed) ?? 6;
 
   const repMargins = computed
     .map((c) => c.reportedFcfMargin)
@@ -707,7 +733,7 @@ export function buildScenarioBasis(company: ScenarioCompany, freshness: QuoteFre
   const netMargin = (latest && metricMargin(latest, "netIncome")) ??
     (latestFy ? metricMargin(latestFy, "netIncome") : null);
   const ffo = reit && latestFy?.periodEndDate ? company.valuationInputs?.reportedFfo?.[latestFy.periodEndDate] : undefined;
-  const ffoPerShare = ffo?.perShare ?? (ffo?.commonFfo && latestFy ? ffo.commonFfo / latestFy.dilutedShares : null);
+  const ffoPerShare = ffo?.perShare ?? (ffo?.commonFfo && latestFy && latestFy.dilutedShares > 0 ? ffo.commonFfo / latestFy.dilutedShares : null);
   const ffoMargin = ffoPerShare && revenue > 0 ? ffoPerShare * shares / revenue * 100 : null;
   const interestMargin = revenue > 0 ? Math.max(0, debt) * 0.05 * (1 - TAX_RATE) / revenue * 100 : 0;
   const trueFcfMargin = latest && revenue > 0
@@ -1074,6 +1100,16 @@ export function formatPct(value: number | null | undefined, showSign = false, de
   const normalized = Object.is(rounded, -0) || rounded === 0 ? 0 : value;
   const sign = normalized < 0 ? "−" : showSign && normalized > 0 ? "+" : "";
   return `${sign}${Math.abs(normalized).toFixed(decimals)}%`;
+}
+
+/** A share count in millions. A period without a reported count is missing, not zero. */
+export function formatShareCount(millions: number): string {
+  return millions > 0 ? `${millions.toLocaleString("en-US")}M` : "N/A";
+}
+
+/** Signed annual rate. An unmeasured rate reads "N/A" without a unit. */
+export function formatAnnualRate(value: number | null | undefined): string {
+  return value == null ? "N/A" : `${formatPct(value, true)}/yr`;
 }
 
 type ValuationBusinessCompany = ValuationBusinessInput & {

@@ -5,7 +5,7 @@ import { getFundamentalsIndex } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -32,13 +32,13 @@ export default async function SbcDilutionGuidePage() {
   const entries = await getFundamentalsIndex({ omitGlobalCompaniesTag: true });
 
   const fastestDiluters = [...entries]
-    .filter((e) => e.revenue >= 500 && e.sbcPctRevenue >= 8 && e.netDilutionCagr > 0)
-    .sort((a, b) => b.netDilutionCagr - a.netDilutionCagr)
+    .filter((e) => e.revenue >= 500 && e.sbcPctRevenue >= 8 && (e.netDilutionCagr ?? 0) > 0)
+    .sort((a, b) => (b.netDilutionCagr ?? 0) - (a.netDilutionCagr ?? 0))
     .slice(0, 8);
 
   const strongestShrinkers = [...entries]
-    .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap >= 10_000 && e.netDilutionCagr < -1)
-    .sort((a, b) => a.netDilutionCagr - b.netDilutionCagr)
+    .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap >= 10_000 && (e.netDilutionCagr ?? 0) < -1)
+    .sort((a, b) => (a.netDilutionCagr ?? 0) - (b.netDilutionCagr ?? 0))
     .slice(0, 8);
 
   const dilutersMarkdown = [
@@ -48,7 +48,7 @@ export default async function SbcDilutionGuidePage() {
     "| --- | ---: | ---: | ---: | ---: |",
     ...fastestDiluters.map(
       (e) =>
-        `| [${e.ticker}](${SITE_URL}/t/${e.ticker}/sbc) (${e.name}) | ${formatCurrencyCompact(e.sbc)} | ${formatPct(e.sbcPctRevenue)} | ${formatPct(e.netDilutionCagr, true)}/yr | ${formatPct(e.trueFcfMargin)} |`
+        `| [${e.ticker}](${SITE_URL}/t/${e.ticker}/sbc) (${e.name}) | ${formatCurrencyCompact(e.sbc)} | ${formatPct(e.sbcPctRevenue)} | ${formatAnnualRate(e.netDilutionCagr)} | ${formatPct(e.trueFcfMargin)} |`
     ),
     "",
     `Source: [Amber SBC Dilution Guide](${canonicalUrl}) from SEC EDGAR filings`,
@@ -175,7 +175,7 @@ export default async function SbcDilutionGuidePage() {
                         {formatPct(entry.sbcPctRevenue)}
                       </td>
                       <td className="font-mono-num px-3 py-2.5 text-right font-semibold text-[var(--text-primary)]">
-                        {formatPct(entry.netDilutionCagr, true)}/yr
+                        {formatAnnualRate(entry.netDilutionCagr)}
                       </td>
                       <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-secondary)]">
                         {formatPct(entry.trueFcfMargin)}
@@ -229,7 +229,7 @@ export default async function SbcDilutionGuidePage() {
                           {formatPct(entry.sbcPctRevenue)}
                         </td>
                         <td className="font-mono-num px-4 py-2.5 text-right font-semibold text-[var(--text-primary)]">
-                          {formatPct(entry.netDilutionCagr, true)}/yr
+                          {formatAnnualRate(entry.netDilutionCagr)}
                         </td>
                       </tr>
                     ))}

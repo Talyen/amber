@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { getFundamentalsIndex } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 604800;
@@ -178,7 +178,7 @@ export default async function TrueFreeCashFlowExplainerPage() {
                         {formatPct(c.sbcPctReportedFcf)}
                       </td>
                       <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-secondary)]">
-                        {formatPct(c.netDilutionCagr, true)}/yr
+                        {formatAnnualRate(c.netDilutionCagr)}
                       </td>
                     </tr>
                   ))}
@@ -235,7 +235,7 @@ export default async function TrueFreeCashFlowExplainerPage() {
                         {formatPct(c.sbcPctRevenue)}
                       </td>
                       <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-secondary)]">
-                        {formatPct(c.netDilutionCagr, true)}/yr
+                        {formatAnnualRate(c.netDilutionCagr)}
                       </td>
                     </tr>
                   ))}

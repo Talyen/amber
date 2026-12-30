@@ -5,7 +5,7 @@ import {
   type CompanySnapshot,
   type ComputedAnnual,
   computeQuarterlyMomentum,
-  formatCurrencyCompact,
+  formatCurrencyCompact, formatShareCount,
   formatPct,
 } from "@/lib/finance";
 import { exportTrueFcfCard } from "@/lib/export-card";
@@ -81,9 +81,11 @@ export function TrueFcfChart({
 
   // Diluted shares get their own small chart beneath the cash bars.
   const SH = 72;
-  const first = activeSeries[0];
-  const last = activeSeries[activeSeries.length - 1];
-  const shareValues = activeSeries.map((d) => d.dilutedShares);
+  // A year without a reported count is a gap in the line.
+  const shareSeries = activeSeries.filter((d) => d.dilutedShares > 0);
+  const first = shareSeries[0];
+  const last = shareSeries[shareSeries.length - 1];
+  const shareValues = shareSeries.map((d) => d.dilutedShares);
   const minShares = Math.min(...shareValues);
   const maxShares = Math.max(...shareValues);
   const shareRange = Math.max(maxShares * 0.02, maxShares - minShares);
@@ -97,8 +99,9 @@ export function TrueFcfChart({
   const sharePath = activeSeries
     .map((d, i) => {
       const cx = padL + i * groupW + groupW / 2;
+      if (!(d.dilutedShares > 0)) return "";
       const cy = yShare(d.dilutedShares);
-      return `${i === 0 ? "M" : "L"} ${cx.toFixed(1)} ${cy.toFixed(1)}`;
+      return `${activeSeries[i - 1]?.dilutedShares > 0 ? "L" : "M"} ${cx.toFixed(1)} ${cy.toFixed(1)}`;
     })
     .join(" ");
 
@@ -229,7 +232,7 @@ export function TrueFcfChart({
             Diluted Shares
           </div>
           <div className="font-mono-num mt-0.5 text-base font-semibold text-[var(--text-primary)]">
-            {active.dilutedShares.toLocaleString("en-US")}M
+            {formatShareCount(active.dilutedShares)}
             {active.yoyShareChangePct !== null && (
               <span
                 className={`ml-1 text-2xs font-normal ${
@@ -373,18 +376,18 @@ export function TrueFcfChart({
         </svg>
       </div>
 
-      <div className="mt-2 border-t border-[var(--border)] pt-4">
+      {shareSeries.length > 1 && <div className="mt-2 border-t border-[var(--border)] pt-4">
         <div className="flex items-baseline justify-between gap-3 text-xs">
           <span className="text-[var(--text-secondary)]">Diluted shares</span>
           <span className="font-mono-num text-[var(--text-muted)]">
-            {first.dilutedShares.toLocaleString("en-US")}M → <strong className="text-[var(--text-primary)]">{last.dilutedShares.toLocaleString("en-US")}M</strong>
+            {formatShareCount(first.dilutedShares)} → <strong className="text-[var(--text-primary)]">{formatShareCount(last.dilutedShares)}</strong>
           </span>
         </div>
         <svg
           viewBox={`0 0 ${W} ${SH}`}
           className="mt-2 h-auto w-full select-none"
           role="img"
-          aria-label={`${company.ticker} diluted share count from ${first.dilutedShares.toLocaleString("en-US")}M to ${last.dilutedShares.toLocaleString("en-US")}M`}
+          aria-label={`${company.ticker} diluted share count from ${formatShareCount(first.dilutedShares)} to ${formatShareCount(last.dilutedShares)}`}
         >
           <path
             d={sharePath}
@@ -394,7 +397,7 @@ export function TrueFcfChart({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {activeSeries.map((d, idx) => (
+          {activeSeries.map((d, idx) => d.dilutedShares > 0 && (
             <circle
               key={`pt-${d.fiscalYear}`}
               cx={padL + idx * groupW + groupW / 2}
@@ -406,7 +409,7 @@ export function TrueFcfChart({
             />
           ))}
         </svg>
-      </div>
+      </div>}
     </section>
     {showBridge && (
       <TrueFcfWaterfall

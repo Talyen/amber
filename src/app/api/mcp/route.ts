@@ -366,7 +366,7 @@ async function callMethod(id: RpcId, method: string, params: Record<string, unkn
                   market_cap_m: Math.round(c.marketCap),
                   true_fcf_margin_pct: c.trueFcfMargin,
                   sbc_pct_revenue: c.sbcPctRevenue === null ? null : Number(c.sbcPctRevenue.toFixed(2)),
-                  net_dilution_4y_cagr_pct: Number(c.netDilutionCagr.toFixed(2)),
+                  net_dilution_4y_cagr_pct: c.netDilutionCagr === null ? null : Number(c.netDilutionCagr.toFixed(2)),
                   implied_10y_revenue_cagr_pct: c.impliedCagr !== null ? Number(c.impliedCagr.toFixed(2)) : null,
                   url: `${SITE_URL}/t/${c.ticker}`,
                 })),

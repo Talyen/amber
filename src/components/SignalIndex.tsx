@@ -610,7 +610,7 @@ export function SignalIndex({
       if (minFcfVal !== null && Number.isFinite(minFcfVal) && (c.scenarioBasis.equityLensOnly || c.trueFcfMargin < minFcfVal)) return false;
       if (maxSbcVal !== null && Number.isFinite(maxSbcVal) && c.sbcPctRevenue > maxSbcVal) return false;
       if (maxImpVal !== null && Number.isFinite(maxImpVal) && (c.impliedCagr === null || c.impliedCagr > maxImpVal)) return false;
-      if (maxDilVal !== null && Number.isFinite(maxDilVal) && c.netDilutionCagr > maxDilVal) return false;
+      if (maxDilVal !== null && Number.isFinite(maxDilVal) && (c.netDilutionCagr === null || c.netDilutionCagr > maxDilVal)) return false;
       if (minCapVal !== null && Number.isFinite(minCapVal) && c.marketCap < minCapVal) return false;
       if (
         minShyVal !== null &&
@@ -684,7 +684,7 @@ export function SignalIndex({
         diff = -compareInsiderBuyDates(a, b, lensCtx);
       } else if (sortKey === "eventDate") {
         diff = -compareMaterialEventDates(a, b, lensCtx);
-      } else if (sortKey === "salesGrowth" || sortKey === "earningsGrowth" || sortKey === "roic" || sortKey === "sbcPctRevenue" || sortKey === "fairValueUpsidePct" || sortKey === "impliedFiveYearIrr" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
+      } else if (sortKey === "netDilutionCagr" || sortKey === "salesGrowth" || sortKey === "earningsGrowth" || sortKey === "roic" || sortKey === "sbcPctRevenue" || sortKey === "fairValueUpsidePct" || sortKey === "impliedFiveYearIrr" || sortKey === "impliedCagr" || sortKey === "trueFcfMargin" || sortKey === "trueFcf") {
         const metric = (row: ExploreEntry) => {
           if ((sortKey === "trueFcfMargin" || sortKey === "trueFcf") && row.scenarioBasis.equityLensOnly) return null;
           if ((sortKey === "trueFcfMargin" || sortKey === "sbcPctRevenue") && row.revenue <= 0) return null;

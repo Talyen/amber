@@ -47,7 +47,8 @@ export default async function SbcDilutionCalculatorPage() {
   const presets: SbcCalculatorPreset[] = entries
     .filter((e) => !e.scenarioBasis.equityLensOnly && e.marketCap > 0 && e.revenue > 0 && e.sbc >= 0)
     .sort((a, b) => b.marketCap - a.marketCap)
-    .map((e) => ({
+    // A preset fills in the dilution rate, so it needs a measured one.
+    .flatMap((e) => e.netDilutionCagr === null ? [] : [{
       ticker: e.ticker,
       name: e.name,
       marketCap: e.marketCap,
@@ -55,7 +56,7 @@ export default async function SbcDilutionCalculatorPage() {
       reportedFcf: e.reportedFcf,
       sbc: e.sbc,
       netDilutionCagr: e.netDilutionCagr,
-    }));
+    }]);
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">

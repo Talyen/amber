@@ -26,8 +26,9 @@ const insiderBuy = {
   filing_date: date, insider_name: string, insider_title: string,
   shares: integer, price_per_share: number, total_value_m: number,
 };
+const nullableShareTrend = { ...nullableNumber, description: "Annualized change in diluted shares over four fiscal years. Null without comparable reported counts at both ends." };
 const companyMetrics = {
-  sbc_pct_revenue: number, net_dilution_4y_cagr_pct: number,
+  sbc_pct_revenue: number, net_dilution_4y_cagr_pct: nullableShareTrend,
   true_fcf_m: nullableNumber, true_fcf_margin_pct: nullableNumber,
   implied_10y_revenue_cagr_pct: { ...nullableNumber, description: "Solved annual revenue growth. Null when there is no solution within the model's range." },
 };
@@ -171,7 +172,7 @@ const schemas = {
       ...sectorSummary,
       members: array(fields({
         ticker: string, name: string, market_cap_m: integer, true_fcf_margin_pct: nullableNumber,
-        sbc_pct_revenue: number, net_dilution_4y_cagr_pct: number, implied_10y_revenue_cagr_pct: nullableNumber, url: uri,
+        sbc_pct_revenue: number, net_dilution_4y_cagr_pct: nullableShareTrend, implied_10y_revenue_cagr_pct: nullableNumber, url: uri,
       })),
     });
     return { ...schema, properties: { ...schema.properties, company_vs_median: {

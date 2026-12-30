@@ -97,13 +97,32 @@ describe("Amber finance engine", () => {
   });
 
   it("excludes TTM from computeNetDilutionCagr so annualization is not understated", () => {
-    const withTtm = computeNetDilutionCagr(sampleAnnuals);
-    const fyOnly = computeNetDilutionCagr(
-      sampleAnnuals.filter((a) => a.fiscalYear !== "TTM")
-    );
+    const fiveYears = [{ ...sampleAnnuals[0], fiscalYear: "FY20", dilutedShares: 1020 }, ...sampleAnnuals];
+    const withTtm = computeNetDilutionCagr(fiveYears);
+    const fyOnly = computeNetDilutionCagr(fiveYears.filter((a) => a.fiscalYear !== "TTM"));
     assert.equal(withTtm, fyOnly);
-    assert.ok(withTtm < -1.9 && withTtm > -2.2);
+    assert.ok(withTtm !== null && withTtm < -1.9 && withTtm > -2.2);
     assert.equal(computeAnnualMetrics(sampleAnnuals).at(-1)?.yoyShareChangePct, null);
+  });
+
+  it("measures the share trend over exactly four fiscal years", () => {
+    const row = (fiscalYear: string, dilutedShares: number) => ({ ...sampleAnnuals[0], fiscalYear, dilutedShares });
+    assert.equal(computeNetDilutionCagr([row("FY23", 100), row("FY24", 90), row("FY25", 81)]), null);
+    assert.equal(computeNetDilutionCagr([row("FY20", 0), row("FY21", 0), row("FY25", 81)]), null);
+    const trend = computeNetDilutionCagr([row("FY20", 500), row("FY21", 10000), row("FY23", 8000), row("FY25", 6561)]);
+    assert.ok(trend !== null && Math.abs(trend + 10) < 1e-10);
+  });
+
+  it("withholds a share trend the latest filing contradicts, in either direction", () => {
+    const history = [100, 100, 100, 100, 80].map((dilutedShares, i) =>
+      ({ ...sampleAnnuals[0], fiscalYear: `FY${21 + i}`, dilutedShares }));
+    const withLatest = (dilutedShares: number) =>
+      computeNetDilutionCagr([...history, { ...sampleAnnuals[0], fiscalYear: "TTM", dilutedShares }]);
+    assert.notEqual(withLatest(100), null);
+    assert.equal(withLatest(101), null);
+    assert.notEqual(withLatest(60), null);
+    assert.equal(withLatest(59), null);
+    assert.equal(withLatest(0), null);
   });
 
   it("annualizes changes across missing fiscal years", () => {
@@ -113,7 +132,6 @@ describe("Amber finance engine", () => {
       sampleAnnuals[4],
     ];
     assert.ok(Math.abs(computeRevenueCagr(annuals) - 10) < 1e-10);
-    assert.ok(Math.abs(computeNetDilutionCagr(annuals) + 10) < 1e-10);
     assert.equal(computeLatestRevenueGrowth(annuals), null);
     assert.equal(computeAnnualMetrics(annuals)[1].yoyShareChangePct, null);
     assert.equal(computeLatestRevenueGrowth(sampleAnnuals), (2500 / 14500) * 100);

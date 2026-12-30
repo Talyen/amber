@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { tempDir } from "./helpers/temp-dir.ts";
 import { join } from "node:path";
 import { writeCompanyData } from "../scripts/write-company-data.ts";
-import { extractSingleQuarterMap, hasNewCoverageInputs, inferSector, ingestCandidate, ingestCoverage, normalizeShareCountToMillions, selectCoverageCandidates } from "../scripts/ingest-edgar.ts";
+import { extractSingleQuarterMap, hasNewCoverageInputs, ingestCandidate, ingestCoverage, normalizeShareCountToMillions, selectCoverageCandidates } from "../scripts/ingest-edgar.ts";
 import { selectFinancialSnapshots } from "../scripts/seed-neon.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
 
@@ -53,10 +53,15 @@ const usd = (...facts: ReturnType<typeof fact>[]) => ({ units: { USD: facts } })
 function mockSec(t: TestContext, gaap: Record<string, { units: Record<string, ReturnType<typeof fact>[]> }>,
   ciks: string[] = [candidate.cik]) {
   const unexpected: string[] = [];
+  const reportsShares = Object.values(gaap).some(({ units }) => units.shares);
+  const facts = { "us-gaap": gaap, ...(reportsShares ? {} : { dei: { EntityCommonStockSharesOutstanding: { units: {
+    shares: [...annual(100), fact(undefined, "2026-07-20", 100, "10-Q", "2026-08-01", quarterAccession)]
+      .map((entry) => ({ ...entry, start: undefined })),
+  } } } }) };
   t.after(() => assert.deepEqual(unexpected, [], "Unexpected SEC requests"));
   t.mock.method(globalThis, "fetch", async (url: string) => {
     if (ciks.some(cik => url === `https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`)) {
-      return Response.json({ entityName: candidate.name, facts: { "us-gaap": gaap } });
+      return Response.json({ entityName: candidate.name, facts });
     }
     if (!ciks.some(cik => url === `https://data.sec.gov/submissions/CIK${cik}.json`)) {
       unexpected.push(url);
@@ -131,6 +136,7 @@ test("a reorganized company keeps its history before the new CIK has company fac
         Revenues: usd(...annual(1000)),
         NetCashProvidedByUsedInOperatingActivities: usd(...annual(200)),
         PaymentsToAcquirePropertyPlantAndEquipment: usd(...annual(100)),
+        WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: annual(100) } },
       } } });
     }
     return new Response(null, { status: 404 });
@@ -173,6 +179,8 @@ test("SEC requests overlap with paced starts including retries, and snapshot ord
       Revenues: usd(...annual(1000)),
       NetCashProvidedByUsedInOperatingActivities: usd(...annual(200)),
       PaymentsToAcquirePropertyPlantAndEquipment: usd(...annual(100)),
+      WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: annual(100) } },
+      CommonStockSharesOutstanding: { units: { shares: annual(100).map((entry) => ({ ...entry, start: undefined })) } },
     } },
   };
   t.mock.method(globalThis, "fetch", async (url: string) => {
@@ -434,8 +442,28 @@ test("uses reported quarterly share averages and ignores cumulative averages", (
 test("Embraer SEC shares are converted to the unit quoted on the requested date", () => {
   const shares = 732_412_025;
   const cik = "0001355444";
-  assert.equal(normalizeShareCountToMillions(shares, "EMBJ", 0, cik, "2026-11-15"), 183);
-  assert.equal(normalizeShareCountToMillions(shares, "EMBJ", 0, cik, "2026-11-16"), 732);
+  assert.equal(normalizeShareCountToMillions(shares, "EMBJ", 0, cik, "2026-11-15"), 183.1);
+  assert.equal(normalizeShareCountToMillions(shares, "EMBJ", 0, cik, "2026-11-16"), 732.4);
+});
+
+test("years without a reported share count stay missing instead of copying the latest count", async (t) => {
+  mockSec(t, {
+    Revenues: usd(...annual(1000)),
+    NetCashProvidedByUsedInOperatingActivities: usd(...annual(200)),
+    PaymentsToAcquirePropertyPlantAndEquipment: usd(...annual(100)),
+    WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: annual(810).slice(-1) } },
+  });
+  const snapshot = await ingestCandidate(candidate, new Map(), new Map());
+  assert.deepEqual(snapshot?.annuals.map((row) => row.dilutedShares), [0, 0, 810]);
+});
+
+test("a company with no reported share count is not ingested with a guessed one", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url: string) => url.includes("/companyfacts/")
+    ? Response.json({ entityName: candidate.name, facts: { "us-gaap": {
+      Revenues: usd(...annual(1000)),
+      NetCashProvidedByUsedInOperatingActivities: usd(...annual(200)),
+    } } }) : Response.json({}));
+  assert.equal(await ingestCandidate(candidate, new Map(), new Map()), null);
 });
 
 test("a 52/53-week year ending in early January keeps its own fiscal year", async (t) => {
@@ -450,29 +478,11 @@ test("a 52/53-week year ending in early January keeps its own fiscal year", asyn
     Revenues: series(1000),
     NetCashProvidedByUsedInOperatingActivities: series(200),
     PaymentsToAcquirePropertyPlantAndEquipment: series(50),
+    WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: series(100).units.USD } },
   });
   const result = await ingestCandidate(candidate, new Map(), new Map());
 
   assert.deepEqual(result?.annuals.map(({ fiscalYear, revenue }) => [fiscalYear, revenue]), [
     ["FY21", 1000], ["FY22", 2000], ["FY23", 3000], ["FY24", 4000], ["FY25", 5000],
   ]);
-});
-
-test("company names map to a sector only from the start of a word", () => {
-  const sectors: Record<string, Array<[string, string]>> = {
-    "Industrials & Materials": [
-      ["SNA", "Snap-on Inc."], ["BWA", "Borgwarner INC"], ["SGI", "Somnigroup International INC."],
-      ["KNX", "Knight-Swift Transportation Holdings Inc."], ["CRH", "CRH Public LTD CO"], ["NSC", "Norfolk Southern CORP"],
-      ["SCCO", "Southern Copper CORP"], ["ODFL", "Old Dominion Freight Line, INC."], ["RSG", "Republic Services, INC."],
-    ],
-    Healthcare: [["ISRG", "Intuitive Surgical INC"], ["UNH", "UnitedHealth Group INC"]],
-    "Media & Telecom": [["SNAP", "Snap Inc."]],
-    "Cloud & Software": [["INTU", "Intuit INC."], ["DOCN", "DigitalOcean Holdings, Inc."], ["GEN", "Gen Digital Inc."]],
-    "Energy & Utilities": [["SO", "Southern Co"], ["D", "Dominion Energy, Inc."]],
-    "Consumer & Retail": [["ONON", "On Holding AG"], ["LOGI", "Logitech International S.A."]],
-    Semiconductors: [["STM", "STMicroelectronics N.V."]],
-  };
-  for (const [sector, names] of Object.entries(sectors)) {
-    for (const [ticker, name] of names) assert.equal(inferSector(name, ticker), sector, ticker);
-  }
 });

@@ -8,7 +8,7 @@ export interface SectorBenchmarkRow {
   marketCap: number;
   trueFcfMargin: number;
   sbcPctRevenue: number;
-  netDilutionCagr: number;
+  netDilutionCagr: number | null;
   impliedCagr: number | null;
   priceAsOf?: string | null;
   scenarioBasis: { equityLensOnly?: boolean };
@@ -62,7 +62,7 @@ export function summarizeSector(sector: string, rows: readonly SectorBenchmarkRo
       // Fewer than three companies makes a median read like a single company's figure.
       trueFcfMargin: margins.length >= 3 ? median(margins) : null,
       sbcPctRevenue: members.length >= 3 ? median(members.map(row => row.sbcPctRevenue)) : null,
-      netDilutionCagr: median(members.map(row => row.netDilutionCagr)),
+      netDilutionCagr: median(members.flatMap(row => row.netDilutionCagr ?? [])),
       impliedCagr: median(implied),
     },
     priceAsOf: dates.at(-1) ?? null,

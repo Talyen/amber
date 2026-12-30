@@ -615,9 +615,9 @@ export function CompareStudio({
                       key={i.ticker}
                       data-label={i.ticker}
                       className={`font-mono-num ${
-                        i.netDilutionCagr > 1.5
+                        (i.netDilutionCagr ?? 0) > 1.5
                           ? "text-[var(--negative)]"
-                          : i.netDilutionCagr < -0.5
+                          : (i.netDilutionCagr ?? 0) < -0.5
                             ? "text-[var(--positive)]"
                             : "text-[var(--text-secondary)]"
                       }`}

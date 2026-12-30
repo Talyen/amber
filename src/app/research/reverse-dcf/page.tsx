@@ -5,7 +5,7 @@ import { getFundamentalsIndex } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -62,7 +62,7 @@ export default async function ReverseDcfGuidePage() {
     "| --- | ---: | ---: | ---: | ---: |",
     ...megaCaps.map(
       (e) =>
-        `| [${e.ticker}](${SITE_URL}/t/${e.ticker}/valuation) (${e.name}) | ${formatCurrencyCompact(e.marketCap)} | ${formatPct(e.trueFcfMargin)} | ${formatPct(e.impliedCagr ?? 0, true)}/yr | ${formatPct(e.netDilutionCagr, true)}/yr |`
+        `| [${e.ticker}](${SITE_URL}/t/${e.ticker}/valuation) (${e.name}) | ${formatCurrencyCompact(e.marketCap)} | ${formatPct(e.trueFcfMargin)} | ${formatPct(e.impliedCagr ?? 0, true)}/yr | ${formatAnnualRate(e.netDilutionCagr)} |`
     ),
     "",
     `Source: [Amber Reverse DCF Guide](${canonicalUrl}) from SEC EDGAR filings`,

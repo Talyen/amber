@@ -2,7 +2,7 @@
  * Amber Scalable SEC EDGAR XBRL Ingestion Pipeline (Phase 3)
  *
  * Pulls the official SEC EDGAR master ticker directory (`company_tickers_exchange.json`),
- * merges curated flagship metadata, and ingests multi-year 10-K XBRL financials for
+ * and ingests multi-year 10-K XBRL financials for
  * `UNIVERSE_LIMIT` public companies (default: 125; scale up to 500–5,000 via env var).
  *
  * Writes compact normalized artifacts:
@@ -17,12 +17,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { FILING_SUPPLEMENTS, normalizeSndkQuoteShares } from "../src/data/filing-supplements.ts";
+import { sectorForCompany } from "../src/lib/sector-classification.ts";
+import { FILING_SUPPLEMENTS, normalizeSplitQuoteShares } from "../src/data/filing-supplements.ts";
 import { normalizeStoredListedShares, ordinaryPerListedShare, verifiedOutstandingListedShares } from "../src/data/listed-share-basis.ts";
 export { ADR_SHARE_RATIO } from "../src/data/listed-share-basis.ts";
 import { PREFERRED_DIVIDEND_TAGS, preferredEquityAt, verifiedOtherIntangibles } from "./preferred-equity.ts";
 import { writeCompanyData } from "./write-company-data.ts";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
+import { findRestatedSplits, restateShareFacts, splitAdjustment, type ShareFact } from "./sec-share-splits.ts";
+import { extractClassShareCounts, type ClassShareCounts } from "./sec-class-shares.ts";
 import { readValuationBusinessFacts } from "./sec-business-facts.ts";
 import { secFilingInstanceUrl } from "./sec-business-instance.ts";
 import { normalizeCompanyName } from "../src/lib/company-name.ts";
@@ -41,6 +44,8 @@ import {
   computeAnnualMetrics,
   defaultDcfFromMetrics,
   computeNetDilutionCagr,
+  isFinancialInstitution,
+  measureShareTrend,
   periodicFilingType,
 } from "../src/lib/finance.ts";
 
@@ -64,61 +69,6 @@ function fallbackSnapshot(existing?: EdgarSnapshot, curated?: CompanySnapshot): 
     : curated;
   return snapshot ? { ...normalizeStoredListedShares(snapshot), edgarFallback: true } : null;
 }
-
-interface CuratedMeta {
-  ticker: string;
-  sector: string;
-  tagline: string;
-}
-
-const CURATED_META: Record<string, CuratedMeta> = {
-  PLTR: { ticker: "PLTR", sector: "Cloud & Software", tagline: "High-margin FCF inflection vs. persistent SBC & share count expansion" },
-  NVDA: { ticker: "NVDA", sector: "Semiconductors", tagline: "Extraordinary cash conversion with rising hyperscaler concentration" },
-  MSFT: { ticker: "MSFT", sector: "Cloud & Software", tagline: "AI datacenter CapEx surge compressing near-term FCF conversion" },
-  SNOW: { ticker: "SNOW", sector: "Cloud & Software", tagline: "Classic SBC-to-FCF gap: strong headline cash flow vs. negative True FCF" },
-  SHOP: { ticker: "SHOP", sector: "Cloud & Software", tagline: "Post-logistics operating leverage with disciplined SBC compression" },
-  COST: { ticker: "COST", sector: "Consumer & Retail", tagline: "Ultra-clean cash flow and minimal SBC; stress-test the 50x+ valuation" },
-  AAPL: { ticker: "AAPL", sector: "Consumer & Retail", tagline: "Massive buyback engine offsetting modest SBC with steady share retirement" },
-  GOOGL: { ticker: "GOOGL", sector: "Media & Telecom", tagline: "Heavy AI CapEx cycle paired with $20B+ annual SBC and aggressive buybacks" },
-  AMZN: { ticker: "AMZN", sector: "Consumer & Retail", tagline: "AWS operating leverage vs. massive logistics & AI infrastructure CapEx" },
-  META: { ticker: "META", sector: "Media & Telecom", tagline: "Year-of-efficiency FCF surge funding record AI datacenter buildout" },
-  ORCL: { ticker: "ORCL", sector: "Cloud & Software", tagline: "OCI backlog acceleration driving a sharp step-up in CapEx intensity" },
-  AMD: { ticker: "AMD", sector: "Semiconductors", tagline: "Datacenter GPU ramp vs. rising R&D equity compensation" },
-  AVGO: { ticker: "AVGO", sector: "Semiconductors", tagline: "VMware integration and custom AI ASICs driving elite FCF margins" },
-  CRWD: { ticker: "CRWD", sector: "Cloud & Software", tagline: "Best-in-class headline FCF margin weighed against steep SBC expense" },
-  DDOG: { ticker: "DDOG", sector: "Cloud & Software", tagline: "Strong GAAP profitability inflection while SBC remains a major FCF drag" },
-  NET: { ticker: "NET", sector: "Cloud & Software", tagline: "Edge infrastructure scale-up with high SBC relative to reported FCF" },
-  PANW: { ticker: "PANW", sector: "Cloud & Software", tagline: "Platformization billings shift paired with $1B+ annual SBC" },
-  NOW: { ticker: "NOW", sector: "Cloud & Software", tagline: "Durable 20%+ compounder with steady SBC compression toward True FCF" },
-  CRM: { ticker: "CRM", sector: "Cloud & Software", tagline: "Activist-era margin discipline turning massive FCF into net share reduction" },
-  ADBE: { ticker: "ADBE", sector: "Cloud & Software", tagline: "High-margin recurring cash flow funding consistent share count shrinkage" },
-  V: { ticker: "V", sector: "Fintech & Data", tagline: "Gold-standard 55%+ True FCF margin tollbooth with relentless buybacks" },
-  MA: { ticker: "MA", sector: "Fintech & Data", tagline: "Elite capital efficiency, minimal SBC, and consistent share reduction" },
-  NFLX: { ticker: "NFLX", sector: "Media & Telecom", tagline: "Post-password-sharing FCF breakout with minimal SBC dilution" },
-  UBER: { ticker: "UBER", sector: "Consumer & Retail", tagline: "From cash burn to multi-billion True FCF with moderating SBC" },
-  ABNB: { ticker: "ABNB", sector: "Consumer & Retail", tagline: "Negative working capital float boosting FCF vs. ~12% SBC burden" },
-  TSLA: { ticker: "TSLA", sector: "Consumer & Retail", tagline: "Heavy AI/factory CapEx vs. ambitious Reverse DCF growth expectations" },
-  FICO: { ticker: "FICO", sector: "Fintech & Data", tagline: "Pricing power & buybacks driving one of the cleanest FCF profiles in S&P 500" },
-  JPM: { ticker: "JPM", sector: "Fintech & Data", tagline: "Fortress balance sheet and scale economics driving consistent share retirement" },
-  GS: { ticker: "GS", sector: "Fintech & Data", tagline: "Global investment banking and trading powerhouse with disciplined buybacks" },
-  MS: { ticker: "MS", sector: "Fintech & Data", tagline: "Wealth management fee durability paired with capital-markets operating leverage" },
-  BAC: { ticker: "BAC", sector: "Fintech & Data", tagline: "Scale consumer deposit franchise generating durable net interest earnings" },
-  WFC: { ticker: "WFC", sector: "Fintech & Data", tagline: "Aggressive net share count reduction powered by excess capital return" },
-  BX: { ticker: "BX", sector: "Fintech & Data", tagline: "Fee-related earnings compounder across private credit, real estate, and infrastructure" },
-  KKR: { ticker: "KKR", sector: "Fintech & Data", tagline: "Alternative asset management scale paired with insurance float compounding" },
-  XOM: { ticker: "XOM", sector: "Energy & Utilities", tagline: "Permian and Guyana upstream scale funding $30B+ annual shareholder distributions" },
-};
-
-// Multi-class or ADR fallback diluted shares (in millions) when standard single-class XBRL tags omit converted share classes
-export const FALLBACK_SHARES_MILLIONS: Record<string, number> = {
-  V: 1985,
-  BP: 2680,
-  WMG: 521,
-  RYAN: 265,
-  STZ: 182,
-  COKE: 87,
-  ERIE: 52,
-};
 
 // The successor files under the directory CIK. Keep annual history from the former registrant.
 const PREDECESSOR_CIK: Record<string, string> = {
@@ -308,6 +258,46 @@ interface SecRecentFilings {
   primaryDocument?: string[];
 }
 
+/** Reads the counts Company Facts omits from the annual filings for the given periods and the latest filing. */
+async function readClassShareCounts(cik: string, missingPeriods: readonly string[]) {
+  const annual: ShareFact[] = [];
+  const largestClass: ShareFact[] = [];
+  const { filings } = await fetchSecJson<{ filings?: { recent?: SecRecentFilings } }>(
+    `https://data.sec.gov/submissions/CIK${cik.padStart(10, "0")}.json`,
+  ).catch((error): { filings?: undefined } => {
+    // A new registrant can precede its first filing. Any other failure keeps the saved snapshot.
+    if (error instanceof SecNotFoundError) return {};
+    throw error;
+  });
+  const recent = filings?.recent;
+  const reports = (recent?.form ?? []).flatMap((form, i) => /^(10-[KQ]|20-F|40-F)$/.test(form) ? [{
+    annual: form !== "10-Q", periodEnd: recent!.reportDate[i], filed: recent!.filingDate[i],
+    url: secFilingInstanceUrl(cik, recent!.accessionNumber[i], recent!.primaryDocument?.[i]),
+  }] : []).sort((a, b) => b.periodEnd.localeCompare(a.periodEnd));
+  let latest: ClassShareCounts | undefined;
+  for (const [index, report] of reports.entries()) {
+    if (!report.url || (index > 0 && !(report.annual && missingPeriods.includes(report.periodEnd)))) continue;
+    const response = await fetchSec(report.url);
+    if (response.status === 404) continue;
+    if (!response.ok) throw new Error(`HTTP ${response.status} for ${report.url}`);
+    const counts = extractClassShareCounts(await response.text(), cik);
+    if (index === 0) latest = counts;
+    if (report.annual && !counts.annual.has(report.periodEnd) && counts.outstanding) {
+      counts.annual.set(report.periodEnd, counts.outstanding.shares);
+    }
+    const facts = (values: Map<string, number>) => [...values].map(([end, val]) => ({ end, val, filed: report.filed }));
+    annual.push(...facts(counts.annual));
+    largestClass.push(...facts(counts.largestClass));
+  }
+  const splits = findRestatedSplits([{ WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: largestClass } } }]);
+  const byPeriod = new Map<string, number>();
+  // Comparatives in a later filing can omit a class, so the larger count covers the whole company.
+  for (const { end, val, filed } of annual) {
+    byPeriod.set(end, Math.max(val * splitAdjustment(filed, splits), byPeriod.get(end) ?? 0));
+  }
+  return { annual: byPeriod, quarterly: latest?.quarterly, outstanding: latest?.outstanding };
+}
+
 async function fetchLatestPeriodicFiling(cik: string, fallback: PeriodicFiling) {
   // Submissions supplies filing metadata even when usable XBRL facts arrive later.
   try {
@@ -392,9 +382,8 @@ export function normalizeShareCountToMillions(
   priceAsOf?: string | null,
 ): number {
   const ratio = ordinaryPerListedShare(ticker, cik, priceAsOf) ?? 1;
-  if (!Number.isFinite(rawShares) || rawShares <= 0) {
-    return FALLBACK_SHARES_MILLIONS[ticker] ?? 100;
-  }
+  // Zero marks an unreported count. Every reader treats it as missing.
+  if (!Number.isFinite(rawShares) || rawShares <= 0) return 0;
   let millions: number;
   if (rawShares < 15_000) {
     // Already reported in millions (e.g. MCD 715.2)
@@ -406,40 +395,9 @@ export function normalizeShareCountToMillions(
     // Raw shares
     millions = rawShares / 1_000_000;
   }
-  return Math.max(10 ** -decimals, Number((millions / ratio).toFixed(decimals)));
-}
-
-/**
- * Retroactively normalizes pre-split share counts in older 10-K years when
- * a forward split (e.g. NVDA 10:1, AVGO 10:1, NOW 5:1, CMG 50:1) or reverse
- * split occurred and earlier comparative filings remained unadjusted.
- */
-function normalizeStockSplits(annuals: AnnualFinancials[]): AnnualFinancials[] {
-  const out = annuals.map((a) => ({ ...a }));
-  for (let i = out.length - 2; i >= 0; i--) {
-    const prev = out[i].dilutedShares;
-    const next = out[i + 1].dilutedShares;
-    if (prev <= 0 || next <= 0) continue;
-
-    const ratio = next / prev;
-    if (ratio >= 1.85) {
-      // Forward split (e.g. 2:1, 3:1, 4:1, 5:1, 10:1, 20:1, 50:1)
-      const factor = Math.round(ratio);
-      for (let j = 0; j <= i; j++) {
-        out[j].dilutedShares = Math.round(out[j].dilutedShares * factor);
-      }
-    } else if (ratio <= 0.55) {
-      // Reverse split (e.g. 1:2, 1:5, 1:10)
-      const invFactor = Math.round(1 / ratio);
-      for (let j = 0; j <= i; j++) {
-        out[j].dilutedShares = Math.max(
-          1,
-          Math.round(out[j].dilutedShares / invFactor)
-        );
-      }
-    }
-  }
-  return out;
+  // Whole millions would distort the trend of a small count, so keep at least four significant digits.
+  const listed = millions / ratio;
+  return Math.max(10 ** -decimals, Number(listed.toFixed(Math.max(decimals, 3 - Math.floor(Math.log10(listed))))));
 }
 
 function daysBetween(start: string, end: string): number {
@@ -647,50 +605,19 @@ function extract10QYtdPair(
 const EXCLUDED_FINANCIAL_ENTITY_RE =
   /\b(bancorp|bancshares|bank|banking|insurance|insurer|reit|realty|property trust|properties|jpmorgan|citigroup|wells fargo|goldman sachs|morgan stanley|chubb|allstate|travelers|metlife|prudential|aflac|progressive corp|berkshire hathaway|keycorp|cme group|brookfield|vici|public storage|prologis|equinix|digital realty|simon property|american tower|crown castle|welltower|extra space|avalonbay|equity residential|blackrock|blackstone|kkr|apollo|charles schwab|capital one|discover financial|us bancorp|pnc financial|truist|state street|northern trust|regions financial|fifth third|huntington|m&t bank|citizens financial|synchrony|ally financial|hartford|arch capital|markel|cincinnati financial|principal financial|lincoln national|loews|marsh & mclennan|aon|arthur j|brown & brown|willis towers)\b/i;
 
-const ALLOWLISTED_FINTECH = new Set([
-  "V",
-  "MA",
-  "PYPL",
-  "SPGI",
-  "MCO",
-  "MSCI",
-  "FICO",
-  "VRSK",
-  "INTU",
-  "COIN",
-  "HOOD",
-  "JPM",
-  "GS",
-  "MS",
-  "BAC",
-  "WFC",
-  "AXP",
-  "BX",
-  "KKR",
-]);
-
-export function inferSector(name: string, ticker = ""): string {
-  const meta = CURATED_META[ticker];
-  if (meta?.sector) return meta.sector;
-  // Names match from the start of a word, so "BorgWarner" is not Warner and "Holding" is not On Holding.
-  const n = `${ticker} ${name}`.toLowerCase();
-  if (/\b(?:semiconductor|micro|stmicro|nvidia|broadcom|qualcomm|analog|applied mat|lam research|kla|synopsys|cadence|intel|sandisk|western digital|micron|marvell|monolithic|nxp|on semi|texas instruments|arista|arm holdings|asml|taiwan semi|united micro|ase technology|skyworks|qorvo|entegris|ambarella|credo|astera|sitime|nova ltd|tower semi|lattice|silicon lab|cirrus|macom|coherent|ontu|teradyne|amkor|axcelis|lumentum|keysight|amphenol|te connectivity|seagate|super micro|smci|flex ltd|jabil)/.test(n)) return "Semiconductors";
-  if (/\b(?:software|cloud|data|cyber|security|crowdstrike|palo alto|zscaler|okta|workday|servicenow|salesforce|adobe|intuit\b|digitalocean|gen digital|autodesk|atlassian|hubspot|mongodb|confluent|gitlab|snowflake|palantir|datadog|cloudflare|fortinet|applovin|trade desk|veeva|docusign|twilio|samsara|duolingo|roblox|spotify|oracle|microsoft|shopify|cisco|ibm|international business machines|check point|elastic|monday\.com|jfrog|rubrik|nutanix|bill holdings|guidewire|manhattan assoc|ansys|bentley|dynatrace|ui path|procore|appfolio|sentinelone|cyberark|qualys|tenable|rapid7|box|dropbox|zoom|ringcentral|five9|smartsheet|freshworks|klaviyo|braze|git|hashicorp|c3\.ai|tempus ai|accenture|cognizant|gartner|epamsystems|globant|infosys|wipro|genpact|hewlett packard|motorola solutions|roper tech|axon enterprise|verisign|akamai|f5 inc|netapp|pure storage|zebra tech|trimble|tyler tech|ptc inc|fair isaac|go daddy|godaddy|wix\.com)/.test(n)) return "Cloud & Software";
-  if (/\b(?:pharma|therapeutics|biotech|lilly|health|medical|surgical|abbott|amgen|gilead|merck|abbvie|johnson & johnson|danaher|thermo|pfizer|bristol|vertex|regeneron|stryker|medtronic|boston scientific|edwards|hca|unitedhealth|elevance|cigna|cvs|mckesson|cencora|cardinal|humana|agilent|iqvia|dexcom|intuitive|idxx|zoetis|astrazeneca|sanofi|novartis|novo nordisk|gsk|teva|genmab|beone|moderna|biontech|alcon|resmed|illumina|waters|mettler|steris|hologic|align|insulet|coopercos|teleflex|zimmer|baxter|bd |becton|labcorp|quest diag|icon plc|charles river|exact sciences|natera|guardant|insmed|halozyme|neurocrine|alnylam|biomarin|incyte|royalty pharma|jazz pharma|roivant|crispr|tg therapeutics|glaukos|encompass|tenet|universal health|davita|molina|centene|hims|medline|west pharma|revvity|bio-rad|bio-techne|henry schein|chemed|acadia health|penumbra|shockwave|masimo|globus medical|liva nova)/.test(n)) return "Healthcare";
-  if (/\b(?:visa|mastercard|paypal|sp global|s&p global|moody|msci|fico|fair isaac|coinbase|robinhood|verisk|fiserv|fidelity national|paychex|automatic data|global payments|block, inc|mercado|jpmorgan|goldman sachs|morgan stanley|bank of america|wells fargo|american express|blackstone|kkr|blackrock|apollo|ares |blue owl|carlyle|tpg |invesco|franklin res|t\. rowe|sei invest|interactive brokers|charles schwab|lpl financial|cboe|nasdaq|intercontinental exchange|cme group|tradeweb|marketaxess|factset|morningstar|broadridge|jack henry|shift4|toast|affirm|sofi|nu holdings|erie indemnity|ryan specialty|everest group|ameriprise|thomson reuters|equifax|transunion|dun & bradstreet|wex inc|corpay|fleetcor|remitly|pagseguro|stoneco|dlocal|xp inc|stifel|raymond james|jefferies|evercore|lazard|houlihan|moelis|perella)/.test(n)) return "Fintech & Data";
-  if (/\b(?:retail|costco|walmart|home depot|lowe|tjx|autozone|o'reilly|o reilly|starbucks|mcdonald|chipotle|nike|procter|coca-cola|coca cola|pepsi|altria|philip morris|mondelez|colgate|kimberly|general mills|hershey|monster bev|celsius|target|ross stores|dollar|kroger|amazon|alibaba|pdd holdings|jd\.com|coupang|booking|airbnb|uber|doordash|marriott|hilton|hyatt|intercontinental hotels|h world|trip\.com|expedia|royal caribbean|carnival|norwegian cruise|yum!|domino|restaurant brands|darden|texas roadhouse|wingstop|cava|shake shack|dutch bros|lululemon|deckers|on holding|skechers|crocs|tapestry|ralph lauren|pvh|vf corp|levi|burlington|abercrombie|gap|bath & body|ulta|e\.l\.f\.|estee lauder|coty|constellation brands|diageo|anheuser|molson|brown-forman|boston beer|keurig|kraft heinz|campbell|conagra|jm smucker|mccormick|hormel|tyson|jbs|sysco|us foods|performance food|sprouts|albertsons|casey's|tractor supply|best buy|dick's|williams-sonoma|rh |wayfair|etsy|ebay|chewy|carvana|carmax|autonation|penske|lithia|tesla|rivian|lucid|ferrari|general motors|ford motor|toyota|honda|stellantis|harley|polaris|draftkings|flutter|wynn|las vegas sands|mgm resorts|caesars|churchill downs|mattel|hasbro|peloton|garmin|apple|dell tech|hp inc|logitech|sonos|clorox|church & dwight|lamb weston|post holdings|bellring|simply good|freshpet|five below|ollie's|floor & decor|boot barn|academy sports|signet|pool corp|brunswick|thor ind|winnebago)/.test(n)) return "Consumer & Retail";
-  if (/\b(?:energy|petroleum|oil|gas|pipeline|midstream|exxon|chevron|conocophillips|eog |eqt |schlumberger|slb|halliburton|baker hughes|technipfmc|phillips 66|marathon|valero|pbf energy|hf sinclair|occidental|devon|diamondback|coterra|ovintiv|apa |permian|chord|matador|range res|antero|chesapeake|expand energy|texas pacific land|williams cos|williams companies|kinder morgan|oneok|targa|cheniere|mplx|plains all|western midstream|enterprise prod|energy transfer|enbridge|tc energy|hess|shell|bp plc|totalenergies|equinor|petrobras|suncor|canadian natural|cenovus|imperial oil|cameco|nextera|duke energy|southern co\b|dominion energy|constellation energy|vistra|ge vernova|nrg energy|talen|pg&e|edison|exelon|sempra|american electric|xcel|consolidated edison|public service|wec energy|dte energy|entergy|firstenergy|ppl corp|ameren|cms energy|centerpoint|atmos|nisource|evergy|allient|alliant|pinnacle west|aes corp|brookfield renewable|clearway|ormad|ormat|first solar|enphase|american water|essential utilities|dt midstream|hess midstream|anteromidstream)/.test(n)) return "Energy & Utilities";
-  if (/\b(?:media|telecom|communications|netflix|disney|comcast|t-mobile|verizon|at&t|charter|liberty|warner|fox |paramount|new york times|news corp|omnigroup|omnicom|interpublic|wpp|live nation|tko group|electronic arts|take-two|unity|alphabet|meta platforms|pinterest|snap inc|reddit|roku|zillow|costar|iac|match group|bumble|yandex|baidu|netease|tencent|chunghwa|america movil|vodafone|telefonica|bce|rogers|telus|fubo|sirius|nexstar|tegna|sinclair|gray television|sba comm|iridium|viasat|echo star|echostar)/.test(n)) return "Media & Telecom";
-  return "Industrials & Materials";
-}
-
 function buildAutoTagline(
-  trueFcfMargin: number,
+  /** Null where operating cash flow does not describe the business, such as banks. */
+  trueFcfMargin: number | null,
   sbcPctRevenue: number,
-  dilutionCagr: number
+  dilutionCagr: number | null
 ): string {
-  if (dilutionCagr < -1.5 && trueFcfMargin >= 15) {
-    return `High-margin cash generator (${trueFcfMargin.toFixed(1)}% FCF margin) shrinking share count ${dilutionCagr.toFixed(1)}%/yr`;
+  const shareTrend = dilutionCagr ?? 0;
+  if (trueFcfMargin === null) {
+    if (shareTrend < -1.5) return `Consistent buybacks shrinking diluted shares ${shareTrend.toFixed(1)}%/yr`;
+    return `Built from SEC filings${dilutionCagr === null ? "" : `, with a ${shareTrend >= 0 ? "+" : ""}${shareTrend.toFixed(1)}%/yr share count trend`}`;
+  }
+  if (shareTrend < -1.5 && trueFcfMargin >= 15) {
+    return `High-margin cash generator (${trueFcfMargin.toFixed(1)}% FCF margin) shrinking share count ${shareTrend.toFixed(1)}%/yr`;
   }
   if (trueFcfMargin >= 25) {
     return `Elite ${trueFcfMargin.toFixed(1)}% real cash margin backed by SEC EDGAR filings`;
@@ -698,13 +625,13 @@ function buildAutoTagline(
   if (trueFcfMargin < 0 && sbcPctRevenue > 15) {
     return `Headline cash flow turns negative after ${sbcPctRevenue.toFixed(1)}% stock-based compensation`;
   }
-  if (dilutionCagr > 2.5) {
-    return `Diluted share count expanding +${dilutionCagr.toFixed(1)}%/yr. Growth must outrun dilution`;
+  if (shareTrend > 2.5) {
+    return `Diluted share count expanding +${shareTrend.toFixed(1)}%/yr. Growth must outrun dilution`;
   }
-  if (dilutionCagr < -1.5) {
-    return `Consistent buybacks shrinking diluted shares ${dilutionCagr.toFixed(1)}%/yr`;
+  if (shareTrend < -1.5) {
+    return `Consistent buybacks shrinking diluted shares ${shareTrend.toFixed(1)}%/yr`;
   }
-  return `SEC-verified ${trueFcfMargin.toFixed(1)}% real FCF margin and ${dilutionCagr >= 0 ? "+" : ""}${dilutionCagr.toFixed(1)}%/yr share count trend`;
+  return `SEC-verified ${trueFcfMargin.toFixed(1)}% real FCF margin${dilutionCagr === null ? "" : ` and ${shareTrend >= 0 ? "+" : ""}${shareTrend.toFixed(1)}%/yr share count trend`}`;
 }
 
 function generateDeterministicDiffs(
@@ -714,7 +641,8 @@ function generateDeterministicDiffs(
   const series = computeAnnualMetrics(company.annuals);
   const latest = series[series.length - 1];
   const prev = series.length >= 2 ? series[series.length - 2] : null;
-  const dilutionCagr = computeNetDilutionCagr(company.annuals);
+  const shareTrend = measureShareTrend(company.annuals);
+  const dilutionCagr = shareTrend?.annualizedPct ?? 0;
   const fcfBurden = latest.sbcPctReportedFcf;
 
   const sbcMateriality: FilingDiffItem["materiality"] =
@@ -750,7 +678,7 @@ function generateDeterministicDiffs(
           ? "High SBC intensity materially widens the gap between headline FCF and owner earnings."
           : "Disciplined SBC load keeps True FCF closely aligned with reported cash flow.",
     },
-    {
+    ...(shareTrend ? [{
       id: `${company.ticker.toLowerCase()}-xbrl-dilution`,
       filingType: financialFiling.type,
       filingDate: financialFiling.date,
@@ -760,12 +688,12 @@ function generateDeterministicDiffs(
       materiality: capAllocMateriality,
       headline:
         dilutionCagr < -0.5
-          ? `Share count shrank ${Math.abs(dilutionCagr).toFixed(1)}%/yr over ${company.annuals.length - 1} years`
+          ? `Share count shrank ${Math.abs(dilutionCagr).toFixed(1)}%/yr over four fiscal years`
           : dilutionCagr > 0.8
             ? `Diluted shares expanded +${dilutionCagr.toFixed(1)}%/yr despite cash generation`
             : `Diluted share count held flat (${dilutionCagr >= 0 ? "+" : ""}${dilutionCagr.toFixed(1)}%/yr)`,
-      summary: `Weighted-average diluted shares moved from ${company.annuals[0].dilutedShares.toLocaleString()}M in ${company.annuals[0].fiscalYear} to ${latest.dilutedShares.toLocaleString()}M in ${latest.fiscalYear}, with $${(latest.buybacks / 1000).toFixed(2)}B deployed into share repurchases in the latest fiscal year.`,
-      priorExcerpt: `${company.annuals[0].fiscalYear} SEC filing: ${company.annuals[0].dilutedShares.toLocaleString()}M diluted shares | CapEx $${(company.annuals[0].capex / 1000).toFixed(2)}B.`,
+      summary: `Weighted-average diluted shares moved from ${shareTrend.first.dilutedShares.toLocaleString()}M in ${shareTrend.first.fiscalYear} to ${latest.dilutedShares.toLocaleString()}M in ${latest.fiscalYear}, with $${(latest.buybacks / 1000).toFixed(2)}B deployed into share repurchases in the latest fiscal year.`,
+      priorExcerpt: `${shareTrend.first.fiscalYear} SEC filing: ${shareTrend.first.dilutedShares.toLocaleString()}M diluted shares | CapEx $${(shareTrend.first.capex / 1000).toFixed(2)}B.`,
       currentExcerpt: `${latest.fiscalYear} 10-K: ${latest.dilutedShares.toLocaleString()}M diluted shares | CapEx $${(latest.capex / 1000).toFixed(2)}B | Buybacks $${(latest.buybacks / 1000).toFixed(2)}B.`,
       signalNote:
         dilutionCagr < -0.5
@@ -773,7 +701,7 @@ function generateDeterministicDiffs(
           : dilutionCagr > 1.5
             ? "Persistent net dilution acts as a recurring tax on per-share intrinsic value."
             : "Buybacks roughly neutralize ongoing employee equity issuance.",
-    },
+    } satisfies FilingDiffItem] : []),
   ];
 }
 
@@ -783,6 +711,7 @@ export function selectCoverageCandidates(
   existingTickers: string[] = []
 ): DirectoryCandidate[] {
   const byTicker = new Map<string, DirectoryCandidate>();
+  const covered = new Set(existingTickers);
 
   for (const [cikNum, rawName, rawTicker, rawExch] of directory) {
     if (!rawTicker || !rawExch) continue;
@@ -791,7 +720,8 @@ export function selectCoverageCandidates(
     if (!/^[A-Z][A-Z0-9]{0,4}(\.[A-Z])?$/.test(ticker) || byTicker.has(ticker)) continue;
     if (
       /\b(?:ETF|acquisition corp(?:oration)?|special purpose acquisition)\b/i.test(rawName) ||
-      !ALLOWLISTED_FINTECH.has(ticker) &&
+      // Name screening applies to new coverage only.
+      !covered.has(ticker) &&
       EXCLUDED_FINANCIAL_ENTITY_RE.test(rawName)
     ) {
       continue;
@@ -935,7 +865,7 @@ function extractQuarterlySeries(
       : fallbackShares,
   }));
 
-  return normalizeStockSplits(rawQuarters);
+  return rawQuarters;
 }
 
 export function hasNewCoverageInputs(snapshot: EdgarSnapshot, now = Date.now()): boolean {
@@ -967,6 +897,15 @@ export function hasNewCoverageInputs(snapshot: EdgarSnapshot, now = Date.now()):
   return snapshot.cashAndEquiv > 0 && latestAnnual.capex > 0;
 }
 
+/** Share of consolidated equity held outside the listed company, such as partnership units paired with a voting class. */
+function outsideOwnership(facts: CompanyFactsResponse): number {
+  const latest = (tag: string) => [...instantSeries(facts, [tag], "USD").values()].sort((a, b) => b.end.localeCompare(a.end))[0];
+  const total = latest("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest");
+  const parent = latest("StockholdersEquity");
+  if (!total || !parent || total.end !== parent.end || total.val <= 0) return 0;
+  return Math.max(0, 1 - parent.val / total.val);
+}
+
 export async function ingestCandidate(
   candidate: DirectoryCandidate,
   curatedMap: Map<string, CompanySnapshot>,
@@ -977,11 +916,12 @@ export async function ingestCandidate(
   const existing = existingMap.get(candidate.ticker);
   // A date belongs to the carried quote, and must not be borrowed from a different snapshot.
   const priceAsOf = existing?.priceAsOf ?? undefined;
-  const meta = CURATED_META[candidate.ticker];
 
   try {
     const facts = await fetchCompanyFacts(candidate.cik);
     const supplements = FILING_SUPPLEMENTS[candidate.cik.padStart(10, "0")];
+    const taxonomies = [facts.facts?.["us-gaap"], facts.facts?.["ifrs-full"], facts.facts?.dei];
+    restateShareFacts(taxonomies, findRestatedSplits(taxonomies));
     const reportingCurrency = detectReportingCurrency(facts, REVENUE_TAGS);
     const fxScale = getUsdConversionRate(reportingCurrency, fxRates);
 
@@ -1101,9 +1041,29 @@ export async function ingestCandidate(
         : ["EntityCommonStockSharesOutstanding", "CommonStockSharesOutstanding", "NumberOfSharesOutstanding"],
       "shares"
     );
-    const latestReportedShares = [...reportedShares.values()]
+    // The cover page is dated a few weeks after the fiscal year it reports.
+    const coverCounts = instantSeries(facts, ["EntityCommonStockSharesOutstanding"], "shares");
+    const coverAfter = (end: string) => [...coverCounts.values()]
+      .filter((entry) => entry.val > 0 && entry.end > end && daysBetween(end, entry.end) <= 120)
+      .sort((a, b) => a.end.localeCompare(b.end))[0]?.val;
+    const missingSharePeriods = periods.filter((end) =>
+      !sharesMap.has(end) && !instantSharesAnnualMap.has(end) && !coverAfter(end) && !supplements?.[end]?.dilutedShares);
+    const latestCover = [...reportedShares.values()]
       .filter((entry) => entry.end >= latestAnnualEnd && entry.val > 0)
       .sort((a, b) => b.end.localeCompare(a.end))[0];
+    const classShares = missingSharePeriods.length || !latestCover
+      ? await readClassShareCounts(candidate.cik, missingSharePeriods) : undefined;
+    const coverTotal = classShares?.outstanding;
+    const companyDiluted = [...sharesMap.values()].sort((a, b) => b.end.localeCompare(a.end))[0]?.val;
+    const latestDiluted = facts.facts?.["us-gaap"]?.WeightedAverageNumberOfDilutedSharesOutstanding?.units?.shares
+      ?.reduce<XbrlFactUnit | undefined>((latest, entry) => !latest || entry.end > latest.end ? entry : latest, undefined)?.val ?? companyDiluted;
+    // A second class can carry votes without a claim on earnings, and a cover can count shares the issuer holds.
+    // Accept a total well above the company's own diluted average only when outside owners hold a matching stake.
+    const unexplained = coverTotal && latestDiluted ? 1 - latestDiluted / coverTotal.shares : 0;
+    const classCover = coverTotal && coverTotal.asOf >= latestAnnualEnd &&
+      (unexplained <= 0.05 || outsideOwnership(facts) >= unexplained / 2)
+      ? { end: coverTotal.asOf, val: coverTotal.shares } : undefined;
+    const latestReportedShares = classCover && (!latestCover || classCover.end >= latestCover.end) ? classCover : latestCover;
     const latestDilutedShares = facts.facts?.["us-gaap"]?.WeightedAverageNumberOfDilutedSharesOutstanding?.units?.shares
       ?.filter((entry) => (entry.form === "10-Q" || entry.form === "10-K") &&
         entry.end >= latestAnnualEnd && entry.val > 0)
@@ -1122,7 +1082,9 @@ export async function ingestCandidate(
       const rawShares =
         sharesMap.get(end)?.val ??
         instantSharesAnnualMap.get(end)?.val ??
-        latestShares;
+        coverAfter(end) ??
+        classShares?.annual.get(end) ??
+        0;
 
       const rawGpVal = grossProfitMap.get(end)?.val;
       const corVal = costOfRevMap.get(end)?.val;
@@ -1180,6 +1142,14 @@ export async function ingestCandidate(
         totalDebt: supplement?.totalDebt ?? balance.totalDebt,
       };
     });
+
+    // Some filings tag a count in thousands as if it were single shares, or the reverse.
+    for (let i = annuals.length - 2; i >= 0; i--) {
+      const row = annuals[i];
+      const scale = [1000, 1 / 1000].find((factor) =>
+        Math.abs(row.dilutedShares * factor / annuals[i + 1].dilutedShares - 1) < 0.25);
+      if (scale) row.dilutedShares *= scale;
+    }
 
     const latestAnnual = annuals[annuals.length - 1];
     if (latestAnnual.revenue <= 0) return fallbackSnapshot(existing, curated);
@@ -1312,7 +1282,10 @@ export async function ingestCandidate(
           dilutedShares: ttmSupplement?.dilutedShares ?? (
             latestDilutedShares?.end === revQ.window.end
               ? normalizeShareCountToMillions(latestDilutedShares.val, candidate.ticker, 0, candidate.cik, priceAsOf)
-              : latestAnnual.dilutedShares
+              : normalizeShareCountToMillions(
+                  classShares?.quarterly?.get(revQ.window.end) ?? 0, candidate.ticker, 0, candidate.cik, priceAsOf,
+                ) || latestAnnual.dilutedShares ||
+                normalizeShareCountToMillions(latestShares, candidate.ticker, 0, candidate.cik, priceAsOf)
           ),
           grossProfit: ttmGp,
           rdExpense: ttmRd,
@@ -1354,16 +1327,22 @@ export async function ingestCandidate(
     const balance = balanceSheet.at(balancePeriod);
     const balanceSupplement = supplements?.[balancePeriod];
 
-    // Normalize stock splits retroactively so Dilution (4Y) is never distorted by 5:1 / 10:1 / 50:1 splits
-    const normalizedAnnuals = normalizeStockSplits(annuals);
-
-    const computed = computeAnnualMetrics(normalizedAnnuals);
+    const computed = computeAnnualMetrics(annuals);
     const latestComputed = computed[computed.length - 1];
+    // A quarterly average can leave out a convertible class. The cover of the same filing counts every class.
+    const latestRow = annuals[annuals.length - 1];
+    const coverMillions = classCover ? normalizeShareCountToMillions(classCover.val, candidate.ticker, 0, candidate.cik, priceAsOf) : 0;
+    if (latestRow.dilutedShares < coverMillions * 0.75) {
+      latestRow.dilutedShares = coverMillions;
+      latestComputed.dilutedShares = coverMillions;
+    }
+    // Per-share figures and market cap need a reported count. Keep the last filing-backed record without one.
+    if (latestComputed.dilutedShares <= 0) return fallbackSnapshot(existing, curated);
 
     // Check for unit mismatches before applying a business-specific cash flow check.
     if (!curated && (latestComputed.revenue < 200 || latestComputed.sbcPctRevenue > 90)) return null;
 
-    const dilutionCagr = computeNetDilutionCagr(normalizedAnnuals);
+    const dilutionCagr = computeNetDilutionCagr(annuals);
 
     // New companies require a successful price sync before seeding.
     const price = existing?.price ?? 0;
@@ -1400,26 +1379,18 @@ export async function ingestCandidate(
       return fallbackSnapshot(retained, curated);
     }
 
+    const sector = sic ? sectorForCompany(candidate.cik, sic) : existing?.sector ?? curated?.sector ?? "Industrials & Materials";
     const baseSnapshot: Omit<EdgarSnapshot, "filingDiffs"> = {
       ticker: candidate.ticker,
       cik: candidate.cik,
       name: cleanCompanyName(curated?.name ?? candidate.name),
       exchange: candidate.exchange,
-      sector:
-        meta?.sector ??
-        (sic && (sic === 6798 || (sic >= 6500 && sic < 6600))
-          ? "Real Estate & REITs"
-          : sic && sic >= 6000 && sic < 6800
-            ? "Financials"
-            : inferSector(candidate.name, candidate.ticker)),
-      tagline:
-        meta?.tagline ??
-        curated?.tagline ??
-        buildAutoTagline(
-          latestComputed.trueFcfMargin,
-          latestComputed.sbcPctRevenue,
-          dilutionCagr
-        ),
+      sector,
+      tagline: buildAutoTagline(
+        isFinancialInstitution({ sic, sector }) ? null : latestComputed.trueFcfMargin,
+        latestComputed.sbcPctRevenue,
+        dilutionCagr
+      ),
       price,
       priceAsOf,
       marketCap,
@@ -1430,7 +1401,7 @@ export async function ingestCandidate(
       cashAndEquiv: balanceSupplement?.cashAndEquiv ?? balance.cashAndEquiv ?? 0,
       totalDebt: balanceSupplement?.totalDebt ?? balance.totalDebt ?? 0,
       lastFiling,
-      annuals: normalizedAnnuals,
+      annuals,
       quarterlyFinancials: extractQuarterlySeries(
         facts,
         latestComputed.dilutedShares,
@@ -1443,7 +1414,7 @@ export async function ingestCandidate(
       defaultDcf: defaultDcfFromMetrics(computed),
     };
 
-    const normalizedSnapshot = normalizeSndkQuoteShares(baseSnapshot);
+    const normalizedSnapshot = normalizeSplitQuoteShares(baseSnapshot);
     const normalizedCapShares = normalizedSnapshot.marketCapShares ?? normalizedSnapshot.annuals.at(-1)?.dilutedShares;
     const originalCapShares = marketCapShares ?? latestComputed.dilutedShares;
     if (normalizedCapShares !== undefined && normalizedCapShares !== originalCapShares) {

@@ -57,7 +57,7 @@ export function exportFinancialLedgerCsv(
     showFcf && r.revenue > 0 ? Number(r.trueFcfMargin.toFixed(2)) : null,
     r.revenue > 0 ? Number(r.sbcPctRevenue.toFixed(2)) : null,
     r.buybacks,
-    r.dilutedShares,
+    r.dilutedShares > 0 ? r.dilutedShares : null,
     r.yoyShareChangePct !== null ? Number(r.yoyShareChangePct.toFixed(2)) : "",
   ]);
 

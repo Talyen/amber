@@ -563,6 +563,7 @@ function PortfolioSession({
     let staleQuoteCount = 0;
     let wSbcPct = 0;
     let wDilution = 0;
+    let dilutionWeight = 0;
     let highGrowthCount = 0;
     let highSbcCount = 0;
     const sectorWeights = new Map<string, number>();
@@ -583,7 +584,10 @@ function PortfolioSession({
       }
       if (h.sbcPctRevenue >= 12) highSbcCount++;
       wSbcPct += h.sbcPctRevenue * w;
-      wDilution += h.netDilutionCagr * w;
+      if (h.netDilutionCagr !== null) {
+        dilutionWeight += w;
+        wDilution += h.netDilutionCagr * w;
+      }
       sectorWeights.set(h.sector, (sectorWeights.get(h.sector) ?? 0) + w * 100);
     }
 
@@ -630,7 +634,7 @@ function PortfolioSession({
       growthWeight,
       cashWeight,
       wSbcPct,
-      wDilution,
+      wDilution: dilutionWeight > 0 ? wDilution / dilutionWeight : null,
       sectors,
       flags,
     };
@@ -1062,9 +1066,9 @@ function PortfolioSession({
             </div>
             <div
               className={`font-mono-num mt-1 text-2xl font-semibold ${
-                metrics.wDilution > 1
+                (metrics.wDilution ?? 0) > 1
                   ? "text-[var(--negative)]"
-                  : metrics.wDilution < -0.5
+                  : (metrics.wDilution ?? 0) < -0.5
                     ? "text-[var(--positive)]"
                     : "text-[var(--text-primary)]"
               }`}

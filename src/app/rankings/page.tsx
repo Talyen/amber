@@ -5,7 +5,7 @@ import { getFundamentalsIndex, getInsiderBuySummaries } from "@/data/repository"
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { buildRankingRows, RANKING_DEFINITIONS, type RankedCompanyRow, type RankingSlug } from "@/lib/rankings";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 function rankingValue(slug: RankingSlug, { entry, insiderBuy }: RankedCompanyRow): string {
   switch (slug) {
     case "highest-stock-based-compensation": return formatPct(entry.sbcPctRevenue);
-    case "biggest-share-buybacks": return `${formatPct(entry.netDilutionCagr, true)}/yr`;
+    case "biggest-share-buybacks": return formatAnnualRate(entry.netDilutionCagr);
     case "lowest-implied-growth": return entry.impliedCagr !== null ? formatPct(entry.impliedCagr, true) : "N/A";
     case "largest-insider-buys": return insiderBuy ? formatCurrencyCompact(insiderBuy.totalBuyValue) : "N/A";
     case "highest-true-fcf-margin": return formatPct(entry.trueFcfMargin);
@@ -29,7 +29,7 @@ function rankingValue(slug: RankingSlug, { entry, insiderBuy }: RankedCompanyRow
     case "highest-true-fcf-yield": return entry.marketCap > 0 ? formatPct((entry.trueFcf / entry.marketCap) * 100) : "N/A";
     case "cheapest-banks-by-ptbv": return typeof entry.priceToTbv === "number" ? `${entry.priceToTbv.toFixed(2)}x` : "N/A";
     case "cheapest-reits-by-pffo": return typeof entry.priceToFfo === "number" ? `${entry.priceToFfo.toFixed(1)}x` : "N/A";
-    case "most-diluted-tech-stocks": return `${formatPct(entry.netDilutionCagr, true)}/yr`;
+    case "most-diluted-tech-stocks": return formatAnnualRate(entry.netDilutionCagr);
   }
 }
 

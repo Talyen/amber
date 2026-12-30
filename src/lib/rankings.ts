@@ -162,8 +162,8 @@ export function buildRankingRows(
 
     case "biggest-share-buybacks":
       return entries
-        .filter((e) => e.revenue >= 500 && e.reportedFcf > 0 && Number.isFinite(e.netDilutionCagr) && e.netDilutionCagr < -1)
-        .sort((a, b) => a.netDilutionCagr - b.netDilutionCagr)
+        .filter((e) => e.revenue >= 500 && e.reportedFcf > 0 && (e.netDilutionCagr ?? 0) < -1)
+        .sort((a, b) => (a.netDilutionCagr ?? 0) - (b.netDilutionCagr ?? 0))
         .slice(0, limit)
         .map((entry) => ({ entry }));
 
@@ -270,10 +270,9 @@ export function buildRankingRows(
             !e.scenarioBasis.equityLensOnly &&
             e.revenue >= 500 &&
             /tech|software|semiconductor|cloud|internet/i.test(e.sector) &&
-            Number.isFinite(e.netDilutionCagr) &&
-            e.netDilutionCagr > 0.5
+            (e.netDilutionCagr ?? 0) > 0.5
         )
-        .sort((a, b) => b.netDilutionCagr - a.netDilutionCagr)
+        .sort((a, b) => (b.netDilutionCagr ?? 0) - (a.netDilutionCagr ?? 0))
         .slice(0, limit)
         .map((entry) => ({ entry }));
   }

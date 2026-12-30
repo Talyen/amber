@@ -6,7 +6,7 @@ export interface StressHoldingInput {
   name: string;
   impliedCagr: number | null;
   sbcPctRevenue: number;
-  netDilutionCagr: number;
+  netDilutionCagr: number | null;
   scenarioBasis: ScenarioBasis;
   baseScenario?: ScenarioAssumptions;
 }
@@ -41,8 +41,8 @@ export interface SbcAttributionRow {
   sbcPctRevenue: number;
   weightedSbcPts: number;
   shareOfPortfolioSbcPct: number;
-  netDilutionCagr: number;
-  weightedDilutionPts: number;
+  netDilutionCagr: number | null;
+  weightedDilutionPts: number | null;
 }
 
 export function computePortfolioStress(
@@ -174,8 +174,8 @@ export function computeSbcDilutionAttribution(
     weightPct: number;
     sbcPctRevenue: number;
     weightedSbcPts: number;
-    netDilutionCagr: number;
-    weightedDilutionPts: number;
+    netDilutionCagr: number | null;
+    weightedDilutionPts: number | null;
   }> = [];
 
   for (const h of holdings) {
@@ -190,7 +190,7 @@ export function computeSbcDilutionAttribution(
       sbcPctRevenue: h.sbcPctRevenue,
       weightedSbcPts,
       netDilutionCagr: h.netDilutionCagr,
-      weightedDilutionPts: Number((h.netDilutionCagr * w).toFixed(2)),
+      weightedDilutionPts: h.netDilutionCagr === null ? null : Number((h.netDilutionCagr * w).toFixed(2)),
     });
   }
 

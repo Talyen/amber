@@ -13,7 +13,7 @@ export interface SectorTableRow {
   trueFcfMargin: number | null;
   sbcPctRevenue: number;
   salesGrowth: number | null;
-  netDilutionCagr: number;
+  netDilutionCagr: number | null;
   impliedCagr: number | null;
 }
 
@@ -121,7 +121,7 @@ export function SectorTable({ sector, rows }: { sector: string; rows: SectorTabl
                 <td
                   data-label="Share Chg (4Y)"
                   className={`font-mono-num ${
-                    c.netDilutionCagr > 1.5 ? "text-[var(--negative)]" : c.netDilutionCagr < -0.5 ? "text-[var(--positive)]" : "text-[var(--text-secondary)]"
+                    c.netDilutionCagr === null ? "text-[var(--text-muted)]" : c.netDilutionCagr > 1.5 ? "text-[var(--negative)]" : c.netDilutionCagr < -0.5 ? "text-[var(--positive)]" : "text-[var(--text-secondary)]"
                   }`}
                 >
                   {formatPct(c.netDilutionCagr, true)}

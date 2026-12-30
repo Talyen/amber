@@ -4,6 +4,7 @@
     "issuerId": "0002023554",
     "effective": "2026-11-20",
     "newPerOld": 8,
+    "preSplitSharesBelowMillions": 300,
     "source": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026068243/sndk-20261029.htm"
   },
   {

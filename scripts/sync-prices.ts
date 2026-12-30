@@ -18,8 +18,8 @@ import { neon } from "@neondatabase/serverless";
 import { publishProductQuoteBatch } from "./valuation-research-live-source.ts";
 import { isProspectiveQuoteSession, readProspectiveCalendar } from "./valuation-research-prospective-clock.ts";
 import { isFreshPriceDate, meetsQuoteCoverage, MIN_QUOTE_COVERAGE } from "../src/lib/market-price.ts";
-import { listedShareCount, normalizeSndkQuoteShares, splitAdjustedValuationShares } from "../src/data/filing-supplements.ts";
-import { normalizeStoredListedShares, verifiedOutstandingListedMillions, verifiedOutstandingListedShares } from "../src/data/listed-share-basis.ts";
+import { normalizeSplitQuoteShares, splitAdjustedValuationShares, storedShareSplit } from "../src/data/filing-supplements.ts";
+import { listedShareCount, normalizeStoredListedShares, verifiedOutstandingListedMillions, verifiedOutstandingListedShares } from "../src/data/listed-share-basis.ts";
 import type { EdgarSnapshot } from "./ingest-edgar.ts";
 
 interface YahooChartResponse {
@@ -124,7 +124,7 @@ export function quoteShareBasis(company: EdgarSnapshot, date: string): { shares:
 }
 
 export function usePriorMarketCapForQuote(company: EdgarSnapshot, date: string): boolean {
-  return Boolean(company.edgarFallback && company.ticker !== "SNDK" && !quoteShareBasis(company, date).verified);
+  return Boolean(company.edgarFallback && !storedShareSplit(company) && !quoteShareBasis(company, date).verified);
 }
 
 async function fetchPriceAndHistory(
@@ -320,7 +320,7 @@ async function run() {
     company.price = last.price;
     company.priceAsOf = last.date;
     company.marketCap = Math.round(last.price * latestShares);
-    Object.assign(company, normalizeSndkQuoteShares(normalizeStoredListedShares(company)));
+    Object.assign(company, normalizeSplitQuoteShares(normalizeStoredListedShares(company)));
     if (!company.edgarFallback) company.priceHistory = history;
   }
 

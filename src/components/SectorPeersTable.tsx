@@ -21,7 +21,7 @@ export interface CurrentCompanyPeerRow {
   revenueCagr: number;
   trueFcfMargin: number | null;
   sbcPctRevenue: number;
-  netDilutionCagr: number;
+  netDilutionCagr: number | null;
   roic: number | null;
   priceToTbv?: number | null;
   rotcePct?: number | null;
@@ -54,7 +54,7 @@ export function SectorPeersTable({
     revenueCagr: number | null;
     trueFcfMargin: number | null;
     sbcPctRevenue: number;
-    netDilutionCagr: number;
+    netDilutionCagr: number | null;
     roic: number | null;
     priceToTbv: number | null;
     rotcePct: number | null;

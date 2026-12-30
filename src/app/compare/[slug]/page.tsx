@@ -6,7 +6,7 @@ import { getAllTickers, getCompareHistory, getComparisonEntries, getFundamentals
 import { CompareStudio } from "@/components/CompareStudio";
 import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
 import { buildSitemapCompareSlugs, canonicalComparisonSlug, resolveComparisonTickers } from "@/lib/compare";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -112,7 +112,7 @@ export default async function HeadToHeadComparePage({
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...selected.map(
       (c) =>
-        `| [${c.ticker}](${SITE_URL}/t/${c.ticker}) (${c.name}) | ${formatCurrencyCompact(c.marketCap)} | ${formatCurrencyCompact(c.revenue)} | ${c.trueFcfMargin !== null ? formatPct(c.trueFcfMargin) : "N/A"} | ${c.sbcPctRevenue !== null ? formatPct(c.sbcPctRevenue) : "N/A"} | ${formatPct(c.netDilutionCagr, true)}/yr | ${c.impliedCagr !== null ? `${formatPct(c.impliedCagr, true)}/yr` : "N/A"} |`
+        `| [${c.ticker}](${SITE_URL}/t/${c.ticker}) (${c.name}) | ${formatCurrencyCompact(c.marketCap)} | ${formatCurrencyCompact(c.revenue)} | ${c.trueFcfMargin !== null ? formatPct(c.trueFcfMargin) : "N/A"} | ${c.sbcPctRevenue !== null ? formatPct(c.sbcPctRevenue) : "N/A"} | ${formatAnnualRate(c.netDilutionCagr)} | ${c.impliedCagr !== null ? `${formatPct(c.impliedCagr, true)}/yr` : "N/A"} |`
     ),
     "",
     `Source: [Amber (${selected.map((c) => c.ticker).join(" vs. ")})](${SITE_URL}/compare/${canonicalSlug}) from SEC EDGAR filings`,
@@ -146,7 +146,7 @@ export default async function HeadToHeadComparePage({
                     (c.trueFcfMargin !== null
                       ? ` posts a ${formatPct(c.trueFcfMargin)} True Free Cash Flow margin with ${formatPct(c.sbcPctRevenue)} SBC of revenue`
                       : ` records ${formatPct(c.sbcPctRevenue)} SBC of revenue`) +
-                    ` and ${formatPct(c.netDilutionCagr, true)}/yr 4-year diluted share change.`
+                    (c.netDilutionCagr === null ? "." : ` and ${formatAnnualRate(c.netDilutionCagr)} 4-year diluted share change.`)
                 )
                 .join(" ")}
             </p>

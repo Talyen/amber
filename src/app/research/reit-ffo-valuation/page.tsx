@@ -5,7 +5,7 @@ import { getFundamentalsIndex } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
@@ -49,7 +49,7 @@ export default async function ReitFfoValuationGuidePage() {
     "| --- | ---: | ---: | ---: | ---: |",
     ...reits.map(
       (e) =>
-        `| [${e.ticker}](${SITE_URL}/t/${e.ticker}) (${e.name}) | ${formatCurrencyCompact(e.marketCap)} | ${(e.priceToFfo ?? 0).toFixed(1)}x | ${typeof e.dividendYieldPct === "number" ? formatPct(e.dividendYieldPct) : "N/A"} | ${formatPct(e.netDilutionCagr, true)}/yr |`
+        `| [${e.ticker}](${SITE_URL}/t/${e.ticker}) (${e.name}) | ${formatCurrencyCompact(e.marketCap)} | ${(e.priceToFfo ?? 0).toFixed(1)}x | ${typeof e.dividendYieldPct === "number" ? formatPct(e.dividendYieldPct) : "N/A"} | ${formatAnnualRate(e.netDilutionCagr)} |`
     ),
     "",
     `Source: [Amber REIT Valuation Guide](${canonicalUrl}) from SEC EDGAR filings`,
@@ -180,7 +180,7 @@ export default async function ReitFfoValuationGuidePage() {
                           {typeof entry.dividendYieldPct === "number" ? formatPct(entry.dividendYieldPct) : "N/A"}
                         </td>
                         <td className="font-mono-num px-4 py-2.5 text-right text-[var(--text-secondary)]">
-                          {formatPct(entry.netDilutionCagr, true)}/yr
+                          {formatAnnualRate(entry.netDilutionCagr)}
                         </td>
                       </tr>
                     ))}

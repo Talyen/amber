@@ -4,7 +4,7 @@ import { FileSpreadsheet } from "lucide-react";
 import {
   type ComputedAnnual,
   type PeriodicFilingType,
-  formatCurrencyCompact,
+  formatCurrencyCompact, formatShareCount,
   formatPct,
 } from "@/lib/finance";
 import { exportFinancialLedgerCsv } from "@/lib/export-csv";
@@ -127,7 +127,7 @@ export function FinancialLedgerTable({
                   </>
                 )}
                 <td data-label="Diluted Shares" className="font-mono-num">
-                  {row.dilutedShares.toLocaleString("en-US")}M
+                  {formatShareCount(row.dilutedShares)}
                   {row.yoyShareChangePct !== null && (
                     <span
                       className={`ml-1.5 text-2xs ${

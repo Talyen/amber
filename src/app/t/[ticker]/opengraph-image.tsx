@@ -7,7 +7,7 @@ import {
   computeAnnualMetrics,
   computeNetDilutionCagr,
   computeFinancialSectorMetrics,
-  formatCurrencyCompact,
+  formatCurrencyCompact, formatShareCount,
   formatPct,
   isFinancialInstitution,
   isReit,
@@ -62,8 +62,8 @@ export default async function OpenGraphImage({
     {
       label: "NET DILUTION (CAGR)",
       value: formatPct(netDilutionCagr, true),
-      sub: `${latest.dilutedShares.toLocaleString("en-US")}M diluted shares`,
-      accent: netDilutionCagr > 1.5 ? "#F87171" : netDilutionCagr < -0.5 ? "#4ADE80" : "#F2F2F3",
+      sub: `${formatShareCount(latest.dilutedShares)} diluted shares`,
+      accent: (netDilutionCagr ?? 0) > 1.5 ? "#F87171" : (netDilutionCagr ?? 0) < -0.5 ? "#4ADE80" : "#F2F2F3",
     },
     {
       label: "AMBER FAIR VALUE",

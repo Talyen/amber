@@ -1,5 +1,5 @@
 import { getFundamentalsIndex } from "@/data/repository";
-import { formatCurrencyCompact, formatPct } from "@/lib/finance";
+import { formatCurrencyCompact, formatAnnualRate, formatPct } from "@/lib/finance";
 
 type BadgeMetric = "true-fcf" | "sbc" | "implied-growth" | "dilution";
 
@@ -84,7 +84,7 @@ export async function GET(
     value = entry.impliedCagr !== null ? `${formatPct(entry.impliedCagr, true)}/yr` : "N/A";
   } else if (metric === "dilution") {
     label = `${entry.ticker} 4Y Shares`;
-    value = `${formatPct(entry.netDilutionCagr, true)}/yr`;
+    value = formatAnnualRate(entry.netDilutionCagr);
   }
 
   const svg = renderBadgeSvg(label, value);

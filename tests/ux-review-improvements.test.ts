@@ -226,8 +226,8 @@ function briefingFixture() {
   ));
   const company = companies[0];
   const annuals = [
-    { ...company.annuals[0], fiscalYear: "FY23", revenue: 100, dilutedShares: 100, buybacks: 0 },
-    { ...company.annuals[0], fiscalYear: "FY24", revenue: 125, dilutedShares: 90, buybacks: 0 },
+    ...[[51.2, 100], [64, 98], [80, 95], [100, 92], [125, 90]].map(([revenue, dilutedShares], i) =>
+      ({ ...company.annuals[0], fiscalYear: `FY${20 + i}`, revenue, dilutedShares, buybacks: 0 })),
     { ...company.annuals[0], fiscalYear: "TTM", revenue: 200, dilutedShares: 70, buybacks: 0 },
   ];
   const fixture = { ...company, annuals, filingDiffs: [] };

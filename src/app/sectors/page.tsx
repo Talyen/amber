@@ -5,7 +5,7 @@ import { getFundamentalsIndex } from "@/data/repository";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { sectorSlug, summarizeSector } from "@/lib/sector-benchmarks";
-import { formatPct } from "@/lib/finance";
+import { formatAnnualRate, formatPct } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd, buildDatasetJsonLd } from "@/lib/structured-data";
 
@@ -129,7 +129,7 @@ export default async function SectorsIndexPage() {
                     <dt className="text-2xs text-[var(--text-muted)]">4Y Share Chg</dt>
                     <dd className="font-mono-num mt-0.5 font-medium text-[var(--text-secondary)]">
                       {item.medians.netDilutionCagr !== null
-                        ? `${formatPct(item.medians.netDilutionCagr, true)}/yr`
+                        ? formatAnnualRate(item.medians.netDilutionCagr)
                         : "N/A"}
                     </dd>
                   </div>
