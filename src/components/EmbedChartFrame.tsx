@@ -6,7 +6,7 @@ import { AmberLogo } from "@/components/AmberLogo";
 import { RevenueSankey } from "@/components/RevenueSankey";
 import { TrueFcfChart } from "@/components/TrueFcfChart";
 import { ReverseDcfStudio } from "@/components/ReverseDcfStudio";
-import { shortDate } from "@/lib/display-date";
+import { ShortDate } from "@/components/ShortDate";
 import { formatSharePrice, type CompanySnapshot } from "@/lib/finance";
 import type { OfficialValuation } from "@/lib/official-valuation";
 import { SITE_HOST, SITE_URL } from "@/lib/site";
@@ -64,7 +64,7 @@ export function EmbedTickerClient({
           <h1 className="font-semibold">{company.ticker}, Fair value estimate</h1>
           {valuation.status === "valued" ? (
             <div className="mt-2 space-y-1">
-              <p>Fair value as of {shortDate(valuation.valuationDate)}: <strong>{formatSharePrice(valuation.fairValue)} per share</strong></p>
+              <p>Fair value as of <ShortDate iso={valuation.valuationDate} />: <strong>{formatSharePrice(valuation.fairValue)} per share</strong></p>
               <p>Five-year target: {formatSharePrice(valuation.fiveYearTarget)}, Entry ceiling: {formatSharePrice(valuation.entryCeiling)}</p>
             </div>
           ) : <p>{valuation.reason}</p>}

@@ -1,6 +1,6 @@
 "use client";
 
-import { shortDate } from "@/lib/display-date";
+import { ShortDate } from "@/components/ShortDate";
 import { FinancialTrajectory } from "./FinancialTrajectory";
 import { ValuationExplanation } from "./ValuationExplanation";
 import { annualGrowth, fiscalTrends } from "@/lib/financial-trends";
@@ -552,7 +552,7 @@ export function CompanyWorkspace({
                 {usdPerShare.format(company.price)}
               </div>
               <div className="text-xs text-[var(--text-muted)]">
-                {company.priceAsOf ? `Close ${shortDate(company.priceAsOf)}` : "Close date unavailable"}
+                {company.priceAsOf ? <>Close <ShortDate iso={company.priceAsOf} /></> : "Close date unavailable"}
                 {company.priceAsOf && !hasFreshQuote && " (stale quote)"}
                 {`, market cap ${formatCurrencyCompact(company.marketCap)}`}
               </div>
@@ -912,7 +912,7 @@ export function CompanyWorkspace({
                   {!operatingPreview && officialValuation.status === "valued" && (
                     <section className="card p-5 sm:p-6">
                       <h2 className="text-lg font-semibold">Fair value estimate</h2>
-                      <p className="mt-2 text-sm text-[var(--text-secondary)]">Valuation as of {shortDate(officialValuation.valuationDate)}, based on a {usdPerShare.format(officialValuation.comparison.price)} closing price.</p>
+                      <p className="mt-2 text-sm text-[var(--text-secondary)]">Valuation as of <ShortDate iso={officialValuation.valuationDate} />, based on a {usdPerShare.format(officialValuation.comparison.price)} closing price.</p>
                       <p className="mt-4 text-2xl font-semibold">{usdPerShare.format(officialValuation.fairValue)} per share</p>
                       <p className="mt-2 text-sm text-[var(--text-secondary)]">
                         Five-year target {usdPerShare.format(officialValuation.fiveYearTarget)}. Entry ceiling {usdPerShare.format(officialValuation.entryCeiling)}.

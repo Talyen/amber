@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ShortDate } from "@/components/ShortDate";
 import { shortDate } from "@/lib/display-date";
 import { Quiet } from "@/components/Quiet";
 import dynamic from "next/dynamic";
@@ -916,7 +917,7 @@ export function SignalIndex({
                 : typeof c.price === "number" ? formatSharePrice(c.price) : "N/A"}
               {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
-                  Close {shortDate(c.officialValuation.comparison.date)}
+                  Close <ShortDate iso={c.officialValuation.comparison.date} />
                 </span>
               )}
             </td>
@@ -924,7 +925,7 @@ export function SignalIndex({
               {typeof c.fairValue === "number" ? formatSharePrice(c.fairValue) : "N/A"}
               {c.officialValuation?.status === "valued" && (
                 <span className="block text-xs font-normal text-[var(--text-secondary)]">
-                  {shortDate(c.officialValuation.valuationDate)}
+                  <ShortDate iso={c.officialValuation.valuationDate} />
                 </span>
               )}
             </td>
@@ -1571,14 +1572,14 @@ function FeaturedCompanies({ entries }: { entries: ExploreEntry[] }) {
         return (
           <li key={c.ticker} className="min-w-0 w-[92%] max-w-96 shrink-0 snap-start sm:w-[22rem] lg:w-full">
             <Link href={`/t/${c.ticker}`} prefetch={false}
-              title={`Valued ${shortDate(valuation.valuationDate)}`}
+              title={`Valued ${shortDate(valuation.valuationDate)}`} suppressHydrationWarning
               className="card group block h-full p-3 transition-colors hover:border-[var(--amber-border)] sm:p-4">
               <span className="flex items-center gap-2 text-xs">
                 <strong className="font-ticker group-hover:text-[var(--amber)]">{c.ticker}</strong>
                 <span className="truncate text-[var(--text-secondary)]">{c.name}</span>
               </span>
               <span className="mt-3 flex items-center justify-between gap-1 tabular-nums max-[370px]:[&_strong]:text-sm">
-                <span className="text-xs text-[var(--text-secondary)]">Close {shortDate(valuation.comparison.date)}<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">{formatSharePrice(valuation.comparison.price)}</strong></span>
+                <span className="text-xs text-[var(--text-secondary)]">Close <ShortDate iso={valuation.comparison.date} /><strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">{formatSharePrice(valuation.comparison.price)}</strong></span>
                 <span className="text-xs text-[var(--text-secondary)]">Fair value<strong className="block text-base min-[370px]:text-lg text-[var(--text-primary)]">{formatSharePrice(valuation.fairValue)}</strong></span>
                 <span className="text-right text-xs text-[var(--text-secondary)]">{gap < 0 ? "Downside" : "Upside"}<strong className={`block text-base min-[370px]:text-lg ${upsideTone(gap)}`}>{formatSignedUpside(gap)}</strong></span>
               </span>

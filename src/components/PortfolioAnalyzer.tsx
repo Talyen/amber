@@ -1,6 +1,7 @@
 "use client";
 
-import { shortDate, withoutTrailingDate } from "@/lib/display-date";
+import { ShortDate } from "@/components/ShortDate";
+import { withoutTrailingDate } from "@/lib/display-date";
 import { rangeProgressStyle } from "@/lib/range-progress";
 import Link from "next/link";
 import { createCompanySearch } from "@/lib/company-search";
@@ -1629,7 +1630,7 @@ function PortfolioSession({
                             {d.ticker}, {d.filingType}
                           </span>
                           <span className="font-mono-num text-[var(--text-muted)]">
-                            {shortDate(d.filingDate)}
+                            <ShortDate iso={d.filingDate} />
                           </span>
                         </div>
                         <div className="mt-1 text-xs font-medium text-[var(--text-primary)] line-clamp-1" title={d.summary}>
@@ -1666,7 +1667,7 @@ function PortfolioSession({
                             </span>
                           </div>
                           <div className="truncate text-2xs text-[var(--text-muted)]">
-                            {formatInsiderTitle(b.insiderTitle)} on {shortDate(b.filingDate)}
+                            {formatInsiderTitle(b.insiderTitle)} on <ShortDate iso={b.filingDate} />
                           </div>
                         </div>
                         <span className="font-mono-num shrink-0 text-xs font-semibold text-[var(--positive)]">

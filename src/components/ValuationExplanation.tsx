@@ -1,7 +1,7 @@
 import { longRunReturnOnTangibleEquity } from "@/lib/bank-valuation/model";
 import { annualGrowth, type TrendPoint } from "@/lib/financial-trends";
 import type { OfficialValuation } from "@/lib/official-valuation";
-import { shortDate } from "@/lib/display-date";
+import { ShortDate } from "@/components/ShortDate";
 import { formatPct } from "@/lib/finance";
 import type { SensitivityEffect } from "@/lib/operating-valuation/sensitivities";
 import { fundamentalRange, impliedFiveYearIrr, largestEffect, valuationRange } from "@/lib/valuation-explanation";
@@ -89,7 +89,7 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
             <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
               <dt className="font-medium text-[var(--text-muted)]">Acquired growth</dt>
               <dd className="text-[var(--text-secondary)]">
-                Growth in the year to {shortDate(value.materialAcquisition.through)} includes a large acquisition. {value.materialAcquisition.proFormaGrowth === undefined
+                Growth in the year to <ShortDate iso={value.materialAcquisition.through} /> includes a large acquisition. {value.materialAcquisition.proFormaGrowth === undefined
                   ? "This estimate counts purchased sales as if they were organic."
                   : `This estimate uses ${pct(value.materialAcquisition.proFormaGrowth)} growth, which leaves out the purchased sales.`}
               </dd>
@@ -105,7 +105,7 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
                 </>
               ) : (
                 <>
-                  Needs a {usd.format(breakEven)} 5-year target to match the {usd.format(comparison.price)} close on {shortDate(comparison.date)}.{" "}
+                  Needs a {usd.format(breakEven)} 5-year target to match the {usd.format(comparison.price)} close on <ShortDate iso={comparison.date} />.{" "}
                   {cheaper ? "Slower sales, thinner margins, or dilution erase upside." : "Faster growth or higher margins needed for upside."}
                 </>
               )}
@@ -132,7 +132,7 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
           </p>
         </details>
 
-        <p className="text-xs text-[var(--text-muted)]">Valued {shortDate(value.valuationDate)}. Filing period ended {shortDate(value.filingPeriodEnd)}
+        <p className="text-xs text-[var(--text-muted)]">Valued <ShortDate iso={value.valuationDate} />. Filing period ended <ShortDate iso={value.filingPeriodEnd} />
           {value.provisional && " (provisional earnings)"}
           {value.withinResearchUniverse === false && ". Outside the model’s original research group"}
           {value.filingAccession && value.issuerId && /^\d{10}-\d\d-\d{6}$/.test(value.filingAccession) &&

@@ -124,6 +124,25 @@ test("cached pages hydrate on a later day and across the new year", async ({ bro
   await context.close();
 });
 
+test("cached dates hydrate when the browser is in another year", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(`${new URL(page.url()).pathname}: ${error.message}`));
+  const builtIn = new Date().getUTCFullYear();
+  // Fixture dates stay fixed, so one of these years always labels them differently from the build.
+  for (const year of [builtIn - 1, builtIn + 1]) {
+    await page.clock.setFixedTime(new Date(Date.UTC(year, 5, 2, 20)));
+    for (const path of ["/", "/lenses/underpriced", "/t/NVDA", "/t/NVDA/valuation", "/t/NVDA/filings", "/t/NVDA/insiders", "/embed/NVDA", "/portfolio"]) {
+      const response = await page.goto(path);
+      expect(response?.ok(), path).toBe(true);
+      await page.waitForLoadState("networkidle");
+    }
+  }
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 test("the enforced content policy allows Amber's own pages and blocks other origins", async ({ page }) => {
   await page.addInitScript(() => {
     const blocked: string[] = [];

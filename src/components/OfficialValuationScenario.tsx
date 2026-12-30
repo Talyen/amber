@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { shortDate } from "@/lib/display-date";
+import { ShortDate } from "@/components/ShortDate";
 import { formatPct, formatSharePrice } from "@/lib/finance";
 import { valueBank } from "@/lib/bank-valuation/model";
 import { solveFiveYearIrr } from "@/lib/operating-valuation/nuanced-operating-model";
@@ -98,7 +98,7 @@ function ScenarioResult({
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
       <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-[var(--text-secondary)]">
-        <span>Value at {shortDate(valuation.valuationDate)}</span>
+        <span>Value at <ShortDate iso={valuation.valuationDate} /></span>
         <strong className="font-mono-num text-xl font-semibold text-[var(--text-primary)]">
           {value === null ? "Unavailable" : `${formatSharePrice(value)} per share`}
         </strong>

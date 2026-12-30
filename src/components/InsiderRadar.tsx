@@ -1,6 +1,6 @@
 "use client";
 
-import { shortDate } from "@/lib/display-date";
+import { ShortDate } from "@/components/ShortDate";
 import { useState } from "react";
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { formatCurrencyCompact, formatSharePrice } from "@/lib/finance";
@@ -111,7 +111,7 @@ export function InsiderRadar({ ticker, trades }: InsiderRadarProps) {
               {visibleTrades.map((t) => (
                 <tr key={t.id}>
                   <th scope="row" className="font-mono-num">
-                    {shortDate(t.filingDate)}
+                    <ShortDate iso={t.filingDate} />
                   </th>
                   <td data-label="Insider" className="!text-left">
                     <div className="text-right sm:text-left">
