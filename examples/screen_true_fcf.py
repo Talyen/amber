@@ -4,7 +4,10 @@
 import json
 import urllib.request
 
-API_URL = "https://amberstocks.com/api/public/screener"
+API_URL = (
+    "https://amberstocks.com/api/v1/screener"
+    "?lens=buyback-cannibals&minTrueFcfMargin=20&limit=50"
+)
 
 
 def main() -> None:
@@ -15,15 +18,7 @@ def main() -> None:
     with urllib.request.urlopen(req, timeout=20) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
 
-    companies = payload.get("companies", payload if isinstance(payload, list) else [])
-    leaders = [
-        c
-        for c in companies
-        if (c.get("trueFcfMargin") or 0) >= 20
-        and (c.get("netDilutionCagr") or 0) < -1
-        and (c.get("revenue") or 0) >= 500
-    ]
-    leaders.sort(key=lambda c: c.get("trueFcfMargin") or 0, reverse=True)
+    leaders = sorted(payload["companies"], key=lambda c: c["true_fcf_margin_pct"], reverse=True)
 
     print(f"{'Ticker':<8} {'True FCF %':>10} {'SBC %':>8} {'4Y Share':>10}  URL")
     print("-" * 72)
@@ -31,9 +26,9 @@ def main() -> None:
         ticker = row["ticker"]
         print(
             f"{ticker:<8} "
-            f"{row.get('trueFcfMargin', 0):>9.1f}% "
-            f"{row.get('sbcPctRevenue', 0):>7.1f}% "
-            f"{row.get('netDilutionCagr', 0):>+9.1f}%  "
+            f"{row['true_fcf_margin_pct']:>9.1f}% "
+            f"{row['sbc_pct_revenue']:>7.1f}% "
+            f"{row['net_dilution_4y_cagr_pct']:>+9.1f}%  "
             f"https://amberstocks.com/t/{ticker}/sbc"
         )
 

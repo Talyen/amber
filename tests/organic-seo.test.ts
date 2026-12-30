@@ -244,47 +244,25 @@ test("formatScreenerCsv outputs valid RFC-4180 CSV with formula escaping", () =>
   assert.ok(lines[1].endsWith("https://amberstocks.com/t/NVDA"));
 });
 
-test("buildWeeklySnapshotMarkdown renders linked tables for GitHub discovery", () => {
+test("weekly snapshot ranks companies like the live pages and shows purchases in dollars", () => {
+  const entry = {
+    exchange: "NASDAQ", priceAsOf: "2026-12-17", reportedFcf: 1000, sbc: 600, revenue: 2800,
+    scenarioBasis: { equityLensOnly: false },
+  };
+  const companies = [
+    { ...entry, ticker: "PLTR", name: "Palantir", sector: "Software", marketCap: 150000,
+      sbcPctRevenue: 21.5, trueFcfMargin: 19.2, netDilutionCagr: 3.1, impliedCagr: 26.4 },
+    { ...entry, ticker: "AAPL", name: "Apple Inc.", sector: "Hardware", marketCap: 3500000,
+      sbcPctRevenue: 2.9, trueFcfMargin: 24.8, netDilutionCagr: -2.7, impliedCagr: 10.5 },
+  ] as unknown as Parameters<typeof buildWeeklySnapshotMarkdown>[0];
+  const buy = { ticker: "AAPL", filing_date: "2026-12-12", insider_name: "Jane Doe", insider_title: "Director" };
   const md = buildWeeklySnapshotMarkdown(
-    [
-      {
-        ticker: "PLTR",
-        name: "Palantir",
-        sector: "Software",
-        marketCap: 150000,
-        revenue: 2800,
-        sbcPctRevenue: 21.5,
-        trueFcfMargin: 19.2,
-        netDilutionCagr: 3.1,
-        impliedCagr: 26.4,
-        equityLensOnly: false,
-      },
-      {
-        ticker: "AAPL",
-        name: "Apple Inc.",
-        sector: "Hardware",
-        marketCap: 3500000,
-        revenue: 391000,
-        sbcPctRevenue: 2.9,
-        trueFcfMargin: 24.8,
-        netDilutionCagr: -2.7,
-        impliedCagr: 10.5,
-        equityLensOnly: false,
-      },
-    ],
-    [
-      {
-        ticker: "AAPL",
-        filingDate: "2026-12-12",
-        insiderName: "Jane Doe",
-        insiderTitle: "Director",
-        totalValue: 1250000,
-      },
-    ],
-    "2026-12-18"
+    companies, [{ ...buy, total_value_m: 1.25 }, { ...buy, total_value_m: 0.064 }], "2026-12-18"
   );
-  assert.ok(md.includes("# Amber Weekly SEC Fundamental Snapshot"));
-  assert.ok(md.includes("[PLTR](https://amberstocks.com/t/PLTR/sbc)"));
+  assert.ok(md.includes("Updated 2026-12-18"));
+  assert.ok(md.includes("closing prices through 2026-12-17"));
+  assert.ok(md.indexOf("[PLTR](https://amberstocks.com/t/PLTR/sbc)") < md.indexOf("[AAPL](https://amberstocks.com/t/AAPL/sbc)"));
   assert.ok(md.includes("[AAPL](https://amberstocks.com/t/AAPL/insiders)"));
   assert.ok(md.includes("$1.25M"));
+  assert.ok(md.includes("$64K"));
 });

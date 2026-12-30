@@ -52,7 +52,7 @@ class AmberClientTest(unittest.TestCase):
 
         def fake_urlopen(req, timeout=None):
             captured["url"] = req.full_url
-            return _FakeResponse(json.dumps({"results": []}).encode("utf-8"))
+            return _FakeResponse(json.dumps({"companies": []}).encode("utf-8"))
 
         with patch("amber_finance.urlopen", side_effect=fake_urlopen):
             client.screen_companies(lens="cash-machines", min_true_fcf_margin=20, limit=5)

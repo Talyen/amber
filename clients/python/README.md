@@ -23,7 +23,7 @@ nvda = amber.get_company("NVDA")
 print(nvda["metrics"]["true_fcf_margin_pct"], nvda["officialValuation"])
 
 screen = amber.screen_companies(lens="cash-machines", min_true_fcf_margin=20, max_sbc_pct=5, limit=10)
-for row in screen["results"]:
+for row in screen["companies"]:
     print(row["ticker"], row["true_fcf_margin_pct"])
 
 # Curated lenses in their own ranking
@@ -36,7 +36,8 @@ semi = amber.get_sectors("semiconductors", ticker="NVDA")
 csv_text = amber.screen_companies(lens="cash-machines", format="csv", limit=25)
 
 signals = amber.get_signals(signal_type="insiders", limit=10)
-print(len(signals["signals"]))
+for buy in signals["insider_buys"]:
+    print(buy["ticker"], buy["insider_name"], buy["total_value_m"])  # USD millions
 ```
 
 ## Publishing to PyPI

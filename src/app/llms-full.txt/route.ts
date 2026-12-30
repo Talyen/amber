@@ -45,11 +45,11 @@ export function GET() {
 
 ## Read-Only REST API v1 (Keyless)
 
-All endpoints support \`Accept: application/json\` (default) and \`Accept: text/markdown\` (or \`?format=markdown\`). Company fundamentals also support \`?format=csv\`.
+All endpoints return JSON by default. Company fundamentals, lenses, and sectors also support Markdown (\`Accept: text/markdown\` or \`?format=markdown\`). Company fundamentals and the screener support \`?format=csv\`.
 
 - **OpenAPI Spec:** ${SITE_URL}/openapi.json
 - **Company Fundamentals:** \`GET ${SITE_URL}/api/v1/t/{ticker}\`
-- **Stock Screener:** \`GET ${SITE_URL}/api/v1/screener?lens=cash-machines&min_true_fcf_margin=15&max_sbc_pct=5&limit=20\`
+- **Stock Screener:** \`GET ${SITE_URL}/api/v1/screener?lens=cash-machines&minTrueFcfMargin=15&maxSbcPct=5&limit=20\`
 - **Curated Lenses:** \`GET ${SITE_URL}/api/v1/lenses\` and \`GET ${SITE_URL}/api/v1/lenses/{lens}\`
 - **Sector Benchmarks:** \`GET ${SITE_URL}/api/v1/sectors\` and \`GET ${SITE_URL}/api/v1/sectors/{sector_slug}?ticker=NVDA\`
 - **Recent Filing & Insider Signals:** \`GET ${SITE_URL}/api/v1/signals?type=all&limit=20\` (\`type\`: \`all\`, \`diffs\`, \`insiders\`)
