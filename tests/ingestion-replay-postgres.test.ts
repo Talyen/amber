@@ -70,6 +70,16 @@ test("the seeder preserves newer financial snapshots while accepting other compa
     fiscal_years: corrected.annuals.map(({ fiscalYear }) => fiscalYear),
   });
 
+  // XBRL signals keep one id per company, so a reseed must refresh every displayed field.
+  const signal = {
+    ...template.filingDiffs[0], id: "seedx-xbrl-sbc", section: "Cash flow", category: "Capital Allocation" as const,
+    headline: "SBC consumed 8%", materiality: "Watch" as const,
+  };
+  await seed([{ ...corrected, filingDiffs: [signal] }]);
+  await seed([{ ...corrected, filingDiffs: [{ ...signal, headline: "SBC consumed 60%", materiality: "High" as const }] }]);
+  assert.deepEqual((await client.query("select headline, materiality from filing_diffs where id = 'seedx-xbrl-sbc'")).rows,
+    [{ headline: "SBC consumed 60%", materiality: "High" }]);
+
   // A failed SEC submissions request leaves only a guess from the company name.
   const sector = async () => (await client.query("select sector from companies where ticker = 'SEEDX'")).rows[0].sector;
   await seed([{ ...corrected, sector: "Semiconductors", businessFacts: { sic: 3674 } }]);

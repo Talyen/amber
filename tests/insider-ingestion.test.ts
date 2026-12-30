@@ -52,6 +52,31 @@ test("OpenInsider aggregation rounds after combining the original fill values", 
   assert.equal(trades[0].pricePerShare, 25.45);
 });
 
+test("an amended Form 4 does not count the original purchase twice", () => {
+  function row(flag: string, filing: string, filed: string, shares: string) {
+    const cells = Array<string>(13).fill("");
+    cells[0] = flag;
+    cells[1] = `<a href="/Archives/edgar/data/100/${filing.replaceAll("-", "")}/file.xml">${filed}</a>`;
+    cells[2] = "2026-07-31";
+    cells[3] = "<a>EXAMPLE</a>";
+    cells[5] = "Example Person";
+    cells[6] = "Dir";
+    cells[8] = "$61.80";
+    cells[9] = shares;
+    cells[12] = "$1,545,000";
+    return `<tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`;
+  }
+  const parse = (...rows: string[]) =>
+    parseOpenInsiderHtml(rows.join(""), new Set(["EXAMPLE"]), "Buy").map((trade) => trade.accessionNumber);
+  const original = row("", "0000000100-26-000001", "2026-08-04", "+25,000");
+  const amended = row("A", "0000000100-26-000002", "2026-10-05", "+25,000");
+
+  assert.deepEqual(parse(amended, original), ["0000000100-26-000001"]);
+  assert.deepEqual(parse(amended), ["0000000100-26-000002"]);
+  assert.equal(parse(original, row("A", "0000000100-26-000002", "2026-10-05", "+30,000")).length, 2);
+  assert.equal(parse(original, row("", "0000000100-26-000003", "2026-08-05", "+25,000")).length, 2);
+});
+
 test("an unsuccessful sell request preserves buys and falls back only for sales", async (t) => {
   const buy = {
     id: "EXAMPLE:buy",

@@ -53,6 +53,26 @@ function findWindow(text: string, pattern: RegExp, radius = 220): string | null 
   return text.slice(start, end).trim();
 }
 
+/**
+ * Finds a share request that belongs to an equity plan. Proxies also quote share
+ * counts for buyback authorizations and charter amendments, so the plan must be
+ * named nearby and the request itself must not describe either of those.
+ */
+function findEquityPlanShareRequest(text: string): { shares: string; excerpt: string } | null {
+  const requests = text.matchAll(
+    /\b(?:increase|add|reserve|authorize)[^.]{0,80}?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*million)\s+(?:additional\s+)?(?:shares|common\s+stock)/gi
+  );
+  for (const request of requests) {
+    const end = request.index + request[0].length;
+    const wording = text.slice(Math.max(0, request.index - 100), end + 60);
+    if (/repurchase|buy\s?back|(?:certificate|articles) of incorporation|authorized (?:shares of )?(?:common|capital) stock/i.test(wording)) continue;
+    const start = Math.max(0, request.index - 160);
+    if (!/\b(?:equity|stock|omnibus) incentive plan\b|\bshares reserved for issuance\b/i.test(text.slice(start, end + 160))) continue;
+    return { shares: request[1], excerpt: text.slice(start, start + 320).trim() };
+  }
+  return null;
+}
+
 export function extractProxyCompHighlights(
   plainText: string,
   ticker: string
@@ -61,7 +81,7 @@ export function extractProxyCompHighlights(
 
   const equityPlanExcerpt = findWindow(
     plainText,
-    /\b(?:approve|amendment to|increase the number of shares|additional)\b[^.]{0,120}\b(?:equity incentive plan|stock incentive plan|omnibus incentive plan|shares reserved for issuance)\b/i
+    /\b(?:approve|amendment to|increase the number of shares)\b[^.]{0,120}\b(?:equity incentive plan|stock incentive plan|omnibus incentive plan|shares reserved for issuance)\b/i
   );
 
   const sayOnPayExcerpt = findWindow(
@@ -73,16 +93,14 @@ export function extractProxyCompHighlights(
     /\bCEO\s+pay\s+ratio[^.]{0,140}?(\d{1,4}(?:,\d{3})?\s*(?:to|:)\s*1)/i
   );
 
-  const shareRequestMatch = plainText.match(
-    /\b(?:increase|add|reserve|authorize)[^.]{0,80}?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*million)\s+(?:additional\s+)?(?:shares|common\s+stock)/i
-  );
+  const shareRequest = findEquityPlanShareRequest(plainText);
 
-  if (equityPlanExcerpt && shareRequestMatch) {
+  if (shareRequest) {
     return {
       materiality: "High",
-      headline: `Proxy proposes ${shareRequestMatch[1]} shares for equity incentive plan`,
-      summary: `${ticker}'s annual DEF 14A proxy requests shareholder approval for additional equity-plan share reserves (${shareRequestMatch[1]} shares), directly affecting future SBC run-rate and dilution.`,
-      excerpt: equityPlanExcerpt.slice(0, 320),
+      headline: `Proxy proposes ${shareRequest.shares} shares for equity incentive plan`,
+      summary: `${ticker}'s annual DEF 14A proxy requests shareholder approval for additional equity-plan share reserves (${shareRequest.shares} shares), directly affecting future SBC run-rate and dilution.`,
+      excerpt: shareRequest.excerpt,
       signalNote:
         "Review equity-plan share requests alongside Amber's 4-year net dilution and SBC-to-FCF ratio to verify whether management is constraining share overhang.",
     };

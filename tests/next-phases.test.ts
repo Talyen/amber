@@ -152,6 +152,18 @@ describe("Phase 5: DEF 14A Proxy Extraction", () => {
     assert.equal(result.materiality, "High");
     assert.match(result.headline, /25,000,000/);
   });
+
+  it("does not read buyback or charter share counts as equity plan requests", () => {
+    const plan = "For additional details on the 2020 Equity Incentive Plan, see page 40. ";
+    const padding = "The advisory vote to approve executive compensation appears on the ballot. ".repeat(6);
+    for (const request of [
+      "The board voted to authorize the repurchase of up to 50 million shares.",
+      "We ask holders to amend our certificate of incorporation to increase authorized common stock from 500,000,000 shares.",
+    ]) {
+      const result = extractProxyCompHighlights(plan + request + padding, "ACME");
+      assert.equal(result?.materiality, "Medium", request);
+    }
+  });
 });
 
 it("omits net debt / EBITDA if depreciation and amortization were not reported", () => {

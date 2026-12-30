@@ -113,6 +113,10 @@ async function loadThesisInputs(db: NeonHttpDatabase, tickers: string[], valuati
   return { entriesByTicker, filingDateByTicker };
 }
 
+// The pipeline runs Tuesday to Saturday UTC. Five days lets Tuesday's run still deliver
+// Friday's filings after a failed Saturday run. Delivery records prevent repeats.
+const ALERT_LOOKBACK_MS = 5 * 24 * 60 * 60 * 1000;
+
 export async function dispatchFilingAlerts({
   databaseUrl = process.env.DATABASE_URL,
   resendKey = process.env.RESEND_API_KEY,
@@ -138,7 +142,7 @@ export async function dispatchFilingAlerts({
 
   const db = drizzle(neon(databaseUrl));
   const valuationAsOf = Date.now();
-  const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const cutoff = new Date(Date.now() - ALERT_LOOKBACK_MS).toISOString().slice(0, 10);
   const due = await db
     .select({
       id: alertSubscriptions.id,
@@ -302,7 +306,7 @@ export async function dispatchFilingAlerts({
   let digestsSent = 0;
   let digestFailures = 0;
   const digestCooldown = new Date(Date.now() - 20 * 60 * 60 * 1000);
-  const digestCutoffDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const digestCutoffDate = new Date(Date.now() - ALERT_LOOKBACK_MS).toISOString().slice(0, 10);
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const subscribers = await db

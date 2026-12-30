@@ -32,6 +32,14 @@ type InsiderFill = Omit<InsiderTrade, "pricePerShare" | "totalValue"> & {
   valueUsd: number;
 };
 
+/** An amended Form 4 (4/A) restates a trade under a new accession, so keep the first filing of it. */
+function withoutRestatedTrades(trades: InsiderTrade[], amendedIds: Set<string>, tradeDates: Map<string, string>): InsiderTrade[] {
+  const key = (trade: InsiderTrade) =>
+    [trade.ticker, trade.insiderName, trade.transactionType, tradeDates.get(trade.id), trade.shares].join("|");
+  const originals = new Set(trades.filter((trade) => !amendedIds.has(trade.id)).map(key));
+  return trades.filter((trade) => !amendedIds.has(trade.id) || !originals.has(key(trade)));
+}
+
 function aggregateInsiderFills(fills: InsiderFill[]): InsiderTrade[] {
   const byId = new Map<string, InsiderFill>();
   for (const fill of fills) {
@@ -82,6 +90,8 @@ export function parseOpenInsiderHtml(
   txType: "Buy" | "Sell"
 ): InsiderTrade[] {
   const fills: InsiderFill[] = [];
+  const amendedIds = new Set<string>();
+  const tradeDates = new Map<string, string>();
   const trs = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)];
 
   for (const tr of trs) {
@@ -128,8 +138,11 @@ export function parseOpenInsiderHtml(
     }
 
     const code = txType === "Buy" ? "P" : "S";
+    const id = `${ticker}:${accessionNumber}:${code}`;
+    if (cellText(rawTds[0]).includes("A")) amendedIds.add(id);
+    tradeDates.set(id, cellText(rawTds[2]).slice(0, 10));
     fills.push({
-      id: `${ticker}:${accessionNumber}:${code}`,
+      id,
       ticker,
       filingDate,
       insiderName: insiderName || "Executive Insider",
@@ -142,7 +155,7 @@ export function parseOpenInsiderHtml(
     });
   }
 
-  return aggregateInsiderFills(fills);
+  return withoutRestatedTrades(aggregateInsiderFills(fills), amendedIds, tradeDates);
 }
 
 async function fetchOpenInsiderBatch(

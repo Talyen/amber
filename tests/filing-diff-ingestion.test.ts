@@ -119,3 +119,37 @@ test("extracts 10-Q prose diffs when a 10-Q is newer than the latest 10-K", asyn
   assert.equal(cacheData.QCO.diffs[0].filingType, "10-Q");
   assert.match(cacheData.QCO.diffs[0].section, /Item 2: MD&A/);
 });
+
+test("a cross-reference before the body heading does not become the risk section", async (t) => {
+  const directory = tempDir(t, "amber-filing-diffs-crossref-");
+  await writeFile(join(directory, "companies.json"), JSON.stringify([
+    { ticker: "XREF", cik: "4", name: "Cross Reference", marketCap: 500, filingDiffs: [] },
+  ]));
+
+  const businessProse = "Our newly launched platform offers customers integrated analytics, liquidity management, payment authorization, merchant onboarding, fraud screening, reporting dashboards and developer tooling across every supported region. ";
+  const tariffRisk = "Recently announced tariff measures covering imported semiconductor components could materially increase procurement costs, compress gross margins, delay customer shipments and require renegotiation of long-term supplier commitments.";
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.includes("/submissions/")) {
+      return Response.json({ filings: { recent: {
+        form: ["10-K", "10-K"],
+        accessionNumber: ["0000000004-26-000001", "0000000004-25-000001"],
+        filingDate: ["2026-02-01", "2025-02-01"],
+        primaryDocument: ["latest.htm", "prior.htm"],
+      } } });
+    }
+    const latest = !url.endsWith("prior.htm");
+    const filler = Array.from({ length: 700 }, (_, index) => `<p>Business detail ${index}: ${"x".repeat(120)}</p>`).join("");
+    return new Response(`
+      <div>Item 1A: Risk Factors</div>
+      <p>Actual results may differ, as described in Item 1A. Risk Factors of this report.</p>
+      ${latest ? `<p>${businessProse}</p>` : ""}${filler}
+      <h2>Item 1A &mdash; Risk Factors</h2>
+      <p>${latest ? tariffRisk : "Our operations face ordinary competitive conditions."}</p>
+    `);
+  });
+
+  await extractFilingDiffs({ directory, databaseUrl: "" });
+  const [diff] = JSON.parse(await readFile(join(directory, "filing-diffs-cache.json"), "utf8")).XREF.diffs;
+  assert.match(diff.currentExcerpt, /^Recently announced tariff measures/);
+  assert.match(diff.headline, /^New tariff disclosure/);
+});

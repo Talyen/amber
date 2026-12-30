@@ -358,6 +358,9 @@ async function run() {
         setWhere: sql`${filingDiffs.filingType} is distinct from excluded.filing_type
           or ${filingDiffs.filingDate} is distinct from excluded.filing_date
           or ${filingDiffs.accessionNumber} is distinct from excluded.accession_number
+          or ${filingDiffs.section} is distinct from excluded.section
+          or ${filingDiffs.category} is distinct from excluded.category
+          or ${filingDiffs.materiality} is distinct from excluded.materiality
           or ${filingDiffs.headline} is distinct from excluded.headline
           or ${filingDiffs.summary} is distinct from excluded.summary
           or ${filingDiffs.priorExcerpt} is distinct from excluded.prior_excerpt
@@ -368,6 +371,9 @@ async function run() {
           filingType: sql`excluded.filing_type`,
           filingDate: sql`excluded.filing_date`,
           accessionNumber: sql`excluded.accession_number`,
+          section: sql`excluded.section`,
+          category: sql`excluded.category`,
+          materiality: sql`excluded.materiality`,
           headline: sql`excluded.headline`,
           summary: sql`excluded.summary`,
           priorExcerpt: sql`excluded.prior_excerpt`,

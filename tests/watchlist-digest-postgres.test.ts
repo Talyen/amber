@@ -22,10 +22,10 @@ test("a watchlist digest does not repeat signals from the previous digest", { sk
   for (const [id, when] of Object.entries(stored)) {
     await client.query(`insert into filing_diffs (id, ticker, filing_type, filing_date, accession_number, section, category,
       materiality, headline, summary, prior_excerpt, current_excerpt, signal_note, created_at)
-      values ($1, 'NVDA', '10-Q', $2, $1, '', '', 'High', $1 || ' diff', '', '', '', '', ${when})`, [id, day(2)]);
+      values ($1, 'NVDA', '10-Q', $2, $1, '', '', 'High', $1 || ' diff', '', '', '', '', ${when})`, [id, day(4)]);
     await client.query(`insert into insider_trades (id, ticker, filing_date, insider_name, insider_title, transaction_type,
       shares, price_per_share, total_value, accession_number, created_at)
-      values ($1, 'NVDA', $2, $1 || ' buyer', 'Director', 'Buy', 1, 1, 1, $1, ${when})`, [id, day(1)]);
+      values ($1, 'NVDA', $2, $1 || ' buyer', 'Director', 'Buy', 1, 1, 1, $1, ${when})`, [id, day(4)]);
   }
 
   const originalNeonFetch = neonConfig.fetchFunction;

@@ -234,11 +234,13 @@ function extractSectionSlice(
   pattern: RegExp,
   maxChars: number
 ): string {
-  const matches = cleanText.matchAll(pattern);
-  const first = matches.next().value;
-  if (!first) return "";
-  // Prefer the body heading over the table of contents.
-  const start = matches.next().value?.index ?? first.index;
+  const matches = [...cleanText.matchAll(pattern)];
+  if (matches.length === 0) return "";
+  // Prose elsewhere can cite the same item, so prefer matches that begin a block.
+  // The first of those is usually the table of contents and the second the body heading.
+  const headings = matches.filter(({ index }) => /(?:^|\n)[ \t]*$/.test(cleanText.slice(Math.max(0, index - 20), index)));
+  const onlyHeading = headings[0] === matches[0] ? undefined : headings[0];
+  const { index: start } = headings[1] ?? onlyHeading ?? matches[1] ?? matches[0];
   return cleanText.slice(start, start + maxChars);
 }
 
@@ -379,7 +381,7 @@ function deterministicProseDiff(
   const chosen = highSignal[0] ?? novelPairs[0];
   if (!chosen) return [];
 
-  const kw = chosen.matchedKeyword ?? "material risk disclosure";
+  const kw = chosen.matchedKeyword ?? "material risk";
   const isConcentration =
     kw.includes("customer") || kw.includes("10%");
   const isCapital =
@@ -620,11 +622,11 @@ export async function extractFilingDiffs({
       const latestClean = htmlToCleanText(latestHtml);
       const priorClean = htmlToCleanText(priorHtml);
 
-      const riskHeading = /item\s+1a\.?\s*risk\s+factors/gi;
+      const riskHeading = /item\s+1a[\s.:\-\u2013]*risk\s+factors/gi;
       const managementHeading =
         latest.form === "10-Q"
-          ? /item\s+2\.?\s*management['’]?s\s+discussion/gi
-          : /item\s+7\.?\s*management['’]?s\s+discussion/gi;
+          ? /item\s+2[\s.:\-\u2013]*management['’]?s\s+discussion/gi
+          : /item\s+7[\s.:\-\u2013]*management['’]?s\s+discussion/gi;
       const managementLabel: "Item 2: MD&A" | "Item 7: MD&A" =
         latest.form === "10-Q" ? "Item 2: MD&A" : "Item 7: MD&A";
       const latestRisk = extractSectionSlice(latestClean, riskHeading, 75_000);
@@ -694,6 +696,9 @@ export async function extractFilingDiffs({
             .onConflictDoUpdate({
               target: filingDiffs.id,
               set: {
+                section: sql`excluded.section`,
+                category: sql`excluded.category`,
+                materiality: sql`excluded.materiality`,
                 headline: sql`excluded.headline`,
                 summary: sql`excluded.summary`,
                 priorExcerpt: sql`excluded.prior_excerpt`,
