@@ -25,6 +25,7 @@ PINS = {
     "fair-value-business-economics-registration.json": "5175507a59c9dc26313fad538bda1e3aa6691d8546b4ea374c0395ac32593426",
     "fair-value-earnings-power-registration.json": "6e9716b800eb2f9fe530e7c323b5bbd416098a36cdcac1e6479d190821ab57b1",
 }
+ACQUIRED = runpy.run_path(str(Path(__file__).with_name("valuation-acquired-growth.py")))
 SHARE_BASIS = runpy.run_path(str(Path(__file__).with_name("valuation-share-basis.py")))
 
 
@@ -308,10 +309,12 @@ def qualify(packets, previous=None):
                              if economics is not None and latest_balance is not None else None)
                 health = CURRENT["balance_sheet_health"](
                     {"annualRecords": annual, "operatingEconomics": economics, "filing": filing}, tree, business_rules)
+            acquisition = None if release or foreign_data else ACQUIRED["acquired_growth"](tree, periods, filing["filed"])
             qualified.append(base | {"filing": filing, "priceUsdPerShare": price,
                 "capitalizationUsd": (cover or {}).get("commonCapitalizationUsd", price * shares["current"]), "comparablePeriods": periods,
                 "dilutedShareEvidence": shares, "netIncomeUsd": net, "signals": signals, "health": health,
                 **({"priceSource": price_source} if price_source else {}),
+                **({"materialAcquisition": acquisition} if acquisition else {}),
                 **({"shareClassEvidence": cover} if cover else {}),
                 **({"foreignFilingEvidence": foreign_data["evidence"]} if foreign_data else {}),
                 **({"operatingIncomeSource": operating_source} if operating_source else {}),

@@ -84,6 +84,15 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
             </div>
           )}
 
+          {value.materialAcquisition && (
+            <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
+              <dt className="font-medium text-[var(--text-muted)]">Acquired growth</dt>
+              <dd className="text-[var(--text-secondary)]">
+                Growth in the year to {shortDate(value.materialAcquisition.through)} includes a large acquisition. This estimate counts purchased sales as if they were organic.
+              </dd>
+            </div>
+          )}
+
           <div className="grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
             <dt className="font-medium text-[var(--text-muted)]">What changes it</dt>
             <dd className="text-[var(--text-secondary)]">

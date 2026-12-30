@@ -7,6 +7,7 @@ import { valueBank } from "./bank-valuation/model.ts";
 import { valueReit } from "./valuation-models/reit-model.ts";
 import type { OfficialValuation } from "./official-valuation.ts";
 
+import type { MaterialAcquisition } from "./operating-valuation/company-shadow.ts";
 import { shocks, type SensitivityEffect } from "./operating-valuation/sensitivities.ts";
 
 const snapshotUrl = "https://raw.githubusercontent.com/Talyen/amber/valuation-data/latest.json";
@@ -14,7 +15,10 @@ const snapshotUrl = "https://raw.githubusercontent.com/Talyen/amber/valuation-da
 export type ValuationSnapshot = {
   schemaVersion: 1;
   operating: Omit<typeof bundledOperatingJson, "valued"> & {
-    valued: (typeof bundledOperatingJson.valued[number] & { sensitivityEffects?: SensitivityEffect[] })[];
+    valued: (typeof bundledOperatingJson.valued[number] & {
+      sensitivityEffects?: SensitivityEffect[];
+      materialAcquisition?: MaterialAcquisition;
+    })[];
   };
   bank: typeof bundledBanksJson;
   reit?: {
@@ -110,6 +114,11 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
         effects.some((effect, i) => !shocks.some(name => name === effect.assumption) ||
           !Number.isFinite(effect.changeUsdPerShare) || (i > 0 && Math.abs(effect.changeUsdPerShare) > Math.abs(effects[i-1].changeUsdPerShare))))) {
       throw new Error("Invalid operating valuation sensitivity.");
+    }
+    const acquisition = row.materialAcquisition;
+    if (acquisition !== undefined && !(/^\d{4}-\d{2}-\d{2}$/.test(acquisition?.from) &&
+        acquisition.from < acquisition.through && acquisition.through === row.filingPeriodEnd)) {
+      throw new Error("Invalid acquisition evidence.");
     }
     for (const target of row.targets) {
       const current = target.futureUsdPerShare / (1 + book.benchmarkRate) ** target.years;

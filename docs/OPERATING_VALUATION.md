@@ -34,6 +34,8 @@ Company pages, the Underpriced screener, Compare, Portfolio Analyzer, exports, e
 
 Check the valuation date, source filing, method, and provisional flag. Companies outside the original large, growing research group have thinner historical evidence.
 
+**Acquired growth:** The forecast does not separate purchased sales from organic growth. When cash paid for businesses over twelve months, or the increase in goodwill, reaches 20% of total assets at the prior-year period end, Amber states this beside the estimate and publishes `materialAcquisition` with the comparison dates. An absent field means no such acquisition was identified in the tagged filing data, which can miss untagged deals and foreign filings. Capping this growth [increased historical price error](../research/valuation/acquired-growth-study.md), so the forecast is unchanged.
+
 ### Deposit-taking banks
 
 1. Start from tangible common equity per share. Preferred equity, goodwill, and other intangibles must all be verified (preferred equity can be reconciled from total equity minus unambiguous common components when corroborated by disclosures; goodwill plus finite-lived intangibles are accepted when indefinite-lived intangibles are absent).

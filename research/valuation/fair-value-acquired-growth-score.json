@@ -1,0 +1,394 @@
+{
+ "schemaVersion": 1,
+ "role": "acquired-growth-development-score",
+ "registrationSha256": "1f73792ccf16cba6b2a23952e44e778ef7306a3ebe467ac81ed4f529f7658f8f",
+ "decision": "Keep the published model. Error rose on the changed cases and on the full roster, so the registered test failed.",
+ "units": "Percentage points of formation price. MAE and RMSE are capitalization-weighted within each date and equally weighted across dates.",
+ "parity": {
+  "comparisons": 542,
+  "maxRelative": 0.0
+ },
+ "roster": {
+  "mae": {
+   "published": 74.877,
+   "revised": 75.3774,
+   "fixed10": 76.0818
+  },
+  "rmse": {
+   "published": 131.4358,
+   "revised": 133.1058
+  },
+  "equalMae": {
+   "published": 87.3379,
+   "revised": 87.899
+  }
+ },
+ "changedCases": {
+  "count": 18,
+  "published": 97.248,
+  "revised": 104.1258,
+  "closer": 8
+ },
+ "cohorts": {
+  "january-2020": {
+   "horizon": 5,
+   "rows": 55,
+   "priced": 30,
+   "mae": {
+    "published": 77.7094,
+    "revised": 77.33,
+    "fixed10": 88.3269
+   },
+   "rmse": {
+    "published": 87.3407,
+    "revised": 86.8886
+   },
+   "equalMae": {
+    "published": 78.6876,
+    "revised": 77.4453
+   }
+  },
+  "march-2020": {
+   "horizon": 5,
+   "rows": 48,
+   "priced": 33,
+   "mae": {
+    "published": 83.2155,
+    "revised": 83.3692,
+    "fixed10": 89.8841
+   },
+   "rmse": {
+    "published": 99.2244,
+    "revised": 99.3061
+   },
+   "equalMae": {
+    "published": 77.7783,
+    "revised": 78.4811
+   }
+  },
+  "june-2021": {
+   "horizon": 5,
+   "rows": 53,
+   "priced": 33,
+   "mae": {
+    "published": 87.8584,
+    "revised": 90.0075,
+    "fixed10": 91.4704
+   },
+   "rmse": {
+    "published": 207.8631,
+    "revised": 216.4807
+   },
+   "equalMae": {
+    "published": 142.2683,
+    "revised": 143.9582
+   }
+  },
+  "december-2021": {
+   "horizon": 3,
+   "rows": 59,
+   "priced": 44,
+   "mae": {
+    "published": 46.4503,
+    "revised": 46.3659,
+    "fixed10": 35.4777
+   },
+   "rmse": {
+    "published": 78.3896,
+    "revised": 78.3551
+   },
+   "equalMae": {
+    "published": 51.281,
+    "revised": 51.0805
+   }
+  },
+  "june-2022": {
+   "horizon": 3,
+   "rows": 61,
+   "priced": 49,
+   "mae": {
+    "published": 79.1516,
+    "revised": 79.8145,
+    "fixed10": 75.2498
+   },
+   "rmse": {
+    "published": 184.3612,
+    "revised": 184.4986
+   },
+   "equalMae": {
+    "published": 86.6743,
+    "revised": 88.5302
+   }
+  }
+ },
+ "cases": [
+  {
+   "cohort": "january-2020",
+   "name": "salesforce.com Inc",
+   "horizon": 5,
+   "price": 182.31,
+   "observed": null,
+   "published": 178.003,
+   "revised": 192.4241,
+   "share": 0.4579
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Linde PLC",
+   "horizon": 5,
+   "price": 203.13,
+   "observed": null,
+   "published": 722.4658,
+   "revised": 261.0339,
+   "share": 2940.9093
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Fidelity National Information Services Inc",
+   "horizon": 5,
+   "price": 143.66,
+   "observed": 81.47,
+   "published": 137.1383,
+   "revised": 173.0143,
+   "share": 1.6167,
+   "publishedErrorPp": 38.7501,
+   "revisedErrorPp": 63.7229
+  },
+  {
+   "cohort": "january-2020",
+   "name": "CVS Health Corp",
+   "horizon": 5,
+   "price": 67.82,
+   "observed": 56.48,
+   "published": 126.7531,
+   "revised": 117.4806,
+   "share": 0.3447,
+   "publishedErrorPp": 103.6171,
+   "revisedErrorPp": 89.9449
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Fiserv Inc",
+   "horizon": 5,
+   "price": 118.61,
+   "observed": 216.04,
+   "published": 335.9709,
+   "revised": 153.052,
+   "share": 2.7975,
+   "publishedErrorPp": 101.1136,
+   "revisedErrorPp": -53.1051
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Boston Scientific Corp",
+   "horizon": 5,
+   "price": 41.87,
+   "observed": 102.36,
+   "published": 53.7398,
+   "revised": 53.9749,
+   "share": 0.2386,
+   "publishedErrorPp": -116.1218,
+   "revisedErrorPp": -115.5604
+  },
+  {
+   "cohort": "march-2020",
+   "name": "salesforce.com Inc",
+   "horizon": 5,
+   "price": 143.98,
+   "observed": null,
+   "published": 144.334,
+   "revised": 153.8219,
+   "share": 0.3996
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Amgen Inc",
+   "horizon": 5,
+   "price": 202.73,
+   "observed": null,
+   "published": 331.3257,
+   "revised": 331.3257,
+   "share": 0.205
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Fidelity National Information Services Inc",
+   "horizon": 5,
+   "price": 121.64,
+   "observed": 74.68,
+   "published": 124.7161,
+   "revised": 152.9284,
+   "share": 1.628,
+   "publishedErrorPp": 41.1346,
+   "revisedErrorPp": 64.3278
+  },
+  {
+   "cohort": "june-2021",
+   "name": "NVIDIA Corp",
+   "horizon": 5,
+   "price": 800.1,
+   "observed": 8003.6,
+   "published": 1420.6791,
+   "revised": 978.9163,
+   "share": 0.3651,
+   "publishedErrorPp": -822.7623,
+   "revisedErrorPp": -877.9757
+  },
+  {
+   "cohort": "june-2021",
+   "name": "AbbVie Inc",
+   "horizon": 5,
+   "price": 112.64,
+   "observed": 251.64,
+   "published": 165.1317,
+   "revised": 166.4754,
+   "share": 0.4195,
+   "publishedErrorPp": -76.8007,
+   "revisedErrorPp": -75.6078
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Intuit Inc",
+   "horizon": 5,
+   "price": 490.17,
+   "observed": 261,
+   "published": 811.132,
+   "revised": 819.677,
+   "share": 0.5102,
+   "publishedErrorPp": 112.2329,
+   "revisedErrorPp": 113.9762
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Gilead Sciences Inc",
+   "horizon": 5,
+   "price": 68.86,
+   "observed": 126.34,
+   "published": 131.8025,
+   "revised": 131.8025,
+   "share": 0.4508,
+   "publishedErrorPp": 7.9327,
+   "revisedErrorPp": 7.9327
+  },
+  {
+   "cohort": "december-2021",
+   "name": "salesforce.com Inc",
+   "horizon": 3,
+   "price": 254.13,
+   "observed": 334.33,
+   "published": 207.3658,
+   "revised": 217.3606,
+   "share": 0.3659,
+   "publishedErrorPp": -49.9603,
+   "revisedErrorPp": -46.0274
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Intuit Inc",
+   "horizon": 3,
+   "price": 643.22,
+   "observed": 628.5,
+   "published": 571.7613,
+   "revised": 591.3935,
+   "share": 0.4034,
+   "publishedErrorPp": -8.821,
+   "revisedErrorPp": -5.7689
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Analog Devices Inc",
+   "horizon": 3,
+   "price": 175.77,
+   "observed": 212.46,
+   "published": 173.9249,
+   "revised": 178.1659,
+   "share": 0.6819,
+   "publishedErrorPp": -21.9236,
+   "revisedErrorPp": -19.5108
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Gilead Sciences Inc",
+   "horizon": 3,
+   "price": 72.61,
+   "observed": 92.37,
+   "published": 123.7306,
+   "revised": 124.1458,
+   "share": 0.3505,
+   "publishedErrorPp": 43.1904,
+   "revisedErrorPp": 43.7622
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Thermo Fisher Scientific Inc",
+   "horizon": 3,
+   "price": 543.28,
+   "observed": 405.46,
+   "published": 619.6235,
+   "revised": 620.2234,
+   "share": 0.2744,
+   "publishedErrorPp": 39.4205,
+   "revisedErrorPp": 39.5309
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Salesforce Inc",
+   "horizon": 3,
+   "price": 165.04,
+   "observed": 272.69,
+   "published": 137.6335,
+   "revised": 143.9578,
+   "share": 0.3341,
+   "publishedErrorPp": -81.8326,
+   "revisedErrorPp": -78.0006
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Advanced Micro Devices Inc",
+   "horizon": 3,
+   "price": 76.47,
+   "observed": 141.9,
+   "published": 122.6094,
+   "revised": 88.6666,
+   "share": 2.2687,
+   "publishedErrorPp": -25.2263,
+   "revisedErrorPp": -69.6135
+  },
+  {
+   "cohort": "june-2022",
+   "name": "S&P Global Inc",
+   "horizon": 3,
+   "price": 337.06,
+   "observed": 527.29,
+   "published": 545.4211,
+   "revised": 459.2524,
+   "share": 2.3327,
+   "publishedErrorPp": 5.3792,
+   "revisedErrorPp": -20.1856
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Intuit Inc",
+   "horizon": 3,
+   "price": 385.44,
+   "observed": 787.63,
+   "published": 655.2108,
+   "revised": 562.9299,
+   "share": 0.5151,
+   "publishedErrorPp": -34.3553,
+   "revisedErrorPp": -58.297
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Analog Devices Inc",
+   "horizon": 3,
+   "price": 146.09,
+   "observed": 238.02,
+   "published": 278.6644,
+   "revised": 180.5381,
+   "share": 0.6782,
+   "publishedErrorPp": 27.8215,
+   "revisedErrorPp": -39.3469
+  }
+ ]
+}

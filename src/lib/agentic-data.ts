@@ -259,6 +259,7 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
     if (shadow.status === "valued") {
       lines.push(`Formation price: $${shadow.formationPriceUsdPerShare.toFixed(2)} per share. Filing period ended ${shadow.filingPeriodEnd}.`);
       if (shadow.provisional) lines.push("The forecast uses provisional earnings-release data.");
+      if (shadow.materialAcquisition) lines.push(`Growth in the year to ${shadow.materialAcquisition.through} includes a large acquisition. The forecast does not separate purchased sales from organic growth.`);
       const official = payload.officialValuation;
       if (official.status === "valued") {
         const discount = official.comparison.discount;

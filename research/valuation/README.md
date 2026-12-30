@@ -16,6 +16,7 @@ Each study stores its frozen inputs, forecasts, outcomes, and scores alongside i
 | Cloud companies across market cycles | [Protocol](cloud-cycle-protocol.md), [2017 continuation](cloud-continuation-study.md) |
 | Semiconductor rebounds | [Protocol](semiconductor-rebound-protocol.md), [results](semiconductor-rebound-results.md) |
 | Anthropic compute scenarios | [Valuation](anthropic-compute.md), [forecast checkpoint](anthropic-compute-checkpoint-2026-12-03.md) |
+| Growth after a material acquisition | [Study](acquired-growth-study.md) |
 | Fair value sensitivity to operating assumptions | [Company comparison](company-comparison-2026-12-03.md) |
 
 ## Replay and sweep commands

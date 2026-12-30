@@ -1,6 +1,6 @@
 import { operatingWithheldReason } from "./operating-valuation/withheld-reason.ts";
 import type { SensitivityEffect } from "./operating-valuation/sensitivities.ts";
-import type { OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
+import type { MaterialAcquisition, OperatingCompanyShadow } from "./operating-valuation/company-shadow.ts";
 import type { BankValuationEstimate } from "./bank-valuation/model.ts";
 import type { ReitValuationEstimate } from "./valuation-models/reit-model.ts";
 
@@ -26,6 +26,7 @@ export type OfficialValuation = Identity & (
       withinResearchUniverse?: boolean;
       formationMarketCapUsd?: number;
       healthStatus?: string;
+      materialAcquisition?: MaterialAcquisition;
       operating?: { referenceRevenueGrowth?: number; annualizedOperatingEarningsPerShare?: number };
       bank?: BankValuationEstimate & { tangibleBookPerShare: number };
       reit?: ReitValuationEstimate & { ffoPerShare: number; ffoGrowthRate: number; dividendPayoutRatio: number };
@@ -72,6 +73,7 @@ export function officialValuation(
     formationMarketCapUsd: operating.capitalizationUsd,
     ...(operating.withinResearchUniverse !== undefined ? { withinResearchUniverse: operating.withinResearchUniverse } : {}),
     ...(operating.healthStatus ? { healthStatus: operating.healthStatus } : {}),
+    ...(operating.materialAcquisition ? { materialAcquisition: operating.materialAcquisition } : {}),
     ...(operating.fiveYearOperatingCheck || operating.scenarioOperatingEarningsPerShare ? {
       operating: {
         ...(operating.fiveYearOperatingCheck ? { referenceRevenueGrowth: operating.fiveYearOperatingCheck.filedSalesGrowth } : {}),

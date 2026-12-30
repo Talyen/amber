@@ -16,6 +16,8 @@ function getBundledUniverseBook(): typeof UniverseBook {
   return cachedUniverseBook;
 }
 
+/** Year-over-year span that contains a business acquisition worth at least 20% of prior total assets. */
+export type MaterialAcquisition = { from: string; through: string };
 type Preview = ReturnType<typeof loadOperatingValuationPreview>;
 type Dated = Pick<Preview, "formationSession" | "cutoffUtc" | "benchmarkRate" | "minimumDiscount">;
 export type OperatingCompanyShadow = Dated & (Preview["valued"][number] | Preview["withheld"][number]) & {
@@ -25,6 +27,7 @@ export type OperatingCompanyShadow = Dated & (Preview["valued"][number] | Previe
   scenarioOperatingEarningsPerShare?: number | null;
   withinResearchUniverse?: boolean;
   healthStatus?: string;
+  materialAcquisition?: MaterialAcquisition;
 };
 type Lookup = (ticker: string, cik: string | number | null | undefined) => OperatingCompanyShadow | undefined;
 

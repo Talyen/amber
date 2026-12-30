@@ -14,6 +14,7 @@ type InputCompany = SensitivityCompany & {
   ticker: string; issuerId: string; name: string; netIncomeUsd: number;
   filing: { accession: string; acceptedAt: string; periodEnd: string };
   secSic: number; health: { pass: boolean; status: string };
+  materialAcquisition?: { from: string; through: string };
 };
 type Universe = FormationPriceInputs<InputCompany> & {
   schemaVersion: number; formation: string; cutoffUtc: string; screened: number;
@@ -85,6 +86,8 @@ for (const company of input.companies) {
     fiveYearOperatingCheck: null, formationPriceUsdPerShare: company.priceUsdPerShare, capitalizationUsd: company.capitalizationUsd,
     filingAcceptedAt: company.filing.acceptedAt, filingPeriodEnd: company.filing.periodEnd, filingAccession: company.filing.accession,
     secSic: company.secSic, withinResearchUniverse, healthStatus: company.health.status,
+    ...(company.materialAcquisition ? { materialAcquisition: {
+      from: company.materialAcquisition.from, through: company.materialAcquisition.through } } : {}),
     modelVersion: "operating-peer-universe-v1", provisional: company.forecastPeerContext === "includingProvisional" });
 }
 valued.sort((a, b) => b.capitalizationUsd - a.capitalizationUsd || a.securityId.localeCompare(b.securityId));

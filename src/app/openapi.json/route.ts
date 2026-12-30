@@ -92,6 +92,10 @@ const officialValuation = {
     filingPeriodEnd: date,
     filingAcceptedAt: { type: "string", format: "date-time" },
     provisional: { type: "boolean" },
+    materialAcquisition: {
+      ...fields({ from: date, through: date }),
+      description: "Present when an acquisition worth at least 20% of prior total assets falls inside the year-over-year comparison. Reported growth then includes purchased sales.",
+    },
   },
 };
 

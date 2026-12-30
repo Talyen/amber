@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "role": "acquired-growth-development-registration",
+  "registeredOn": "2026-12-29",
+  "hypothesis": "Year-over-year growth that follows a material business acquisition includes purchased sales and earnings. Paying for them with cash, debt or shares does not create the above-peer organic growth that the operating model extrapolates.",
+  "signal": "Compare the current fiscal period end with the end of the matching prior-year period. A transaction is material when either trailing twelve-month cash paid for businesses or the increase in the goodwill balance is at least 20% of total assets at the earlier date. Use filings available at formation only. An absent balance or cash-flow fact leaves the company unchanged.",
+  "threshold": 0.2,
+  "thresholdBasis": "SEC Regulation S-X Rule 1-02(w) and Rule 3-05 treat an acquired business as significant above 20% of the registrant's measure. The value was fixed from that rule and was not fitted.",
+  "application": "For a flagged company, cap relative revenue growth, relative operating earnings per share growth and relative diluted share growth at the peer center. Below-peer growth remains a penalty. Peer centers, margins, multiples, blend and cap stay fixed, so only flagged companies change.",
+  "sample": "The five archived broad operating-company formations with development outcomes: January 2020, March 2020 and June 2021 at five years, December 2021 and June 2022 at three years. December 2023 has no opened outcome and is excluded.",
+  "comparison": "Price error in percentage points of formation price for every flagged company with a changed forecast and an observed price, then the full priced roster with capitalization weights inside each date and equal weight across dates.",
+  "decision": "Adopt when mean absolute error does not rise on the changed cases or on the full roster. A failure keeps the published model.",
+  "limits": "The outcomes were opened by earlier studies, the windows overlap and material acquisitions by very large companies are rare. A pass shows consistency with the accounting rationale and does not establish prospective accuracy."
+}

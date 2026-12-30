@@ -4,6 +4,7 @@ import operating from "../src/data/generated/operating-valuation-universe.json" 
 import companies from "../src/data/generated/companies.json" with { type: "json" };
 import bank from "../src/data/generated/bank-valuations.json" with { type: "json" };
 import { getRefreshedValuationPublication, getRefreshedValuationSnapshot, validateValuationSnapshot } from "../src/lib/valuation-snapshot.ts";
+import { officialValuation } from "../src/lib/official-valuation.ts";
 import { getRefreshedOperatingCompanyShadowLookup } from "../src/lib/operating-valuation/company-shadow.ts";
 
 const snapshot = { schemaVersion: 1 as const, operating, bank };
@@ -144,4 +145,16 @@ test("rejects duplicate, nonfinite and out-of-order operating effects before pub
     row.sensitivityEffects = effects;
     assert.throws(() => validateValuationSnapshot(copy), /sensitivity/);
   }
+});
+
+test("a material acquisition reaches the official valuation without changing its numbers", () => {
+  const changed = validateValuationSnapshot(structuredClone(snapshot));
+  const row = changed.operating.valued.find(item => item.ticker === "AAPL")!;
+  const before = officialValuation("AAPL", row.issuerId, getRefreshedOperatingCompanyShadowLookup(changed)("AAPL", row.issuerId));
+  row.materialAcquisition = { from: "2025-09-27", through: row.filingPeriodEnd };
+  const after = officialValuation("AAPL", row.issuerId,
+    getRefreshedOperatingCompanyShadowLookup(validateValuationSnapshot(changed))("AAPL", row.issuerId));
+  assert.deepEqual(after, { ...before, materialAcquisition: row.materialAcquisition });
+  row.materialAcquisition = { from: "2025-09-27", through: "2026-01-01" };
+  assert.throws(() => validateValuationSnapshot(changed), /acquisition evidence/);
 });
