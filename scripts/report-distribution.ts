@@ -7,14 +7,35 @@ if (!url) throw new Error("DATABASE_URL is required.");
 if (!Number.isInteger(days) || days < 1 || days > 365) throw new Error("Choose a range from 1 to 365 days.");
 
 const sql = neon(url);
-const rows = await sql`
+type DistributionRow = { route: string; source: string; event: string; total: number };
+
+// Distribution events moved from Postgres to Vercel metrics, which keep 90 days.
+// Older counts remain in distribution_counts.
+const storedDistribution = await sql`
   SELECT route_group AS route, source_group AS source, event, sum(count)::int AS total
   FROM distribution_counts
   WHERE day >= (now() at time zone 'UTC')::date - ${days - 1}::int
   GROUP BY route_group, source_group, event
-  ORDER BY route_group, source_group, event
-`;
-console.table(rows);
+` as DistributionRow[];
+const { summary: meteredDistribution } = JSON.parse(execFileSync("vercel", [
+  "metrics", "--project", "amber", "--scope", "talyen-s-projects", "--json", "--since", `${Math.min(days, 89)}d`,
+  "--data", JSON.stringify({
+    metrics: { total: { metric: "distribution.events", aggregation: "sum" } },
+    groupBy: ["route", "source", "event"],
+    rowLimit: 500,
+  }),
+], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })) as { summary: DistributionRow[] };
+
+const distribution = new Map<string, DistributionRow>();
+for (const { route, source, event, total } of [...storedDistribution, ...meteredDistribution]) {
+  const key = [route, source, event].join("|");
+  distribution.set(key, { route, source, event, total: total + (distribution.get(key)?.total ?? 0) });
+}
+console.table(
+  [...distribution.values()].sort(
+    (a, b) => a.route.localeCompare(b.route) || a.source.localeCompare(b.source) || a.event.localeCompare(b.event),
+  ),
+);
 
 type UsageRow = { surface: string; operation: string; client: string; outcome: string; total: number };
 

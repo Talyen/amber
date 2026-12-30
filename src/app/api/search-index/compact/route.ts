@@ -10,7 +10,7 @@ export async function GET() {
   const index = await getCompactSearchIndex();
   return NextResponse.json(index, {
     headers: {
-      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+      "Cache-Control": "public, max-age=3600, s-maxage=604800, stale-while-revalidate=604800",
     },
   });
 }

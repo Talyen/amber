@@ -7,12 +7,15 @@ import { getDb } from "@/db";
 import { filingDiffs, insiderTrades } from "@/db/schema";
 import { clearValuationSnapshotMemoryCache } from "@/lib/valuation-snapshot";
 
-async function findRecentlyChangedFilingOrInsiderTickers(): Promise<string[]> {
+async function findRecentlyChangedFilingOrInsiderTickers(): Promise<{
+  filingTickers: string[];
+  insiderTickers: string[];
+}> {
   const db = getDb();
-  if (!db) return [];
+  if (!db) return { filingTickers: [], insiderTickers: [] };
   // Nightly ingestion runs every 24h Tue-Sat. A 28h createdAt window and 2-day
   // filingDate window cover late-day SEC filings and workflow jitter without
-  // re-purging the same market-group buckets for four consecutive nights.
+  // re-purging the same buckets for four consecutive nights.
   const sinceCreated = new Date(Date.now() - 28 * 60 * 60 * 1000);
   const sinceFilingDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   try {
@@ -26,9 +29,12 @@ async function findRecentlyChangedFilingOrInsiderTickers(): Promise<string[]> {
         .from(insiderTrades)
         .where(gte(insiderTrades.filingDate, sinceFilingDate)),
     ]);
-    return [...new Set([...diffRows, ...insiderRows].map((row) => row.ticker))];
+    return {
+      filingTickers: [...new Set(diffRows.map((row) => row.ticker))],
+      insiderTickers: [...new Set(insiderRows.map((row) => row.ticker))],
+    };
   } catch {
-    return [];
+    return { filingTickers: [], insiderTickers: [] };
   }
 }
 
@@ -102,11 +108,32 @@ export async function POST(request: Request) {
   }
 
   if (scope !== "valuations") {
-    const changed = tickers ?? (await findRecentlyChangedFilingOrInsiderTickers());
-    for (const prefix of new Set(changed.map(ticker => ticker[0]))) {
-      revalidateTag(`market-group-${prefix}`, { expire: 0 });
+    const { filingTickers, insiderTickers } = tickers
+      ? { filingTickers: tickers, insiderTickers: tickers }
+      : await findRecentlyChangedFilingOrInsiderTickers();
+    const disclosurePrefixes = new Set([...filingTickers, ...insiderTickers].map((ticker) => ticker[0]));
+    for (const prefix of disclosurePrefixes) {
+      revalidateTag(`market-disclosures-${prefix}`, { expire: 0 });
     }
-    if (!tickers || scope !== "filings") revalidateTag("companies", { expire: 0 });
+    const purgeGlobalCompanies = !tickers || scope !== "filings";
+    if (purgeGlobalCompanies) {
+      revalidateTag("companies", { expire: 0 });
+    } else {
+      for (const prefix of new Set(filingTickers.map((ticker) => ticker[0]))) {
+        revalidateTag(`market-fundamentals-${prefix}`, { expire: 0 });
+      }
+    }
+    // Invalidate only the specific tickers that had new filings or insider trades.
+    // Nightly runs use stale-while-revalidate ("max") so visitors never block on
+    // foreground regeneration; explicit targeted purges expire immediately.
+    const pageProfile = tickers ? { expire: 0 } : "max";
+    for (const ticker of filingTickers) {
+      revalidateTag(`ticker-fundamentals-${ticker}`, pageProfile);
+      revalidateTag(`ticker-filings-${ticker}`, pageProfile);
+    }
+    for (const ticker of insiderTickers) {
+      revalidateTag(`ticker-insiders-${ticker}`, pageProfile);
+    }
     revalidateTag("filings", { expire: 0 });
     revalidateTag("insiders", { expire: 0 });
     revalidateTag("arena", { expire: 0 });

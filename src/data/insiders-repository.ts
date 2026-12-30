@@ -46,7 +46,7 @@ export async function getInsiderTrades(
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
 
-  const disclosures = await marketDisclosures([ticker]);
+  const disclosures = await marketDisclosures([ticker], "insiders");
   const trades = disclosures
     ? (disclosures.get(ticker)?.trades ?? []).map(toInsiderTradeItem)
     : (await getStaticInsiderTrades())[ticker] ?? [];
@@ -129,7 +129,7 @@ export async function getInsiderTradesForTickers(
     return trades.slice(0, limit).map(trade => ({ ...trade, ticker }));
   }
 
-  const disclosures = await marketDisclosures(normalized);
+  const disclosures = await marketDisclosures(normalized, "insiders");
   if (!disclosures && !onlyBuys) return [];
   const fallback = disclosures ? null : await getStaticInsiderTrades();
   const trades = disclosures

@@ -71,21 +71,22 @@ function buildCacheOptions(tags?: readonly string[]) {
 export function sharedCache<Args extends unknown[], T>(
   fn: (...args: Args) => Promise<T>,
   key: string[],
-  options: { revalidate: number; tags?: string[] }
+  options: { revalidate: number; tags?: string[]; detachPageTags?: boolean }
 ): (...args: Args) => Promise<T> {
+  const { detachPageTags = false, ...cacheOptions } = options;
   const callback = Object.assign((...args: Args) => fn(...args), { toString: () => "amber-shared-cache" });
-  const cached = unstable_cache(callback, key, options);
+  const cached = unstable_cache(callback, key, cacheOptions);
   return (...args) => {
     const store = workUnitAsyncStorage.getStore();
-    return store?.type === "unstable-cache"
+    return store && (detachPageTags || store.type === "unstable-cache")
       ? workUnitAsyncStorage.run(
           {
             type: "prerender-legacy",
             phase: store.phase,
             implicitTags: store.implicitTags ?? { tags: [], expirationsByCacheKind: new Map() },
             rootParams: {},
-            revalidate: options.revalidate,
-            expire: options.revalidate,
+            revalidate: cacheOptions.revalidate,
+            expire: cacheOptions.revalidate,
             stale: 0,
             tags: null,
           },
@@ -93,6 +94,26 @@ export function sharedCache<Args extends unknown[], T>(
         )
       : cached(...args);
   };
+}
+
+/**
+ * Registers granular cache tags on the current prerender/ISR page without
+ * creating a separate Data Cache entry for each tag combination.
+ */
+export function attachPageTags(tags: readonly string[]) {
+  if (tags.length === 0) return;
+  const store = workUnitAsyncStorage.getStore();
+  if (!store || !("tags" in store)) return;
+  const collected = store.tags;
+  if (collected === null) {
+    store.tags = [...new Set(tags)];
+    return;
+  }
+  for (const tag of tags) {
+    if (!collected.includes(tag)) {
+      collected.push(tag);
+    }
+  }
 }
 
 const inFlightQueries = new Map<string, Promise<unknown>>();
@@ -115,6 +136,11 @@ export function shareInFlight<T>(key: string[], query: () => Promise<T>): Promis
 export interface CachedDbQueryOptions<T> {
   key: string[];
   tags?: readonly string[];
+  /**
+   * Keeps Data Cache invalidation tags off the rendering page so callers can
+   * attach finer-grained per-entity page tags via attachPageTags().
+   */
+  detachPageTags?: boolean;
   query: (db: AmberDb) => Promise<T>;
   fallback: () => Promise<T> | T;
   /**
@@ -133,6 +159,7 @@ export interface CachedDbQueryOptions<T> {
 export async function cachedDbQuery<T>({
   key,
   tags,
+  detachPageTags = false,
   query,
   fallback,
   fallbackOnNull = false,
@@ -143,7 +170,7 @@ export async function cachedDbQuery<T>({
   const cachedFetch = sharedCache(
     () => shareInFlight(key, () => query(db)),
     key,
-    buildCacheOptions(tags)
+    { ...buildCacheOptions(tags), detachPageTags }
   );
 
   try {

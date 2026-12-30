@@ -2,7 +2,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { cache } from "react";
 import { asc, desc, like } from "drizzle-orm";
 import { annualFinancials, companies, filingDiffs, insiderTrades } from "@/db/schema";
-import { cachedDbQuery, shareInFlight, type AmberDb } from "@/data/db-cache";
+import { attachPageTags, cachedDbQuery, shareInFlight, type AmberDb } from "@/data/db-cache";
 
 type CompanyRow = typeof companies.$inferSelect;
 type AnnualRow = Omit<typeof annualFinancials.$inferSelect, "ticker" | "id" | "sortOrder">;
@@ -61,17 +61,16 @@ async function loadDisclosuresGroup(db: AmberDb, prefix: string): Promise<Map<st
   return out;
 }
 
-// Keep filing-only and social pages independent of daily close invalidations.
-const readFundamentalsGroup = cache((prefix: string, refresh: Refresh) =>
+// One Data Cache entry per letter for fundamentals and one for disclosures.
+// Group tags are detached from the rendering page so a single company's filing
+// or Form 4 trade does not invalidate every other issuer sharing its first letter.
+const readFundamentalsGroup = cache((prefix: string) =>
   cachedDbQuery<Record<string, string> | null>({
-    key: ["amber-market-fundamentals-v1", prefix, refresh],
-    tags: refresh === "social" ? undefined : [
-      ...(refresh === "daily" ? ["companies"] : []),
-      `market-group-${prefix}`,
-    ],
+    key: ["amber-market-fundamentals-v2", prefix],
+    tags: ["companies", `market-fundamentals-${prefix}`],
+    detachPageTags: true,
     // Compress each symbol separately to bound cache transfers while decoding
     // only requested symbols. The cache stores strings, never Date objects.
-    // The three refresh policies store the same rows, so concurrent misses share one query.
     query: db => shareInFlight(["market-fundamentals", prefix], async () =>
       Object.fromEntries((await loadFundamentalsGroup(db, prefix)).map(row => [
         row.issuer.ticker, gzipSync(JSON.stringify(row), { level: 1 }).toString("base64"),
@@ -82,13 +81,22 @@ const readFundamentalsGroup = cache((prefix: string, refresh: Refresh) =>
 
 const readDisclosuresGroup = cache((prefix: string) =>
   cachedDbQuery<Record<string, string> | null>({
-    key: ["amber-market-disclosures-v1", prefix],
-    tags: [`market-group-${prefix}`],
+    key: ["amber-market-disclosures-v2", prefix],
+    tags: [`market-disclosures-${prefix}`],
+    detachPageTags: true,
     query: async db => Object.fromEntries(Array.from(await loadDisclosuresGroup(db, prefix), ([ticker, row]) => [
       ticker, gzipSync(JSON.stringify(row), { level: 1 }).toString("base64"),
     ])),
     fallback: () => null,
   })
+);
+
+const decodeFundamentalsRow = cache((packed: string): MarketFundamentalsRow =>
+  JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString())
+);
+
+const decodeDisclosuresRow = cache((packed: string): MarketDisclosuresRow =>
+  JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString())
 );
 
 function normalizeSymbols(tickers: readonly string[]) {
@@ -102,27 +110,42 @@ export async function marketFundamentals(
   refresh: Refresh = "filings",
 ): Promise<MarketFundamentalsRow[] | null> {
   const { symbols, prefixes } = normalizeSymbols(tickers);
-  const groups = await Promise.all(Array.from(prefixes, prefix => readFundamentalsGroup(prefix, refresh)));
+  const groups = await Promise.all(Array.from(prefixes, prefix => readFundamentalsGroup(prefix)));
   if (groups.some(group => group === null)) return null;
+  if (refresh !== "social") {
+    const tags: string[] = [];
+    if (refresh === "daily") tags.push("companies");
+    for (const symbol of symbols) tags.push(`ticker-fundamentals-${symbol}`);
+    attachPageTags(tags);
+  }
   const rows: MarketFundamentalsRow[] = [];
   for (const group of groups) {
     for (const [ticker, packed] of Object.entries(group ?? {})) {
-      if (symbols.has(ticker)) rows.push(JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString()));
+      if (symbols.has(ticker)) rows.push(decodeFundamentalsRow(packed));
     }
   }
   return rows;
 }
 
+export type DisclosureScope = "all" | "filings" | "insiders";
+
 export async function marketDisclosures(
   tickers: readonly string[],
+  scope: DisclosureScope = "all",
 ): Promise<Map<string, MarketDisclosuresRow> | null> {
   const { symbols, prefixes } = normalizeSymbols(tickers);
   const groups = await Promise.all(Array.from(prefixes, prefix => readDisclosuresGroup(prefix)));
   if (groups.some(group => group === null)) return null;
+  const tags: string[] = [];
+  for (const symbol of symbols) {
+    if (scope === "all" || scope === "filings") tags.push(`ticker-filings-${symbol}`);
+    if (scope === "all" || scope === "insiders") tags.push(`ticker-insiders-${symbol}`);
+  }
+  attachPageTags(tags);
   const rows = new Map<string, MarketDisclosuresRow>();
   for (const group of groups) {
     for (const [ticker, packed] of Object.entries(group ?? {})) {
-      if (symbols.has(ticker)) rows.set(ticker, JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString()));
+      if (symbols.has(ticker)) rows.set(ticker, decodeDisclosuresRow(packed));
     }
   }
   return rows;
@@ -131,12 +154,13 @@ export async function marketDisclosures(
 export async function marketRows(
   tickers: readonly string[],
   refresh: Refresh = "filings",
-  options?: { includeDisclosures?: boolean },
+  options?: { includeDisclosures?: boolean; disclosureScope?: DisclosureScope },
 ): Promise<MarketRow[] | null> {
   const includeDisclosures = options?.includeDisclosures ?? true;
+  const disclosureScope = options?.disclosureScope ?? "filings";
   const [fundamentals, disclosures] = await Promise.all([
     marketFundamentals(tickers, refresh),
-    includeDisclosures ? marketDisclosures(tickers) : Promise.resolve(null),
+    includeDisclosures ? marketDisclosures(tickers, disclosureScope) : Promise.resolve(null),
   ]);
   if (!fundamentals || (includeDisclosures && !disclosures)) return null;
   return fundamentals.map(row => {
@@ -152,9 +176,7 @@ export async function marketRows(
 /** Fills one letter's fundamentals and disclosures for every page that reads them. */
 export async function warmMarketGroup(prefix: string) {
   await Promise.all([
-    readFundamentalsGroup(prefix, "daily"),
-    readFundamentalsGroup(prefix, "filings"),
-    readFundamentalsGroup(prefix, "social"),
+    readFundamentalsGroup(prefix),
     readDisclosuresGroup(prefix),
   ]);
 }

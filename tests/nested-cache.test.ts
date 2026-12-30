@@ -24,7 +24,7 @@ Object.assign(globalThis, { AsyncLocalStorage });
 const require = createRequire(import.meta.url);
 const { workAsyncStorage } = require("next/dist/server/app-render/work-async-storage.external");
 const { workUnitAsyncStorage } = require("next/dist/server/app-render/work-unit-async-storage.external");
-const { cachedDbQuery, cachedDerived } = await import("../src/data/db-cache.ts");
+const { attachPageTags, cachedDbQuery, cachedDerived } = await import("../src/data/db-cache.ts");
 
 const entries = new Map<string, unknown>();
 let stale = false;
@@ -69,4 +69,27 @@ test("a derived entry reads the cached index without adding its tags to the page
   stale = true;
   assert.equal((await renderPage(() => sector("Utilities"))).value, 3, "an expired index is refreshed before it is stored in a new entry");
   assert.equal(queries, 2);
+});
+
+test("detachPageTags keeps coarse Data Cache tags off the page while attachPageTags registers granular tags", async () => {
+  stale = false;
+  let queries = 0;
+  const readGroup = () => cachedDbQuery({
+    key: ["market-group-test", "A"],
+    tags: ["companies", "market-fundamentals-A"],
+    detachPageTags: true,
+    query: async () => { queries++; return { AAPL: 1, ABNB: 2 }; },
+    fallback: () => null,
+  });
+
+  const rendered = await renderPage(async () => {
+    const group = await readGroup();
+    attachPageTags(["ticker-fundamentals-AAPL", "ticker-filings-AAPL", "ticker-fundamentals-AAPL"]);
+    return group?.AAPL ?? null;
+  });
+  assert.deepEqual(rendered, {
+    value: 1,
+    tags: ["ticker-fundamentals-AAPL", "ticker-filings-AAPL"],
+  });
+  assert.equal(queries, 1);
 });

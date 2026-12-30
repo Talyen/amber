@@ -24,9 +24,18 @@ export async function GET(
   { params }: { params: Promise<{ ticker: string }> }
 ) {
   const { ticker } = await params;
+  if (!/^[A-Z0-9.-]{1,10}$/i.test(ticker)) {
+    return new Response("Ticker not found", {
+      status: 404,
+      headers: { "Cache-Control": "public, s-maxage=3600" },
+    });
+  }
   const company = await getCompanyIdentity(ticker);
   if (!company) {
-    return new Response("Ticker not found", { status: 404 });
+    return new Response("Ticker not found", {
+      status: 404,
+      headers: { "Cache-Control": "public, s-maxage=3600" },
+    });
   }
   const [filingDiffs, insiders] = await Promise.all([
     getCompanyFilingDiffs(company.ticker),

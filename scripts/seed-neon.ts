@@ -181,22 +181,42 @@ async function run() {
       continue;
     }
 
+    const nextSector = sql`case when ${companies.cik} = excluded.cik
+      and ${companies.businessFacts}->>'sic' is not null and excluded.business_facts->>'sic' is null
+      then ${companies.sector} else excluded.sector end`;
+    const nextBusinessFacts = sql`case when ${companies.cik} = excluded.cik
+      then nullif(coalesce(${companies.businessFacts}, '{}'::jsonb) ||
+        coalesce(excluded.business_facts, '{}'::jsonb), '{}'::jsonb)
+      else excluded.business_facts end`;
+
     const accepted = insertCompanies.onConflictDoUpdate({
       target: companies.ticker,
       setWhere: sql`(excluded.last_filing_period_end, excluded.last_filing_date) >=
-        (${companies.lastFilingPeriodEnd}, ${companies.lastFilingDate})`,
+        (${companies.lastFilingPeriodEnd}, ${companies.lastFilingDate})
+        and (
+          ${companies.cik} is distinct from excluded.cik
+          or ${companies.name} is distinct from excluded.name
+          or ${companies.exchange} is distinct from excluded.exchange
+          or ${companies.sector} is distinct from (${nextSector})
+          or ${companies.businessFacts} is distinct from (${nextBusinessFacts})
+          or ${companies.tagline} is distinct from excluded.tagline
+          or ${companies.cashAndEquiv} is distinct from excluded.cash_and_equiv
+          or ${companies.totalDebt} is distinct from excluded.total_debt
+          or ${companies.lastFilingType} is distinct from excluded.last_filing_type
+          or ${companies.lastFilingDate} is distinct from excluded.last_filing_date
+          or ${companies.lastFilingPeriodEnd} is distinct from excluded.last_filing_period_end
+          or ${companies.lastFilingAccession} is distinct from excluded.last_filing_accession
+          or ${companies.defaultDcf} is distinct from excluded.default_dcf
+          or ${companies.quarterlyFinancials} is distinct from excluded.quarterly_financials
+          or ${companies.isActive} is distinct from true
+        )`,
       set: {
         cik: sql`excluded.cik`,
         name: sql`excluded.name`,
         exchange: sql`excluded.exchange`,
         // Without an SEC industry code the incoming sector is only a guess from the name.
-        sector: sql`case when ${companies.cik} = excluded.cik
-          and ${companies.businessFacts}->>'sic' is not null and excluded.business_facts->>'sic' is null
-          then ${companies.sector} else excluded.sector end`,
-        businessFacts: sql`case when ${companies.cik} = excluded.cik
-          then nullif(coalesce(${companies.businessFacts}, '{}'::jsonb) ||
-            coalesce(excluded.business_facts, '{}'::jsonb), '{}'::jsonb)
-          else excluded.business_facts end`,
+        sector: nextSector,
+        businessFacts: nextBusinessFacts,
         tagline: sql`excluded.tagline`,
         cashAndEquiv: sql`excluded.cash_and_equiv`,
         totalDebt: sql`excluded.total_debt`,

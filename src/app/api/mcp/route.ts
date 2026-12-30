@@ -53,6 +53,7 @@ export function OPTIONS(request: Request) {
       ...HTTP_HEADERS,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id",
+      "Access-Control-Max-Age": "86400",
     },
   });
 }
@@ -62,7 +63,11 @@ export function GET(request: Request) {
   if (mediaTypeQuality(request.headers.get("accept"), "text/event-stream") > 0) {
     return new Response(null, {
       status: 405,
-      headers: { ...HTTP_HEADERS, Allow: "POST, OPTIONS", "Cache-Control": "public, s-maxage=86400" },
+      headers: {
+        ...HTTP_HEADERS,
+        Allow: "POST, OPTIONS",
+        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+      },
     });
   }
   return NextResponse.json(
@@ -75,7 +80,12 @@ export function GET(request: Request) {
       openapi: `${SITE_URL}/openapi.json`,
       tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
     },
-    { headers: { ...HTTP_HEADERS, "Cache-Control": "public, s-maxage=86400" } }
+    {
+      headers: {
+        ...HTTP_HEADERS,
+        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+      },
+    }
   );
 }
 

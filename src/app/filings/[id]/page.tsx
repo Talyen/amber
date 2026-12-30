@@ -9,7 +9,8 @@ import { CopyMarkdownButton } from "@/components/CopyMarkdownButton";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 
-export const revalidate = 604800;
+// Published SEC filing diffs are immutable once extracted.
+export const revalidate = 2592000;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {

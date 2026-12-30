@@ -36,9 +36,14 @@ export async function warmMarketCaches() {
   await Promise.all([getComparisonEntries(), getTrendingTickers()]);
 
   const tickers = await getFundamentalsIndex();
-  const prefixes = new Set(tickers.map(({ ticker }) => ticker[0]));
-  for (const prefix of prefixes) {
-    await Promise.all([warmMarketGroup(prefix), getFilingPermalinkGroup(prefix)]);
+  const prefixes = Array.from(new Set(tickers.map(({ ticker }) => ticker[0])));
+  const concurrency = 6;
+  for (let i = 0; i < prefixes.length; i += concurrency) {
+    await Promise.all(
+      prefixes
+        .slice(i, i + concurrency)
+        .map((prefix) => Promise.all([warmMarketGroup(prefix), getFilingPermalinkGroup(prefix)])),
+    );
   }
-  return prefixes.size;
+  return prefixes.length;
 }

@@ -33,6 +33,7 @@ export function publicApiOptions() {
     Allow: "GET, HEAD, OPTIONS",
     "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
     "Access-Control-Allow-Headers": "X-API-Version",
+    "Access-Control-Max-Age": "86400",
   } });
 }
 

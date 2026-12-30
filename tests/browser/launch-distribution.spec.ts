@@ -34,11 +34,9 @@ test("records distribution events without a URL or client identifier and honors 
     data, headers: { Origin: origin, "Sec-GPC": "1" },
   })).status()).toBe(204);
 
-  const { rows } = await db.query(`
-    SELECT route_group, event, source_group, count FROM distribution_counts
-    WHERE route_group = 'lenses' AND source_group IN ('claude', 'chatgpt')
-  `);
-  expect(rows).toEqual([{ route_group: "lenses", event: "landing_view", source_group: "claude", count: 1 }]);
+  // Events emit as Vercel custom metrics without writing to Neon Postgres.
+  const { rows } = await db.query(`SELECT count(*)::int AS total FROM distribution_counts`);
+  expect(rows).toEqual([{ total: 0 }]);
 });
 
 test("records completed chart exports and clicks from an embed", async ({ page, context }) => {

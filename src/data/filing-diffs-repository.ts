@@ -239,7 +239,7 @@ export async function getFilingDiffsForTickers(
   const includeExcerpts = options?.includeExcerpts ?? false;
 
   const [disclosures, index] = await Promise.all([
-    marketDisclosures(normalized),
+    marketDisclosures(normalized, "filings"),
     (await import("@/data/repository")).getFundamentalsIndex({ omitGlobalCompaniesTag: true }),
   ]);
   if (disclosures) {
@@ -274,7 +274,7 @@ export async function getCompanyFilingDiffs(rawTicker: string): Promise<FilingDi
   const ticker = rawTicker.trim().toUpperCase();
   if (!ticker) return null;
 
-  const disclosures = await marketDisclosures([ticker]);
+  const disclosures = await marketDisclosures([ticker], "filings");
   if (disclosures) {
     const data = disclosures.get(ticker);
     if (data) return data.filings.map(diff => toFilingDiffItem(diff));
