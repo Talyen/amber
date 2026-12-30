@@ -1,0 +1,132 @@
+{
+ "schemaVersion": 1,
+ "role": "bank-return-persistence-pooled-score",
+ "registrationSha256": "c91a562f31fdecd40842ecda96b85ac60b777a5825bf32f308b7f983df751d54",
+ "decision": "Keep bank-equity-v3. The new-bank gate failed: error on banks with $2 billion to $10 billion of assets rose from 4.535 to 4.554 points.",
+ "units": "ROTCE as a fraction. The price gate was not scored because an earlier gate had already failed.",
+ "estimate": {
+  "observations": 428,
+  "banks": 86,
+  "leastSquares": 0.611,
+  "publishedMae": 0.0509,
+  "revisedMae": 0.0497,
+  "persistence": 0.6
+ },
+ "newYear": {
+  "observations": 79,
+  "banks": 79,
+  "leastSquares": 0.6775,
+  "publishedMae": 0.045,
+  "revisedMae": 0.0418
+ },
+ "newBanks": {
+  "observations": 764,
+  "banks": 164,
+  "leastSquares": 0.2615,
+  "publishedMae": 0.04535,
+  "revisedMae": 0.04554,
+  "byYear": {
+   "2012": {
+    "observations": 9,
+    "banks": 9,
+    "leastSquares": 0.1468,
+    "publishedMae": 0.0203,
+    "revisedMae": 0.0282
+   },
+   "2013": {
+    "observations": 80,
+    "banks": 80,
+    "leastSquares": -0.0154,
+    "publishedMae": 0.0471,
+    "revisedMae": 0.0492
+   },
+   "2014": {
+    "observations": 88,
+    "banks": 88,
+    "leastSquares": 0.2366,
+    "publishedMae": 0.0383,
+    "revisedMae": 0.0384
+   },
+   "2015": {
+    "observations": 94,
+    "banks": 94,
+    "leastSquares": 0.339,
+    "publishedMae": 0.0324,
+    "revisedMae": 0.0325
+   },
+   "2016": {
+    "observations": 94,
+    "banks": 94,
+    "leastSquares": 0.1423,
+    "publishedMae": 0.0451,
+    "revisedMae": 0.0454
+   },
+   "2017": {
+    "observations": 98,
+    "banks": 98,
+    "leastSquares": -0.0369,
+    "publishedMae": 0.0494,
+    "revisedMae": 0.0504
+   },
+   "2018": {
+    "observations": 99,
+    "banks": 99,
+    "leastSquares": 0.178,
+    "publishedMae": 0.049,
+    "revisedMae": 0.049
+   },
+   "2019": {
+    "observations": 102,
+    "banks": 102,
+    "leastSquares": 0.5866,
+    "publishedMae": 0.0519,
+    "revisedMae": 0.0512
+   },
+   "2020": {
+    "observations": 100,
+    "banks": 100,
+    "leastSquares": 0.7132,
+    "publishedMae": 0.0506,
+    "revisedMae": 0.0489
+   }
+  }
+ },
+ "withoutOutcome": {
+  "2012": {
+   "formed": 44,
+   "missing": 9
+  },
+  "2013": {
+   "formed": 54,
+   "missing": 8
+  },
+  "2014": {
+   "formed": 56,
+   "missing": 9
+  },
+  "2015": {
+   "formed": 60,
+   "missing": 9
+  },
+  "2016": {
+   "formed": 67,
+   "missing": 13
+  },
+  "2017": {
+   "formed": 71,
+   "missing": 14
+  },
+  "2018": {
+   "formed": 84,
+   "missing": 17
+  },
+  "2019": {
+   "formed": 92,
+   "missing": 21
+  },
+  "2020": {
+   "formed": 101,
+   "missing": 22
+  }
+ }
+}

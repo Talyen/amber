@@ -1,0 +1,489 @@
+{
+ "schemaVersion": 1,
+ "role": "noncontrolling-interest-development-score",
+ "registrationSha256": "bd2e6c105b94dad43d4e2878fbe5c18d282430cb4efdb2d682a7bb8ab05e6ffa",
+ "decision": "Adopt. Error fell on the directly changed cases and on the full roster.",
+ "units": "Percentage points of formation price. Roster figures are capitalization-weighted within each date and equally weighted across dates.",
+ "parity": {
+  "comparisons": 542,
+  "maxRelative": 4.440892098500626e-16
+ },
+ "directlyChanged": {
+  "count": 29,
+  "published": 68.447,
+  "revised": 67.9022,
+  "closer": 16,
+  "signedPublished": -36.2032,
+  "signedRevised": -36.6177,
+  "issuers": 11
+ },
+ "atLeast5Pct": {
+  "count": 5,
+  "published": 41.2718,
+  "revised": 39.0552,
+  "closer": 4,
+  "signedPublished": 28.307,
+  "signedRevised": 25.2952
+ },
+ "roster": {
+  "published": 74.877,
+  "revised": 74.7808,
+  "fixed10": 76.0818
+ },
+ "rosterSigned": {
+  "published": -39.986,
+  "revised": -39.7218,
+  "fixed10": -48.5527
+ },
+ "cohorts": {
+  "january-2020": {
+   "horizon": 5,
+   "priced": 30,
+   "mae": {
+    "published": 77.7094,
+    "revised": 77.4091,
+    "fixed10": 88.3269
+   },
+   "signed": {
+    "published": -46.4518,
+    "revised": -45.6228,
+    "fixed10": -60.4139
+   }
+  },
+  "march-2020": {
+   "horizon": 5,
+   "priced": 33,
+   "mae": {
+    "published": 83.2155,
+    "revised": 83.0723,
+    "fixed10": 89.8841
+   },
+   "signed": {
+    "published": -63.6773,
+    "revised": -63.502,
+    "fixed10": -72.5691
+   }
+  },
+  "june-2021": {
+   "horizon": 5,
+   "priced": 33,
+   "mae": {
+    "published": 87.8584,
+    "revised": 87.8401,
+    "fixed10": 91.4704
+   },
+   "signed": {
+    "published": -25.2231,
+    "revised": -25.0746,
+    "fixed10": -41.2751
+   }
+  },
+  "december-2021": {
+   "horizon": 3,
+   "priced": 44,
+   "mae": {
+    "published": 46.4503,
+    "revised": 46.5088,
+    "fixed10": 35.4777
+   },
+   "signed": {
+    "published": -5.4792,
+    "revised": -5.4366,
+    "fixed10": -7.3789
+   }
+  },
+  "june-2022": {
+   "horizon": 3,
+   "priced": 49,
+   "mae": {
+    "published": 79.1516,
+    "revised": 79.074,
+    "fixed10": 75.2498
+   },
+   "signed": {
+    "published": -59.0986,
+    "revised": -58.973,
+    "fixed10": -61.1264
+   }
+  }
+ },
+ "cases": [
+  {
+   "cohort": "january-2020",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 5,
+   "share": {
+    "current": 0.007,
+    "prior": 0.0215
+   },
+   "published": -103.5912,
+   "revised": -99.4542,
+   "fixed10": -96.1592
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 5,
+   "share": {
+    "current": 0.0113,
+    "prior": 0.0105
+   },
+   "published": -165.6127,
+   "revised": -164.5195,
+   "fixed10": -159.6743
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Fidelity National Information Services Inc",
+   "issuer": "0001136893",
+   "horizon": 5,
+   "share": {
+    "current": 0.0128,
+    "prior": 0.0263
+   },
+   "published": 38.7501,
+   "revised": 38.7476,
+   "fixed10": 104.3407
+  },
+  {
+   "cohort": "january-2020",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 5,
+   "share": {
+    "current": 0.0505,
+    "prior": 0.0568
+   },
+   "published": 22.7875,
+   "revised": 22.2371,
+   "fixed10": -16.4624
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Fiserv Inc",
+   "issuer": "0000798354",
+   "horizon": 5,
+   "share": {
+    "current": 0.0722,
+    "prior": 0
+   },
+   "published": 101.1136,
+   "revised": 92.1568,
+   "fixed10": -21.0922
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Air Products & Chemicals Inc",
+   "issuer": "0000002969",
+   "horizon": 5,
+   "share": {
+    "current": 0.0237,
+    "prior": 0.0209
+   },
+   "published": 47.0959,
+   "revised": 47.3309,
+   "fixed10": 20.6044
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 5,
+   "share": {
+    "current": 0.0156,
+    "prior": 0.0232
+   },
+   "published": -89.9588,
+   "revised": -89.043,
+   "fixed10": -70.748
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 5,
+   "share": {
+    "current": 0.0126,
+    "prior": 0.01
+   },
+   "published": -190.6671,
+   "revised": -191.2733,
+   "fixed10": -170.6503
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Fidelity National Information Services Inc",
+   "issuer": "0001136893",
+   "horizon": 5,
+   "share": {
+    "current": 0.0052,
+    "prior": 0.024
+   },
+   "published": 41.1346,
+   "revised": 40.7699,
+   "fixed10": 99.6567
+  },
+  {
+   "cohort": "march-2020",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 5,
+   "share": {
+    "current": 0.0558,
+    "prior": 0.0584
+   },
+   "published": -32.4121,
+   "revised": -34.3999,
+   "fixed10": -46.2944
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Procter & Gamble Co/The",
+   "issuer": "0000080424",
+   "horizon": 5,
+   "share": {
+    "current": 0,
+    "prior": 0.0116
+   },
+   "published": 17.4635,
+   "revised": 18.9103,
+   "fixed10": 52.3724
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 5,
+   "share": {
+    "current": 0.0117,
+    "prior": 0.0161
+   },
+   "published": -62.6948,
+   "revised": -62.0141,
+   "fixed10": -79.8935
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 5,
+   "share": {
+    "current": 0.0078,
+    "prior": 0.0119
+   },
+   "published": -70.1332,
+   "revised": -69.4711,
+   "fixed10": -75.3758
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Oracle Corp",
+   "issuer": "0001341439",
+   "horizon": 5,
+   "share": {
+    "current": 0.0118,
+    "prior": 0.0118
+   },
+   "published": -34.4564,
+   "revised": -34.848,
+   "fixed10": -27.2198
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Intuitive Surgical Inc",
+   "issuer": "0001035267",
+   "horizon": 5,
+   "share": {
+    "current": 0.0205,
+    "prior": 0.0085
+   },
+   "published": 1.5312,
+   "revised": -0.7236,
+   "fixed10": 31.322
+  },
+  {
+   "cohort": "june-2021",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 5,
+   "share": {
+    "current": 0.049,
+    "prior": 0.0548
+   },
+   "published": 38.9941,
+   "revised": 38.272,
+   "fixed10": 61.8282
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Fidelity National Information Services Inc",
+   "issuer": "0001136893",
+   "horizon": 5,
+   "share": {
+    "current": 0.0303,
+    "prior": 0.0278
+   },
+   "published": 75.1858,
+   "revised": 75.3413,
+   "fixed10": 133.6069
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Tesla Inc",
+   "issuer": "0001318605",
+   "horizon": 3,
+   "share": {
+    "current": 0.0205,
+    "prior": 0.047
+   },
+   "published": -12.5954,
+   "revised": -13.3163,
+   "fixed10": 18.4574
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 3,
+   "share": {
+    "current": 0.0124,
+    "prior": 0.0105
+   },
+   "published": -49.5316,
+   "revised": -49.8782,
+   "fixed10": -28.3004
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 3,
+   "share": {
+    "current": 0.0047,
+    "prior": 0.0114
+   },
+   "published": -71.1353,
+   "revised": -70.457,
+   "fixed10": -54.2315
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Intuitive Surgical Inc",
+   "issuer": "0001035267",
+   "horizon": 3,
+   "share": {
+    "current": 0.0151,
+    "prior": 0.0092
+   },
+   "published": -22.2726,
+   "revised": -23.3081,
+   "fixed10": -12.1714
+  },
+  {
+   "cohort": "december-2021",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 3,
+   "share": {
+    "current": 0.0591,
+    "prior": 0.0456
+   },
+   "published": 11.0518,
+   "revised": 8.2101,
+   "fixed10": 27.5695
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Tesla Inc",
+   "issuer": "0001318605",
+   "horizon": 3,
+   "share": {
+    "current": 0,
+    "prior": 0.0438
+   },
+   "published": -11.4688,
+   "revised": -11.6145,
+   "fixed10": -8.4135
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Verizon Communications Inc",
+   "issuer": "0000732712",
+   "horizon": 3,
+   "share": {
+    "current": 0.0168,
+    "prior": 0.0171
+   },
+   "published": 67.0474,
+   "revised": 66.6336,
+   "fixed10": 47.8389
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 3,
+   "share": {
+    "current": 0.0106,
+    "prior": 0.0078
+   },
+   "published": -92.0123,
+   "revised": -92.3669,
+   "fixed10": -73.4473
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 3,
+   "share": {
+    "current": 0.0092,
+    "prior": 0.0117
+   },
+   "published": -132.6861,
+   "revised": -132.9559,
+   "fixed10": -108.1732
+  },
+  {
+   "cohort": "june-2022",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 3,
+   "share": {
+    "current": 0.0338,
+    "prior": 0.049
+   },
+   "published": 5.3792,
+   "revised": 5.0159,
+   "fixed10": -23.338
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Oracle Corp",
+   "issuer": "0001341439",
+   "horizon": 3,
+   "share": {
+    "current": 0.0168,
+    "prior": 0.0118
+   },
+   "published": -202.7656,
+   "revised": -203.0432,
+   "fixed10": -179.8097
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Intuitive Surgical Inc",
+   "issuer": "0001035267",
+   "horizon": 3,
+   "share": {
+    "current": 0.0093,
+    "prior": 0.0205
+   },
+   "published": -173.4345,
+   "revised": -172.8521,
+   "fixed10": -137.6439
+  }
+ ]
+}

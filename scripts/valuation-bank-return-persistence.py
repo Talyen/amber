@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ANCHOR, CEILING = 0.11, 0.25
-YEARS = range(2009, 2025)
+YEARS = range(2009, 2026)
 PREFERRED = ("PreferredStockValue", "PreferredStockValueOutstanding", "PreferredStockIncludingAdditionalPaidInCapitalNetOfDiscount")
 INTANGIBLES = ("IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet")
 BALANCES = ("Deposits", "Assets", "StockholdersEquity", "Goodwill", *PREFERRED, *INTANGIBLES)
@@ -64,10 +64,10 @@ def rotce(rows, cik, year):
     return current["income"] / ((current["tangible"] + prior["tangible"]) / 2)
 
 
-def observations(rows, years, minimum_assets=10e9):
+def observations(rows, years, minimum_assets=10e9, below_assets=float("inf")):
     found = []
     for cik, year in sorted(rows):
-        if year not in years or rows[cik, year]["assets"] < minimum_assets:
+        if year not in years or not minimum_assets <= rows[cik, year]["assets"] < below_assets:
             continue
         history = [rotce(rows, cik, year - back) for back in range(3)]
         outcome = rotce(rows, cik, year + 5)
@@ -99,9 +99,37 @@ def study(cache):
                         "meanOutcome": sum(row["outcome"] for row in holdout) / len(holdout)}}
 
 
+def rounded(rate):
+    return round(round(min(1, max(0, rate)) / 0.05) * 0.05, 2)
+
+
+def compare(sample, published, revised):
+    return {"observations": len(sample), "banks": len({row["cik"] for row in sample}), "leastSquares": persistence(sample),
+            "publishedMae": error(sample, published), "revisedMae": error(sample, revised)}
+
+
+def pooled_study(cache, published=0.35):
+    """Fit every formation year with a known outcome by 2024, then check a new year and smaller banks."""
+    rows = bank_years(cache)
+    fit = observations(rows, range(2012, 2020))
+    rate = rounded(persistence(fit))
+    new_year = observations(rows, [2020])
+    smaller = observations(rows, range(2012, 2021), 2e9, 10e9)
+    formed = lambda year: [cik for cik, item in rows if item == year and rows[cik, year]["assets"] >= 10e9
+                           and None not in [rotce(rows, cik, year - back) for back in range(3)]]
+    return {"estimate": {**compare(fit, published, rate), "persistence": rate},
+            "newYear": compare(new_year, published, rate),
+            "newBanks": {**compare(smaller, published, rate),
+                         "byYear": {year: compare(group, published, rate) for year in range(2012, 2021)
+                                    if (group := [row for row in smaller if row["year"] == year])}},
+            "withoutOutcome": {year: {"formed": len(formed(year)), "missing": sum(rotce(rows, cik, year + 5) is None for cik in formed(year))}
+                               for year in range(2012, 2021)}}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, help="Directory for saved SEC responses")
+    parser.add_argument("--pooled", action="store_true", help="Run the December 30 pooled test instead of the original study")
     arguments = parser.parse_args()
     arguments.cache.mkdir(parents=True, exist_ok=True)
-    print(json.dumps(study(arguments.cache), indent=2))
+    print(json.dumps((pooled_study if arguments.pooled else study)(arguments.cache), indent=2))

@@ -25,6 +25,12 @@ class BankReturnPersistence(unittest.TestCase):
         self.assertEqual(STUDY["observations"](small, [2012]), [])
         self.assertEqual(STUDY["observations"](gap, [2012]), [])
 
+    def test_a_smaller_bank_sample_excludes_the_upper_bound(self):
+        rows = {(cik, year): {"assets": assets, "tangible": 1e8, "income": 1e7}
+                for cik, assets in ((1, 5e9), (2, 10e9)) for year in range(2009, 2018)}
+        self.assertEqual([row["cik"] for row in STUDY["observations"](rows, [2012], 2e9, 10e9)], [1])
+        self.assertEqual([row["cik"] for row in STUDY["observations"](rows, [2012])], [2])
+
 
 if __name__ == "__main__":
     unittest.main()

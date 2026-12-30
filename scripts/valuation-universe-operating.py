@@ -27,6 +27,7 @@ PINS = {
 }
 ACQUIRED = runpy.run_path(str(Path(__file__).with_name("valuation-acquired-growth.py")))
 PRO_FORMA = runpy.run_path(str(Path(__file__).with_name("valuation-pro-forma-growth.py")))
+OUTSIDE = runpy.run_path(str(Path(__file__).with_name("valuation-noncontrolling-interest.py")))
 SHARE_BASIS = runpy.run_path(str(Path(__file__).with_name("valuation-share-basis.py")))
 
 
@@ -88,7 +89,7 @@ def shares_after_splits(filing, shares, splits, ratio_change):
         return None
     scale = math.prod(event["newPerOld"] for event in remaining)
     return {**shares, "current": shares["current"] * scale, "prior": shares["prior"] * scale,
-            "splitEvidence": splits}
+            "splitScale": scale, "splitEvidence": splits}
 
 
 def qualify(packets, previous=None):
@@ -295,6 +296,9 @@ def qualify(packets, previous=None):
             if reason:
                 excluded.append(base | {"reason": reason})
                 continue
+            outside = None
+            if not release and not foreign_data:
+                periods, shares, outside = OUTSIDE["parent_basis"](tree, periods, shares, filing)
             signals = POWER["signals"](periods, terms)
             if release:
                 health = {"status": "provisional-earnings-release", "pass": False}
@@ -320,6 +324,7 @@ def qualify(packets, previous=None):
                 "capitalizationUsd": (cover or {}).get("commonCapitalizationUsd", price * shares["current"]), "comparablePeriods": periods,
                 "dilutedShareEvidence": shares, "netIncomeUsd": net, "signals": signals, "health": health,
                 **({"priceSource": price_source} if price_source else {}),
+                **({"noncontrollingInterest": outside} if outside else {}),
                 **({"materialAcquisition": acquisition} if acquisition else {}),
                 **({"shareClassEvidence": cover} if cover else {}),
                 **({"foreignFilingEvidence": foreign_data["evidence"]} if foreign_data else {}),
