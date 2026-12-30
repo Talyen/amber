@@ -198,9 +198,10 @@ def qualify(packets, previous=None):
                     periods, shares, net = (foreign_data[key] for key in ("periods", "shares", "net"))
                     exposure = {}
             else:
-                cover = COVERS["verified_cover"](packet, manifest, row, filing) if len(matches) != 1 else None
+                # Reviewed evidence comes first because it can include a claim issued after the cover was filed.
+                cover = REVIEWED["common_equity"](packet, manifest, row, filing, matches, source) if len(matches) != 1 else None
                 if len(matches) != 1 and cover is None:
-                    cover = REVIEWED["common_equity"](packet, manifest, row, filing, matches, source)
+                    cover = COVERS["verified_cover"](packet, manifest, row, filing, {item["ticker"] for item in matches})
                 if len(matches) != 1 and cover is None:
                     excluded.append(base | {"reason": "multiple-listed-share-classes"})
                     continue
@@ -219,6 +220,8 @@ def qualify(packets, previous=None):
                     shares = SHARE_BASIS["listed_class_shares"](instance, cik, ticker, filing, periods, tree)
                     if shares:
                         shares["filingEvidence"] = calculation_source["instance"]
+                if shares and not COVERS["covers_every_class"](cover, shares["current"]):
+                    shares = None
             if exposure:
                 result, = FINANCE["route_companies"]([{"sic": sic, "businessFacts": exposure}])
                 route = result["route"]

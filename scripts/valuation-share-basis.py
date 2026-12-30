@@ -87,10 +87,28 @@ def listed_class_shares(instance, issuer, ticker, filing, periods, tree):
     listed = {contexts[item.get("contextRef")][0] for item in document.findall("{*}TradingSymbol")
               if item.get("contextRef") in contexts
               and (item.text or "").strip().upper().replace(".", "-") == ticker}
-    if len(listed) != 1:
+    if len(listed) > 1:
         return None
-    member, = listed
+    if not listed:
+        # A cover with one listed security usually names its symbol without a class.
+        # Then the class whose own diluted EPS accounts for all net income is the only candidate.
+        symbols = {(item.text or "").strip().upper().replace(".", "-") for item in document.findall("{*}TradingSymbol")
+                   if item.get("contextRef") not in contexts}
+        if ticker not in symbols:
+            return None
+        listed = {member for member, _, _ in contexts.values()}
+    matches = [match for member in sorted(listed) if (match := class_receipts(document, contexts, member, filing, periods, tree))]
+    if len(matches) != 1:
+        return None
+    member, receipts = matches[0]
+    current, prior = receipts["current"]["reportedShares"], receipts["prior"]["reportedShares"]
+    return {"accession": filing["accession"], "current": current, "prior": prior,
+            "logShareGrowth": math.log(current / prior),
+            "classEvidence": {"class": member, "periods": receipts}}
 
+
+def class_receipts(document, contexts, member, filing, periods, tree):
+    """Reconcile one class's diluted shares and EPS with consolidated net income in both periods."""
     def reported(tag, span):
         values = set()
         for item in document.findall("{*}" + tag):
@@ -119,10 +137,7 @@ def listed_class_shares(instance, issuer, ticker, filing, periods, tree):
         if abs(earnings / shares[0] - eps[0]) > tolerance:
             return None
         receipts[term] = {"reportedShares": shares[0], "dilutedEps": eps[0], "earningsUsd": earnings}
-    current, prior = receipts["current"]["reportedShares"], receipts["prior"]["reportedShares"]
-    return {"accession": filing["accession"], "current": current, "prior": prior,
-            "logShareGrowth": math.log(current / prior),
-            "classEvidence": {"class": member, "periods": receipts}}
+    return member, receipts
 
 
 def share_unit_evidence(tree, filing, periods, shares):

@@ -16,7 +16,7 @@ Each study stores its frozen inputs, forecasts, outcomes, and scores alongside i
 | Cloud companies across market cycles | [Protocol](cloud-cycle-protocol.md), [2017 continuation](cloud-continuation-study.md) |
 | Semiconductor rebounds | [Protocol](semiconductor-rebound-protocol.md), [results](semiconductor-rebound-results.md) |
 | Anthropic compute scenarios | [Valuation](anthropic-compute.md), [forecast checkpoint](anthropic-compute-checkpoint-2026-12-03.md) |
-| Growth after a material acquisition | [Growth cap](acquired-growth-study.md), [pro forma growth](pro-forma-growth-study.md) |
+| Growth after a material acquisition | [Growth cap](acquired-growth-study.md), [pro forma growth](pro-forma-growth-study.md), [deals inside the prior period](acquisition-window-study.md) |
 | Dividends inside the 10% return | [Study](dividend-return-study.md) |
 | How fast bank returns fade | [Study](bank-return-persistence-study.md), [pooled rate](bank-return-persistence-pooled-study.md) |
 | Profit that belongs to outside owners | [Study](noncontrolling-interest-study.md) |

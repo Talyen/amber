@@ -39,6 +39,19 @@ class AcquiredGrowthTest(unittest.TestCase):
         self.assertIsNone(acquired_growth(facts(Assets=ASSETS, Goodwill=late), PERIODS, FILED))
         self.assertIsNone(acquired_growth(facts(Goodwill=[(None, "2026-09-30", 900, FILED)]), PERIODS, FILED))
 
+    def test_a_deal_partway_through_the_prior_period_is_flagged(self):
+        periods = {"current": {"end": "2026-09-30"}, "prior": {"start": "2024-10-01", "end": "2025-09-30"}}
+        def deal(after, opening=1000):
+            return facts(Assets=[(None, "2024-09-30", opening, "2024-11-01"), (None, "2025-09-30", 5000, "2025-11-01")],
+                         Goodwill=[(None, "2024-09-30", 100, "2024-11-01"), (None, "2025-09-30", after, "2025-11-01"),
+                                   (None, "2026-09-30", after, FILED)])
+        found = acquired_growth(deal(300), periods, FILED)
+        self.assertEqual((found["from"], found["through"], found["shareOfPriorAssets"]), ("2024-09-30", "2026-09-30", 0.2))
+        self.assertTrue(found["insidePriorPeriod"])
+        self.assertIsNone(acquired_growth(deal(299), periods, FILED))
+        self.assertIsNone(acquired_growth(deal(300, opening=0), periods, FILED))
+        self.assertIsNone(acquired_growth(deal(300), PERIODS, FILED))
+
 
 if __name__ == "__main__":
     unittest.main()

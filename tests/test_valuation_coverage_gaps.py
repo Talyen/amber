@@ -43,7 +43,7 @@ class ListedClassShares(unittest.TestCase):
     periods = {"current": {"start": "2025-10-01", "end": "2026-09-30"},
                "prior": {"start": "2024-10-01", "end": "2025-09-30"}}
 
-    def shares(self, prior_eps="10.20", symbol="V", dimension="us-gaap:StatementClassOfStockAxis"):
+    def shares(self, prior_eps="10.20", symbol="V", dimension="us-gaap:StatementClassOfStockAxis", cover="a1"):
         def context(name, member, span):
             return (f'<context id="{name}"><entity><identifier>0001403161</identifier><segment>'
                     f'<explicitMember dimension="{dimension}">{member}</explicitMember></segment></entity>'
@@ -52,7 +52,8 @@ class ListedClassShares(unittest.TestCase):
             context("a1", "us-gaap:CommonClassAMember", self.periods["current"]),
             context("a0", "us-gaap:CommonClassAMember", self.periods["prior"]),
             context("c1", "us-gaap:CommonClassCMember", self.periods["current"]),
-            f'<TradingSymbol contextRef="a1">{symbol}</TradingSymbol>',
+            '<context id="d"><entity><identifier>0001403161</identifier></entity></context>',
+            f'<TradingSymbol contextRef="{cover}">{symbol}</TradingSymbol>',
             *(f'<WeightedAverageNumberOfDilutedSharesOutstanding contextRef="{ref}" decimals="-6">{count}'
               '</WeightedAverageNumberOfDilutedSharesOutstanding>'
               for ref, count in (("a1", 1907000000), ("a0", 1966000000), ("c1", 12000000))),
@@ -68,6 +69,11 @@ class ListedClassShares(unittest.TestCase):
         result = self.shares()
         self.assertEqual((result["current"], result["prior"]), (1907000000, 1966000000))
         self.assertEqual(result["classEvidence"]["class"], "us-gaap:CommonClassAMember")
+
+    def test_symbol_without_a_class_uses_the_only_class_that_covers_net_income(self):
+        self.assertEqual(self.shares(cover="d"), self.shares())
+        self.assertIsNone(self.shares(cover="d", symbol="VV"))
+        self.assertIsNone(self.shares(cover="d", prior_eps="9.10"))
 
     def test_partial_or_unidentified_class_is_rejected(self):
         self.assertIsNone(self.shares(prior_eps="9.10"))

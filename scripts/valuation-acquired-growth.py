@@ -1,6 +1,6 @@
 """Flag reported growth that follows a material business acquisition."""
 
-from datetime import date
+from datetime import date, timedelta
 import json
 from pathlib import Path
 
@@ -49,8 +49,31 @@ def trailing_cash_paid(facts, tag, end, filed):
     return current + year[3] - (earlier[3] if earlier else 0)
 
 
+def deal_inside_prior_period(facts, periods, filed):
+    """Return evidence when a deal closed partway through the prior period, which then holds only part of its sales."""
+    start = periods["prior"].get("start")
+    if not start:
+        return None
+    opening = (date.fromisoformat(start) - timedelta(days=1)).isoformat()
+    assets = balance(facts, "Assets", opening, filed)
+    after = balance(facts, "Goodwill", periods["prior"]["end"], filed)
+    if not assets or assets <= 0 or after is None:
+        return None
+    increase = after - (balance(facts, "Goodwill", opening, filed) or 0)
+    if increase / assets < THRESHOLD:
+        return None
+    return {"from": opening, "through": periods["current"]["end"], "priorTotalAssetsUsd": assets,
+            "goodwillIncreaseUsd": increase, "cashPaidForBusinessesUsd": None,
+            "shareOfPriorAssets": increase / assets, "insidePriorPeriod": True}
+
+
 def acquired_growth(facts, periods, filed):
     """Return dated evidence when an acquisition is material to the year-over-year comparison."""
+    return deal_after_prior_period(facts, periods, filed) or deal_inside_prior_period(facts, periods, filed)
+
+
+def deal_after_prior_period(facts, periods, filed):
+    """Compare cash paid and goodwill added since the prior period with the assets held at its end."""
     end, before = periods["current"]["end"], periods["prior"]["end"]
     assets = balance(facts, "Assets", before, filed)
     if not assets or assets <= 0:

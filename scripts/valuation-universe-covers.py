@@ -13,7 +13,8 @@ from xml.etree import ElementTree
 from xml.etree.ElementTree import ParseError
 
 SCRIPTS = Path(__file__).resolve().parent
-verify_share_cover = runpy.run_path(str(SCRIPTS / "valuation_research_share_cover.py"))["verify_share_cover"]
+SHARE_COVER = runpy.run_path(str(SCRIPTS / "valuation_research_share_cover.py"))
+verify_share_cover = SHARE_COVER["verify_share_cover"]
 PUBLIC = runpy.run_path(str(SCRIPTS / "valuation-research-company-public-packet.py"))
 CURRENT = runpy.run_path(str(SCRIPTS / "valuation-research-current-stock-screen.py"))
 
@@ -63,7 +64,7 @@ def capture_covers(packet):
     return len(candidates)
 
 
-def verified_cover(packet, manifest, row, filing):
+def verified_cover(packet, manifest, row, filing, listed=()):
     name = f"covers/{row['cik']}.xml.gz"
     entry = manifest["files"].get(name)
     if not entry or entry.get("unavailable") or entry.get("accession") != filing["accession"]:
@@ -77,6 +78,7 @@ def verified_cover(packet, manifest, row, filing):
         status, _, _, _, _ = verify_share_cover(
             doc, row["cik"], filing["periodEnd"], filing["acceptedAt"], row["ticker"], exchange,
             exact_date=True, allow_ancillary_debt=True, require_direct_shares=True, allow_preferred=True,
+            allow_unlisted_classes=True,
         )
     except ParseError:
         return None
@@ -85,6 +87,13 @@ def verified_cover(packet, manifest, row, filing):
     titles = [(node.text or "").strip() for node in doc.findall("{*}Security12bTitle")]
     preferred = [title for title in titles if re.search(r"\bpreferred\s+(?:stock|shares?)\b", title, re.I)]
     receipt = {"url": entry["url"], "sha256": entry["sha256"], "accession": filing["accession"]}
+    classes = SHARE_COVER["shares_by_common_class"](doc, row["cik"], filing["periodEnd"], filing["acceptedAt"])
+    if classes:
+        # A security listed after the cover was filed could be a claim the cover does not show.
+        named = {normalized_symbol(node.text) for node in doc.findall("{*}TradingSymbol")}
+        if not {normalized_symbol(symbol) for symbol in listed} <= named:
+            return None
+        receipt["commonClasses"] = classes
     if preferred:
         receipt["preferredSecurities"] = preferred
         contexts = {node.get("id"): node for node in doc.findall("{*}context")}
@@ -120,6 +129,17 @@ def verified_cover(packet, manifest, row, filing):
         if len(preferred) == len(shares) == len(par) == 1:
             receipt["preferredParValueUsd"] = next(iter(shares)) * next(iter(par))
     return receipt
+
+
+def normalized_symbol(value):
+    """Match the SEC directory's series spelling (F-PB) with the exchange's (FPRB)."""
+    return re.sub(r"PR([A-Z])$", r"P\1", re.sub(r"[^A-Z0-9]", "", (value or "").upper()))
+
+
+def covers_every_class(cover, diluted):
+    """Require the filed diluted count to include every common class, listed or not."""
+    classes = (cover or {}).get("commonClasses")
+    return not classes or 0.95 <= diluted / sum(classes["shares"].values()) <= 1.25
 
 
 def preferred_claim_evidence(tree, filing, market_cap_millions, cover):

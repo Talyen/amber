@@ -131,7 +131,10 @@ def capture_pro_forma(packet):
         if not filing:
             continue
         end = date.fromisoformat(filing["periodEnd"])
-        periods = {"current": {"end": end.isoformat()}, "prior": {"end": (end - timedelta(days=365)).isoformat()}}
+        before = end - timedelta(days=365)
+        length = 365 if filing["form"].startswith("10-K") else 91
+        periods = {"current": {"end": end.isoformat()},
+                   "prior": {"start": (before - timedelta(days=length - 1)).isoformat(), "end": before.isoformat()}}
         if ACQUIRED["acquired_growth"](documents[1]["facts"].get("us-gaap", {}), periods, filing["filed"]):
             companies += 1
             jobs += [(cik, item) for item in recent_filings(documents[0], cutoff)]

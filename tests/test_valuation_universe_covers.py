@@ -37,7 +37,7 @@ def cover(other_title="5% Senior Notes due 2028", other_ticker="EXM28"):
 
 
 class CoverQualificationTest(unittest.TestCase):
-    def check(self, raw):
+    def check(self, raw, listed=()):
         with tempfile.TemporaryDirectory() as directory:
             packet = Path(directory)
             file = packet / "public/covers" / f"{ISSUER}.xml.gz"
@@ -46,7 +46,7 @@ class CoverQualificationTest(unittest.TestCase):
             entry = {"url": "https://www.sec.gov/Archives/test.xml",
                      "sha256": hashlib.sha256(raw).hexdigest(), "accession": FILING["accession"]}
             manifest = {"files": {f"covers/{ISSUER}.xml.gz": entry}}
-            result = verified_cover(packet, manifest, ROW, FILING)
+            result = verified_cover(packet, manifest, ROW, FILING, listed)
             file.write_bytes(gzip.compress(raw + b" "))
             with self.assertRaises(ValueError):
                 verified_cover(packet, manifest, ROW, FILING)
@@ -67,6 +67,29 @@ class CoverQualificationTest(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertIsNone(self.check(cover(title)))
 
+    def test_unlisted_class_is_counted_and_must_be_in_the_diluted_shares(self):
+        def classes(second="us-gaap:CommonClassBMember", day="2023-07-15"):
+            def counted(name, member, date, amount):
+                return (f'<context id="{name}"><entity><identifier>{ISSUER}</identifier><segment><explicitMember '
+                        f'dimension="us-gaap:StatementClassOfStockAxis">{member}</explicitMember></segment></entity>'
+                        f'<period><instant>{date}</instant></period></context>'
+                        f'<EntityCommonStockSharesOutstanding contextRef="{name}" unitRef="s">{amount}</EntityCommonStockSharesOutstanding>')
+            total = b'<EntityCommonStockSharesOutstanding contextRef="shares" unitRef="s">100</EntityCommonStockSharesOutstanding>'
+            split = counted("a", "us-gaap:CommonStockMember", "2023-07-15", 90) + counted("b", second, day, 10)
+            return cover().replace(total, split.encode()).replace(
+                b"<xbrl>", b'<xbrl xmlns="http://www.xbrl.org/2003/instance">')
+        found = self.check(classes())
+        self.assertEqual(sum(found["commonClasses"]["shares"].values()), 100)
+        covers = MODULE["covers_every_class"]
+        self.assertTrue(covers(found, 101))
+        self.assertFalse(covers(found, 90))
+        self.assertFalse(covers(found, 150))
+        self.assertTrue(covers(None, 1) and covers({"accession": "a"}, 1))
+        self.assertIsNotNone(self.check(classes(), {"EXM", "EXM28"}))
+        self.assertEqual(MODULE["normalized_symbol"]("F-PB"), MODULE["normalized_symbol"]("FPRB"))
+        self.assertIsNone(self.check(classes(), {"EXM", "EXMP"}))
+        self.assertIsNone(self.check(classes(second="us-gaap:SeriesAPreferredStockMember")))
+        self.assertIsNone(self.check(classes(day="2023-07-20")))
 
 
 class PreferredClaimTest(unittest.TestCase):

@@ -17,6 +17,30 @@ def direct_common_share(title):
                          title.strip(), re.I))
 
 
+def shares_by_common_class(doc, issuer, period_end, accepted_at):
+    """Read a cover that counts each common class separately, on one shared date."""
+    contexts = {node.get("id"): node for node in doc.findall("{*}context")}
+    units = {unit.get("id") for unit in doc.findall("{*}unit")
+             if (unit.findtext("{*}measure") or "").split(":")[-1] == "shares"}
+    counts, days = {}, set()
+    for node in doc.findall("{*}EntityCommonStockSharesOutstanding"):
+        context = contexts.get(node.get("contextRef"))
+        if context is None or context.findtext("{*}entity/{*}identifier") != issuer or node.get("unitRef") not in units:
+            return None
+        members = [(item.get("dimension", "").split(":")[-1], (item.text or "").strip())
+                   for item in context.iter() if item.tag.endswith(("}explicitMember", "}typedMember"))]
+        amount = (node.text or "").strip()
+        if (len(members) != 1 or members[0][0] != "StatementClassOfStockAxis" or members[0][1] in counts
+                or re.search(r"preferred|preference|unit|warrant", members[0][1], re.I) or not re.fullmatch(r"[0-9]+", amount)):
+            return None
+        counts[members[0][1]] = int(amount)
+        days.add(context.findtext("{*}period/{*}instant"))
+    if len(counts) < 2 or sum(counts.values()) <= 0 or len(days) != 1:
+        return None
+    day, = days
+    return {"date": day, "shares": counts} if day and period_end <= day <= accepted_at[:10] else None
+
+
 def one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred=False, *, by_context=None):
     """Allow other 12(b) securities only when each is explicitly nonconvertible debt."""
     if by_context is None:
@@ -57,7 +81,8 @@ def one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred=Fa
 
 
 def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *, exact_date=False, infer_us_exchange=False,
-                       allow_ancillary_debt=False, require_direct_shares=False, allow_preferred=False):
+                       allow_ancillary_debt=False, require_direct_shares=False, allow_preferred=False,
+                       allow_unlisted_classes=False):
     doc = raw if isinstance(raw, ElementTree.Element) else ElementTree.fromstring(raw)
 
     def values(field):
@@ -89,6 +114,10 @@ def verify_share_cover(raw, issuer, period_end, accepted_at, ticker, exchange, *
         if not re.fullmatch(r"[0-9]+", amount) or int(amount) <= 0:
             continue
         share_records.add((day, int(amount)))
+    if allow_unlisted_classes and not share_records and exact_period:
+        classes = shares_by_common_class(doc, issuer, exact_period, accepted_at)
+        if classes:
+            share_records.add((classes["date"], sum(classes["shares"].values())))
     verified = entities == {issuer} and valid_period and len(share_records) == 1
     if verified:
         venue_matches = (len(venues) == 1 and venues <= {"NASDAQ", "NYSE", "NYSEAMER"}
