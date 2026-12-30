@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "role": "noncontrolling-interest-development-registration",
+  "registeredOn": "2026-12-30",
+  "hypothesis": "Consolidated operating income includes profit that belongs to outside owners of subsidiaries. The share price buys only the parent's part. Dividing the parent's market capitalization by all operating income makes such a company look cheaper than it is.",
+  "scope": "Every operating company whose filing reports income attributable to noncontrolling interests. Revenue, share counts, peer construction and every model setting stay fixed.",
+  "measurement": {
+    "income": "For each comparable period, ProfitLoss less NetIncomeLoss over the exact span. When either is untagged, use NetIncomeLossAttributableToNoncontrollingInterest. Use only facts filed by the formation filing date, preferring the formation filing, then the latest earlier filing.",
+    "share": "Outside income divided by the larger of ProfitLoss and operating income. Without ProfitLoss, divide by operating income. Limit the share to 0 to 0.95. Losses borne by outside owners leave operating income unchanged.",
+    "missing": "Without a value for both periods, operating income does not change."
+  },
+  "application": "Multiply operating income in each period by one minus that period's share, before the margin signal, the price multiple, operating earnings per share and the peer statistics are calculated.",
+  "fittedParameters": 0,
+  "sample": "The five archived formations used by fair-value-dividend-return-registration.json: January 2020, March 2020 and June 2021 at five years, December 2021 and June 2022 at three years.",
+  "comparison": "Mean absolute price error in percentage points of formation price. Directly changed cases have an outside share of at least 1% in either period and an observed price. The full priced roster uses capitalization weights inside each date and equal weight across dates, and includes companies whose forecast moves only because a peer statistic moved.",
+  "decision": "Adopt when error rises by no more than 0.10 points on the full roster and does not rise on the directly changed cases. With fewer than eight directly changed cases, report that history cannot decide, and adopt on the accounting identity only if the full-roster condition holds.",
+  "limits": "Outcomes were opened by earlier studies, windows overlap and issuers repeat. The archived companies are worth at least $100 billion, where outside owners are usually small, so the test can show little harm but cannot show much benefit. Current outside shares for live companies had been seen before registration, including TKO, Carvana, Tenet and DaVita. No revised forecast had been calculated."
+}

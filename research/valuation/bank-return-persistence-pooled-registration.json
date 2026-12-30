@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "role": "bank-return-persistence-pooled-registration",
+  "registeredOn": "2026-12-30",
+  "hypothesis": "The published 35% five-year persistence comes from formation years 2012 to 2014 only. Its own check on 2015 to 2019 gave a least-squares rate of 84%, so 35% probably fades strong banks too quickly. Using every measured formation year should forecast returns better in data neither estimate has seen.",
+  "measurement": "Unchanged from bank-return-persistence-registration.json: the same SEC frames, bank definition, tangible common equity, three-year starting ROTCE, 11% anchor and fifth-year outcome. Only the fiscal years extend, to 2025.",
+  "estimate": "One persistence p by least squares through the 11% anchor on banks with at least $10 billion of assets and formation years 2012 to 2019. Limit p to 0 to 1 and round to 0.05. No price enters the estimate and no other setting is tried.",
+  "application": "Replace 0.35 with the pooled p in the published fade and terminal multiple. The 10% hurdle, 3% growth, 11% anchor, 6% to 18% year-five limits, payout and capital rules stay fixed.",
+  "gates": {
+    "newYear": "Formation year 2020 with fiscal 2025 outcomes, banks with at least $10 billion of assets: mean absolute error of year-five ROTCE must be lower than with 0.35.",
+    "newBanks": "Banks with $2 billion to $10 billion of assets, formation years 2012 to 2020: mean absolute error must be lower than with 0.35.",
+    "price": "Equal-date mean absolute five-year price error must not rise on the large-bank panel or on the regional panel."
+  },
+  "decision": "Adopt only when all three gates pass. Any other result keeps bank-equity-v3.",
+  "diagnostics": "Report least-squares p for each sample, error by formation year, and the number of banks at each formation with no fifth-year outcome. These do not change the decision.",
+  "limits": "The estimates for 2012 to 2014 and 2015 to 2019 were known, so the pooled rate was expected to rise. Neither new sample had been measured. Both price panels were opened before, are small, and were known to contain mostly underestimates, so the price gate is weak evidence. Banks that fail or merge within five years contribute no outcome. A pass does not establish prospective price accuracy."
+}
