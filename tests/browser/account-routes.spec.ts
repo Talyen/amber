@@ -299,6 +299,37 @@ test("a rebalance preserves an omitted thesis and clears an explicitly deleted p
   expect(await (await request.get(url)).text()).not.toContain(original);
 });
 
+test("a rebalance after a stock split banks no false loss", async ({ db, request }) => {
+  await db.query("UPDATE companies SET price_as_of = (now() AT TIME ZONE 'America/New_York')::date WHERE ticker = 'V'");
+  const headers = accountHeaders("reader");
+  const write = () => request.post("/api/arena/lock", { headers, data: {
+    handle: "FixtureReader", title: "Split portfolio",
+    positions: ["NVDA", "AAPL", "V"].map(ticker => ({ ticker, weight: 1 })),
+  } });
+  try {
+    const published = await write();
+    expect(published.ok(), await published.text()).toBe(true);
+    const { id, nav } = await published.json();
+    // The entry predates a 10-for-1 split that the saved close already reflects.
+    await db.query(`UPDATE arena_positions SET entry_price = entry_price * 10, share_basis_date = share_basis_date - 3
+      WHERE portfolio_id = $1 AND ticker = 'NVDA'`, [id]);
+    await db.query("INSERT INTO stock_splits SELECT ticker, price_as_of - 1, 10, 1 FROM companies WHERE ticker = 'NVDA'");
+    const rebalanced = await write();
+    expect(rebalanced.ok(), await rebalanced.text()).toBe(true);
+    expect((await rebalanced.json()).nav).toBeCloseTo(nav, 3);
+    const { rows } = await db.query(`SELECT entry_price = price AND share_basis_date = price_as_of AS current
+      FROM arena_positions JOIN companies USING (ticker) WHERE portfolio_id = $1`, [id]);
+    expect(rows).toEqual([{ current: true }, { current: true }, { current: true }]);
+
+    await db.query("UPDATE stock_splits SET ex_date = ex_date + 2 WHERE ticker = 'NVDA'");
+    const unsettled = await write();
+    expect(unsettled.status()).toBe(422);
+    expect(await unsettled.json()).toEqual({ error: "No recent closing price for: NVDA." });
+  } finally {
+    await db.query("DELETE FROM stock_splits WHERE ticker = 'NVDA'");
+  }
+});
+
 test("Arena archive profiles and leaderboards agree on periods, holdings and final scores", async ({ db, page, request }) => {
   try {
     await db.query(`

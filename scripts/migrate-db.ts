@@ -51,6 +51,7 @@ export const MIGRATION_FILES = [
   "0044_api_usage_counts.sql",
   "0045_preferred_equity.sql",
   "0046_insider_trade_created_at.sql",
+  "0047_arena_stock_splits.sql",
 ] as const;
 
 function productionDatabaseUrl() {
@@ -211,6 +212,17 @@ async function migrate() {
   `;
   if (!insiderSchema?.has_created_at) throw new Error("Could not verify insider_trades.created_at.");
   console.log("[amber-migrate] Verified insider trade timestamps.");
+
+  const [splitSchema] = await sql`
+    select exists (select 1 from pg_constraint
+      where conrelid = to_regclass('public.stock_splits') and contype = 'p' and convalidated
+        and pg_get_constraintdef(oid) = 'PRIMARY KEY (ticker, ex_date)') as primary_key,
+      exists (select 1 from information_schema.columns
+        where table_schema = 'public' and table_name = 'arena_positions' and column_name = 'share_basis_date'
+          and udt_name = 'date' and is_nullable = 'NO' and column_default is not null) as has_basis_date
+  `;
+  if (!splitSchema?.primary_key || !splitSchema.has_basis_date) throw new Error("Could not verify Arena stock splits.");
+  console.log("[amber-migrate] Verified Arena stock splits.");
 
   const [featureSchema] = await sql`
     select

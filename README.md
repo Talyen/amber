@@ -15,7 +15,7 @@ See [Designing Amber](docs/DESIGN.md) for product and chart principles, and [Wee
 | **Lenses, Sectors, Rankings & Research** | Curated lens reports (`/lenses/[slug]`), sector benchmarks (`/sectors`), nightly rankings (`/rankings`), weekly recaps (`/research/weekly`), and data-backed stories (`/research`). |
 | **Calculators & Widgets** | Standalone calculators (`/reverse-dcf-calculator`, `/sbc-dilution-calculator`, `/fcf-yield-calculator`, `/rule-of-40-calculator`) pre-loaded with live EDGAR data (`?ticker=NVDA`), an iframe widget builder (`/widgets`), and dynamic SVG badges (`/api/badge/[ticker]`). |
 | **Public API & MCP (`/docs`, `/developers`, `/mcp`)** | Read-only JSON, Markdown, and CSV endpoints (`/api/v1/*`, `/api/public/*`, including `?format=csv` for Google Sheets `=IMPORTDATA(...)`), OpenAPI spec, `/llms.txt`, `/llms-full.txt`, no-sign-in MCP server at `/api/mcp`, [API examples](examples/README.md), and a [Python client](clients/python/README.md). |
-| **Arena & Profiles (`/arena`, `/u/[handle]`)** | Time-weighted monthly and yearly paper-portfolio leaderboards with server-locked entry prices, rebalance history, benchmark bots, and public investor profiles. |
+| **Arena & Profiles (`/arena`, `/u/[handle]`)** | Time-weighted monthly and yearly paper-portfolio leaderboards with server-locked entry prices restated for later stock splits, rebalance history, benchmark bots, and public investor profiles. |
 
 ## Stack
 

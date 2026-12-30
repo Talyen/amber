@@ -306,8 +306,27 @@ export const arenaPositions = pgTable(
       .references(() => companies.ticker, { onDelete: "cascade" }),
     weightPct: doublePrecision("weight_pct").notNull(), // Normalized 0..100
     entryPrice: doublePrecision("entry_price").notNull(), // Server-locked EOD price at entry/rebalance
+    // entryPrice reflects splits through this date. Later ones are in stockSplits.
+    shareBasisDate: date("share_basis_date").notNull().default(sql`(now() at time zone 'America/New_York')::date`),
   },
   (table) => [index("arena_pos_portfolio_idx").on(table.portfolioId)]
+);
+
+export const stockSplits = pgTable(
+  "stock_splits",
+  {
+    ticker: text("ticker")
+      .notNull()
+      .references(() => companies.ticker, { onDelete: "cascade" }),
+    exDate: date("ex_date").notNull(),
+    numerator: doublePrecision("numerator").notNull(), // New shares
+    denominator: doublePrecision("denominator").notNull(), // Shares they replaced
+  },
+  (table) => [
+    primaryKey({ columns: [table.ticker, table.exDate] }),
+    check("stock_splits_numerator_check", sql`${table.numerator} > 0`),
+    check("stock_splits_denominator_check", sql`${table.denominator} > 0`),
+  ]
 );
 
 export const arenaRebalances = pgTable(

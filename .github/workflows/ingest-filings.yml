@@ -43,6 +43,13 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: pnpm db:migrate
 
+      - name: Record stock splits for Arena holdings
+        id: sync_splits
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm sync:splits
+
       - name: Sync Latest EOD Share Prices & Market Caps
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -128,6 +135,6 @@ jobs:
           AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
         run: pnpm ping:indexnow --days=3
 
-      - name: Report incomplete filing ingestion or alert delivery
-        if: ${{ !cancelled() && (steps.ingest_8k.outcome == 'failure' || steps.ingest_proxy.outcome == 'failure' || steps.send_alerts.outcome == 'failure') }}
+      - name: Report incomplete split, filing or alert steps
+        if: ${{ !cancelled() && (steps.sync_splits.outcome == 'failure' || steps.ingest_8k.outcome == 'failure' || steps.ingest_proxy.outcome == 'failure' || steps.send_alerts.outcome == 'failure') }}
         run: exit 1

@@ -1,47 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { registerHooks } from "node:module";
-import { after, test } from "node:test";
-import { neonConfig } from "@neondatabase/serverless";
+import { test } from "node:test";
+import { connectNeon, loadAppSource } from "./helpers/app-source.ts";
 import { readFixtureSchema } from "./helpers/fixture-schema.ts";
 import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
 
 const companies = [["NVDA", "Nvidia"], ["AAPL", "Apple"], ["WLA", "Willow Technologies"]]
   .map(([ticker, name]) => ({ ticker, name }));
-// Like Next, keep successful results and store nothing when the read throws.
-const nextCache = `const stored = new Map();
-export const unstable_cache = (fn, key) => async (...args) => {
-  const id = JSON.stringify([key, args]);
-  if (!stored.has(id)) stored.set(id, await fn(...args));
-  return stored.get(id);
-};`;
-const modules = new Map([
-  ["next/cache", nextCache],
-  ["@/data/repository", `export const getFundamentalsIndex = async () => ${JSON.stringify(companies)}`],
-]);
-const sourceRoot = new URL("../src/", import.meta.url).href;
-const hooks = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const source = modules.get(specifier);
-    if (source !== undefined) {
-      return { url: "data:text/javascript," + encodeURIComponent(source), shortCircuit: true };
-    }
-    const alias = specifier.startsWith("@/");
-    if (!alias && !(specifier.startsWith(".") && context.parentURL?.startsWith(sourceRoot))) {
-      return nextResolve(specifier, context);
-    }
-    const base = alias ? new URL(`../src/${specifier.slice(2)}`, import.meta.url) : new URL(specifier, context.parentURL);
-    const suffix = ["", ".ts", ".tsx", "/index.ts"].find((ending) =>
-      /\.\w+$/.test(base.pathname + ending) && existsSync(new URL(base.href + ending)));
-    return nextResolve(base.href + (suffix ?? ""), context);
-  },
-});
-after(() => hooks.deregister());
-
-const originalDatabaseUrl = process.env.DATABASE_URL;
-after(() => {
-  if (originalDatabaseUrl === undefined) delete process.env.DATABASE_URL;
-  else process.env.DATABASE_URL = originalDatabaseUrl;
+loadAppSource({
+  "@/data/repository": `export const getFundamentalsIndex = async () => ${JSON.stringify(companies)}`,
 });
 
 test("a trending outage is shown once but never cached", async (t) => {
@@ -81,22 +47,7 @@ test("weekly recaps count every notable filing and purchase in the week", { skip
       price_per_share, total_value, accession_number)
     select 'b' || n, 'NVDA', '2026-12-10', 'Buyer', 'Director', 'Buy', 1, 1, 0.5, 'a' from generate_series(1, 70) n;
   `);
-  const originalNeonFetch = neonConfig.fetchFunction;
-  t.after(() => { neonConfig.fetchFunction = originalNeonFetch; });
-  const run = async ({ query, params }: { query: string; params: unknown[] }) => {
-    const { rows, fields, command, rowCount } = await client.query({
-      text: query, values: params, rowMode: "array", types: { getTypeParser: () => (value: string) => value },
-    });
-    return { rows, fields, command, rowCount };
-  };
-  neonConfig.fetchFunction = async (_url: string, options: RequestInit) => {
-    const body = JSON.parse(String(options.body));
-    if (!body.queries) return Response.json(await run(body));
-    const results = [];
-    for (const query of body.queries) results.push(await run(query));
-    return Response.json({ results });
-  };
-  process.env.DATABASE_URL = "postgresql://fixture:fixture@fixture.example/database";
+  connectNeon(t, client);
   const { getWeeklyRecapPage, getWeeklyRecapSummaries } = await import("../src/data/weekly-recaps.ts");
 
   assert.deepEqual((await getWeeklyRecapSummaries()).map(({ weekStart, diffCount, insiderBuyCount, totalInsiderBuyM }) =>

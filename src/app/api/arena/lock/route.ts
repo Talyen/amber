@@ -9,6 +9,7 @@ import {
   arenaPositions,
   arenaRebalances,
   companies,
+  stockSplits,
   user,
 } from "@/db/schema";
 import { getServerSession } from "@/lib/auth";
@@ -17,6 +18,7 @@ import { arenaMonth, arenaPeriodBounds } from "@/lib/arena-period";
 import { parseArenaWeights } from "@/lib/arena-weights";
 import { isFreshPriceDate } from "@/lib/market-price";
 import { normalizeAvatarId } from "@/lib/avatars";
+import { groupSplits, splitFactor } from "@/lib/stock-splits";
 
 /**
  * Portfolio Arena Publish & Rebalance Endpoint
@@ -124,42 +126,49 @@ export async function POST(request: Request) {
     .where(activeEntry)
     .limit(1);
 
-  const newPositions = dbCompanies.map(({ ticker, price }) => ({
+  const newPositions = dbCompanies.map(({ ticker, price, priceAsOf }) => ({
     ticker,
     weightPct: weights.get(ticker)!,
     entryPrice: price,
+    shareBasisDate: priceAsOf!,
   }));
 
   try {
     if (existing) {
       const oldPositions = await db
-        .select()
+        .select({
+          ticker: arenaPositions.ticker,
+          weightPct: arenaPositions.weightPct,
+          entryPrice: arenaPositions.entryPrice,
+          shareBasisDate: arenaPositions.shareBasisDate,
+          price: companies.price,
+          priceAsOf: companies.priceAsOf,
+        })
         .from(arenaPositions)
+        .innerJoin(companies, eq(companies.ticker, arenaPositions.ticker))
         .where(eq(arenaPositions.portfolioId, existing.id));
 
       const oldTickers = oldPositions.map((p) => p.ticker);
-      const oldPriceRows =
-        oldTickers.length > 0
-          ? await db
-              .select({ ticker: companies.ticker, price: companies.price, priceAsOf: companies.priceAsOf })
-              .from(companies)
-              .where(inArray(companies.ticker, oldTickers))
-          : [];
-      const oldPriceMap = new Map(oldPriceRows.map((c) => [c.ticker, c]));
-      const unpriced = oldTickers.filter((ticker) => {
-        const quote = oldPriceMap.get(ticker);
-        return !quote || !Number.isFinite(quote.price) || quote.price <= 0 ||
-          !isFreshPriceDate(quote.priceAsOf, now.getTime());
-      });
+      const splits = groupSplits(oldTickers.length > 0
+        ? await db.select().from(stockSplits).where(inArray(stockSplits.ticker, oldTickers))
+        : []);
+      // A split newer than the saved close leaves that close's share basis uncertain.
+      const unpriced = oldPositions.filter(({ ticker, price, priceAsOf }) =>
+        !Number.isFinite(price) || price <= 0 || !isFreshPriceDate(priceAsOf, now.getTime()) ||
+        splits.get(ticker)?.some(({ exDate }) => exDate > priceAsOf!)
+      );
       if (unpriced.length) {
-        return NextResponse.json({ error: `No recent closing price for: ${unpriced.join(", ")}.` }, { status: 422 });
+        return NextResponse.json(
+          { error: `No recent closing price for: ${unpriced.map(({ ticker }) => ticker).join(", ")}.` },
+          { status: 422 }
+        );
       }
 
       // Bank current period weighted return into Time-Weighted NAV
       let periodReturnDecimal = 0;
       for (const p of oldPositions) {
-        const currentPrice = oldPriceMap.get(p.ticker)!.price;
-        const ret = p.entryPrice > 0 ? (currentPrice - p.entryPrice) / p.entryPrice : 0;
+        const entryPrice = p.entryPrice / splitFactor(splits.get(p.ticker), p.shareBasisDate, p.priceAsOf!);
+        const ret = entryPrice > 0 ? (p.price - entryPrice) / entryPrice : 0;
         periodReturnDecimal += ret * (p.weightPct / 100);
       }
 
@@ -187,7 +196,8 @@ export async function POST(request: Request) {
         ${`${rebalanceId}:${position.ticker}`}::text,
         ${position.ticker}::text,
         ${position.weightPct}::double precision,
-        ${position.entryPrice}::double precision
+        ${position.entryPrice}::double precision,
+        ${position.shareBasisDate}::date
       )`), sql`, `);
 
       // Every write depends on the update claiming the version used to calculate NAV.
@@ -208,9 +218,10 @@ export async function POST(request: Request) {
           where ${arenaPositions.portfolioId} = updated.id
         ),
         replacements as (
-          insert into ${arenaPositions} (id, portfolio_id, ticker, weight_pct, entry_price)
-          select position.id, updated.id, position.ticker, position.weight_pct, position.entry_price
-          from updated cross join (values ${positionValues}) as position(id, ticker, weight_pct, entry_price)
+          insert into ${arenaPositions} (id, portfolio_id, ticker, weight_pct, entry_price, share_basis_date)
+          select position.id, updated.id, position.ticker, position.weight_pct, position.entry_price, position.share_basis_date
+          from updated cross join (values ${positionValues})
+            as position(id, ticker, weight_pct, entry_price, share_basis_date)
         ),
         logged as (
           insert into ${arenaRebalances} (id, portfolio_id, nav_at_rebalance, summary, created_at)

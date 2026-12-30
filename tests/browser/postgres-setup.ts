@@ -32,6 +32,7 @@ export default async function setupPostgres() {
     await client.query("ALTER TABLE companies DROP COLUMN business_facts");
     await client.query("ALTER TABLE annual_financials DROP COLUMN preferred_equity, DROP COLUMN preferred_dividends");
     await client.query("ALTER TABLE insider_trades DROP COLUMN created_at");
+    await client.query("DROP TABLE stock_splits; ALTER TABLE arena_positions DROP COLUMN share_basis_date");
     await client.query("DROP TABLE IF EXISTS search_index_snapshots");
     await client.query("DROP TABLE valuation_research_delisting_index_sources, valuation_research_regular_preparations, valuation_research_preparation_selections, valuation_research_archives, valuation_research_quote_batches, valuation_research_partial_quotes, valuation_research_product_entries, valuation_research_split_snapshots, valuation_research_source_objects, valuation_research_delisting_indexes, valuation_research_hosted_preparations, valuation_research_public_capture, valuation_research_monthly_backups, valuation_research_public_checkpoints, valuation_research_public_reviews, valuation_research_product_reviews, valuation_research_sec_attempts");
     for (let pass = 0; pass < 2; pass++) {

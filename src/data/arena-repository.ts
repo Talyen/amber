@@ -2,12 +2,13 @@ import { cache } from "react";
 import { desc, eq, inArray } from "drizzle-orm";
 import { sharedCache, type AmberDb } from "@/data/db-cache";
 import { getDb } from "@/db";
-import { arenaPortfolios, arenaPositions, arenaRebalances, companies } from "@/db/schema";
+import { arenaPortfolios, arenaPositions, arenaRebalances, companies, stockSplits } from "@/db/schema";
 import { getFundamentalsIndex, isDbAvailable, recordDbError } from "@/data/repository";
 import { normalizeCompanyName } from "@/lib/company-name";
 import type { SearchIndexEntry } from "@/data/search-index";
 import { createArenaBenchmarkLookup, arenaBenchmarkWindow, arenaPerformanceWindow, buildArenaPerformance, isArenaIndexBot } from "@/lib/arena-equity";
 import { arenaBenchmarkHistoryStart } from "@/lib/arena-period";
+import { groupSplits, parseSplitEvents, splitFactor, type StockSplit, type YahooSplitEvents } from "@/lib/stock-splits";
 
 export type { EquityCurvePoint } from "@/lib/arena-equity";
 
@@ -16,8 +17,16 @@ export interface ArenaPositionView {
   companyName: string;
   weightPct: number;
   entryPrice: number;
+  /** entryPrice reflects splits through this date. */
+  shareBasisDate?: string;
   currentPrice: number;
   returnPct: number;
+}
+
+interface HoldingPrice {
+  name: string;
+  price: number;
+  priceAsOf: string | null;
 }
 
 export interface ArenaRebalanceItem {
@@ -120,7 +129,8 @@ function toArenaRebalanceItem(row: typeof arenaRebalances.$inferSelect): ArenaRe
 function buildArenaPortfolioSummary(
   port: typeof arenaPortfolios.$inferSelect,
   rawPositions: Array<typeof arenaPositions.$inferSelect>,
-  compMap: ReadonlyMap<string, { name: string; price: number }>,
+  compMap: ReadonlyMap<string, HoldingPrice>,
+  splits: ReadonlyMap<string, StockSplit[]>,
   indexByTicker: Map<string, SearchIndexEntry>,
   spyBenchmarks?: Record<string, number>
 ): ArenaPortfolioSummary {
@@ -151,17 +161,20 @@ function buildArenaPortfolioSummary(
   } else {
     positions = rawPositions.map((p) => {
       const live = compMap.get(p.ticker);
-      const currentPrice = live?.price ?? p.entryPrice;
+      const shareBasisDate = live?.priceAsOf && live.priceAsOf > p.shareBasisDate ? live.priceAsOf : p.shareBasisDate;
+      const entryPrice = p.entryPrice / splitFactor(splits.get(p.ticker), p.shareBasisDate, shareBasisDate);
+      const currentPrice = live?.price ?? entryPrice;
       const ret =
-        p.entryPrice > 0
-          ? ((currentPrice - p.entryPrice) / p.entryPrice) * 100
+        entryPrice > 0
+          ? ((currentPrice - entryPrice) / entryPrice) * 100
           : 0;
       weightedReturn += ret * (p.weightPct / 100);
       return {
         ticker: p.ticker,
         companyName: live ? normalizeCompanyName(live.name) : p.ticker,
         weightPct: p.weightPct,
-        entryPrice: p.entryPrice,
+        entryPrice,
+        shareBasisDate,
         currentPrice,
         returnPct: Number(ret.toFixed(2)),
       };
@@ -197,17 +210,17 @@ function buildArenaPortfolioSummary(
 
 /** Prices from the search index, with a direct lookup for held companies that have left it. */
 async function loadHoldingPrices(db: AmberDb, searchIndex: readonly SearchIndexEntry[], tickers: string[]) {
-  const prices = new Map<string, { name: string; price: number }>();
-  for (const { ticker, name, price } of searchIndex) {
-    if (typeof price === "number") prices.set(ticker, { name, price });
+  const prices = new Map<string, HoldingPrice>();
+  for (const { ticker, name, price, priceAsOf } of searchIndex) {
+    if (typeof price === "number" && priceAsOf) prices.set(ticker, { name, price, priceAsOf });
   }
   const missing = [...new Set(tickers)].filter((ticker) => !prices.has(ticker));
   if (missing.length > 0) {
     const rows = await db
-      .select({ ticker: companies.ticker, name: companies.name, price: companies.price })
+      .select({ ticker: companies.ticker, name: companies.name, price: companies.price, priceAsOf: companies.priceAsOf })
       .from(companies)
       .where(inArray(companies.ticker, missing));
-    for (const { ticker, name, price } of rows) prices.set(ticker, { name, price });
+    for (const { ticker, ...holding } of rows) prices.set(ticker, holding);
   }
   return prices;
 }
@@ -216,11 +229,12 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioSummary[]> {
   const db = getDb();
   if (!db) return [];
 
-  const [[portRows, posRows], searchIndex, spyBenchmarks] =
+  const [[portRows, posRows, splitRows], searchIndex, spyBenchmarks] =
     await Promise.all([
       db.batch([
         db.select().from(arenaPortfolios).orderBy(desc(arenaPortfolios.lockedAt)),
         db.select().from(arenaPositions),
+        db.select().from(stockSplits),
       ]),
       getFundamentalsIndex(),
       getSpyBenchmarks(),
@@ -228,6 +242,7 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioSummary[]> {
 
   const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
   const compMap = await loadHoldingPrices(db, searchIndex, posRows.map(({ ticker }) => ticker));
+  const splits = groupSplits(splitRows);
   const posByPort = new Map<string, typeof posRows>();
   for (const p of posRows) {
     const list = posByPort.get(p.portfolioId) ?? [];
@@ -244,6 +259,7 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioSummary[]> {
       port,
       rawPositions,
       compMap,
+      splits,
       indexByTicker,
       spyBenchmarks
     ));
@@ -256,7 +272,7 @@ export async function getArenaLeaderboard(): Promise<ArenaPortfolioSummary[]> {
   if (!isDbAvailable()) return [];
   const cachedFetch = sharedCache(
     async () => queryArenaLeaderboardFromDb(),
-    ["amber-arena-leaderboard-v5"],
+    ["amber-arena-leaderboard-v6"],
     { revalidate: 604800, tags: ["arena", "companies"] }
   );
   try {
@@ -300,7 +316,7 @@ async function queryArenaPortfolioByIdFromDb(
     .limit(1);
   if (!port) return null;
 
-  const [[rawPositions, rebRows], searchIndex, spyBenchmarks] = await Promise.all([
+  const [[rawPositions, rebRows, splitRows], searchIndex, spyBenchmarks] = await Promise.all([
     db.batch([
       db
         .select()
@@ -311,6 +327,13 @@ async function queryArenaPortfolioByIdFromDb(
         .from(arenaRebalances)
         .where(eq(arenaRebalances.portfolioId, port.id))
         .orderBy(desc(arenaRebalances.createdAt)),
+      db
+        .select()
+        .from(stockSplits)
+        .where(inArray(stockSplits.ticker, db
+          .select({ ticker: arenaPositions.ticker })
+          .from(arenaPositions)
+          .where(eq(arenaPositions.portfolioId, port.id)))),
     ]),
     getFundamentalsIndex({ forSocialImage }),
     port.finalReturnPct === null && isArenaIndexBot({ ...port, isBot: port.isBot === 1 })
@@ -320,7 +343,7 @@ async function queryArenaPortfolioByIdFromDb(
   const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
   const compMap = await loadHoldingPrices(db, searchIndex, rawPositions.map(({ ticker }) => ticker));
   return {
-    ...buildArenaPortfolioSummary(port, rawPositions, compMap, indexByTicker, spyBenchmarks),
+    ...buildArenaPortfolioSummary(port, rawPositions, compMap, groupSplits(splitRows), indexByTicker, spyBenchmarks),
     rebalances: rebRows.map(toArenaRebalanceItem),
   };
 }
@@ -337,7 +360,7 @@ const getArenaPortfolioByIdCached = cache(async (
   }
   const cachedFetch = sharedCache(
     async () => queryArenaPortfolioByIdFromDb(id, forSocialImage),
-    [forSocialImage ? "amber-arena-portfolio-og-v1" : "amber-arena-portfolio-v4", id],
+    [forSocialImage ? "amber-arena-portfolio-og-v2" : "amber-arena-portfolio-v5", id],
     forSocialImage
       ? { revalidate: 604800 }
       : { revalidate: 604800, tags: ["arena", "companies"] }
@@ -457,6 +480,7 @@ async function fetchDailyCloses(ticker: string, start: number, end: number, basi
     period1: String(start),
     period2: String(end),
     interval: "1d",
+    events: "split",
   });
   const symbol = encodeURIComponent(ticker.replace(/\./g, "-"));
   const response = await fetch(
@@ -470,6 +494,7 @@ async function fetchDailyCloses(ticker: string, start: number, end: number, basi
   const { chart } = await response.json() as {
     chart?: { result?: Array<{
       timestamp?: number[];
+      events?: { splits?: YahooSplitEvents };
       indicators?: {
         adjclose?: Array<{ adjclose?: Array<number | null> }>;
         quote?: Array<{ close?: Array<number | null> }>;
@@ -496,7 +521,7 @@ async function fetchDailyCloses(ticker: string, start: number, end: number, basi
     if (hasClose) raw.push([day, close]);
     if (hasAdjusted) adjusted.push([day, adjustedClose]);
   }
-  return { raw, adjusted };
+  return { raw, adjusted, splits: parseSplitEvents(result?.events?.splits) };
 }
 
 const getSpyDailyCloses = sharedCache(
@@ -554,7 +579,7 @@ export async function getArenaEntryBenchmarks(
 }
 
 async function fetchArenaPerformance(
-  positions: Array<{ ticker: string; weightPct: number; entryPrice: number }>,
+  positions: Array<Pick<ArenaPositionView, "ticker" | "weightPct" | "entryPrice" | "shareBasisDate">>,
   window: NonNullable<ReturnType<typeof arenaPerformanceWindow>>,
   score: { nav: number; totalReturnPct: number; tracksBenchmark: boolean },
   forSocialImage = false,
@@ -566,11 +591,17 @@ async function fetchArenaPerformance(
   const symbols = [...tickers];
   const quotes = await Promise.allSettled(symbols.map((ticker) => ticker === "SPY"
     ? (forSocialImage ? getSpyDailyClosesForSocialImage : getSpyDailyCloses)(performanceYear(window))
-    : fetchDailyCloses(ticker, window.start, window.end, window.isBot ? "adjusted" : "raw")));
+    // Closes reflect every split to date, so request the splits outside the period too.
+    : fetchDailyCloses(ticker, arenaBenchmarkHistoryStart(window.start), Math.floor(Date.now() / 1000), window.isBot ? "adjusted" : "raw")));
   const series = new Map(quotes.flatMap((result, index) => result.status === "fulfilled"
     ? [[symbols[index], new Map(window.isBot ? result.value.adjusted : result.value.raw)] as const]
     : []));
-  return buildArenaPerformance(positions, series, window, score);
+  const splits = new Map(quotes.flatMap((result, index) => result.status === "fulfilled"
+    ? [[symbols[index], result.value.splits] as const]
+    : []));
+  return buildArenaPerformance(positions.map((position) => position.shareBasisDate
+    ? { ...position, entryPrice: position.entryPrice / splitFactor(splits.get(position.ticker), position.shareBasisDate) }
+    : position), series, window, score);
 }
 
 export async function getArenaPerformance(
@@ -589,7 +620,7 @@ export async function getArenaPerformance(
       : { revalidate: 604800, tags: ["arena", "companies"] }
   );
   const positions = window.includeHoldings
-    ? portfolio.positions.map(({ ticker, weightPct, entryPrice }) => ({ ticker, weightPct, entryPrice }))
+    ? portfolio.positions.map(({ ticker, weightPct, entryPrice, shareBasisDate }) => ({ ticker, weightPct, entryPrice, shareBasisDate }))
     : [];
   return await cachedFetch(positions, window, {
     nav: portfolio.nav,

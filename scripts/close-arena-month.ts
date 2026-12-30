@@ -15,6 +15,7 @@ import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { arenaPortfolios, arenaPositions } from "../src/db/schema.ts";
 import { arenaClosingReturn, isArenaIndexBot } from "../src/lib/arena-equity.ts";
 import { arenaBenchmarkHistoryStart, arenaIndexPeriodReturn, arenaMonth, arenaPeriodBounds, lastTradingClose } from "../src/lib/arena-period.ts";
+import { parseSplitEvents, splitFactor, type StockSplit, type YahooSplitEvents } from "../src/lib/stock-splits.ts";
 
 async function fetchPeriodPrices(
   ticker: string,
@@ -23,9 +24,11 @@ async function fetchPeriodPrices(
 ) {
   const symbol = encodeURIComponent(ticker.replace(/\./g, "-"));
   const query = new URLSearchParams({
-    period1: String(includeBenchmark ? arenaBenchmarkHistoryStart(bounds.start) : bounds.start),
-    period2: String(bounds.end),
+    period1: String(arenaBenchmarkHistoryStart(bounds.start)),
+    // Closes reflect every split to date, so request the splits outside the period too.
+    period2: String(Math.floor(Date.now() / 1000)),
     interval: "1d",
+    events: "split",
   });
   try {
     const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?${query}`, {
@@ -36,6 +39,7 @@ async function fetchPeriodPrices(
     const data = await response.json() as {
       chart?: { result?: Array<{
         timestamp?: number[];
+        events?: { splits?: YahooSplitEvents };
         indicators?: {
           quote?: Array<{ close?: Array<number | null> }>;
           adjclose?: Array<{ adjclose?: Array<number | null> }>;
@@ -47,6 +51,7 @@ async function fetchPeriodPrices(
     const raw = series?.indicators?.quote?.[0]?.close ?? [];
     return {
       closingPrice: lastTradingClose(timestamps, raw, bounds),
+      splits: parseSplitEvents(series?.events?.splits),
       benchmarkReturn: includeBenchmark
         ? arenaIndexPeriodReturn(timestamps, series?.indicators?.adjclose?.[0]?.adjclose ?? raw, bounds)
         : undefined,
@@ -126,12 +131,14 @@ async function run() {
         : (posByPort.get(entry.id) ?? []).filter((position) => position.weightPct !== 0).map((position) => position.ticker)
     ))];
     const closingPrices = new Map<string, number>();
+    const splits = new Map<string, StockSplit[]>();
     let benchmarkReturn: number | undefined;
     const concurrency = 6;
     for (let i = 0; i < tickers.length; i += concurrency) {
       await Promise.all(tickers.slice(i, i + concurrency).map(async (ticker) => {
         const quote = await fetchPeriodPrices(ticker, bounds, ticker === "SPY" && indexEntries.size > 0);
         if (quote?.closingPrice !== undefined) closingPrices.set(ticker, quote.closingPrice);
+        if (quote) splits.set(ticker, quote.splits);
         if (quote?.benchmarkReturn !== undefined) benchmarkReturn = quote.benchmarkReturn;
       }));
     }
@@ -142,7 +149,10 @@ async function run() {
       if (!tracksBenchmark && positions.length === 0) continue;
       const finalReturnPct = tracksBenchmark
         ? benchmarkReturn
-        : arenaClosingReturn(positions, closingPrices, port.nav);
+        : arenaClosingReturn(positions.map((position) => ({
+          ...position,
+          entryPrice: position.entryPrice / splitFactor(splits.get(position.ticker), position.shareBasisDate),
+        })), closingPrices, port.nav);
       if (finalReturnPct === undefined) {
         console.warn(`[amber-arena-close] Skipping ${port.id}: missing valid entry or ${periodKey} closing prices.`);
         continue;
