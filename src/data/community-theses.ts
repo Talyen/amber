@@ -1,5 +1,5 @@
-import { unstable_cache } from "next/cache";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { sharedCache } from "@/data/db-cache";
 import { getDb } from "@/db";
 import { user, userValuationPresets } from "@/db/schema";
 import { getFundamentalsIndex } from "@/data/repository";
@@ -23,7 +23,7 @@ interface CachedPublicThesisRow extends CommunityThesisItem {
 // Cache one compact list of public theses (invalidated on-demand via
 // revalidateTag("community-theses") on every public thesis or profile edit) instead of
 // creating a separate Data Cache entry for every visited ticker.
-const getCachedAllPublicTheses = unstable_cache(
+const getCachedAllPublicTheses = sharedCache(
   async (): Promise<CachedPublicThesisRow[]> => {
     const db = getDb();
     if (!db) return [];
@@ -73,7 +73,7 @@ const getCachedAllPublicTheses = unstable_cache(
   { revalidate: 604800, tags: ["community-theses"] }
 );
 
-export const getCachedMarketCommunityTheses = unstable_cache(
+export const getCachedMarketCommunityTheses = sharedCache(
   async (): Promise<MarketCommunityThesisItem[]> => {
     const rows = (await getCachedAllPublicTheses()).slice(0, 12);
     if (rows.length === 0) return [];

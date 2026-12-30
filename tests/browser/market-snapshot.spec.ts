@@ -37,3 +37,46 @@ test("a shared market snapshot isolates symbols and refreshes on targeted filing
     await purge();
   }
 });
+
+test("warming after a purge serves later company and filing reads from cache", async ({ db, request }) => {
+  const revalidate = async (data: object) => {
+    const response = await request.post("/api/revalidate", {
+      headers: { Authorization: "Bearer local-fixture-purge" }, data,
+    });
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+  const revenue = async () => (await (await request.get("/api/compare-history?tickers=AUDP")).json()).series[0].points[0].revenue;
+  const { rows: [filing] } = await db.query("SELECT id, headline FROM filing_diffs WHERE ticker = 'AAPL' ORDER BY id LIMIT 1");
+  const { rows: [year] } = await db.query("SELECT id, revenue FROM annual_financials WHERE ticker = 'AUDP' AND fiscal_year <> 'TTM' ORDER BY sort_order LIMIT 1");
+
+  await revalidate({ scope: "filings", tickers: ["AAPL"] });
+  expect((await revalidate({ scope: "warm" })).groups).toBeGreaterThan(0);
+  try {
+    await db.query("UPDATE annual_financials SET revenue = 1 WHERE id = $1", [year.id]);
+    await db.query("UPDATE filing_diffs SET headline = 'Changed after warming' WHERE id = $1", [filing.id]);
+    expect(await revenue()).toBe(year.revenue);
+    const page = await request.get(`/filings/${encodeURIComponent(filing.id)}`);
+    expect(page.ok()).toBe(true);
+    expect(await page.text()).not.toContain("Changed after warming");
+  } finally {
+    await db.query("UPDATE annual_financials SET revenue = $2 WHERE id = $1", [year.id, year.revenue]);
+    await db.query("UPDATE filing_diffs SET headline = $2 WHERE id = $1", [filing.id, filing.headline]);
+    await revalidate({ scope: "filings", tickers: ["AAPL"] });
+  }
+});
+
+test("a filing published after its group was cached still opens", async ({ db, request }) => {
+  const { rows: [filing] } = await db.query("SELECT id FROM filing_diffs WHERE ticker = 'AAPL' ORDER BY id LIMIT 1");
+  expect((await request.get(`/filings/${encodeURIComponent(filing.id)}`)).ok()).toBe(true);
+  const id = "aapl-published-later";
+  await db.query(`INSERT INTO filing_diffs SELECT (jsonb_populate_record(f, jsonb_build_object(
+    'id', $1::text, 'headline', 'Published after caching'))).* FROM filing_diffs f WHERE id = $2`, [id, filing.id]);
+  try {
+    const page = await request.get(`/filings/${id}`);
+    expect(page.ok()).toBe(true);
+    expect(await page.text()).toContain("Published after caching");
+  } finally {
+    await db.query("DELETE FROM filing_diffs WHERE id = $1", [id]);
+  }
+});

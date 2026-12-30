@@ -5,6 +5,7 @@ import { after, beforeEach, test } from "node:test";
 interface CacheCall {
   key: string[];
   options: { revalidate?: number; tags?: string[] };
+  source: string;
 }
 
 const state = {
@@ -20,7 +21,7 @@ const modules = new Map([
     "next/cache",
     `export function unstable_cache(fn, key, options) {
       const s = globalThis.__amberDbCacheTestState;
-      s.cacheCalls.push({ key, options });
+      s.cacheCalls.push({ key, options, source: fn.toString() });
       return async () => {
         if (s.throwInCache) throw s.throwInCache;
         return fn();
@@ -122,9 +123,10 @@ test("cachedDbQuery forwards key, revalidate, and optional tags to unstable_cach
     fallback: () => ({ ok: false, db: null }),
   });
   assert.equal(tagged.ok, true);
-  assert.deepEqual(state.cacheCalls[0], {
+  assert.deepEqual({ ...state.cacheCalls[0], source: undefined }, {
     key: ["amber-company-v8", "AAPL"],
     options: { revalidate: DAILY_DATA_REVALIDATE_SECONDS, tags: ["companies", "ticker-AAPL"] },
+    source: undefined,
   });
 
   await cachedDbQuery({
@@ -132,9 +134,10 @@ test("cachedDbQuery forwards key, revalidate, and optional tags to unstable_cach
     query: async () => "og",
     fallback: () => "fallback",
   });
-  assert.deepEqual(state.cacheCalls[1], {
+  assert.deepEqual({ ...state.cacheCalls[1], source: undefined }, {
     key: ["amber-company-og-v1", "AAPL"],
     options: { revalidate: DAILY_DATA_REVALIDATE_SECONDS },
+    source: undefined,
   });
   assert.equal("tags" in state.cacheCalls[1].options, false);
 });
@@ -198,4 +201,41 @@ test("cachedDerived skips cache when DB is unavailable and falls back on cache e
   assert.deepEqual(recovered, { count: 2 });
   assert.equal(state.cacheCalls.length, 1);
   assert.equal(isDbAvailable(), false);
+});
+
+test("cachedDbQuery shares one in-flight query per key and queries again once it settles", async () => {
+  let queries = 0;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const read = (ticker: string) => cachedDbQuery({
+    key: ["amber-shared", ticker],
+    query: async () => {
+      queries++;
+      await gate;
+      return ticker;
+    },
+    fallback: () => "fallback",
+  });
+
+  const reads = [read("AAPL"), read("AAPL"), read("MSFT")];
+  release();
+  assert.deepEqual(await Promise.all(reads), ["AAPL", "AAPL", "MSFT"]);
+  assert.equal(queries, 2);
+  await read("AAPL");
+  assert.equal(queries, 3);
+});
+
+test("cachedDbQuery gives every concurrent caller its fallback when a shared query fails", async () => {
+  const read = () => cachedDbQuery({
+    key: ["amber-shared-failure"],
+    query: async (): Promise<string> => { throw new Error("connection reset"); },
+    fallback: () => "static",
+  });
+  assert.deepEqual(await Promise.all([read(), read()]), ["static", "static"]);
+});
+
+test("cached reads are identified by their key rather than minified callback source", async () => {
+  await cachedDbQuery({ key: ["amber-a"], query: async () => 1, fallback: () => 0 });
+  await cachedDerived({ key: ["amber-b"], build: async () => "a differently compiled callback" });
+  assert.deepEqual(state.cacheCalls.map((call) => call.source), ["amber-shared-cache", "amber-shared-cache"]);
 });

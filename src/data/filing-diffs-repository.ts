@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, like, sql } from "drizzle-orm";
 import { marketDisclosures } from "@/data/market-snapshot";
 import { companies, filingDiffs } from "@/db/schema";
 import { cachedDbQuery, type AmberDb } from "@/data/db-cache";
@@ -176,9 +176,23 @@ export async function getRecentFilingDiffs(
   return items.slice(0, limit);
 }
 
+// Filing IDs start with their ticker, so permalinks and their social images share
+// one cached group per first character instead of one Neon query per page.
+// Published filings are immutable, so nightly runs do not purge these groups.
+export function getFilingPermalinkGroup(prefix: string) {
+  return cachedDbQuery<Record<string, MarketFilingDiffItem> | null>({
+    key: ["amber-filing-permalinks-v1", prefix],
+    query: async (db) => {
+      const rows = await selectMarketFilingDiffs(db, true).where(like(filingDiffs.ticker, `${prefix}%`));
+      return Object.fromEntries(rows.map((row) => [row.id, toMarketFilingDiff(row)]));
+    },
+    fallback: () => null,
+  });
+}
+
 // Next can pass an escaped path segment to the page, metadata and social image.
-const getFilingDiffByIdCached = cache(
-  async (segment: string, forSocialImage: boolean): Promise<MarketFilingDiffItem | null> => {
+export const getFilingDiffById = cache(
+  async (segment: string): Promise<MarketFilingDiffItem | null> => {
     if (!segment) return null;
     let id = segment;
     try {
@@ -187,11 +201,15 @@ const getFilingDiffByIdCached = cache(
       // An already-decoded filing ID may contain a literal percent sign.
     }
 
+    const prefix = id[0].toUpperCase();
+    const group = /^[A-Z0-9]$/.test(prefix) ? await getFilingPermalinkGroup(prefix) : null;
+    if (group && Object.hasOwn(group, id)) return group[id];
+
+    // Covers filings published after their group was cached.
     return cachedDbQuery({
-      key: [forSocialImage ? "amber-filing-diff-og-v1" : "amber-filing-diff-by-id-v1", id],
-      // Filing diff permalinks are immutable once published, so do not purge them on nightly runs.
+      key: ["amber-filing-diff-by-id-v1", id],
       query: async (db) => {
-        const [row] = await selectMarketFilingDiffs(db, !forSocialImage)
+        const [row] = await selectMarketFilingDiffs(db, true)
           .where(eq(filingDiffs.id, id))
           .limit(1);
         return row ? toMarketFilingDiff(row) : null;
@@ -213,13 +231,6 @@ const getFilingDiffByIdCached = cache(
     });
   }
 );
-
-export function getFilingDiffById(
-  segment: string,
-  options?: { forSocialImage?: boolean }
-): Promise<MarketFilingDiffItem | null> {
-  return getFilingDiffByIdCached(segment, options?.forSocialImage ?? false);
-}
 
 const TICKER_FILING_DIFFS_CANONICAL_LIMIT = 30;
 

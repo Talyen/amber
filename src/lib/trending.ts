@@ -1,5 +1,5 @@
-import { unstable_cache } from "next/cache";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { sharedCache } from "@/data/db-cache";
 import { getDb } from "@/db";
 import { arenaPositions, insiderTrades, userWatchlists } from "@/db/schema";
 import { getFundamentalsIndex } from "@/data/repository";
@@ -80,7 +80,7 @@ async function queryTrendingDbSignals(): Promise<{
   return { recentBuyTickers, communityTickers };
 }
 
-const getCachedTrendingDbSignals = unstable_cache(
+const getCachedTrendingDbSignals = sharedCache(
   queryTrendingDbSignals,
   ["amber-trending-db-signals-v1"],
   { revalidate: 604800, tags: ["insiders", "arena", "companies"] }
@@ -124,7 +124,7 @@ async function computeTrendingTickers(entries?: readonly SearchIndexEntry[]): Pr
   return rankTrendingTickers(companies, { yahooSymbols, ...dbSignals });
 }
 
-const getCachedTrendingTickers = unstable_cache(
+const getCachedTrendingTickers = sharedCache(
   () => computeTrendingTickers(),
   ["amber-trending-tickers-v2"],
   { revalidate: 604800, tags: ["trending", "companies"] }

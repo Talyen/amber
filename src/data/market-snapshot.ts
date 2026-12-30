@@ -147,3 +147,13 @@ export async function marketRows(
     };
   });
 }
+
+/** Fills one letter's fundamentals and disclosures for every page that reads them. */
+export async function warmMarketGroup(prefix: string) {
+  await Promise.all([
+    readFundamentalsGroup(prefix, "daily"),
+    readFundamentalsGroup(prefix, "filings"),
+    readFundamentalsGroup(prefix, "social"),
+    readDisclosuresGroup(prefix),
+  ]);
+}

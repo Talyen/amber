@@ -1,6 +1,6 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
 import { desc, eq, inArray } from "drizzle-orm";
+import { sharedCache } from "@/data/db-cache";
 import { getDb } from "@/db";
 import { arenaPortfolios, arenaPositions, arenaRebalances, companies } from "@/db/schema";
 import { getFundamentalsIndex, isDbAvailable, recordDbError } from "@/data/repository";
@@ -264,7 +264,7 @@ async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioSummary[]> {
 
 export async function getArenaLeaderboard(): Promise<ArenaPortfolioSummary[]> {
   if (!isDbAvailable()) return [];
-  const cachedFetch = unstable_cache(
+  const cachedFetch = sharedCache(
     async () => queryArenaLeaderboardFromDb(),
     ["amber-arena-leaderboard-v5"],
     { revalidate: 604800, tags: ["arena", "companies"] }
@@ -348,7 +348,7 @@ const getArenaPortfolioByIdCached = cache(async (
   forSocialImage: boolean
 ): Promise<ArenaPortfolioView | undefined> => {
   if (!isDbAvailable()) return undefined;
-  const cachedFetch = unstable_cache(
+  const cachedFetch = sharedCache(
     async () => queryArenaPortfolioByIdFromDb(id, forSocialImage),
     [forSocialImage ? "amber-arena-portfolio-og-v1" : "amber-arena-portfolio-v4", id],
     forSocialImage
@@ -452,7 +452,7 @@ export async function getSpyBenchmarks(
   options?: { forSocialImage?: boolean }
 ): Promise<Record<string, number>> {
   const forSocialImage = options?.forSocialImage ?? false;
-  const cachedFetch = unstable_cache(
+  const cachedFetch = sharedCache(
     async () => fetchSpyBenchmarks(),
     [forSocialImage ? "amber-spy-benchmarks-og-v1" : "amber-spy-benchmarks"],
     forSocialImage
@@ -509,7 +509,7 @@ async function fetchDailyCloses(ticker: string, start: number, end: number, basi
   return { raw, adjusted };
 }
 
-const getSpyDailyCloses = unstable_cache(
+const getSpyDailyCloses = sharedCache(
   (year: number) => fetchDailyCloses(
     "SPY",
     arenaBenchmarkHistoryStart(Date.UTC(year, 0, 1) / 1000),
@@ -520,7 +520,7 @@ const getSpyDailyCloses = unstable_cache(
   { revalidate: 604800, tags: ["arena", "companies"] },
 );
 
-const getSpyDailyClosesForSocialImage = unstable_cache(
+const getSpyDailyClosesForSocialImage = sharedCache(
   (year: number) => fetchDailyCloses(
     "SPY",
     arenaBenchmarkHistoryStart(Date.UTC(year, 0, 1) / 1000),
@@ -591,7 +591,7 @@ export async function getArenaPerformance(
   if (!window) return { curvePoints: [] };
   const forSocialImage = options?.forSocialImage ?? false;
 
-  const cachedFetch = unstable_cache(
+  const cachedFetch = sharedCache(
     fetchArenaPerformance,
     [forSocialImage ? "amber-arena-scorecard-og-v1" : "amber-arena-scorecard-v3", portfolio.id],
     forSocialImage

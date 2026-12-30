@@ -55,6 +55,37 @@ function buildCacheOptions(tags?: readonly string[]) {
     : { revalidate: DAILY_DATA_REVALIDATE_SECONDS };
 }
 
+/**
+ * unstable_cache adds the callback's source text to its key. Minified names differ
+ * between page and route bundles and between builds, so identical reads would get
+ * separate entries and query Neon again. Identify the callback by its key instead.
+ * Entries now outlive releases: bump the version in `key` when the stored shape changes.
+ */
+export function sharedCache<Args extends unknown[], T>(
+  fn: (...args: Args) => Promise<T>,
+  key: string[],
+  options: { revalidate: number; tags?: string[] }
+): (...args: Args) => Promise<T> {
+  const callback = Object.assign((...args: Args) => fn(...args), { toString: () => "amber-shared-cache" });
+  return unstable_cache(callback, key, options);
+}
+
+const inFlightQueries = new Map<string, Promise<unknown>>();
+
+/**
+ * unstable_cache does not coalesce concurrent misses, so a build or traffic
+ * burst would otherwise send the same query once per page. Share it inside the
+ * cached callback so every caller still registers its own cache tags.
+ */
+function shareInFlight<T>(key: string[], query: () => Promise<T>): Promise<T> {
+  const id = JSON.stringify(key);
+  const running = inFlightQueries.get(id) as Promise<T> | undefined;
+  if (running) return running;
+  const started = query().finally(() => inFlightQueries.delete(id));
+  inFlightQueries.set(id, started);
+  return started;
+}
+
 export interface CachedDbQueryOptions<T> {
   key: string[];
   tags?: readonly string[];
@@ -83,8 +114,8 @@ export async function cachedDbQuery<T>({
   const db = isDbAvailable() ? getDb() : null;
   if (!db) return fallback();
 
-  const cachedFetch = unstable_cache(
-    () => query(db),
+  const cachedFetch = sharedCache(
+    () => shareInFlight(key, () => query(db)),
     key,
     buildCacheOptions(tags)
   );
@@ -118,7 +149,7 @@ export async function cachedDerived<T>({
 }: CachedDerivedOptions<T>): Promise<T> {
   if (!isDbAvailable()) return build();
 
-  const cachedFetch = unstable_cache(build, key, buildCacheOptions(tags));
+  const cachedFetch = sharedCache(build, key, buildCacheOptions(tags));
   try {
     return await cachedFetch();
   } catch (err) {

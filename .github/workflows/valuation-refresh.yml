@@ -147,3 +147,18 @@ jobs:
               -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
               -d '{"scope":"filings"}' > /dev/null
           fi
+
+      # One pass now replaces a separate Neon wake-up for each group visitors would reload.
+      - name: Warm market caches after the purge
+        if: ${{ !cancelled() && github.event_name == 'workflow_run' }}
+        continue-on-error: true
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          AMBER_PROD_URL: ${{ secrets.AMBER_PROD_URL }}
+        run: |
+          if [ -n "$REVALIDATE_SECRET" ] && [ -n "$AMBER_PROD_URL" ]; then
+            sleep 5
+            curl -fsS --max-time 120 -X POST "${AMBER_PROD_URL%/}/api/revalidate" \
+              -H "Authorization: Bearer ${REVALIDATE_SECRET}" -H 'Content-Type: application/json' \
+              -d '{"scope":"warm"}'
+          fi

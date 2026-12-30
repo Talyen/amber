@@ -2,6 +2,7 @@ import { metric } from "@vercel/functions";
 import { gte, or } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { warmMarketCaches } from "@/data/cache-warmer";
 import { getDb } from "@/db";
 import { filingDiffs, insiderTrades } from "@/db/schema";
 import { clearValuationSnapshotMemoryCache } from "@/lib/valuation-snapshot";
@@ -66,8 +67,16 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Expected a JSON request body." }, { status: 400 });
   }
-  if (scope !== "valuations" && scope !== "filings" && scope !== "all" && scope !== "legacy" && scope !== "universe") {
+  if (scope !== "valuations" && scope !== "filings" && scope !== "all" && scope !== "legacy" && scope !== "universe" && scope !== "warm") {
     return NextResponse.json({ error: "Unknown revalidation scope." }, { status: 400 });
+  }
+
+  // Send this as its own request: a purge only takes effect once its request ends.
+  if (scope === "warm") {
+    const groups = await warmMarketCaches();
+    metric("revalidate.requests", 1, { scope, outcome: "ok" });
+    metric("revalidate.duration_ms", performance.now() - startedAt, { scope });
+    return NextResponse.json({ warmed: true, scope, groups });
   }
 
   if (scope === "universe") {
