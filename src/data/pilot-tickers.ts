@@ -696,8 +696,3 @@ export const PILOT_TICKERS: CompanySnapshot[] = [
     ],
   },
 ];
-
-export function getCompanyByTicker(ticker: string): CompanySnapshot | undefined {
-  const normalized = ticker.trim().toUpperCase();
-  return PILOT_TICKERS.find((c) => c.ticker === normalized);
-}

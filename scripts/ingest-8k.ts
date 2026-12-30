@@ -9,7 +9,7 @@
  *  - Item 5.02: CEO / CFO / Director Departure or Appointment
  *
  * Usage:
- *   SEC_USER_AGENT="AmberFinance research@amber.example" DATABASE_URL=... pnpm ingest:8k
+ *   SEC_USER_AGENT="AmberStocks research@amberstocks.com" DATABASE_URL=... pnpm ingest:8k
  */
 
 import fs from "node:fs";
@@ -23,7 +23,7 @@ import { filingDiffs } from "../src/db/schema.ts";
 import { filingCutoffDate, MATERIAL_EVENT_LOOKBACK_DAYS } from "../src/lib/filing-lookback.ts";
 
 const USER_AGENT =
-  process.env.SEC_USER_AGENT || "AmberFinance research@amber.example";
+  process.env.SEC_USER_AGENT || "AmberStocks research@amberstocks.com";
 const MAX_TICKERS = Number(process.env.MAX_8K_TICKERS || "650");
 const LOOKBACK_DAYS = Number(process.env.LOOKBACK_8K_DAYS || MATERIAL_EVENT_LOOKBACK_DAYS);
 const REQUEST_DELAY_MS = 135; // Stay comfortably under SEC EDGAR 10 req/sec limit

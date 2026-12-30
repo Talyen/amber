@@ -1,9 +1,9 @@
 /**
- * Amber Scalable SEC EDGAR XBRL Ingestion Pipeline (Phase 3)
+ * Amber Scalable SEC EDGAR XBRL Ingestion Pipeline
  *
  * Pulls the official SEC EDGAR master ticker directory (`company_tickers_exchange.json`),
  * and ingests multi-year 10-K XBRL financials for
- * `UNIVERSE_LIMIT` public companies (default: 125; scale up to 500–5,000 via env var).
+ * `UNIVERSE_LIMIT` public companies (default: 125).
  *
  * Writes compact normalized artifacts:
  *   - src/data/generated/companies.json
@@ -50,7 +50,7 @@ import {
 } from "../src/lib/finance.ts";
 
 const SEC_USER_AGENT =
-  process.env.SEC_USER_AGENT ?? "AmberFinance research@amber.example";
+  process.env.SEC_USER_AGENT ?? "AmberStocks research@amberstocks.com";
 const UNIVERSE_LIMIT = Number(process.env.UNIVERSE_LIMIT ?? "125");
 const SEC_REQUEST_SPACING_MS = 140;
 const MAX_CONCURRENT_ISSUERS = 4;

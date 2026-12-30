@@ -1,5 +1,5 @@
 /**
- * High-Performance Chunked Neon Postgres Seeder (Phase 3)
+ * High-Performance Chunked Neon Postgres Seeder
  *
  * Uses multi-row batch `INSERT ... ON CONFLICT DO UPDATE` so seeding
  * 150–5,000+ companies completes in seconds over Neon serverless HTTP.

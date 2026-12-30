@@ -30,6 +30,8 @@ const researchLinks: Partial<Record<string, { href: string; label: string }>> = 
   },
 };
 
+const currentYear = () => new Date().getFullYear();
+
 export function LensReportHeader({
   lensId,
   title,
@@ -40,7 +42,6 @@ export function LensReportHeader({
 }: LensReportHeaderProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "downloaded" | "failed" | "csv">("idle");
   const top10 = matches.slice(0, 10);
-  const year = new Date().getFullYear();
   const research = researchLinks[lensId];
 
   useEffect(() => {
@@ -72,7 +73,7 @@ export function LensReportHeader({
       c.netDilutionCagr?.toFixed(2) ?? "",
       c.impliedCagr !== null ? c.impliedCagr.toFixed(2) : "",
     ]);
-    downloadCsv(`amber-${lensId}-${year}.csv`, headers, rows);
+    downloadCsv(`amber-${lensId}-${currentYear()}.csv`, headers, rows);
     setStatus("csv");
   }
 
@@ -114,7 +115,7 @@ export function LensReportHeader({
 
     ctx.fillStyle = amber;
     ctx.font = '700 13px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText(`AMBER ${year} RANKING  /  ${matches.length} OF ${totalUniverse} ISSUERS`, 56, 68);
+    ctx.fillText(`AMBER ${currentYear()} RANKING  /  ${matches.length} OF ${totalUniverse} ISSUERS`, 56, 68);
 
     ctx.fillStyle = textPrimary;
     ctx.font = '700 32px "Inter", system-ui, sans-serif';
@@ -186,7 +187,7 @@ export function LensReportHeader({
 
     const res = await deliverCanvasCard(
       canvas,
-      `amber-top-10-${lensId}-${year}.png`,
+      `amber-top-10-${lensId}-${currentYear()}.png`,
       mode
     );
     if (res !== "failed") trackDistribution(res === "copied" ? "chart_copy" : "chart_download");

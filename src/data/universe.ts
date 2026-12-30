@@ -15,11 +15,7 @@ function resolveCompanyAt(index: number): CompanySnapshot {
   return resolvedCompanies[index] ??= resolveLiveValuationInput(sanitizeGeneratedCompany(rawCompanies[index]));
 }
 
-export function getStaticTickers() {
-  return rawCompanies.map((company) => company.ticker);
-}
-
-export function getStaticCompanies() {
+function getStaticCompanies() {
   return rawCompanies.map((_, index) => resolveCompanyAt(index));
 }
 

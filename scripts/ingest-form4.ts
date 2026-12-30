@@ -24,7 +24,7 @@ import { INSIDER_BUY_LOOKBACK_DAYS } from "../src/lib/filing-lookback.ts";
 import { writeRecordJson } from "./write-record-json.ts";
 
 const SEC_USER_AGENT =
-  process.env.SEC_USER_AGENT ?? "AmberFinance research@amber.example";
+  process.env.SEC_USER_AGENT ?? "AmberStocks research@amberstocks.com";
 
 type InsiderTrade = InsiderTradeItem & { ticker: string };
 type InsiderFill = Omit<InsiderTrade, "pricePerShare" | "totalValue"> & {

@@ -6,7 +6,7 @@
  * executive compensation & equity-plan dilution highlights into `filing_diffs`.
  *
  * Usage:
- *   SEC_USER_AGENT="AmberFinance research@amber.example" DATABASE_URL=... pnpm ingest:proxy
+ *   SEC_USER_AGENT="AmberStocks research@amberstocks.com" DATABASE_URL=... pnpm ingest:proxy
  */
 
 import fs from "node:fs";
@@ -19,7 +19,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { filingDiffs } from "../src/db/schema.ts";
 
 const USER_AGENT =
-  process.env.SEC_USER_AGENT || "AmberFinance research@amber.example";
+  process.env.SEC_USER_AGENT || "AmberStocks research@amberstocks.com";
 const MAX_TICKERS = Number(process.env.MAX_PROXY_TICKERS || "120");
 const LOOKBACK_DAYS = Number(process.env.LOOKBACK_PROXY_DAYS || "365");
 const REQUEST_DELAY_MS = 140;

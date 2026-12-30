@@ -1,5 +1,5 @@
 /**
- * Amber Batch EOD Share Price & Market Cap Sync (Phase 3)
+ * Amber Batch EOD Share Price & Market Cap Sync
  *
  * Fetches latest closing share prices in polite batches (zero API key required)
  * and updates Market Cap using reported shares outstanding when available across:

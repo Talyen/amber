@@ -291,8 +291,7 @@ svg.lucide {
 
 code,
 kbd,
-pre,
-.font-code {
+pre {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 

@@ -31,7 +31,7 @@ import type { CompanySnapshot, FilingDiffItem } from "../src/lib/finance.ts";
 import { writeRecordJson } from "./write-record-json.ts";
 
 const SEC_USER_AGENT =
-  process.env.SEC_USER_AGENT ?? "AmberFinance research@amber.example";
+  process.env.SEC_USER_AGENT ?? "AmberStocks research@amberstocks.com";
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const MAX_TICKERS = Number(process.env.MAX_TICKERS ?? "25");
 
