@@ -42,10 +42,15 @@ test("an embedded reverse model opens its current assumptions in the workspace",
   await page.goto("/embed/NVDA?chart=reverse-dcf&wacc=11&mult=24&margin=34&sbc=2");
   const slider = page.getByRole("slider", { name: "Discount Rate (WACC)" });
   await expect(slider).toHaveValue("11");
-  await slider.focus();
-  await slider.press("ArrowRight");
-  const current = await slider.inputValue();
   const model = page.getByRole("link", { name: /Interactive model/ });
+  await slider.focus();
+  // The server-rendered slider moves without updating the link until the page hydrates.
+  await expect(async () => {
+    await slider.press("ArrowRight");
+    const href = new URL((await model.getAttribute("href"))!, page.url());
+    expect(href.searchParams.get("wacc")).toBe(await slider.inputValue());
+  }).toPass();
+  const current = await slider.inputValue();
   await expect(model).toHaveAttribute("href", /model=reverse/);
   const target = new URL((await model.getAttribute("href"))!);
   await page.goto(target.pathname + target.search);
