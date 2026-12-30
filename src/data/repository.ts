@@ -10,6 +10,7 @@ import {
   cachedDbQuery,
   cachedDerived,
   recordDbError,
+  shareInFlight,
   type AmberDb,
 } from "@/data/db-cache";
 import { toFilingDiffItem } from "@/data/filing-diffs-repository";
@@ -137,7 +138,12 @@ export async function getAllTickers(options?: { omitGlobalCompaniesTag?: boolean
 
 const SEARCH_INDEX_SNAPSHOT_KEY = "v15";
 
-async function querySearchIndexFromDb(
+/** The full, social image and command search caches all start from this one large row. */
+function querySearchIndexFromDb(db: AmberDb, now: number) {
+  return shareInFlight(["search-index-snapshot"], () => loadSearchIndexFromDb(db, now));
+}
+
+async function loadSearchIndexFromDb(
   db: AmberDb,
   now: number
 ): Promise<SearchIndexEntryWithBaseScenario[] | null> {

@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { sharedCache } from "@/data/db-cache";
 import { getFundamentalsIndex } from "@/data/repository";
 import type { SearchIndexEntry } from "@/data/search-index";
 import { getTrendingTickers, type TrendingTickerItem } from "@/lib/trending";
@@ -379,7 +379,7 @@ async function fetchCuratedGoogleNewsBatch(
       signal: AbortSignal.timeout(8000),
       // Do not write raw Google News XML into Vercel's ISR Data Cache every 15m;
       // /api/watchlist-news caches the parsed JSON on the CDN and getCachedMarketNews
-      // caches the small parsed market payload in unstable_cache.
+      // caches the small parsed market payload in the data cache.
       cache: "no-store",
     });
     if (!res.ok) return null;
@@ -538,7 +538,7 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
 
 // Longer-TTL snapshot for /feed SSR; SignalFeed refreshes headlines client-side
 // from CDN-cached /api/watchlist-news?scope=market whenever initialHeadlinesFetchedAt is >4h old.
-export const getCachedMarketNewsForFeed = unstable_cache(
+export const getCachedMarketNewsForFeed = sharedCache(
   async () => fetchCuratedNews(null),
   ["amber-market-news-feed-v1"],
   { revalidate: 604800, tags: ["trending", "companies"] }

@@ -2,7 +2,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { cache } from "react";
 import { asc, desc, like } from "drizzle-orm";
 import { annualFinancials, companies, filingDiffs, insiderTrades } from "@/db/schema";
-import { cachedDbQuery, type AmberDb } from "@/data/db-cache";
+import { cachedDbQuery, shareInFlight, type AmberDb } from "@/data/db-cache";
 
 type CompanyRow = typeof companies.$inferSelect;
 type AnnualRow = Omit<typeof annualFinancials.$inferSelect, "ticker" | "id" | "sortOrder">;
@@ -62,7 +62,6 @@ async function loadDisclosuresGroup(db: AmberDb, prefix: string): Promise<Map<st
 }
 
 // Keep filing-only and social pages independent of daily close invalidations.
-// Do not nest unstable_cache calls: Next bypasses the inner cache on a miss.
 const readFundamentalsGroup = cache((prefix: string, refresh: Refresh) =>
   cachedDbQuery<Record<string, string> | null>({
     key: ["amber-market-fundamentals-v1", prefix, refresh],
@@ -72,9 +71,11 @@ const readFundamentalsGroup = cache((prefix: string, refresh: Refresh) =>
     ],
     // Compress each symbol separately to bound cache transfers while decoding
     // only requested symbols. The cache stores strings, never Date objects.
-    query: async db => Object.fromEntries((await loadFundamentalsGroup(db, prefix)).map(row => [
-      row.issuer.ticker, gzipSync(JSON.stringify(row), { level: 1 }).toString("base64"),
-    ])),
+    // The three refresh policies store the same rows, so concurrent misses share one query.
+    query: db => shareInFlight(["market-fundamentals", prefix], async () =>
+      Object.fromEntries((await loadFundamentalsGroup(db, prefix)).map(row => [
+        row.issuer.ticker, gzipSync(JSON.stringify(row), { level: 1 }).toString("base64"),
+      ]))),
     fallback: () => null,
   })
 );

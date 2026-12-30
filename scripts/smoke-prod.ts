@@ -69,7 +69,7 @@ async function fetchRoute(url: string): Promise<{ status: number; body: string }
   if (useVercelCurl) {
     const out = execFileSync(
       "vercel",
-      ["curl", url, "--", "--silent", "--show-error", "--write-out", "\n__STATUS__:%{http_code}"],
+      ["curl", url, "--", "--silent", "--show-error", "--compressed", "--write-out", "\n__STATUS__:%{http_code}"],
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 20_000, maxBuffer: 8 * 1024 * 1024 }
     );
     const idx = out.lastIndexOf("\n__STATUS__:");

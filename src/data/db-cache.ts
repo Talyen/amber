@@ -1,5 +1,6 @@
 import { metric } from "@vercel/functions";
 import { unstable_cache } from "next/cache";
+import { workUnitAsyncStorage } from "next/dist/server/app-render/work-unit-async-storage.external.js";
 import { getDb } from "@/db";
 
 export type AmberDb = NonNullable<ReturnType<typeof getDb>>;
@@ -56,6 +57,12 @@ function buildCacheOptions(tags?: readonly string[]) {
 }
 
 /**
+ * Next skips the cache lookup for an unstable_cache call made inside another one, so a
+ * derived entry would query Neon again for an index that is already cached. Give those
+ * reads a throwaway prerender context: they are looked up and stored like any other read,
+ * an expired entry is refreshed before the derived entry keeps it, and their tags stay off
+ * the page, which only refreshes on the tags its own reads declare.
+ *
  * unstable_cache adds the callback's source text to its key. Minified names differ
  * between page and route bundles and between builds, so identical reads would get
  * separate entries and query Neon again. Identify the callback by its key instead.
@@ -67,7 +74,25 @@ export function sharedCache<Args extends unknown[], T>(
   options: { revalidate: number; tags?: string[] }
 ): (...args: Args) => Promise<T> {
   const callback = Object.assign((...args: Args) => fn(...args), { toString: () => "amber-shared-cache" });
-  return unstable_cache(callback, key, options);
+  const cached = unstable_cache(callback, key, options);
+  return (...args) => {
+    const store = workUnitAsyncStorage.getStore();
+    return store?.type === "unstable-cache"
+      ? workUnitAsyncStorage.run(
+          {
+            type: "prerender-legacy",
+            phase: store.phase,
+            implicitTags: store.implicitTags ?? { tags: [], expirationsByCacheKind: new Map() },
+            rootParams: {},
+            revalidate: options.revalidate,
+            expire: options.revalidate,
+            stale: 0,
+            tags: null,
+          },
+          () => cached(...args),
+        )
+      : cached(...args);
+  };
 }
 
 const inFlightQueries = new Map<string, Promise<unknown>>();
@@ -75,9 +100,10 @@ const inFlightQueries = new Map<string, Promise<unknown>>();
 /**
  * unstable_cache does not coalesce concurrent misses, so a build or traffic
  * burst would otherwise send the same query once per page. Share it inside the
- * cached callback so every caller still registers its own cache tags.
+ * cached callback so every caller still registers its own cache tags. Entries that
+ * store the same rows under different tags can share one query by sharing a key.
  */
-function shareInFlight<T>(key: string[], query: () => Promise<T>): Promise<T> {
+export function shareInFlight<T>(key: string[], query: () => Promise<T>): Promise<T> {
   const id = JSON.stringify(key);
   const running = inFlightQueries.get(id) as Promise<T> | undefined;
   if (running) return running;

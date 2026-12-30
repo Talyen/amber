@@ -8,7 +8,7 @@ const companies = [
   ["WLA", "Willow Technologies"], ["TXA", "Texas Alder Holdings"], ["WLB", "Willow Group"],
 ].map(([ticker, name]) => ({ ticker, name }));
 const modules = new Map([
-  ["next/cache", "export const unstable_cache = fn => fn"],
+  ["@/data/db-cache", "export const sharedCache = fn => fn"],
   ["@/data/repository", `export const getFundamentalsIndex = () => ${JSON.stringify(companies)}`],
   ["@/lib/trending", "export const getTrendingTickers = () => []"],
 ]);

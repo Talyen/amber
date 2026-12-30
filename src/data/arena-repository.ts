@@ -268,6 +268,24 @@ export async function getArenaLeaderboard(): Promise<ArenaPortfolioSummary[]> {
   }
 }
 
+/** Rebalance notes for every portfolio, so each visited portfolio page does not wake Neon. */
+const getCachedArenaRebalances = sharedCache(
+  async (): Promise<Record<string, ArenaRebalanceItem[]>> => {
+    const db = getDb();
+    if (!db) throw new Error("Arena rebalances need a database");
+    const rows = await db.select().from(arenaRebalances).orderBy(desc(arenaRebalances.createdAt));
+    const byPortfolio: Record<string, ArenaRebalanceItem[]> = {};
+    for (const row of rows) (byPortfolio[row.portfolioId] ??= []).push(toArenaRebalanceItem(row));
+    return byPortfolio;
+  },
+  ["amber-arena-rebalances-v1"],
+  { revalidate: 604800, tags: ["arena"] }
+);
+
+export function warmArenaRebalances() {
+  return getCachedArenaRebalances();
+}
+
 async function queryArenaPortfolioByIdFromDb(
   id: string,
   forSocialImage = false
@@ -312,6 +330,11 @@ const getArenaPortfolioByIdCached = cache(async (
   forSocialImage: boolean
 ): Promise<ArenaPortfolioView | undefined> => {
   if (!isDbAvailable()) return undefined;
+  if (!forSocialImage) {
+    const listed = (await getArenaLeaderboard()).find((portfolio) => portfolio.id === id);
+    const rebalances = listed && await getCachedArenaRebalances().catch(() => null);
+    if (listed && rebalances) return { ...listed, rebalances: rebalances[id] ?? [] };
+  }
   const cachedFetch = sharedCache(
     async () => queryArenaPortfolioByIdFromDb(id, forSocialImage),
     [forSocialImage ? "amber-arena-portfolio-og-v1" : "amber-arena-portfolio-v4", id],

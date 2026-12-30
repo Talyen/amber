@@ -1,4 +1,5 @@
-import { getArenaLeaderboard } from "@/data/arena-repository";
+import { getArenaLeaderboard, warmArenaRebalances } from "@/data/arena-repository";
+import { getCachedMarketCommunityTheses } from "@/data/community-theses";
 import { getFilingPermalinkGroup } from "@/data/filing-diffs-repository";
 import { warmMarketGroup } from "@/data/market-snapshot";
 import {
@@ -10,6 +11,7 @@ import {
   getRecentFilingDiffs,
   getRecentMarketInsiders,
 } from "@/data/repository";
+import { getWeeklyRecapSummaries } from "@/data/weekly-recaps";
 import { getTrendingTickers } from "@/lib/trending";
 
 /**
@@ -27,6 +29,9 @@ export async function warmMarketCaches() {
     getRecentMarketInsiders(),
     getInsiderBuySummaries(),
     getArenaLeaderboard(),
+    warmArenaRebalances(),
+    getCachedMarketCommunityTheses(),
+    getWeeklyRecapSummaries(),
   ]);
   await Promise.all([getComparisonEntries(), getTrendingTickers()]);
 

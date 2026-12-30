@@ -113,8 +113,8 @@ export async function POST(request: Request) {
   const answered = await Promise.all(messages.map((message) => handleMessage(message, client)));
   const usageOps = messages.flatMap((message, index) => {
     const reply = answered[index];
-    // Handshakes, capability probes and unsupported methods must never wake
-    // Postgres. Count individual tool calls even in mixed JSON-RPC batches.
+    // Handshakes and capability probes far outnumber tool calls, so leave them out.
+    // Count individual tool calls even in mixed JSON-RPC batches.
     if (!reply || !isRecord(message) || message.method !== "tools/call") return [];
     const params = isRecord(message.params) ? message.params : undefined;
     const outcome: ApiOutcome = "error" in reply ? (reply.error.code === -32603 ? "server_error" : "client_error") : "ok";
@@ -122,13 +122,6 @@ export async function POST(request: Request) {
   });
   if (usageOps.length > 0) {
     recordApiUsage(request, "mcp", usageOps);
-    const countsByOutcome = new Map<ApiOutcome, number>();
-    for (const op of usageOps) {
-      countsByOutcome.set(op.outcome, (countsByOutcome.get(op.outcome) ?? 0) + 1);
-    }
-    for (const [outcome, count] of countsByOutcome) {
-      metric("mcp.tool_calls", count, { outcome });
-    }
     metric("mcp.duration_ms", performance.now() - startedAt);
   }
   const replies = answered.filter((reply) => reply !== undefined);

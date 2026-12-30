@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { neon } from "@neondatabase/serverless";
 
 const url = process.env.DATABASE_URL;
@@ -15,31 +16,31 @@ const rows = await sql`
 `;
 console.table(rows);
 
-const usage = await sql`
+type UsageRow = { surface: string; operation: string; client: string; outcome: string; total: number };
+
+// API calls moved from Postgres to Vercel metrics, which keep 90 days. Older counts remain in api_usage_counts.
+const storedUsage = await sql`
   SELECT surface, operation, client_group AS client, outcome, sum(count)::int AS total
   FROM api_usage_counts
   WHERE day >= (now() at time zone 'UTC')::date - ${days - 1}::int
   GROUP BY surface, operation, client_group, outcome
-  ORDER BY surface, total DESC
-`;
-console.log(`\nMCP and public API requests, last ${days} days`);
-console.table(usage);
+` as UsageRow[];
+const { summary: meteredUsage } = JSON.parse(execFileSync("vercel", [
+  "metrics", "--project", "amber", "--scope", "talyen-s-projects", "--json", "--since", `${Math.min(days, 89)}d`,
+  "--data", JSON.stringify({
+    metrics: { total: { metric: "api.requests", aggregation: "sum" } },
+    groupBy: ["surface", "operation", "client", "outcome"],
+    rowLimit: 500,
+  }),
+], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })) as { summary: UsageRow[] };
 
-const mcpFunnel = await sql`
-  SELECT
-    client_group AS client,
-    sum(CASE WHEN operation = 'initialize' AND outcome = 'ok' THEN count ELSE 0 END)::int AS initialize,
-    sum(CASE WHEN operation = 'tools/list' AND outcome = 'ok' THEN count ELSE 0 END)::int AS tools_list,
-    sum(CASE WHEN operation LIKE 'amber_%' AND outcome = 'ok' THEN count ELSE 0 END)::int AS tool_calls,
-    sum(CASE WHEN outcome <> 'ok' THEN count ELSE 0 END)::int AS errors
-  FROM api_usage_counts
-  WHERE surface = 'mcp'
-    AND day >= (now() at time zone 'UTC')::date - ${days - 1}::int
-  GROUP BY client_group
-  ORDER BY tool_calls DESC, initialize DESC
-`;
-console.log(`\nMCP funnel by client, last ${days} days`);
-console.table(mcpFunnel);
+const usage = new Map<string, UsageRow>();
+for (const { surface, operation, client, outcome, total } of [...storedUsage, ...meteredUsage]) {
+  const key = [surface, operation, client, outcome].join("|");
+  usage.set(key, { surface, operation, client, outcome, total: total + (usage.get(key)?.total ?? 0) });
+}
+console.log(`\nMCP tool and public API requests, last ${days} days`);
+console.table([...usage.values()].sort((a, b) => a.surface.localeCompare(b.surface) || b.total - a.total));
 
 // Conversions come from the records each flow already keeps, so no extra writes are needed.
 // A re-confirmed subscriber counts on their latest confirmation; withdrawn Arena entries are gone.
