@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
 import { getDb } from "@/db";
 import * as schema from "@/db/schema";
+import { escapeAlertHtml } from "@/lib/alert-email";
 
 const baseURL =
   process.env.BETTER_AUTH_URL ??
@@ -10,21 +11,13 @@ const baseURL =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:3000");
 
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 async function sendMagicLinkEmail({ email, url }: { email: string; url: string }) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("Email sign-in is not configured.");
   }
   const from = process.env.ALERT_FROM_EMAIL?.trim() || "Amber <alerts@amberstocks.com>";
-  const safeUrl = escapeHtml(url);
+  const safeUrl = escapeAlertHtml(url);
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {

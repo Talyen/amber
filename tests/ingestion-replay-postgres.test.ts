@@ -69,4 +69,12 @@ test("the seeder preserves newer financial snapshots while accepting other compa
     cash_and_equiv: 9100, last_filing_date: "2026-11-20",
     fiscal_years: corrected.annuals.map(({ fiscalYear }) => fiscalYear),
   });
+
+  // A failed SEC submissions request leaves only a guess from the company name.
+  const sector = async () => (await client.query("select sector from companies where ticker = 'SEEDX'")).rows[0].sector;
+  await seed([{ ...corrected, sector: "Semiconductors", businessFacts: { sic: 3674 } }]);
+  await seed([{ ...corrected, sector: "Industrials & Materials", businessFacts: undefined }]);
+  assert.equal(await sector(), "Semiconductors");
+  await seed([{ ...corrected, sector: "Consumer & Retail", businessFacts: { sic: 5731 } }]);
+  assert.equal(await sector(), "Consumer & Retail");
 });

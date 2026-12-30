@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { neonConfig } from "@neondatabase/serverless";
 import { dispatchFilingAlerts } from "../scripts/send-filing-alerts.ts";
-import { canRetryAlertDelivery, filingAlertEmailIsVerified, renderFilingAlertHtml, sendAlertEmail } from "../src/lib/alert-email.ts";
+import { canRetryAlertDelivery, filingAlertEmailIsVerified, EmailRejectedError, renderFilingAlertHtml, sendAlertEmail } from "../src/lib/alert-email.ts";
 
 test("filing alert HTML includes an escaped saved thesis check when drift is provided", () => {
   const base = {
@@ -181,3 +181,60 @@ test("a failed digest recipient does not block later recipients or turn the job 
   assert.deepEqual(receipts, ["second"]);
   assert.equal(receiptAttempts, 2);
 });
+
+test("only a send refused on every attempt is reported as rejected", async (t) => {
+  const email = { from: "alerts@example.test", to: ["reader@example.test"], subject: "Filing", html: "Filing" };
+  let statuses: number[] = [];
+  t.mock.method(globalThis, "fetch", async () => {
+    const status = statuses.shift();
+    if (!status) throw new TypeError("connection lost");
+    return new Response(null, { status });
+  });
+  const failure = async (responses: number[]) => {
+    statuses = responses;
+    return sendAlertEmail("fixture", "filing/fixture", email, async () => {}).then(() => null, (error: Error) => error);
+  };
+
+  assert.ok(await failure([422]) instanceof EmailRejectedError);
+  assert.ok(await failure([429, 429, 429]) instanceof EmailRejectedError);
+  assert.ok(!(await failure([503, 429, 429]) instanceof EmailRejectedError));
+  assert.ok(!(await failure([0, 429, 422]) instanceof EmailRejectedError));
+  assert.ok(!(await failure([409]) instanceof EmailRejectedError));
+});
+
+for (const { name, claimAgeHours, releases } of [
+  { name: "a refused filing alert releases its claim for the next nightly run", claimAgeHours: 0, releases: 1 },
+  { name: "a refusal keeps an older claim that may hide an accepted message", claimAgeHours: 2, releases: 0 },
+]) {
+  test(name, async (t) => {
+    const originalNeonFetch = neonConfig.fetchFunction;
+    t.after(() => { neonConfig.fetchFunction = originalNeonFetch; });
+    let released = 0;
+    const result = (fields: string[], rows: unknown[][]) =>
+      Response.json({ fields: fields.map((field) => ({ name: field, dataTypeID: 25 })), rows });
+    neonConfig.fetchFunction = async (_url: string, options: RequestInit) => {
+      const { query, params } = JSON.parse(String(options.body));
+      if (query.includes('returning "delivery_started_at"')) {
+        return result(["delivery_started_at"], [[new Date(Date.now() - claimAgeHours * 3_600_000).toISOString()]]);
+      }
+      if (query.startsWith("select") && query.includes('from "alert_subscriptions"')) {
+        return result(
+          ["id", "email", "ticker", "token", "name", "filing_type", "filing_date", "accession"],
+          [["fixture", "reader@example.test", "ABC", "token", "Example", "10-Q", "2026-12-21", "123"]],
+        );
+      }
+      if (query.startsWith("update")) {
+        assert.match(query, /set "delivery_accession" = \$1, "delivery_started_at" = \$2/);
+        assert.deepEqual(params.slice(0, 2), [null, null]);
+        released++;
+      }
+      return result([], []);
+    };
+    t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 422 }));
+    await assert.rejects(
+      dispatchFilingAlerts({ databaseUrl: "postgresql://fixture:fixture@fixture.example/database", resendKey: "fixture", wait: async () => {} }),
+      /1 filing alert deliveries need attention/,
+    );
+    assert.equal(released, releases);
+  });
+}

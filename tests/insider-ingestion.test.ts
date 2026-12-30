@@ -76,7 +76,10 @@ test("an unsuccessful sell request preserves buys and falls back only for sales"
   assert.deepEqual(await fetchInsiderBatch(fetchMarket, async () => {
     throw new Error("SEC unavailable");
   }), [buy]);
-  assert.equal(warn.mock.callCount(), 1);
+  assert.deepEqual(warn.mock.calls.map(({ arguments: [message] }) => message), [
+    "[amber-form4] Sell batch failed: Error: OpenInsider sales unavailable",
+    "[amber-form4] SEC fallback failed:",
+  ]);
   assert.deepEqual(
     await fetchInsiderBatch(fetchMarket, async () => [{ ...buy, shares: 1 }, sell]),
     [buy, sell],

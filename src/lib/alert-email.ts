@@ -125,7 +125,7 @@ export function renderFilingAlertHtml(params: {
 
 export interface WatchlistDigestItem {
   ticker: string;
-  kind: "10-K/10-Q Diff" | "8-K Event" | "Form 4 Buy" | "Valuation Target" | "Thesis Drift";
+  kind: "10-K/10-Q Diff" | "Proxy Statement" | "8-K Event" | "Form 4 Buy" | "Valuation Target" | "Thesis Drift";
   date: string;
   headline: string;
   detail: string;
@@ -184,6 +184,9 @@ export function renderWatchlistDigestHtml(params: {
   `;
 }
 
+/** Resend refused every attempt, so no copy of the message can be on its way. */
+export class EmailRejectedError extends Error {}
+
 export async function sendAlertEmail(
   apiKey: string,
   deliveryKey: string,
@@ -191,6 +194,8 @@ export async function sendAlertEmail(
   wait: (ms: number) => Promise<void> = sleep,
 ) {
   const body = JSON.stringify(message);
+  // A lost response, a server error or an idempotency conflict can all hide an accepted message.
+  let mayHaveBeenAccepted = false;
   for (let attempt = 0; ; attempt++) {
     let response: Response;
     try {
@@ -205,18 +210,21 @@ export async function sendAlertEmail(
         signal: AbortSignal.timeout(12_000),
       });
     } catch (error) {
+      mayHaveBeenAccepted = true;
       if (attempt >= 2) throw error;
       await wait(500 * 2 ** attempt);
       continue;
     }
     if (response.ok) return;
+    if (response.status === 409 || response.status >= 500) mayHaveBeenAccepted = true;
     const error: { name?: string } | null = response.status === 409 && attempt < 2
       ? await response.json().catch(() => null)
       : null;
     const retryable = response.status === 429 || response.status >= 500 ||
       error?.name === "concurrent_idempotent_requests";
     if (!retryable || attempt >= 2) {
-      throw new Error(`Email delivery returned HTTP ${response.status}`);
+      const detail = `Email delivery returned HTTP ${response.status}`;
+      throw mayHaveBeenAccepted ? new Error(detail) : new EmailRejectedError(detail);
     }
     await wait(500 * 2 ** attempt);
   }

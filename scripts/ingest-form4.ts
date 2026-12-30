@@ -293,6 +293,9 @@ export async function fetchInsiderBatch(
   const results = await Promise.allSettled(types.map(fetchMarket));
   const failedTypes = new Set(types.filter((_, i) => results[i].status === "rejected"));
   const trades = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+  results.forEach((result, i) => {
+    if (result.status === "rejected") console.warn(`[amber-form4] ${types[i]} batch failed: ${result.reason}`);
+  });
   if (failedTypes.size > 0) {
     try {
       const fallback = await fetchFallback();
@@ -353,13 +356,17 @@ async function run() {
 
   // Batch tickers in groups of 65 (~10 requests for Buys, ~10 requests for Sells)
   const batchSize = 65;
+  const fallbackLimit = 10;
   for (let i = 0; i < allTickers.length; i += batchSize) {
     const batch = allTickers.slice(i, i + batchSize);
     const trades = await fetchInsiderBatch(
       (type) => fetchOpenInsiderBatch(batch, validSet, type),
       async () => {
         const fallback: InsiderTrade[] = [];
-        for (const t of batch.slice(0, 10)) {
+        if (batch.length > fallbackLimit) {
+          console.warn(`[amber-form4] SEC fallback covers ${fallbackLimit} of ${batch.length} companies; not refreshed: ${batch.slice(fallbackLimit).join(", ")}`);
+        }
+        for (const t of batch.slice(0, fallbackLimit)) {
           const cik = cikByTicker.get(t);
           if (cik) fallback.push(...await fetchSecForm4Fallback(t, cik));
         }

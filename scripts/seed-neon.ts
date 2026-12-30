@@ -189,7 +189,10 @@ async function run() {
         cik: sql`excluded.cik`,
         name: sql`excluded.name`,
         exchange: sql`excluded.exchange`,
-        sector: sql`excluded.sector`,
+        // Without an SEC industry code the incoming sector is only a guess from the name.
+        sector: sql`case when ${companies.cik} = excluded.cik
+          and ${companies.businessFacts}->>'sic' is not null and excluded.business_facts->>'sic' is null
+          then ${companies.sector} else excluded.sector end`,
         businessFacts: sql`case when ${companies.cik} = excluded.cik
           then nullif(coalesce(${companies.businessFacts}, '{}'::jsonb) ||
             coalesce(excluded.business_facts, '{}'::jsonb), '{}'::jsonb)
@@ -316,7 +319,7 @@ async function run() {
       signalNote: d.signalNote,
       source: d.id.includes("-llm-")
         ? "llm"
-        : d.id.includes("-10k-diff-")
+        : /-10[kq]-diff-/.test(d.id)
           ? "text-diff"
           : d.id.includes("-xbrl-")
             ? "xbrl"

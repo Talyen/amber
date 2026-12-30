@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { neon } from "@neondatabase/serverless";
 import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
   alertSubscriptions,
   annualFinancials,
@@ -23,6 +23,7 @@ import {
   alertActionUrl,
   canRetryAlertDelivery,
   defaultAlertSender,
+  EmailRejectedError,
   renderFilingAlertHtml,
   renderWatchlistDigestHtml,
   sendAlertEmail,
@@ -160,11 +161,12 @@ export async function dispatchFilingAlerts({
   let sent = 0;
   let failed = 0;
   for (const item of due) {
+    const subscription = and(
+      eq(alertSubscriptions.id, item.id),
+      eq(alertSubscriptions.unsubscribeToken, item.token),
+    );
+    let claimedThisRun = false;
     try {
-      const subscription = and(
-        eq(alertSubscriptions.id, item.id),
-        eq(alertSubscriptions.unsubscribeToken, item.token),
-      );
       const [claim] = await db.update(alertSubscriptions).set({
         deliveryAccession: item.accession,
         deliveryStartedAt: sql`case when ${alertSubscriptions.deliveryAccession} = ${item.accession}
@@ -179,6 +181,7 @@ export async function dispatchFilingAlerts({
       )).returning({ startedAt: alertSubscriptions.deliveryStartedAt });
 
       if (!claim) continue;
+      claimedThisRun = claim.startedAt !== null && claim.startedAt.getTime() >= valuationAsOf - 60_000;
       // A response can be lost after Resend accepts a message. Stop before its key expires.
       if (!claim.startedAt || !canRetryAlertDelivery(claim.startedAt)) {
         console.warn(`[amber-alerts] ${item.ticker} filing ${item.accession} has an unresolved delivery outside the retry window.`);
@@ -283,6 +286,13 @@ export async function dispatchFilingAlerts({
       failed++;
       const detail = error instanceof Error && !("query" in error) ? error.message : "Database error";
       console.warn(`[amber-alerts] ${item.ticker} filing ${item.accession} delivery failed: ${detail}.`);
+      // Nothing was delivered, so the next run can start over. An older claim may hide an accepted message.
+      if (claimedThisRun && error instanceof EmailRejectedError) {
+        await db.update(alertSubscriptions)
+          .set({ deliveryAccession: null, deliveryStartedAt: null })
+          .where(and(subscription, eq(alertSubscriptions.deliveryAccession, item.accession)))
+          .catch(() => console.warn(`[amber-alerts] ${item.ticker} filing ${item.accession} claim could not be released.`));
+      }
     }
   }
 
@@ -305,6 +315,7 @@ export async function dispatchFilingAlerts({
       includeForm8k: userAlertPreferences.includeForm8k,
       includeValuationTriggers: userAlertPreferences.includeValuationTriggers,
       valuationIrrThreshold: userAlertPreferences.valuationIrrThreshold,
+      lastDigestSentAt: userAlertPreferences.lastDigestSentAt,
     })
     .from(userAlertPreferences)
     .innerJoin(user, eq(userAlertPreferences.userId, user.id))
@@ -316,6 +327,9 @@ export async function dispatchFilingAlerts({
 
   for (const sub of subscribers) {
     try {
+      // The last digest already covered filings dated before the day it went out.
+      const lastSentDate = sub.lastDigestSentAt?.toISOString().slice(0, 10);
+      const newSince = lastSentDate && lastSentDate > digestCutoffDate ? lastSentDate : digestCutoffDate;
       const needsWatchlist = sub.includeFilingDiffs || sub.includeForm8k || sub.includeForm4Buys;
       const watchedRows = needsWatchlist
         ? await db.select({ ticker: userWatchlists.ticker }).from(userWatchlists)
@@ -373,7 +387,7 @@ export async function dispatchFilingAlerts({
           // Surface Thesis Drift when a fresh filing lands and actuals trail saved assumptions
           for (const preset of normalizedPresets) {
             const filingDate = filingDateByTicker.get(preset.ticker);
-            if (!filingDate || filingDate < digestCutoffDate) continue;
+            if (!filingDate || filingDate < newSince) continue;
             const entry = entriesByTicker.get(preset.ticker);
             if (!entry) continue;
             const drift = computeThesisDrift(preset, entry);
@@ -404,6 +418,9 @@ export async function dispatchFilingAlerts({
           .where(and(
             inArray(filingDiffs.ticker, tickers),
             gte(filingDiffs.filingDate, digestCutoffDate),
+            sub.lastDigestSentAt
+              ? or(gte(filingDiffs.filingDate, newSince), gt(filingDiffs.createdAt, sub.lastDigestSentAt))
+              : undefined,
             or(
               sub.includeForm8k ? eq(filingDiffs.filingType, "8-K") : undefined,
               sub.includeFilingDiffs ? ne(filingDiffs.filingType, "8-K") : undefined,
@@ -415,7 +432,7 @@ export async function dispatchFilingAlerts({
         for (const d of recentDiffs) {
           items.push({
             ticker: d.ticker,
-            kind: d.filingType === "8-K" ? "8-K Event" : "10-K/10-Q Diff",
+            kind: d.filingType === "8-K" ? "8-K Event" : d.filingType === "DEF 14A" ? "Proxy Statement" : "10-K/10-Q Diff",
             date: d.filingDate,
             headline: `[${d.materiality}] ${d.headline}`,
             detail: d.summary,
@@ -437,6 +454,7 @@ export async function dispatchFilingAlerts({
             inArray(insiderTrades.ticker, tickers),
             eq(insiderTrades.transactionType, "Buy"),
             gte(insiderTrades.filingDate, digestCutoffDate),
+            sub.lastDigestSentAt ? gt(insiderTrades.createdAt, sub.lastDigestSentAt) : undefined,
           ))
           .orderBy(desc(insiderTrades.totalValue), desc(insiderTrades.filingDate), asc(insiderTrades.id))
           .limit(10);

@@ -254,6 +254,9 @@ export async function runProxyIngestion() {
     inserted++;
   }
 
+  if (targets.length > 0 && scanned === 0) {
+    throw new Error(`[amber-proxy] SEC submissions were unavailable for all ${targets.length} issuers.`);
+  }
   console.log(
     `[amber-proxy] Scanned ${scanned}/${targets.length} issuers, persisted ${inserted} new DEF 14A proxy disclosures.`
   );

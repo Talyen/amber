@@ -193,6 +193,7 @@ export const insiderTrades = pgTable(
     pricePerShare: doublePrecision("price_per_share").notNull(),
     totalValue: doublePrecision("total_value").notNull(), // $M
     accessionNumber: text("accession_number").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index("insider_ticker_idx").on(table.ticker),

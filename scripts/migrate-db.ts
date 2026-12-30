@@ -50,6 +50,7 @@ export const MIGRATION_FILES = [
   "0043_query_performance_indexes.sql",
   "0044_api_usage_counts.sql",
   "0045_preferred_equity.sql",
+  "0046_insider_trade_created_at.sql",
 ] as const;
 
 function productionDatabaseUrl() {
@@ -200,6 +201,16 @@ async function migrate() {
     throw new Error("Could not verify annual_financials sector and dividend columns.");
   }
   console.log("[amber-migrate] Verified annual_financials sector and dividend inputs.");
+
+  const [insiderSchema] = await sql`
+    select exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'insider_trades' and column_name = 'created_at'
+        and udt_name = 'timestamptz' and is_nullable = 'NO' and column_default is not null
+    ) as has_created_at
+  `;
+  if (!insiderSchema?.has_created_at) throw new Error("Could not verify insider_trades.created_at.");
+  console.log("[amber-migrate] Verified insider trade timestamps.");
 
   const [featureSchema] = await sql`
     select
