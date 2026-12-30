@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "role": "bank-return-persistence-development-registration",
+  "registeredOn": "2026-12-29",
+  "hypothesis": "Differences in bank returns on tangible common equity (ROTCE) fade gradually. The published model moves every bank to 11% in a straight line by year five and values it as an 11% bank from then on. That schedule was assumed and never measured.",
+  "measurement": {
+    "source": "SEC XBRL frames, which include filers that have since failed, merged or delisted. Fiscal years 2009 to 2024.",
+    "banks": "Filers whose deposits are at least half of total assets and whose total assets are at least $10 billion at the formation year end.",
+    "tangibleCommonEquity": "Stockholders' equity less preferred stock, goodwill and other intangibles. An untagged preferred or intangible balance counts as zero. Exclude a year when tangible common equity is below 2% of assets.",
+    "rotce": "Income available to common stockholders, or net income when that is untagged, over average tangible common equity.",
+    "start": "Average ROTCE over the three years ending at formation, limited to 0% to 25% as in the published model.",
+    "outcome": "ROTCE in the fifth year after formation."
+  },
+  "estimate": "One five-year persistence p, by least squares through the published 11% anchor: outcome - 11% = p x (start - 11%). Use formation years 2012 to 2014, whose outcomes end by 2019. Limit p to 0 to 1 and round to 0.05. No price enters the estimate.",
+  "application": "With annual persistence a = p ^ (1/5), forecast ROTCE in year k is 11% + (start - 11%) x a^k. The spread keeps fading after year five, so the terminal price-to-tangible-book multiple is (11% - 3%) / (10% - 3%) + year-five spread x a / (1.10 - 1.03a). The hurdle, 3% growth, 11% anchor, payout and capital rules stay fixed.",
+  "gates": {
+    "fundamentals": "On formation years 2015 to 2019, mean absolute error of forecast ROTCE in year five must be lower than under the published 11% assumption.",
+    "price": "Equal-date mean absolute five-year price error must not rise on the large-bank panel (18 observations) or on the regional panel (10 observations)."
+  },
+  "decision": "Adopt only when both gates pass. Any other result keeps the published model.",
+  "limits": "Both price panels were opened by earlier work, which had recorded that the model underestimated eight of ten regional outcomes. Published December 2026 fair values were also known to sit below price for five of six banks. The panels are small and hold three large banks. A pass does not establish prospective accuracy. This is the second registered model change tested on this date, after the dividend test failed."
+}
