@@ -1,3 +1,4 @@
+import { asciiSigns, formatPct } from "./finance.ts";
 import { SITE_NAME, SITE_URL } from "./site.ts";
 
 /** The index fields sector benchmarks read, so pages and agents share one calculation. */
@@ -141,12 +142,10 @@ export function buildSectorDetail(rows: readonly SectorBenchmarkRow[], sector: s
   };
 }
 
-const pct = (value: number | null) => value === null ? "N/A" : `${value.toFixed(1)}%`;
-const signed = (value: number | null) => value === null ? "N/A" : `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
 const points = (value: number | null) => value === null ? "N/A" : `${value > 0 ? "+" : ""}${value.toFixed(1)} pts`;
 
 export function formatSectorListMarkdown(list: ReturnType<typeof buildSectorList>) {
-  return [
+  return asciiSigns([
     `# ${SITE_NAME} sector benchmarks`,
     "",
     `> ${list.method}`,
@@ -154,11 +153,11 @@ export function formatSectorListMarkdown(list: ReturnType<typeof buildSectorList
     "| Sector | Companies | Median True FCF margin | Median SBC / revenue | Median share change (4Y/yr) | Median priced-in growth (10Y) |",
     "| --- | ---: | ---: | ---: | ---: | ---: |",
     ...list.sectors.map(s =>
-      `| [${s.sector}](${s.url}) | ${s.companies} | ${pct(s.median_true_fcf_margin_pct)} | ${pct(s.median_sbc_pct_revenue)} | ${signed(s.median_net_dilution_4y_cagr_pct)} | ${pct(s.median_implied_10y_revenue_cagr_pct)} |`),
+      `| [${s.sector}](${s.url}) | ${s.companies} | ${formatPct(s.median_true_fcf_margin_pct)} | ${formatPct(s.median_sbc_pct_revenue)} | ${formatPct(s.median_net_dilution_4y_cagr_pct, true)} | ${formatPct(s.median_implied_10y_revenue_cagr_pct)} |`),
     "",
     `Each sector has JSON and Markdown at ${SITE_URL}/api/v1/sectors/{sector_slug}.`,
     "",
-  ].join("\n");
+  ].join("\n"));
 }
 
 export function formatSectorMarkdown(detail: ReturnType<typeof buildSectorDetail>) {
@@ -169,10 +168,10 @@ export function formatSectorMarkdown(detail: ReturnType<typeof buildSectorDetail
     "",
     "| Median | Value |",
     "| --- | ---: |",
-    `| True FCF margin | ${pct(detail.median_true_fcf_margin_pct)} |`,
-    `| Stock compensation / revenue | ${pct(detail.median_sbc_pct_revenue)} |`,
-    `| Share change, 4Y annualized | ${signed(detail.median_net_dilution_4y_cagr_pct)} |`,
-    `| Priced-in revenue growth, 10Y | ${pct(detail.median_implied_10y_revenue_cagr_pct)} |`,
+    `| True FCF margin | ${formatPct(detail.median_true_fcf_margin_pct)} |`,
+    `| Stock compensation / revenue | ${formatPct(detail.median_sbc_pct_revenue)} |`,
+    `| Share change, 4Y annualized | ${formatPct(detail.median_net_dilution_4y_cagr_pct, true)} |`,
+    `| Priced-in revenue growth, 10Y | ${formatPct(detail.median_implied_10y_revenue_cagr_pct)} |`,
     "",
   ];
   if ("company_vs_median" in detail && detail.company_vs_median) {
@@ -190,8 +189,8 @@ export function formatSectorMarkdown(detail: ReturnType<typeof buildSectorDetail
     "| Ticker | Company | Market cap ($M) | True FCF margin | SBC / revenue | Share change (4Y/yr) | Priced-in growth (10Y) |",
     "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ...detail.members.map(c =>
-      `| [${c.ticker}](${c.url}) | ${c.name.replace(/\|/g, "/")} | ${c.market_cap_m.toLocaleString("en-US")} | ${pct(c.true_fcf_margin_pct)} | ${pct(c.sbc_pct_revenue)} | ${signed(c.net_dilution_4y_cagr_pct)} | ${pct(c.implied_10y_revenue_cagr_pct)} |`),
+      `| [${c.ticker}](${c.url}) | ${c.name.replace(/\|/g, "/")} | ${c.market_cap_m.toLocaleString("en-US")} | ${formatPct(c.true_fcf_margin_pct)} | ${formatPct(c.sbc_pct_revenue)} | ${formatPct(c.net_dilution_4y_cagr_pct, true)} | ${formatPct(c.implied_10y_revenue_cagr_pct)} |`),
     "",
   );
-  return lines.join("\n");
+  return asciiSigns(lines.join("\n"));
 }

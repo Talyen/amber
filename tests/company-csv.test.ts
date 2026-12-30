@@ -76,3 +76,10 @@ test("getCompanyCsvField returns scalar value or rejects unknown field", () => {
   const bad = getCompanyCsvField(samplePayload, "not_a_real_field");
   assert.deepEqual(bad, { ok: false });
 });
+
+test("a single field leaves missing values blank and quotes commas for spreadsheet imports", () => {
+  const recentListing = { ...samplePayload, metrics: { ...samplePayload.metrics, net_dilution_4y_cagr_pct: null } };
+  assert.deepEqual(getCompanyCsvField(recentListing, "net_dilution_4y_cagr_pct"), { ok: true, value: "\n" });
+  assert.deepEqual(getCompanyCsvField(samplePayload, "name"), { ok: true, value: "NVIDIA, Inc.\n" });
+  assert.deepEqual(getCompanyCsvField(samplePayload, "name", { quoted: true }), { ok: true, value: '"NVIDIA, Inc."\n' });
+});

@@ -21,7 +21,7 @@ export function toCompanyCsvRecord(payload: PublicCompanyPayload) {
     true_fcf_m: payload.metrics.true_fcf_m ?? "",
     true_fcf_margin_pct: payload.metrics.true_fcf_margin_pct ?? "",
     diluted_shares_m: payload.metrics.diluted_shares_m,
-    net_dilution_4y_cagr_pct: payload.metrics.net_dilution_4y_cagr_pct,
+    net_dilution_4y_cagr_pct: payload.metrics.net_dilution_4y_cagr_pct ?? "",
     // A numeric spreadsheet cell cannot carry the inequality shown in Markdown.
     implied_10y_revenue_cagr_pct: status && status !== "solved" ? "" : payload.metrics.implied_10y_revenue_cagr_pct ?? "",
     fair_value_usd: valued ? valued.fairValue : "",
@@ -65,14 +65,15 @@ export function formatCompanyCsv(payload: PublicCompanyPayload): string {
 
 export function getCompanyCsvField(
   payload: PublicCompanyPayload,
-  field: string
+  field: string,
+  { quoted = false }: { quoted?: boolean } = {},
 ): { ok: true; value: string } | { ok: false } {
   if (!(COMPANY_CSV_FIELDS as readonly string[]).includes(field)) {
     return { ok: false };
   }
   const record = toCompanyCsvRecord(payload);
-  const raw = record[field as CompanyCsvField];
-  return { ok: true, value: `${raw}\n` };
+  const cell = record[field as CompanyCsvField];
+  return { ok: true, value: `${quoted ? csvCell(cell) : cell}\n` };
 }
 
 export interface ScreenerCsvRow {

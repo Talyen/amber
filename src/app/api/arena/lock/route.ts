@@ -242,6 +242,7 @@ export async function POST(request: Request) {
       }
 
       revalidateTag("arena", { expire: 0 });
+      revalidateTag("community-theses", { expire: 0 });
       revalidatePath("/arena");
       revalidatePath(`/arena/${existing.id}`);
       if (existing.handle) revalidatePath(`/u/${existing.handle}`);
@@ -301,6 +302,8 @@ export async function POST(request: Request) {
     }
 
     revalidateTag("arena", { expire: 0 });
+    // Publishing sets the handle and avatar shown beside public theses.
+    revalidateTag("community-theses", { expire: 0 });
     revalidatePath("/arena");
     revalidatePath(`/u/${handle}`);
 

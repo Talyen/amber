@@ -24,10 +24,12 @@ function loadServerPresets(owner: string): Promise<SavedValuationPreset[] | null
   if (inFlightServerPresets?.owner === owner) {
     return inFlightServerPresets.promise;
   }
-  const promise = fetch("/api/valuation-presets", { signal: AbortSignal.timeout(10_000) })
+  const promise: Promise<SavedValuationPreset[] | null> = fetch("/api/valuation-presets", { signal: AbortSignal.timeout(10_000) })
     .then((response) => (response.ok ? (response.json() as Promise<{ presets?: SavedValuationPreset[] }>) : null))
     .then((data) => {
       if (!Array.isArray(data?.presets)) return null;
+      // A save or sign-out during the request makes this list out of date.
+      if (inFlightServerPresets?.promise !== promise) return null;
       cachedServerPresets = { owner, presets: data.presets };
       return data.presets;
     })

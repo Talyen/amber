@@ -13,10 +13,16 @@ const TICKER_RE = /^[A-Z0-9.-]{1,10}$/;
 // Lightweight per-instance rate limiter to prevent alert-subscription abuse
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 8;
+const MAX_RATE_BUCKETS = 1000;
 const rateBuckets = new Map<string, number[]>();
 
 function isRateLimited(key: string): boolean {
   const now = Date.now();
+  if (rateBuckets.size > MAX_RATE_BUCKETS) {
+    for (const [bucket, requests] of rateBuckets) {
+      if (now - requests[requests.length - 1] >= RATE_WINDOW_MS) rateBuckets.delete(bucket);
+    }
+  }
   const recent = (rateBuckets.get(key) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
   if (recent.length >= RATE_MAX_REQUESTS) {
     rateBuckets.set(key, recent);

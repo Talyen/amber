@@ -42,7 +42,8 @@ function newestInsiderTradesFirst(
 
 export async function getInsiderTrades(
   rawTicker: string,
-  onlyBuys = false
+  onlyBuys = false,
+  limit = COMPANY_INSIDER_LIMIT
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
 
@@ -52,7 +53,7 @@ export async function getInsiderTrades(
     : (await getStaticInsiderTrades())[ticker] ?? [];
   return trades.filter(trade => !onlyBuys || trade.transactionType === "Buy")
     .toSorted(newestInsiderTradesFirst)
-    .slice(0, COMPANY_INSIDER_LIMIT);
+    .slice(0, limit);
 }
 
 function selectStaticMarketInsiders(
@@ -125,8 +126,8 @@ export async function getInsiderTradesForTickers(
 
   if (normalized.length === 1) {
     const ticker = normalized[0];
-    const trades = await getInsiderTrades(ticker, onlyBuys);
-    return trades.slice(0, limit).map(trade => ({ ...trade, ticker }));
+    const trades = await getInsiderTrades(ticker, onlyBuys, limit);
+    return trades.map(trade => ({ ...trade, ticker }));
   }
 
   const disclosures = await marketDisclosures(normalized, "insiders");

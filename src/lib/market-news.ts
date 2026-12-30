@@ -537,7 +537,7 @@ export async function fetchCuratedNews(rawTickers?: string | null): Promise<{
 }
 
 // Longer-TTL snapshot for /feed SSR; SignalFeed refreshes headlines client-side
-// from CDN-cached /api/watchlist-news?scope=market whenever initialHeadlinesFetchedAt is >4h old.
+// from CDN-cached /api/watchlist-news whenever initialHeadlinesFetchedAt is >4h old.
 export const getCachedMarketNewsForFeed = sharedCache(
   async () => fetchCuratedNews(null),
   ["amber-market-news-feed-v1"],

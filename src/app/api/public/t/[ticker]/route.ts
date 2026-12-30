@@ -38,7 +38,7 @@ export async function GET(
     };
 
     if (field) {
-      const selected = getCompanyCsvField(payload, field);
+      const selected = getCompanyCsvField(payload, field, { quoted: format === "csv" });
       if (!selected.ok) {
         return apiError(
           400,

@@ -1,4 +1,5 @@
 import { DISCOVERY_LENSES, type DiscoveryLens } from "./insights.ts";
+import { asciiSigns, formatPct } from "./finance.ts";
 import { SITE_NAME, SITE_URL } from "./site.ts";
 
 export function findLens(id: string): DiscoveryLens | undefined {
@@ -39,9 +40,6 @@ export function buildLensDetail<T extends LensCompany>(lens: DiscoveryLens, resu
   return { ...lensSummary(lens), total_matches: result.total_matches, returned: result.returned, companies: result.companies };
 }
 
-const pct = (value: number | null) => value === null ? "N/A" : `${value.toFixed(1)}%`;
-const signed = (value: number | null) => value === null ? "N/A" : `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
-
 export function formatLensListMarkdown(list: ReturnType<typeof buildLensList>) {
   return [
     `# ${SITE_NAME} screener lenses`,
@@ -58,7 +56,7 @@ export function formatLensListMarkdown(list: ReturnType<typeof buildLensList>) {
 }
 
 export function formatLensMarkdown(detail: ReturnType<typeof buildLensDetail>) {
-  return [
+  return asciiSigns([
     `# ${detail.title}: ${detail.subtitle}`,
     "",
     `> ${detail.criteria}. ${detail.why_it_matters} Showing ${detail.returned} of ${detail.total_matches} matches in the lens's ranking. Interactive page: ${detail.url}`,
@@ -66,7 +64,7 @@ export function formatLensMarkdown(detail: ReturnType<typeof buildLensDetail>) {
     "| Rank | Ticker | Company | Sector | Market cap ($M) | True FCF margin | SBC / revenue | Share change (4Y/yr) | Priced-in growth (10Y) | Fair value gap |",
     "| ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...detail.companies.map((c, index) =>
-      `| ${index + 1} | [${c.ticker}](${c.url}) | ${c.name.replace(/\|/g, "/")} | ${c.sector} | ${c.market_cap_m.toLocaleString("en-US")} | ${pct(c.true_fcf_margin_pct)} | ${pct(c.sbc_pct_revenue)} | ${signed(c.net_dilution_4y_cagr_pct)} | ${pct(c.implied_10y_revenue_cagr_pct)} | ${signed(c.fair_value_upside_pct)} |`),
+      `| ${index + 1} | [${c.ticker}](${c.url}) | ${c.name.replace(/\|/g, "/")} | ${c.sector} | ${c.market_cap_m.toLocaleString("en-US")} | ${formatPct(c.true_fcf_margin_pct)} | ${formatPct(c.sbc_pct_revenue)} | ${formatPct(c.net_dilution_4y_cagr_pct, true)} | ${formatPct(c.implied_10y_revenue_cagr_pct)} | ${formatPct(c.fair_value_upside_pct, true)} |`),
     "",
-  ].join("\n");
+  ].join("\n"));
 }

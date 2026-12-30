@@ -1,3 +1,4 @@
+import { COMPANY_CSV_FIELDS } from "@/lib/company-csv";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { API_VERSION, REST_LIMIT, REST_WINDOW } from "@/lib/public-api";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -24,7 +25,7 @@ const filingDiff = {
 };
 const insiderBuy = {
   filing_date: date, insider_name: string, insider_title: string,
-  shares: integer, price_per_share: number, total_value_m: number,
+  shares: number, price_per_share: number, total_value_m: number,
 };
 const nullableShareTrend = { ...nullableNumber, description: "Annualized change in diluted shares over four fiscal years. Null without comparable reported counts at both ends." };
 const companyMetrics = {
@@ -228,12 +229,12 @@ const version = {
 };
 const query = (name: string, schema: object) => ({ name, in: "query", schema });
 
-function responses(name: string, invalid: string, markdown = false) {
+function responses(name: string, invalid: string, ...textTypes: ("text/markdown" | "text/csv" | "text/plain")[]) {
   return {
     "200": {
       description: "Successful response.",
       headers: responseHeaders,
-      content: { ...content(name), ...(markdown && { "text/markdown": { schema: string } }) },
+      content: { ...content(name), ...Object.fromEntries(textTypes.map((type) => [type, { schema: string }])) },
     },
     "400": error(invalid),
     "429": error("API quota exceeded.", { ...responseHeaders, ...retryAfter }),
@@ -261,11 +262,13 @@ export function GET() {
           summary: "Get company fundamentals, filing diffs and insider purchases",
           parameters: [
             { name: "ticker", in: "path", required: true, schema: { type: "string", example: "NVDA" } },
-            query("format", { type: "string", enum: ["json", "markdown"] }),
+            query("format", { type: "string", enum: ["json", "markdown", "csv"] }),
+            { ...query("field", { type: "string", enum: [...COMPANY_CSV_FIELDS] }),
+              description: "Return one CSV column as plain text. Blank when the value is unavailable." },
             version,
           ],
           responses: {
-            ...responses("CompanyFundamentalsResponse", "Unsupported API version.", true),
+            ...responses("CompanyFundamentalsResponse", "Unsupported API version or unknown field.", "text/markdown", "text/csv", "text/plain"),
             "404": error("Ticker is outside Amber coverage."),
           },
         },
@@ -278,9 +281,10 @@ export function GET() {
             query("lens", { type: "string", enum: DISCOVERY_LENSES.map((l) => l.id) }), query("sector", string),
             query("minTrueFcfMargin", number), query("maxSbcPct", number),
             query("maxImpliedCagr", number), query("maxDilution", number),
-            query("minMarketCapB", number), query("limit", limit), version,
+            query("minMarketCapB", number), query("limit", limit),
+            query("format", { type: "string", enum: ["json", "csv"] }), version,
           ],
-          responses: responses("ScreenerResponse", "Unsupported API version or invalid screener filter."),
+          responses: responses("ScreenerResponse", "Unsupported API version or invalid screener filter.", "text/csv"),
         },
       },
       "/api/v1/sectors": {
@@ -288,7 +292,7 @@ export function GET() {
           operationId: "listSectorBenchmarks",
           summary: "List sector medians for True FCF margin, stock compensation, share change and priced-in growth",
           parameters: [query("format", { type: "string", enum: ["json", "markdown"] }), version],
-          responses: responses("SectorListResponse", "Unsupported API version.", true),
+          responses: responses("SectorListResponse", "Unsupported API version.", "text/markdown"),
         },
       },
       "/api/v1/sectors/{sector}": {
@@ -300,7 +304,7 @@ export function GET() {
             query("ticker", string), query("format", { type: "string", enum: ["json", "markdown"] }), version,
           ],
           responses: {
-            ...responses("SectorBenchmarkResponse", "Unsupported API version.", true),
+            ...responses("SectorBenchmarkResponse", "Unsupported API version.", "text/markdown"),
             "404": error("Sector is not covered, or the ticker is not in that sector."),
           },
         },
@@ -310,7 +314,7 @@ export function GET() {
           operationId: "listLenses",
           summary: "List curated screener lenses with their criteria",
           parameters: [query("format", { type: "string", enum: ["json", "markdown"] }), version],
-          responses: responses("LensListResponse", "Unsupported API version.", true),
+          responses: responses("LensListResponse", "Unsupported API version.", "text/markdown"),
         },
       },
       "/api/v1/lenses/{lens}": {
@@ -322,7 +326,7 @@ export function GET() {
             query("limit", limit), query("format", { type: "string", enum: ["json", "markdown"] }), version,
           ],
           responses: {
-            ...responses("LensResponse", "Unsupported API version or invalid limit.", true),
+            ...responses("LensResponse", "Unsupported API version or invalid limit.", "text/markdown"),
             "404": error("No lens has that name."),
           },
         },

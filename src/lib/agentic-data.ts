@@ -7,6 +7,7 @@ import {
   formatCurrencyCompact,
   formatAnnualRate,
   formatPct,
+  formatShareCount,
   asciiSigns,
   isFinancialInstitution,
   reverseDcfTargetMargin,
@@ -223,7 +224,7 @@ export function formatCompanyMarkdown(payload: PublicCompanyPayload): string {
     `| Reported FCF | ${m.reported_fcf_m === null ? "N/A (Sector-native lens)" : formatCurrencyCompact(m.reported_fcf_m)} |`,
     `| Stock-Based Compensation (SBC) | ${formatCurrencyCompact(m.sbc_m)} (${formatPct(m.sbc_pct_revenue)} of revenue) |`,
     `| **True FCF (FCF − SBC)** | ${m.true_fcf_m === null ? "N/A (Sector-native lens)" : `**${formatCurrencyCompact(m.true_fcf_m)} (${formatPct(m.true_fcf_margin_pct)} margin)**`} |`,
-    `| 4Y Share Count Trend | ${formatAnnualRate(m.net_dilution_4y_cagr_pct)} (${m.diluted_shares_m.toLocaleString("en-US")}M diluted shares) |`,
+    `| 4Y Share Count Trend | ${formatAnnualRate(m.net_dilution_4y_cagr_pct)} (${formatShareCount(m.diluted_shares_m)} diluted shares) |`,
     `| Reverse DCF Priced-In 10Y Growth | ${growth === "N/A" ? growth : `${growth}/yr`} |`,
     "",
   ];
