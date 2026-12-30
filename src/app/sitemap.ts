@@ -1,19 +1,19 @@
 import type { MetadataRoute } from "next";
-import { getFundamentalsIndex, getRecentFilingDiffs, getRecentMarketInsiders } from "@/data/repository";
+import { getFundamentalsIndex, getRecentFilingDiffs } from "@/data/repository";
+import { getWeeklyRecapSummaries } from "@/data/weekly-recaps";
 import { buildSitemapCompareSlugs } from "@/lib/compare";
 import { sectorSlug } from "@/lib/agentic-data";
 import { DISCOVERY_LENSES } from "@/lib/insights";
 import { RANKING_DEFINITIONS } from "@/lib/rankings";
-import { buildWeeklyRecaps } from "@/lib/weekly-recap";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 604800;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [entries, recentDiffs, recentInsiders] = await Promise.all([
+  const [entries, recentDiffs, recaps] = await Promise.all([
     getFundamentalsIndex(),
     getRecentFilingDiffs(200),
-    getRecentMarketInsiders(),
+    getWeeklyRecapSummaries(),
   ]);
   const tickers = entries.map((entry) => entry.ticker);
   const entryByTicker = new Map(entries.map((entry) => [entry.ticker, entry]));
@@ -187,7 +187,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.82,
   }));
 
-  const weeklyRoutes: MetadataRoute.Sitemap = buildWeeklyRecaps(recentDiffs, recentInsiders, 12).map(
+  const weeklyRoutes: MetadataRoute.Sitemap = recaps.slice(0, 12).map(
     (recap) => ({
       url: `${SITE_URL}/research/weekly/${recap.weekStart}`,
       lastModified: new Date(recap.weekEnd),

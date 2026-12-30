@@ -1,12 +1,25 @@
 import type { MarketFilingDiffItem, MarketInsiderFeedItem } from "../data/repository.ts";
 
-export interface WeeklyRecap {
+type RecapDiff = Pick<MarketFilingDiffItem, "ticker" | "filingDate"> & { materiality: string };
+type RecapTrade = Pick<MarketInsiderFeedItem, "ticker" | "filingDate" | "totalValue"> & { transactionType: string };
+
+export interface WeeklyRecap<D extends RecapDiff = MarketFilingDiffItem, T extends RecapTrade = MarketInsiderFeedItem> {
   weekStart: string;
   weekEnd: string;
   label: string;
-  diffs: MarketFilingDiffItem[];
-  insiderBuys: MarketInsiderFeedItem[];
+  diffs: D[];
+  insiderBuys: T[];
   totalInsiderBuyM: number; // $M
+}
+
+export interface WeeklyRecapSummary {
+  weekStart: string;
+  weekEnd: string;
+  label: string;
+  diffCount: number;
+  insiderBuyCount: number;
+  totalInsiderBuyM: number; // $M
+  topTickers: string[];
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -39,14 +52,14 @@ export function formatLongUtcDate(isoDate: string): string {
   });
 }
 
-export function buildWeeklyRecaps(
-  diffs: readonly MarketFilingDiffItem[],
-  insiders: readonly MarketInsiderFeedItem[],
+export function buildWeeklyRecaps<D extends RecapDiff, T extends RecapTrade>(
+  diffs: readonly D[],
+  insiders: readonly T[],
   maxWeeks = 12
-): WeeklyRecap[] {
+): WeeklyRecap<D, T>[] {
   const byWeek = new Map<
     string,
-    { diffs: MarketFilingDiffItem[]; insiderBuys: MarketInsiderFeedItem[] }
+    { diffs: D[]; insiderBuys: T[] }
   >();
 
   const ensureWeek = (weekStart: string) => {
@@ -73,7 +86,7 @@ export function buildWeeklyRecaps(
     ensureWeek(wk).insiderBuys.push(trade);
   }
 
-  const materialityRank = (m: MarketFilingDiffItem["materiality"]) =>
+  const materialityRank = (m: string) =>
     m === "High" ? 0 : m === "Medium" ? 1 : 2;
 
   return Array.from(byWeek.entries())
@@ -99,4 +112,18 @@ export function buildWeeklyRecaps(
         totalInsiderBuyM,
       };
     });
+}
+
+export function summarizeWeeklyRecap(recap: WeeklyRecap<RecapDiff, RecapTrade>): WeeklyRecapSummary {
+  const { weekStart, weekEnd, label, diffs, insiderBuys, totalInsiderBuyM } = recap;
+  const leading = [...diffs.slice(0, 4), ...insiderBuys.slice(0, 4)].map(({ ticker }) => ticker);
+  return {
+    weekStart,
+    weekEnd,
+    label,
+    diffCount: diffs.length,
+    insiderBuyCount: insiderBuys.length,
+    totalInsiderBuyM,
+    topTickers: [...new Set(leading)].slice(0, 6),
+  };
 }

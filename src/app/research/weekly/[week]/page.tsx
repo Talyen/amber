@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, FileDiff } from "lucide-react";
-import { getRecentFilingDiffs, getRecentMarketInsiders } from "@/data/repository";
+import { getWeeklyRecapPage, getWeeklyRecapSummaries } from "@/data/weekly-recaps";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RssFeedBanner } from "@/components/RssFeedBanner";
-import { addUtcDays, buildWeeklyRecaps } from "@/lib/weekly-recap";
 import { formatCurrencyCompact } from "@/lib/finance";
 import { shortDate } from "@/lib/display-date";
 import { SITE_URL } from "@/lib/site";
@@ -15,21 +14,8 @@ import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
 export const revalidate = 604800;
 export const dynamicParams = true;
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Weeks that ended more than 3 days ago are historical and do not need nightly purges. */
-function isClosedHistoricalWeek(weekStart: string): boolean {
-  if (!ISO_DATE_RE.test(weekStart)) return false;
-  const todayIso = new Date().toISOString().slice(0, 10);
-  return addUtcDays(weekStart, 9) < todayIso;
-}
-
 export async function generateStaticParams() {
-  const [diffs, insiders] = await Promise.all([
-    getRecentFilingDiffs(200),
-    getRecentMarketInsiders(),
-  ]);
-  return buildWeeklyRecaps(diffs, insiders, 12).map((w) => ({ week: w.weekStart }));
+  return (await getWeeklyRecapSummaries()).slice(0, 12).map((w) => ({ week: w.weekStart }));
 }
 
 export async function generateMetadata({
@@ -38,12 +24,7 @@ export async function generateMetadata({
   params: Promise<{ week: string }>;
 }): Promise<Metadata> {
   const { week } = await params;
-  const omitGlobalTags = isClosedHistoricalWeek(week);
-  const [diffs, insiders] = await Promise.all([
-    getRecentFilingDiffs(200, { omitGlobalTags }),
-    getRecentMarketInsiders({ omitGlobalTags }),
-  ]);
-  const recap = buildWeeklyRecaps(diffs, insiders, 16).find((w) => w.weekStart === week);
+  const recap = (await getWeeklyRecapPage(week))?.recap;
   if (!recap) return { title: "Weekly Recap Not Found" };
 
   const title = `SEC Filings & Insider Buys: ${recap.label}`;
@@ -63,18 +44,10 @@ export default async function WeeklyRecapDetailPage({
   params: Promise<{ week: string }>;
 }) {
   const { week } = await params;
-  const omitGlobalTags = isClosedHistoricalWeek(week);
-  const [diffs, insiders] = await Promise.all([
-    getRecentFilingDiffs(200, { omitGlobalTags }),
-    getRecentMarketInsiders({ omitGlobalTags }),
-  ]);
-  const recaps = buildWeeklyRecaps(diffs, insiders, 16);
-  const idx = recaps.findIndex((w) => w.weekStart === week);
-  if (idx === -1) notFound();
+  const page = await getWeeklyRecapPage(week);
+  if (!page) notFound();
 
-  const recap = recaps[idx];
-  const newer = idx > 0 ? recaps[idx - 1] : null;
-  const older = idx < recaps.length - 1 ? recaps[idx + 1] : null;
+  const { recap, newer, older } = page;
   const canonicalUrl = `${SITE_URL}/research/weekly/${recap.weekStart}`;
 
   const jsonLd = {

@@ -98,7 +98,7 @@ function compareFilingDiffs(a: MarketFilingDiffItem, b: MarketFilingDiffItem): n
 let staticFilingDiffs: MarketFilingDiffItem[] | undefined;
 let staticFilingDiffsById: Map<string, MarketFilingDiffItem> | undefined;
 
-async function getSortedStaticFilingDiffs(): Promise<MarketFilingDiffItem[]> {
+export async function getSortedStaticFilingDiffs(): Promise<MarketFilingDiffItem[]> {
   const { getStaticCompaniesWithFilings } = await import("@/data/universe");
   if (!staticFilingDiffs) {
     const filings: MarketFilingDiffItem[] = [];
@@ -110,7 +110,7 @@ async function getSortedStaticFilingDiffs(): Promise<MarketFilingDiffItem[]> {
   return staticFilingDiffs;
 }
 
-function selectMarketFilingDiffs(db: AmberDb, includeExcerpts = false) {
+export function selectMarketFilingDiffs(db: AmberDb, includeExcerpts = false) {
   return db
     .select({
       ...companyFilingDiffColumns(includeExcerpts),
@@ -123,7 +123,7 @@ function selectMarketFilingDiffs(db: AmberDb, includeExcerpts = false) {
     .innerJoin(companies, eq(filingDiffs.ticker, companies.ticker));
 }
 
-function toMarketFilingDiff(
+export function toMarketFilingDiff(
   row: Omit<MarketFilingDiffItem, "materiality"> & { materiality: string }
 ): MarketFilingDiffItem {
   return {
@@ -144,25 +144,18 @@ const RECENT_FILING_DIFFS_CANONICAL_LIMIT = 200;
 
 export async function getRecentFilingDiffs(
   limit = RECENT_FILING_DIFFS_CANONICAL_LIMIT,
-  options?: { includeExcerpts?: boolean; omitGlobalTags?: boolean }
+  options?: { includeExcerpts?: boolean }
 ): Promise<MarketFilingDiffItem[]> {
   const includeExcerpts = options?.includeExcerpts ?? false;
-  const omitGlobalTags = options?.omitGlobalTags ?? false;
   const fetchLimit =
     limit <= RECENT_FILING_DIFFS_CANONICAL_LIMIT ? RECENT_FILING_DIFFS_CANONICAL_LIMIT : limit;
 
   const items = await cachedDbQuery({
     key: [
-      omitGlobalTags
-        ? includeExcerpts
-          ? "amber-recent-filing-diffs-decoupled-v1"
-          : "amber-recent-filing-diffs-summary-decoupled-v1"
-        : includeExcerpts
-          ? "amber-recent-filing-diffs-v3"
-          : "amber-recent-filing-diffs-summary-v1",
+      includeExcerpts ? "amber-recent-filing-diffs-v3" : "amber-recent-filing-diffs-summary-v1",
       String(fetchLimit),
     ],
-    tags: omitGlobalTags ? undefined : ["filings"],
+    tags: ["filings"],
     query: async (db) => {
       const rows = await selectMarketFilingDiffs(db, includeExcerpts)
         .orderBy(...filingDiffOrder)

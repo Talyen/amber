@@ -323,6 +323,7 @@ test("sector benchmarks agree across the page, REST, Markdown and MCP", async ({
 
   expect((await request.get("/api/v1/sectors/semiconductors?ticker=JPM")).status()).toBe(404);
   expect((await request.get("/api/v1/sectors/not-a-sector")).status()).toBe(404);
+  expect((await request.get("/api/v1/sectors/100%25")).status()).toBe(404);
 });
 
 test("lens endpoints keep each lens's own ranking and link from the lens page", async ({ request }) => {

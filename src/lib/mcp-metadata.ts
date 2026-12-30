@@ -105,7 +105,7 @@ export const MCP_TOOLS = [
           enum: ["all", "diffs", "insiders"],
           description: "Signal category (default: all).",
         },
-        limit: { type: "number", description: "Max items per category (1-25, default 10)." },
+        limit: { type: "integer", minimum: 1, maximum: 25, description: "Max items per category (default 10)." },
       },
     },
   },

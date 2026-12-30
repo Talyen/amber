@@ -135,7 +135,7 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
   if (!company) notFound();
 
   const [insiderTrades, sectorContext, relatedComparisons, valuation] = await Promise.all([
-    getInsiderTrades(company.ticker, false, decoupleDaily ? "filings" : "daily"),
+    getInsiderTrades(company.ticker),
     getTickerSectorContext(company.sector, { omitGlobalCompaniesTag: decoupleDaily }),
     view === "overview" ? getRelatedComparisonsForTicker(company.ticker) : Promise.resolve([]),
     tickerValuation(company.ticker, company.cik, decoupleDaily),

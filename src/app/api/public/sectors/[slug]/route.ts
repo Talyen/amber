@@ -7,7 +7,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   return servePublicApi(request, async () => {
     const { slug } = await params;
     const rows = await getSectorRows();
-    const sector = findSector(rows, decodeURIComponent(slug));
+    const sector = findSector(rows, slug);
     if (!sector) {
       return apiError(404, "sector_not_found", `No covered sector matches "${slug}".`,
         "List sectors and their slugs at /api/v1/sectors.");

@@ -14,12 +14,12 @@ const COMPANY_INSIDER_LIMIT = 24;
 const MARKET_INSIDER_LIMIT_PER_TYPE = 60;
 const TICKER_INSIDERS_CANONICAL_LIMIT = 40;
 
-async function getStaticInsiderTrades() {
+export async function getStaticInsiderTrades() {
   const { default: trades } = await import("@/data/generated/insider-trades.json");
   return trades as Record<string, InsiderTradeItem[]>;
 }
 
-function toInsiderTradeItem(row: typeof insiderTrades.$inferSelect): InsiderTradeItem {
+export function toInsiderTradeItem(row: typeof insiderTrades.$inferSelect): InsiderTradeItem {
   return {
     id: row.id,
     filingDate: row.filingDate,
@@ -42,8 +42,7 @@ function newestInsiderTradesFirst(
 
 export async function getInsiderTrades(
   rawTicker: string,
-  onlyBuys = false,
-  _refresh: "daily" | "filings" = "filings"
+  onlyBuys = false
 ): Promise<InsiderTradeItem[]> {
   const ticker = rawTicker.trim().toUpperCase();
 
@@ -86,14 +85,10 @@ async function getStaticMarketInsiders(): Promise<MarketInsiderFeedItem[]> {
   return staticMarketInsiders.map((trade) => ({ ...trade }));
 }
 
-export function getRecentMarketInsiders(
-  options?: { omitGlobalTags?: boolean }
-): Promise<MarketInsiderFeedItem[]> {
-  const omitGlobalTags = options?.omitGlobalTags ?? false;
-
+export function getRecentMarketInsiders(): Promise<MarketInsiderFeedItem[]> {
   return cachedDbQuery({
-    key: [omitGlobalTags ? "amber-market-insiders-decoupled-v1" : "amber-market-insiders-v3"],
-    tags: omitGlobalTags ? undefined : ["insiders"],
+    key: ["amber-market-insiders-v3"],
+    tags: ["insiders"],
     query: async (db) => {
       // Reserve room for purchases alongside higher-volume sales.
       const [buyRows, sellRows] = await db.batch([
@@ -123,15 +118,14 @@ export function getRecentMarketInsiders(
 export async function getInsiderTradesForTickers(
   tickers: string[],
   limit = TICKER_INSIDERS_CANONICAL_LIMIT,
-  onlyBuys = false,
-  refresh: "daily" | "filings" = "filings"
+  onlyBuys = false
 ): Promise<MarketInsiderFeedItem[]> {
   const normalized = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
   if (normalized.length === 0) return [];
 
   if (normalized.length === 1) {
     const ticker = normalized[0];
-    const trades = await getInsiderTrades(ticker, onlyBuys, refresh);
+    const trades = await getInsiderTrades(ticker, onlyBuys);
     return trades.slice(0, limit).map(trade => ({ ...trade, ticker }));
   }
 

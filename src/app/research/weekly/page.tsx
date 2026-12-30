@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { getRecentFilingDiffs, getRecentMarketInsiders } from "@/data/repository";
+import { getWeeklyRecapSummaries } from "@/data/weekly-recaps";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { RssFeedBanner } from "@/components/RssFeedBanner";
-import { buildWeeklyRecaps } from "@/lib/weekly-recap";
 import { formatCurrencyCompact } from "@/lib/finance";
 import { SITE_URL } from "@/lib/site";
 import { buildBreadcrumbJsonLd } from "@/lib/structured-data";
@@ -26,11 +25,7 @@ export const metadata: Metadata = {
 };
 
 export default async function WeeklyRecapsIndexPage() {
-  const [diffs, insiders] = await Promise.all([
-    getRecentFilingDiffs(200),
-    getRecentMarketInsiders(),
-  ]);
-  const weeks = buildWeeklyRecaps(diffs, insiders, 16);
+  const weeks = await getWeeklyRecapSummaries();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -75,45 +70,36 @@ export default async function WeeklyRecapsIndexPage() {
         </header>
 
         <section className="mt-8 space-y-3">
-          {weeks.map((week) => {
-            const topTickers = Array.from(
-              new Set([
-                ...week.diffs.slice(0, 4).map((d) => d.ticker),
-                ...week.insiderBuys.slice(0, 4).map((b) => b.ticker),
-              ])
-            ).slice(0, 6);
-
-            return (
-              <Link prefetch={false}
-                key={week.weekStart}
-                href={`/research/weekly/${week.weekStart}`}
-                className="card group flex flex-col justify-between gap-3 p-5 transition-colors hover:border-[var(--amber-border)] sm:flex-row sm:items-center"
-              >
-                <div>
-                  <h2 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                    {week.label}
-                  </h2>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {week.diffs.length} notable filing {week.diffs.length === 1 ? "change" : "changes"}, {week.insiderBuys.length} open-market insider {week.insiderBuys.length === 1 ? "buy" : "buys"}
-                    {week.totalInsiderBuyM > 0 ? ` (${formatCurrencyCompact(week.totalInsiderBuyM)} total)` : ""}
-                  </p>
-                  {topTickers.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {topTickers.map((t) => (
-                        <span
-                          key={t}
-                          className="font-ticker rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs font-medium text-[var(--text-secondary)]"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--amber)]" />
-              </Link>
-            );
-          })}
+          {weeks.map((week) => (
+            <Link prefetch={false}
+              key={week.weekStart}
+              href={`/research/weekly/${week.weekStart}`}
+              className="card group flex flex-col justify-between gap-3 p-5 transition-colors hover:border-[var(--amber-border)] sm:flex-row sm:items-center"
+            >
+              <div>
+                <h2 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--amber)]">
+                  {week.label}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {week.diffCount} notable filing {week.diffCount === 1 ? "change" : "changes"}, {week.insiderBuyCount} open-market insider {week.insiderBuyCount === 1 ? "buy" : "buys"}
+                  {week.totalInsiderBuyM > 0 ? ` (${formatCurrencyCompact(week.totalInsiderBuyM)} total)` : ""}
+                </p>
+                {week.topTickers.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {week.topTickers.map((t) => (
+                      <span
+                        key={t}
+                        className="font-ticker rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs font-medium text-[var(--text-secondary)]"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--amber)]" />
+            </Link>
+          ))}
         </section>
 
         <RssFeedBanner />

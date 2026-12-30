@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { desc, eq, inArray } from "drizzle-orm";
-import { sharedCache } from "@/data/db-cache";
+import { sharedCache, type AmberDb } from "@/data/db-cache";
 import { getDb } from "@/db";
 import { arenaPortfolios, arenaPositions, arenaRebalances, companies } from "@/db/schema";
 import { getFundamentalsIndex, isDbAvailable, recordDbError } from "@/data/repository";
@@ -195,71 +195,61 @@ function buildArenaPortfolioSummary(
   };
 }
 
+/** Prices from the search index, with a direct lookup for held companies that have left it. */
+async function loadHoldingPrices(db: AmberDb, searchIndex: readonly SearchIndexEntry[], tickers: string[]) {
+  const prices = new Map<string, { name: string; price: number }>();
+  for (const { ticker, name, price } of searchIndex) {
+    if (typeof price === "number") prices.set(ticker, { name, price });
+  }
+  const missing = [...new Set(tickers)].filter((ticker) => !prices.has(ticker));
+  if (missing.length > 0) {
+    const rows = await db
+      .select({ ticker: companies.ticker, name: companies.name, price: companies.price })
+      .from(companies)
+      .where(inArray(companies.ticker, missing));
+    for (const { ticker, name, price } of rows) prices.set(ticker, { name, price });
+  }
+  return prices;
+}
+
 async function queryArenaLeaderboardFromDb(): Promise<ArenaPortfolioSummary[]> {
   const db = getDb();
   if (!db) return [];
 
-  try {
-    const [[portRows, posRows], searchIndex, spyBenchmarks] =
-      await Promise.all([
-        db.batch([
-          db.select().from(arenaPortfolios).orderBy(desc(arenaPortfolios.lockedAt)),
-          db.select().from(arenaPositions),
-        ]),
-        getFundamentalsIndex(),
-        getSpyBenchmarks(),
-      ]);
+  const [[portRows, posRows], searchIndex, spyBenchmarks] =
+    await Promise.all([
+      db.batch([
+        db.select().from(arenaPortfolios).orderBy(desc(arenaPortfolios.lockedAt)),
+        db.select().from(arenaPositions),
+      ]),
+      getFundamentalsIndex(),
+      getSpyBenchmarks(),
+    ]);
 
-    const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
-    const compMap = new Map<string, { name: string; price: number }>();
-    for (const e of searchIndex) {
-      if (typeof e.price === "number") {
-        compMap.set(e.ticker, { name: e.name, price: e.price });
-      }
-    }
-    const missingTickers = [...new Set(posRows.map((p) => p.ticker))].filter(
-      (ticker) => !compMap.has(ticker)
-    );
-    if (missingTickers.length > 0) {
-      const fallbackRows = await db
-        .select({
-          ticker: companies.ticker,
-          name: companies.name,
-          price: companies.price,
-        })
-        .from(companies)
-        .where(inArray(companies.ticker, missingTickers));
-      for (const c of fallbackRows) {
-        compMap.set(c.ticker, { name: c.name, price: c.price });
-      }
-    }
-    const posByPort = new Map<string, typeof posRows>();
-    for (const p of posRows) {
-      const list = posByPort.get(p.portfolioId) ?? [];
-      list.push(p);
-      posByPort.set(p.portfolioId, list);
-    }
-
-    const views: ArenaPortfolioSummary[] = [];
-    for (const port of portRows) {
-      const rawPositions = posByPort.get(port.id) ?? [];
-      if (rawPositions.length === 0 && !isArenaIndexBot({ ...port, isBot: port.isBot === 1 })) continue;
-
-      views.push(buildArenaPortfolioSummary(
-        port,
-        rawPositions,
-        compMap,
-        indexByTicker,
-        spyBenchmarks
-      ));
-    }
-
-    return views.sort((a, b) => b.totalReturnPct - a.totalReturnPct);
-  } catch (err) {
-    recordDbError(err);
-    console.warn("[amber-repo] Arena query failed:", err);
-    return [];
+  const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
+  const compMap = await loadHoldingPrices(db, searchIndex, posRows.map(({ ticker }) => ticker));
+  const posByPort = new Map<string, typeof posRows>();
+  for (const p of posRows) {
+    const list = posByPort.get(p.portfolioId) ?? [];
+    list.push(p);
+    posByPort.set(p.portfolioId, list);
   }
+
+  const views: ArenaPortfolioSummary[] = [];
+  for (const port of portRows) {
+    const rawPositions = posByPort.get(port.id) ?? [];
+    if (rawPositions.length === 0 && !isArenaIndexBot({ ...port, isBot: port.isBot === 1 })) continue;
+
+    views.push(buildArenaPortfolioSummary(
+      port,
+      rawPositions,
+      compMap,
+      indexByTicker,
+      spyBenchmarks
+    ));
+  }
+
+  return views.sort((a, b) => b.totalReturnPct - a.totalReturnPct);
 }
 
 export async function getArenaLeaderboard(): Promise<ArenaPortfolioSummary[]> {
@@ -273,6 +263,7 @@ export async function getArenaLeaderboard(): Promise<ArenaPortfolioSummary[]> {
     return await cachedFetch();
   } catch (err) {
     recordDbError(err);
+    console.warn("[amber-repo] Arena query failed:", err);
     return [];
   }
 }
@@ -284,63 +275,36 @@ async function queryArenaPortfolioByIdFromDb(
   const db = getDb();
   if (!db) return null;
 
-  try {
-    const [port] = await db
-      .select()
-      .from(arenaPortfolios)
-      .where(eq(arenaPortfolios.id, id))
-      .limit(1);
-    if (!port) return null;
+  const [port] = await db
+    .select()
+    .from(arenaPortfolios)
+    .where(eq(arenaPortfolios.id, id))
+    .limit(1);
+  if (!port) return null;
 
-    const [[rawPositions, rebRows], searchIndex, spyBenchmarks] = await Promise.all([
-      db.batch([
-        db
-          .select()
-          .from(arenaPositions)
-          .where(eq(arenaPositions.portfolioId, port.id)),
-        db
-          .select()
-          .from(arenaRebalances)
-          .where(eq(arenaRebalances.portfolioId, port.id))
-          .orderBy(desc(arenaRebalances.createdAt)),
-      ]),
-      getFundamentalsIndex({ forSocialImage }),
-      port.finalReturnPct === null && isArenaIndexBot({ ...port, isBot: port.isBot === 1 })
-        ? getSpyBenchmarks({ forSocialImage }) : undefined,
-    ]);
+  const [[rawPositions, rebRows], searchIndex, spyBenchmarks] = await Promise.all([
+    db.batch([
+      db
+        .select()
+        .from(arenaPositions)
+        .where(eq(arenaPositions.portfolioId, port.id)),
+      db
+        .select()
+        .from(arenaRebalances)
+        .where(eq(arenaRebalances.portfolioId, port.id))
+        .orderBy(desc(arenaRebalances.createdAt)),
+    ]),
+    getFundamentalsIndex({ forSocialImage }),
+    port.finalReturnPct === null && isArenaIndexBot({ ...port, isBot: port.isBot === 1 })
+      ? getSpyBenchmarks({ forSocialImage }) : undefined,
+  ]);
 
-    const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
-    const compMap = new Map<string, { name: string; price: number }>();
-    for (const e of searchIndex) {
-      if (typeof e.price === "number") {
-        compMap.set(e.ticker, { name: e.name, price: e.price });
-      }
-    }
-    const missingTickers = [...new Set(rawPositions.map((p) => p.ticker))].filter(
-      (ticker) => !compMap.has(ticker)
-    );
-    if (missingTickers.length > 0) {
-      const compRows = await db
-        .select({
-          ticker: companies.ticker,
-          name: companies.name,
-          price: companies.price,
-        })
-        .from(companies)
-        .where(inArray(companies.ticker, missingTickers));
-      for (const c of compRows) {
-        compMap.set(c.ticker, { name: c.name, price: c.price });
-      }
-    }
-    return {
-      ...buildArenaPortfolioSummary(port, rawPositions, compMap, indexByTicker, spyBenchmarks),
-      rebalances: rebRows.map(toArenaRebalanceItem),
-    };
-  } catch (err) {
-    recordDbError(err);
-    console.warn(`[amber-repo] Arena portfolio ${id} lookup failed:`, err);
-    return null;
-  }
+  const indexByTicker = new Map(searchIndex.map((e) => [e.ticker, e]));
+  const compMap = await loadHoldingPrices(db, searchIndex, rawPositions.map(({ ticker }) => ticker));
+  return {
+    ...buildArenaPortfolioSummary(port, rawPositions, compMap, indexByTicker, spyBenchmarks),
+    rebalances: rebRows.map(toArenaRebalanceItem),
+  };
 }
 
 const getArenaPortfolioByIdCached = cache(async (
@@ -359,6 +323,7 @@ const getArenaPortfolioByIdCached = cache(async (
     return (await cachedFetch()) ?? undefined;
   } catch (err) {
     recordDbError(err);
+    console.warn(`[amber-repo] Arena portfolio ${id} lookup failed:`, err);
     return undefined;
   }
 });
@@ -371,81 +336,78 @@ export function getArenaPortfolioById(
 }
 
 async function fetchSpyBenchmarks(): Promise<Record<string, number>> {
-  try {
-    const res = await fetch(
-      "https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=3y&interval=1mo",
-      {
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; AmberFinance/1.0)" },
-      }
-    );
-    if (!res.ok) return {};
-    const json = (await res.json()) as {
-      chart?: {
-        result?: Array<{
-          meta?: { regularMarketPrice?: number };
-          timestamp?: number[];
-          indicators?: {
-            adjclose?: Array<{ adjclose?: Array<number | null> }>;
-            quote?: Array<{ close?: Array<number | null> }>;
-          };
-        }>;
-      };
+  const res = await fetch(
+    "https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=3y&interval=1mo",
+    {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; AmberFinance/1.0)" },
+      signal: AbortSignal.timeout(8_000),
+    }
+  );
+  if (!res.ok) throw new Error(`SPY benchmark returned HTTP ${res.status}`);
+  const json = (await res.json()) as {
+    chart?: {
+      result?: Array<{
+        meta?: { regularMarketPrice?: number };
+        timestamp?: number[];
+        indicators?: {
+          adjclose?: Array<{ adjclose?: Array<number | null> }>;
+          quote?: Array<{ close?: Array<number | null> }>;
+        };
+      }>;
     };
-    const r = json.chart?.result?.[0];
-    if (!r) return {};
-    const ts = r.timestamp ?? [];
-    const closes =
-      r.indicators?.adjclose?.[0]?.adjclose ??
-      r.indicators?.quote?.[0]?.close ??
-      [];
-    const monthly: Record<string, number> = {};
-    for (let i = 0; i < ts.length; i++) {
-      const c = closes[i];
-      if (typeof c !== "number" || !Number.isFinite(c) || c <= 0) continue;
-      const d = new Date(ts[i] * 1000);
-      const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-      monthly[ym] = c;
-    }
-    const latestPrice =
-      r.meta?.regularMarketPrice ??
-      closes.filter((x): x is number => typeof x === "number").at(-1);
-    if (!latestPrice) return {};
-
-    const pct = (start?: number, end?: number) =>
-      start && end && start > 0
-        ? Number((((end - start) / start) * 100).toFixed(2))
-        : undefined;
-
-    // Dynamically compute SPY benchmarks for current year, prior year, and recent 6 months
-    const out: Record<string, number> = {};
-    const now = new Date();
-    const curYear = now.getUTCFullYear();
-    const curMonth = now.getUTCMonth() + 1; // 1..12
-
-    const ymKey = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
-    const prevYm = (y: number, m: number) => (m === 1 ? ymKey(y - 1, 12) : ymKey(y, m - 1));
-
-    const curYtd = pct(monthly[ymKey(curYear - 1, 12)], latestPrice);
-    if (typeof curYtd === "number") out[String(curYear)] = curYtd;
-
-    const prevFullYr = pct(monthly[ymKey(curYear - 2, 12)], monthly[ymKey(curYear - 1, 12)]);
-    if (typeof prevFullYr === "number") out[String(curYear - 1)] = prevFullYr;
-
-    for (let offset = 0; offset < 6; offset++) {
-      const d = new Date(Date.UTC(curYear, curMonth - 1 - offset, 1));
-      const y = d.getUTCFullYear();
-      const m = d.getUTCMonth() + 1;
-      const key = ymKey(y, m);
-      const startPrice = monthly[prevYm(y, m)];
-      const endPrice = offset === 0 ? latestPrice : monthly[key];
-      const val = pct(startPrice, endPrice);
-      if (typeof val === "number") out[key] = val;
-    }
-
-    return out;
-  } catch {
-    return {};
+  };
+  const r = json.chart?.result?.[0];
+  if (!r) throw new Error("SPY benchmark has no price history");
+  const ts = r.timestamp ?? [];
+  const closes =
+    r.indicators?.adjclose?.[0]?.adjclose ??
+    r.indicators?.quote?.[0]?.close ??
+    [];
+  const monthly: Record<string, number> = {};
+  for (let i = 0; i < ts.length; i++) {
+    const c = closes[i];
+    if (typeof c !== "number" || !Number.isFinite(c) || c <= 0) continue;
+    const d = new Date(ts[i] * 1000);
+    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    monthly[ym] = c;
   }
+  const latestPrice =
+    r.meta?.regularMarketPrice ??
+    closes.filter((x): x is number => typeof x === "number").at(-1);
+  if (!latestPrice) throw new Error("SPY benchmark has no latest price");
+
+  const pct = (start?: number, end?: number) =>
+    start && end && start > 0
+      ? Number((((end - start) / start) * 100).toFixed(2))
+      : undefined;
+
+  // Dynamically compute SPY benchmarks for current year, prior year, and recent 6 months
+  const out: Record<string, number> = {};
+  const now = new Date();
+  const curYear = now.getUTCFullYear();
+  const curMonth = now.getUTCMonth() + 1; // 1..12
+
+  const ymKey = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
+  const prevYm = (y: number, m: number) => (m === 1 ? ymKey(y - 1, 12) : ymKey(y, m - 1));
+
+  const curYtd = pct(monthly[ymKey(curYear - 1, 12)], latestPrice);
+  if (typeof curYtd === "number") out[String(curYear)] = curYtd;
+
+  const prevFullYr = pct(monthly[ymKey(curYear - 2, 12)], monthly[ymKey(curYear - 1, 12)]);
+  if (typeof prevFullYr === "number") out[String(curYear - 1)] = prevFullYr;
+
+  for (let offset = 0; offset < 6; offset++) {
+    const d = new Date(Date.UTC(curYear, curMonth - 1 - offset, 1));
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() + 1;
+    const key = ymKey(y, m);
+    const startPrice = monthly[prevYm(y, m)];
+    const endPrice = offset === 0 ? latestPrice : monthly[key];
+    const val = pct(startPrice, endPrice);
+    if (typeof val === "number") out[key] = val;
+  }
+
+  return out;
 }
 
 export async function getSpyBenchmarks(
@@ -459,7 +421,12 @@ export async function getSpyBenchmarks(
       ? { revalidate: 604800 }
       : { revalidate: 604800, tags: ["arena"] }
   );
-  return await cachedFetch();
+  try {
+    return await cachedFetch();
+  } catch (err) {
+    console.warn("[amber-repo] SPY benchmarks unavailable:", err);
+    return {};
+  }
 }
 
 async function fetchDailyCloses(ticker: string, start: number, end: number, basis: "raw" | "adjusted" | "both") {
