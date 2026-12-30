@@ -237,7 +237,8 @@ function OperatingScenario({ valuation }: { valuation: Valued }) {
 function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullable<Valued["bank"]> }) {
   const [roe, setRoe, returnPct] = useExactInput(bank.normalizedReturnOnTangibleEquity * 100);
   const [capital, setCapital, capitalValue] = useExactInput(bank.minimumCapitalGrowth * 100);
-  const [persistence, setPersistence] = useState("0");
+  const publishedPersistence = String(Math.round((bank.franchiseRotcePersistence ?? 0) * 100));
+  const [persistence, setPersistence] = useState(publishedPersistence);
   const [buybackShare, setBuybackShare] = useState("0");
   const persistenceValue = Number(persistence);
   const buybackShareValue = Number(buybackShare);
@@ -249,7 +250,8 @@ function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullabl
     normalizedReturnOnTangibleEquity: returnPct / 100,
     payoutRatio: bank.payoutRatio,
     minimumCapitalGrowth: capitalValue / 100,
-    franchiseRotcePersistence: persistenceValue / 100,
+    // Books published before bank-equity-v3 carry no persistence and replay their original schedule.
+    franchiseRotcePersistence: persistence === publishedPersistence ? bank.franchiseRotcePersistence : persistenceValue / 100,
     buybackShareOfPayout: buybackShareValue / 100,
     currentPricePerShare: valuation.comparison.price,
   }) : null;
@@ -258,7 +260,7 @@ function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullabl
     : null;
   const changed = returnPct !== bank.normalizedReturnOnTangibleEquity * 100 ||
     capitalValue !== bank.minimumCapitalGrowth * 100 ||
-    persistenceValue !== 0 ||
+    persistence !== publishedPersistence ||
     buybackShareValue !== 0;
   const roundedText = (n: number) => String(Number(n.toFixed(2)));
 
@@ -282,7 +284,7 @@ function BankScenario({ valuation, bank }: { valuation: Valued; bank: NonNullabl
         onReset={() => {
           setRoe(roundedText(bank.normalizedReturnOnTangibleEquity * 100));
           setCapital(roundedText(bank.minimumCapitalGrowth * 100));
-          setPersistence("0");
+          setPersistence(publishedPersistence);
           setBuybackShare("0");
         }} />
     </ScenarioCard>

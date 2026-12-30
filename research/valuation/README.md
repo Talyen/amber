@@ -17,6 +17,8 @@ Each study stores its frozen inputs, forecasts, outcomes, and scores alongside i
 | Semiconductor rebounds | [Protocol](semiconductor-rebound-protocol.md), [results](semiconductor-rebound-results.md) |
 | Anthropic compute scenarios | [Valuation](anthropic-compute.md), [forecast checkpoint](anthropic-compute-checkpoint-2026-12-03.md) |
 | Growth after a material acquisition | [Growth cap](acquired-growth-study.md), [pro forma growth](pro-forma-growth-study.md) |
+| Dividends inside the 10% return | [Study](dividend-return-study.md) |
+| How fast bank returns fade | [Study](bank-return-persistence-study.md) |
 | Fair value sensitivity to operating assumptions | [Company comparison](company-comparison-2026-12-03.md) |
 
 ## Replay and sweep commands

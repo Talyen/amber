@@ -1,0 +1,1634 @@
+{
+ "schemaVersion": 1,
+ "role": "dividend-return-development-score",
+ "registrationSha256": "1a2b70e8c54ed15e1ac8d7cbbeeebbfa092ae2fe96d7cc3524267fa52e9dbb63",
+ "decision": "Keep the published model. Capitalization-weighted roster error rose from 74.88 to 75.54, so the registered rule failed.",
+ "units": "Percentage points of formation price. Roster figures are capitalization-weighted within each date and equally weighted across dates. Centered figures remove each date's average miss.",
+ "parity": {
+  "comparisons": 542,
+  "maxRelative": 4.440892098500626e-16
+ },
+ "changedCases": {
+  "count": 130,
+  "published": 73.1555,
+  "revised": 72.1739,
+  "closer": 68,
+  "signedPublished": -19.3467,
+  "signedRevised": -28.4658
+ },
+ "withoutLargest": {
+  "excluded": "NVIDIA Corp",
+  "count": 129,
+  "published": 66.3894,
+  "revised": 65.398,
+  "closer": 68,
+  "signedPublished": -12.1634,
+  "signedRevised": -21.3511
+ },
+ "roster": {
+  "published": 74.877,
+  "revised": 75.5352,
+  "fixed10": 76.0818,
+  "fixed10Dividend": 77.1259
+ },
+ "rosterSigned": {
+  "published": -39.986,
+  "revised": -45.5298,
+  "fixed10": -48.5527,
+  "fixed10Dividend": -53.6749
+ },
+ "rosterCentered": {
+  "published": 71.1929,
+  "revised": 69.9809,
+  "fixed10": 69.5998,
+  "fixed10Dividend": 68.8469
+ },
+ "issuers": {
+  "count": 38,
+  "published": 78.2956,
+  "revised": 75.7943,
+  "closer": 21
+ },
+ "byYield": [
+  {
+   "from": 0,
+   "count": 43,
+   "published": 101.6738,
+   "revised": 101.8706,
+   "closer": 18,
+   "signedPublished": -61.348,
+   "signedRevised": -64.1731
+  },
+  {
+   "from": 0.01,
+   "count": 45,
+   "published": 73.5669,
+   "revised": 73.5269,
+   "closer": 22,
+   "signedPublished": -15.1207,
+   "signedRevised": -24.545
+  },
+  {
+   "from": 0.02,
+   "count": 30,
+   "published": 43.0407,
+   "revised": 35.2977,
+   "closer": 24,
+   "signedPublished": 32.4769,
+   "signedRevised": 19.6159
+  },
+  {
+   "from": 0.03,
+   "count": 12,
+   "published": 44.7098,
+   "revised": 52.8776,
+   "closer": 4,
+   "signedPublished": -14.2482,
+   "signedRevised": -35.422
+  }
+ ],
+ "cohorts": {
+  "january-2020": {
+   "horizon": 5,
+   "priced": 30,
+   "mae": {
+    "published": 77.7094,
+    "revised": 80.2294,
+    "fixed10": 88.3269,
+    "fixed10Dividend": 90.2626
+   },
+   "signed": {
+    "published": -46.4518,
+    "revised": -54.8456,
+    "fixed10": -60.4139,
+    "fixed10Dividend": -67.961
+   },
+   "centered": {
+    "published": 58.6419,
+    "revised": 56.9126,
+    "fixed10": 63.132,
+    "fixed10Dividend": 61.2013
+   }
+  },
+  "march-2020": {
+   "horizon": 5,
+   "priced": 33,
+   "mae": {
+    "published": 83.2155,
+    "revised": 87.5166,
+    "fixed10": 89.8841,
+    "fixed10Dividend": 94.2582
+   },
+   "signed": {
+    "published": -63.6773,
+    "revised": -71.9086,
+    "fixed10": -72.5691,
+    "fixed10Dividend": -80.0376
+   },
+   "centered": {
+    "published": 58.6694,
+    "revised": 55.4933,
+    "fixed10": 62.1862,
+    "fixed10Dividend": 60.8827
+   }
+  },
+  "june-2021": {
+   "horizon": 5,
+   "priced": 33,
+   "mae": {
+    "published": 87.8584,
+    "revised": 85.7957,
+    "fixed10": 91.4704,
+    "fixed10Dividend": 90.9765
+   },
+   "signed": {
+    "published": -25.2231,
+    "revised": -30.4877,
+    "fixed10": -41.2751,
+    "fixed10Dividend": -46.2899
+   },
+   "centered": {
+    "published": 103.2655,
+    "revised": 103.7714,
+    "fixed10": 105.4879,
+    "fixed10Dividend": 105.7008
+   }
+  },
+  "december-2021": {
+   "horizon": 3,
+   "priced": 44,
+   "mae": {
+    "published": 46.4503,
+    "revised": 45.4406,
+    "fixed10": 35.4777,
+    "fixed10Dividend": 34.7445
+   },
+   "signed": {
+    "published": -5.4792,
+    "revised": -7.7273,
+    "fixed10": -7.3789,
+    "fixed10Dividend": -9.5362
+   },
+   "centered": {
+    "published": 47.8925,
+    "revised": 46.9053,
+    "fixed10": 37.7804,
+    "fixed10Dividend": 37.415
+   }
+  },
+  "june-2022": {
+   "horizon": 3,
+   "priced": 49,
+   "mae": {
+    "published": 79.1516,
+    "revised": 78.6935,
+    "fixed10": 75.2498,
+    "fixed10Dividend": 75.3875
+   },
+   "signed": {
+    "published": -59.0986,
+    "revised": -62.68,
+    "fixed10": -61.1264,
+    "fixed10Dividend": -64.5496
+   },
+   "centered": {
+    "published": 87.4954,
+    "revised": 86.8217,
+    "fixed10": 79.4126,
+    "fixed10Dividend": 79.0346
+   }
+  }
+ },
+ "cases": [
+  {
+   "cohort": "january-2020",
+   "name": "Microsoft Corp",
+   "issuer": "0000789019",
+   "horizon": 5,
+   "yield": 0.0101,
+   "published": -46.0931,
+   "revised": -55.0046,
+   "fixed10": -82.7721,
+   "fixed10Dividend": -90.0305
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Apple Inc",
+   "issuer": "0000320193",
+   "horizon": 5,
+   "yield": 0.0101,
+   "published": -95.3167,
+   "revised": -104.7782,
+   "fixed10": -143.9472,
+   "fixed10Dividend": -151.2144
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Intel Corp",
+   "issuer": "0000050863",
+   "horizon": 5,
+   "yield": 0.0194,
+   "published": 140.3535,
+   "revised": 125.8353,
+   "fixed10": 130.6584,
+   "fixed10Dividend": 116.9645
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Home Depot Inc/The",
+   "issuer": "0000354950",
+   "horizon": 5,
+   "yield": 0.0184,
+   "published": -4.1497,
+   "revised": -18.4063,
+   "fixed10": -19.5628,
+   "fixed10Dividend": -32.5741
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Coca-Cola Co/The",
+   "issuer": "0000021344",
+   "horizon": 5,
+   "yield": 0.0257,
+   "published": 27.6202,
+   "revised": 12.4434,
+   "fixed10": 52.3524,
+   "fixed10Dividend": 34.422
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Cisco Systems Inc",
+   "issuer": "0000858877",
+   "horizon": 5,
+   "yield": 0.0304,
+   "published": 42.1395,
+   "revised": 19.4165,
+   "fixed10": 29.2259,
+   "fixed10Dividend": 8.1897
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 5,
+   "yield": 0.0185,
+   "published": -103.5912,
+   "revised": -116.0624,
+   "fixed10": -96.1592,
+   "fixed10Dividend": -109.2338
+  },
+  {
+   "cohort": "january-2020",
+   "name": "McDonald's Corp",
+   "issuer": "0000063908",
+   "horizon": 5,
+   "yield": 0.0194,
+   "published": 26.7184,
+   "revised": 12.9824,
+   "fixed10": 26.1255,
+   "fixed10Dividend": 12.44
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Abbott Laboratories",
+   "issuer": "0000001800",
+   "horizon": 5,
+   "yield": 0.0125,
+   "published": 18.5271,
+   "revised": 9.3459,
+   "fixed10": 14.2413,
+   "fixed10Dividend": 5.2981
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 5,
+   "yield": 0.0082,
+   "published": -165.6127,
+   "revised": -171.3009,
+   "fixed10": -159.6743,
+   "fixed10Dividend": -165.5803
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Thermo Fisher Scientific Inc",
+   "issuer": "0000097745",
+   "horizon": 5,
+   "yield": 0.002,
+   "published": -51.0551,
+   "revised": -52.3461,
+   "fixed10": -29.8076,
+   "fixed10Dividend": -31.2948
+  },
+  {
+   "cohort": "january-2020",
+   "name": "AbbVie Inc",
+   "issuer": "0001551152",
+   "horizon": 5,
+   "yield": 0.0429,
+   "published": -80.677,
+   "revised": -107.0871,
+   "fixed10": -65.93,
+   "fixed10Dividend": -95.0022
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Oracle Corp",
+   "issuer": "0001341439",
+   "horizon": 5,
+   "yield": 0.0173,
+   "published": -113.1159,
+   "revised": -129.175,
+   "fixed10": -163.1816,
+   "fixed10Dividend": -175.4323
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Starbucks Corp",
+   "issuer": "0000829224",
+   "horizon": 5,
+   "yield": 0.0174,
+   "published": 74.7305,
+   "revised": 59.2429,
+   "fixed10": 34.1148,
+   "fixed10Dividend": 21.7463
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Fidelity National Information Services Inc",
+   "issuer": "0001136893",
+   "horizon": 5,
+   "yield": 0.0055,
+   "published": 38.7501,
+   "revised": 36.3988,
+   "fixed10": 104.3407,
+   "fixed10Dividend": 100.3738
+  },
+  {
+   "cohort": "january-2020",
+   "name": "CVS Health Corp",
+   "issuer": "0000064803",
+   "horizon": 5,
+   "yield": 0.023,
+   "published": 103.6171,
+   "revised": 84.8571,
+   "fixed10": 77.7717,
+   "fixed10Dividend": 61.606
+  },
+  {
+   "cohort": "january-2020",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 5,
+   "yield": 0.0067,
+   "published": 22.7875,
+   "revised": 16.7749,
+   "fixed10": -16.4624,
+   "fixed10Dividend": -21.2968
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Stryker Corp",
+   "issuer": "0000310764",
+   "horizon": 5,
+   "yield": 0.0086,
+   "published": -35.9917,
+   "revised": -41.7361,
+   "fixed10": -24.6585,
+   "fixed10Dividend": -30.8378
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Northrop Grumman Corp",
+   "issuer": "0001133421",
+   "horizon": 5,
+   "yield": 0.0129,
+   "published": 50.3549,
+   "revised": 40.0249,
+   "fixed10": 30.9632,
+   "fixed10Dividend": 21.7434
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Air Products & Chemicals Inc",
+   "issuer": "0000002969",
+   "horizon": 5,
+   "yield": 0.0176,
+   "published": 47.0959,
+   "revised": 32.591,
+   "fixed10": 20.6044,
+   "fixed10Dividend": 8.1485
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Microsoft Corp",
+   "issuer": "0000789019",
+   "horizon": 5,
+   "yield": 0.0109,
+   "published": -39.891,
+   "revised": -49.5157,
+   "fixed10": -76.9745,
+   "fixed10Dividend": -84.7978
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Apple Inc",
+   "issuer": "0000320193",
+   "horizon": 5,
+   "yield": 0.0123,
+   "published": -144.1622,
+   "revised": -155.3901,
+   "fixed10": -188.3611,
+   "fixed10Dividend": -197.1711
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Procter & Gamble Co/The",
+   "issuer": "0000080424",
+   "horizon": 5,
+   "yield": 0.0255,
+   "published": 17.9299,
+   "revised": -1.1971,
+   "fixed10": 6.1237,
+   "fixed10Dividend": -11.6969
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Intel Corp",
+   "issuer": "0000050863",
+   "horizon": 5,
+   "yield": 0.0229,
+   "published": 120.2675,
+   "revised": 104.0767,
+   "fixed10": 119.0887,
+   "fixed10Dividend": 103.0156
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Mastercard Inc",
+   "issuer": "0001141391",
+   "horizon": 5,
+   "yield": 0.0042,
+   "published": -32.2782,
+   "revised": -35.9908,
+   "fixed10": -65.8574,
+   "fixed10Dividend": -68.9295
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Home Depot Inc/The",
+   "issuer": "0000354950",
+   "horizon": 5,
+   "yield": 0.023,
+   "published": -28.1654,
+   "revised": -44.9985,
+   "fixed10": -35.2374,
+   "fixed10Dividend": -51.3624
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Coca-Cola Co/The",
+   "issuer": "0000021344",
+   "horizon": 5,
+   "yield": 0.0348,
+   "published": -4.4648,
+   "revised": -27.8375,
+   "fixed10": -0.8021,
+   "fixed10Dividend": -24.7187
+  },
+  {
+   "cohort": "march-2020",
+   "name": "PepsiCo Inc",
+   "issuer": "0000077476",
+   "horizon": 5,
+   "yield": 0.0292,
+   "published": 26.3669,
+   "revised": 7.3499,
+   "fixed10": 36.205,
+   "fixed10Dividend": 15.9508
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 5,
+   "yield": 0.0186,
+   "published": -89.9588,
+   "revised": -101.5279,
+   "fixed10": -70.748,
+   "fixed10Dividend": -83.884
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Abbott Laboratories",
+   "issuer": "0000001800",
+   "horizon": 5,
+   "yield": 0.014,
+   "published": -10.8363,
+   "revised": -20.6238,
+   "fixed10": -7.0519,
+   "fixed10Dividend": -17.075
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 5,
+   "yield": 0.0054,
+   "published": -190.6671,
+   "revised": -194.1238,
+   "fixed10": -170.6503,
+   "fixed10Dividend": -174.5976
+  },
+  {
+   "cohort": "march-2020",
+   "name": "McDonald's Corp",
+   "issuer": "0000063908",
+   "horizon": 5,
+   "yield": 0.0257,
+   "published": -26.8577,
+   "revised": -44.9537,
+   "fixed10": -27.8634,
+   "fixed10Dividend": -45.8471
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Thermo Fisher Scientific Inc",
+   "issuer": "0000097745",
+   "horizon": 5,
+   "yield": 0.0023,
+   "published": -8.9843,
+   "revised": -10.738,
+   "fixed10": -14.4074,
+   "fixed10Dividend": -16.104
+  },
+  {
+   "cohort": "march-2020",
+   "name": "AbbVie Inc",
+   "issuer": "0001551152",
+   "horizon": 5,
+   "yield": 0.0494,
+   "published": -81.005,
+   "revised": -120.7888,
+   "fixed10": -113.9457,
+   "fixed10Dividend": -146.9741
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Oracle Corp",
+   "issuer": "0001341439",
+   "horizon": 5,
+   "yield": 0.0184,
+   "published": -91.7581,
+   "revised": -107.7092,
+   "fixed10": -128.231,
+   "fixed10Dividend": -141.2368
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Gilead Sciences Inc",
+   "issuer": "0000882095",
+   "horizon": 5,
+   "yield": 0.0311,
+   "published": -18.2605,
+   "revised": -35.8547,
+   "fixed10": 11.1714,
+   "fixed10Dividend": -10.3571
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Starbucks Corp",
+   "issuer": "0000829224",
+   "horizon": 5,
+   "yield": 0.0225,
+   "published": 52.9997,
+   "revised": 33.1446,
+   "fixed10": 11.842,
+   "fixed10Dividend": -3.9718
+  },
+  {
+   "cohort": "march-2020",
+   "name": "CVS Health Corp",
+   "issuer": "0000064803",
+   "horizon": 5,
+   "yield": 0.0263,
+   "published": 110.1291,
+   "revised": 84.5442,
+   "fixed10": 46.8592,
+   "fixed10Dividend": 28.4905
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Fidelity National Information Services Inc",
+   "issuer": "0001136893",
+   "horizon": 5,
+   "yield": 0.0077,
+   "published": 41.1346,
+   "revised": 37.6077,
+   "fixed10": 99.6567,
+   "fixed10Dividend": 94.1167
+  },
+  {
+   "cohort": "march-2020",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 5,
+   "yield": 0.0083,
+   "published": -32.4121,
+   "revised": -38.9236,
+   "fixed10": -46.2944,
+   "fixed10Dividend": -52.2892
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Intuit Inc",
+   "issuer": "0000896878",
+   "horizon": 5,
+   "yield": 0.0075,
+   "published": -139.0844,
+   "revised": -143.3622,
+   "fixed10": -105.9012,
+   "fixed10Dividend": -111.289
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Stryker Corp",
+   "issuer": "0000310764",
+   "horizon": 5,
+   "yield": 0.0111,
+   "published": -78.4278,
+   "revised": -85.6148,
+   "fixed10": -62.536,
+   "fixed10Dividend": -70.5097
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Northrop Grumman Corp",
+   "issuer": "0001133421",
+   "horizon": 5,
+   "yield": 0.016,
+   "published": 4.1597,
+   "revised": -8.0611,
+   "fixed10": -8.1805,
+   "fixed10Dividend": -19.5315
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Apple Inc",
+   "issuer": "0000320193",
+   "horizon": 5,
+   "yield": 0.006,
+   "published": 9.0369,
+   "revised": 3.047,
+   "fixed10": -50.2224,
+   "fixed10Dividend": -54.6011
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Microsoft Corp",
+   "issuer": "0000789019",
+   "horizon": 5,
+   "yield": 0.0072,
+   "published": 8.9273,
+   "revised": 4.1989,
+   "fixed10": 23.3544,
+   "fixed10Dividend": 18.1608
+  },
+  {
+   "cohort": "june-2021",
+   "name": "NVIDIA Corp",
+   "issuer": "0001045810",
+   "horizon": 5,
+   "yield": 0.0008,
+   "published": -822.7623,
+   "revised": -823.3855,
+   "fixed10": -839.274,
+   "fixed10Dividend": -839.8392
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Home Depot Inc/The",
+   "issuer": "0000354950",
+   "horizon": 5,
+   "yield": 0.0177,
+   "published": 92.7594,
+   "revised": 76.9108,
+   "fixed10": 50.4549,
+   "fixed10Dividend": 37.9033
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Procter & Gamble Co/The",
+   "issuer": "0000080424",
+   "horizon": 5,
+   "yield": 0.022,
+   "published": 17.4635,
+   "revised": 5.3306,
+   "fixed10": 52.3724,
+   "fixed10Dividend": 36.8818
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Mastercard Inc",
+   "issuer": "0001141391",
+   "horizon": 5,
+   "yield": 0.0039,
+   "published": -28.4516,
+   "revised": -30.409,
+   "fixed10": 20.3734,
+   "fixed10Dividend": 17.5643
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Coca-Cola Co/The",
+   "issuer": "0000021344",
+   "horizon": 5,
+   "yield": 0.0292,
+   "published": -18.55,
+   "revised": -35.1275,
+   "fixed10": 10.857,
+   "fixed10Dividend": -9.4237
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Abbott Laboratories",
+   "issuer": "0000001800",
+   "horizon": 5,
+   "yield": 0.0113,
+   "published": 112.7722,
+   "revised": 103.1747,
+   "fixed10": 82.7796,
+   "fixed10Dividend": 74.6888
+  },
+  {
+   "cohort": "june-2021",
+   "name": "AbbVie Inc",
+   "issuer": "0001551152",
+   "horizon": 5,
+   "yield": 0.0327,
+   "published": -76.8007,
+   "revised": -97.3425,
+   "fixed10": -62.351,
+   "fixed10Dividend": -84.9175
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Thermo Fisher Scientific Inc",
+   "issuer": "0000097745",
+   "horizon": 5,
+   "yield": 0.0015,
+   "published": 133.3586,
+   "revised": 131.752,
+   "fixed10": 61.6675,
+   "fixed10Dividend": 60.5557
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 5,
+   "yield": 0.0152,
+   "published": -62.6948,
+   "revised": -74.6612,
+   "fixed10": -79.8935,
+   "fixed10Dividend": -90.7053
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Texas Instruments Inc",
+   "issuer": "0000097476",
+   "horizon": 5,
+   "yield": 0.0174,
+   "published": 45.7957,
+   "revised": 30.4257,
+   "fixed10": 6.0484,
+   "fixed10Dividend": -6.2791
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 5,
+   "yield": 0.0016,
+   "published": -70.1332,
+   "revised": -71.3597,
+   "fixed10": -75.3758,
+   "fixed10Dividend": -76.5637
+  },
+  {
+   "cohort": "june-2021",
+   "name": "McDonald's Corp",
+   "issuer": "0000063908",
+   "horizon": 5,
+   "yield": 0.0209,
+   "published": 48.8594,
+   "revised": 33.6874,
+   "fixed10": 44.0286,
+   "fixed10Dividend": 29.2984
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Oracle Corp",
+   "issuer": "0001341439",
+   "horizon": 5,
+   "yield": 0.013,
+   "published": -34.4564,
+   "revised": -43.3472,
+   "fixed10": -27.2198,
+   "fixed10Dividend": -36.5289
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Lowe's Cos Inc",
+   "issuer": "0000060667",
+   "horizon": 5,
+   "yield": 0.0118,
+   "published": 93.8942,
+   "revised": 82.9649,
+   "fixed10": 47.3788,
+   "fixed10Dividend": 38.8987
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Intuit Inc",
+   "issuer": "0000896878",
+   "horizon": 5,
+   "yield": 0.004,
+   "published": 112.2329,
+   "revised": 109.2194,
+   "fixed10": 107.8042,
+   "fixed10Dividend": 104.8713
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Starbucks Corp",
+   "issuer": "0000829224",
+   "horizon": 5,
+   "yield": 0.0138,
+   "published": 92.5882,
+   "revised": 81.3101,
+   "fixed10": 69.6549,
+   "fixed10Dividend": 59.7825
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Applied Materials Inc",
+   "issuer": "0000006951",
+   "horizon": 5,
+   "yield": 0.0059,
+   "published": -305.4163,
+   "revised": -310.7579,
+   "fixed10": -346.6737,
+   "fixed10Dividend": -350.926
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Caterpillar Inc",
+   "issuer": "0000018230",
+   "horizon": 5,
+   "yield": 0.0184,
+   "published": -325.0302,
+   "revised": -338.3009,
+   "fixed10": -328.2657,
+   "fixed10Dividend": -341.2751
+  },
+  {
+   "cohort": "june-2021",
+   "name": "CVS Health Corp",
+   "issuer": "0000064803",
+   "horizon": 5,
+   "yield": 0.0236,
+   "published": 31.0025,
+   "revised": 15.0592,
+   "fixed10": 37.0697,
+   "fixed10Dividend": 20.5022
+  },
+  {
+   "cohort": "june-2021",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 5,
+   "yield": 0.0058,
+   "published": 38.9941,
+   "revised": 35.3584,
+   "fixed10": 61.8282,
+   "fixed10Dividend": 57.5918
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Fidelity National Information Services Inc",
+   "issuer": "0001136893",
+   "horizon": 5,
+   "yield": 0.0086,
+   "published": 75.1858,
+   "revised": 71.2238,
+   "fixed10": 133.6069,
+   "fixed10Dividend": 127.3897
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Gilead Sciences Inc",
+   "issuer": "0000882095",
+   "horizon": 5,
+   "yield": 0.0377,
+   "published": 7.9327,
+   "revised": -22.7194,
+   "fixed10": -22.4227,
+   "fixed10Dividend": -48.2137
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Stryker Corp",
+   "issuer": "0000310764",
+   "horizon": 5,
+   "yield": 0.008,
+   "published": -2.6814,
+   "revised": -6.9554,
+   "fixed10": 39.8328,
+   "fixed10Dividend": 34.0259
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Apple Inc",
+   "issuer": "0000320193",
+   "horizon": 3,
+   "yield": 0.0047,
+   "published": 29.6908,
+   "revised": 27.5109,
+   "fixed10": -7.9261,
+   "fixed10Dividend": -9.6256
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Microsoft Corp",
+   "issuer": "0000789019",
+   "horizon": 3,
+   "yield": 0.0061,
+   "published": -0.2739,
+   "revised": -2.3374,
+   "fixed10": 7.7729,
+   "fixed10Dividend": 5.5767
+  },
+  {
+   "cohort": "december-2021",
+   "name": "NVIDIA Corp",
+   "issuer": "0001045810",
+   "horizon": 3,
+   "yield": 0.0005,
+   "published": -329.448,
+   "revised": -329.631,
+   "fixed10": -323.4979,
+   "fixed10Dividend": -323.6894
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Home Depot Inc/The",
+   "issuer": "0000354950",
+   "horizon": 3,
+   "yield": 0.0145,
+   "published": 40.8756,
+   "revised": 35.6376,
+   "fixed10": 39.3697,
+   "fixed10Dividend": 34.1903
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Procter & Gamble Co/The",
+   "issuer": "0000080424",
+   "horizon": 3,
+   "yield": 0.0188,
+   "published": 8.7218,
+   "revised": 3.1043,
+   "fixed10": 30.6119,
+   "fixed10Dividend": 23.8887
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Mastercard Inc",
+   "issuer": "0001141391",
+   "horizon": 3,
+   "yield": 0.0043,
+   "published": -19.5996,
+   "revised": -21.0916,
+   "fixed10": -13.4463,
+   "fixed10Dividend": -15.0106
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Broadcom Inc",
+   "issuer": "0001730168",
+   "horizon": 3,
+   "yield": 0.0183,
+   "published": -196.9449,
+   "revised": -204.3951,
+   "fixed10": -215.3168,
+   "fixed10Dividend": -221.8634
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Cisco Systems Inc/Delaware",
+   "issuer": "0000858877",
+   "horizon": 3,
+   "yield": 0.0225,
+   "published": 51.2895,
+   "revised": 42.5897,
+   "fixed10": 39.6804,
+   "fixed10Dividend": 31.6785
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Thermo Fisher Scientific Inc",
+   "issuer": "0000097745",
+   "horizon": 3,
+   "yield": 0.0012,
+   "published": 26.2845,
+   "revised": 25.9349,
+   "fixed10": 55.1326,
+   "fixed10Dividend": 54.6863
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Accenture PLC",
+   "issuer": "0001467373",
+   "horizon": 3,
+   "yield": 0.0078,
+   "published": 45.6402,
+   "revised": 42.881,
+   "fixed10": 48.2393,
+   "fixed10Dividend": 45.4252
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 3,
+   "yield": 0.0036,
+   "published": -49.5316,
+   "revised": -50.6232,
+   "fixed10": -28.3004,
+   "fixed10Dividend": -29.5991
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Abbott Laboratories",
+   "issuer": "0000001800",
+   "horizon": 3,
+   "yield": 0.0099,
+   "published": 89.03,
+   "revised": 84.5075,
+   "fixed10": 52.7319,
+   "fixed10Dividend": 49.1785
+  },
+  {
+   "cohort": "december-2021",
+   "name": "PepsiCo Inc",
+   "issuer": "0000077476",
+   "horizon": 3,
+   "yield": 0.0225,
+   "published": 29.5373,
+   "revised": 22.5016,
+   "fixed10": 45.5633,
+   "fixed10Dividend": 37.5644
+  },
+  {
+   "cohort": "december-2021",
+   "name": "AbbVie Inc",
+   "issuer": "0001551152",
+   "horizon": 3,
+   "yield": 0.03,
+   "published": 27.2203,
+   "revised": 14.6196,
+   "fixed10": 1.8592,
+   "fixed10Dividend": -8.7248
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Coca-Cola Co/The",
+   "issuer": "0000021344",
+   "horizon": 3,
+   "yield": 0.027,
+   "published": 27.0352,
+   "revised": 17.534,
+   "fixed10": 27.9488,
+   "fixed10Dividend": 18.3819
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Intel Corp",
+   "issuer": "0000050863",
+   "horizon": 3,
+   "yield": 0.0265,
+   "published": 100.2294,
+   "revised": 90.411,
+   "fixed10": 94.168,
+   "fixed10Dividend": 84.7773
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 3,
+   "yield": 0.015,
+   "published": -71.1353,
+   "revised": -75.8353,
+   "fixed10": -54.2315,
+   "fixed10Dividend": -59.6153
+  },
+  {
+   "cohort": "december-2021",
+   "name": "McDonald's Corp",
+   "issuer": "0000063908",
+   "horizon": 3,
+   "yield": 0.0185,
+   "published": 25.7099,
+   "revised": 19.0797,
+   "fixed10": 24.9603,
+   "fixed10Dividend": 18.3673
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Intuit Inc",
+   "issuer": "0000896878",
+   "horizon": 3,
+   "yield": 0.0032,
+   "published": -8.821,
+   "revised": -9.6052,
+   "fixed10": 35.3885,
+   "fixed10Dividend": 34.2144
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Union Pacific Corp",
+   "issuer": "0000100885",
+   "horizon": 3,
+   "yield": 0.0162,
+   "published": 52.1522,
+   "revised": 45.9575,
+   "fixed10": 42.5828,
+   "fixed10Dividend": 36.8035
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Applied Materials Inc",
+   "issuer": "0000006951",
+   "horizon": 3,
+   "yield": 0.0054,
+   "published": 70.0726,
+   "revised": 67.5114,
+   "fixed10": 29.751,
+   "fixed10Dividend": 27.7853
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Starbucks Corp",
+   "issuer": "0000829224",
+   "horizon": 3,
+   "yield": 0.0139,
+   "published": 77.0652,
+   "revised": 71.2722,
+   "fixed10": 55.0885,
+   "fixed10Dividend": 50.1165
+  },
+  {
+   "cohort": "december-2021",
+   "name": "CVS Health Corp",
+   "issuer": "0000064803",
+   "horizon": 3,
+   "yield": 0.019,
+   "published": 85.5935,
+   "revised": 79.008,
+   "fixed10": 89.5851,
+   "fixed10Dividend": 82.796
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Amgen Inc",
+   "issuer": "0000318154",
+   "horizon": 3,
+   "yield": 0.0287,
+   "published": 6.8202,
+   "revised": -2.5403,
+   "fixed10": 17.2446,
+   "fixed10Dividend": 7.0886
+  },
+  {
+   "cohort": "december-2021",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 3,
+   "yield": 0.0055,
+   "published": 11.0518,
+   "revised": 9.3238,
+   "fixed10": 27.5695,
+   "fixed10Dividend": 25.5967
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Caterpillar Inc",
+   "issuer": "0000018230",
+   "horizon": 3,
+   "yield": 0.0199,
+   "published": -3.5171,
+   "revised": -12.6739,
+   "fixed10": -42.3668,
+   "fixed10Dividend": -49.4547
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Analog Devices Inc",
+   "issuer": "0000006281",
+   "horizon": 3,
+   "yield": 0.0126,
+   "published": -21.9236,
+   "revised": -25.2754,
+   "fixed10": 12.2261,
+   "fixed10Dividend": 7.7175
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Gilead Sciences Inc",
+   "issuer": "0000882095",
+   "horizon": 3,
+   "yield": 0.037,
+   "published": 43.1904,
+   "revised": 26.5596,
+   "fixed10": 5.8861,
+   "fixed10Dividend": -7.1039
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Stryker Corp",
+   "issuer": "0000310764",
+   "horizon": 3,
+   "yield": 0.0082,
+   "published": -33.0754,
+   "revised": -35.332,
+   "fixed10": -1.5384,
+   "fixed10Dividend": -4.4957
+  },
+  {
+   "cohort": "december-2021",
+   "name": "CSX Corp",
+   "issuer": "0000277948",
+   "horizon": 3,
+   "yield": 0.0093,
+   "published": 70.0281,
+   "revised": 66.1034,
+   "fixed10": 47.2755,
+   "fixed10Dividend": 43.9238
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Apple Inc",
+   "issuer": "0000320193",
+   "horizon": 3,
+   "yield": 0.0063,
+   "published": -17.0612,
+   "revised": -19.3491,
+   "fixed10": -16.9658,
+   "fixed10Dividend": -19.2554
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Microsoft Corp",
+   "issuer": "0000789019",
+   "horizon": 3,
+   "yield": 0.0084,
+   "published": -59.7532,
+   "revised": -62.7826,
+   "fixed10": -60.5729,
+   "fixed10Dividend": -63.5837
+  },
+  {
+   "cohort": "june-2022",
+   "name": "NVIDIA Corp",
+   "issuer": "0001045810",
+   "horizon": 3,
+   "yield": 0.001,
+   "published": -945.9905,
+   "revised": -946.2605,
+   "fixed10": -909.1191,
+   "fixed10Dividend": -909.4926
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Procter & Gamble Co/The",
+   "issuer": "0000080424",
+   "horizon": 3,
+   "yield": 0.0222,
+   "published": 11.4832,
+   "revised": 4.2127,
+   "fixed10": 22.2995,
+   "fixed10Dividend": 14.3859
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Home Depot Inc/The",
+   "issuer": "0000354950",
+   "horizon": 3,
+   "yield": 0.0233,
+   "published": 8.4102,
+   "revised": -0.4385,
+   "fixed10": -0.5785,
+   "fixed10Dividend": -8.8674
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Mastercard Inc",
+   "issuer": "0001141391",
+   "horizon": 3,
+   "yield": 0.0053,
+   "published": -29.5159,
+   "revised": -31.6546,
+   "fixed10": -45.0222,
+   "fixed10Dividend": -46.9377
+  },
+  {
+   "cohort": "june-2022",
+   "name": "AbbVie Inc",
+   "issuer": "0001551152",
+   "horizon": 3,
+   "yield": 0.0304,
+   "published": 22.4594,
+   "revised": 10.8802,
+   "fixed10": 11.9065,
+   "fixed10Dividend": 1.1778
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Coca-Cola Co/The",
+   "issuer": "0000021344",
+   "horizon": 3,
+   "yield": 0.0268,
+   "published": 31.5375,
+   "revised": 21.2638,
+   "fixed10": 20.6378,
+   "fixed10Dividend": 11.1417
+  },
+  {
+   "cohort": "june-2022",
+   "name": "PepsiCo Inc",
+   "issuer": "0000077476",
+   "horizon": 3,
+   "yield": 0.0238,
+   "published": 84.0978,
+   "revised": 73.7397,
+   "fixed10": 53.8728,
+   "fixed10Dividend": 45.4316
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Verizon Communications Inc",
+   "issuer": "0000732712",
+   "horizon": 3,
+   "yield": 0.0482,
+   "published": 67.0474,
+   "revised": 47.8773,
+   "fixed10": 47.8389,
+   "fixed10Dividend": 31.0865
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Thermo Fisher Scientific Inc",
+   "issuer": "0000097745",
+   "horizon": 3,
+   "yield": 0.0016,
+   "published": 39.4205,
+   "revised": 38.9168,
+   "fixed10": 58.4681,
+   "fixed10Dividend": 57.8803
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Costco Wholesale Corp",
+   "issuer": "0000909832",
+   "horizon": 3,
+   "yield": 0.0029,
+   "published": -92.0123,
+   "revised": -92.9167,
+   "fixed10": -73.4473,
+   "fixed10Dividend": -74.4983
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Abbott Laboratories",
+   "issuer": "0000001800",
+   "horizon": 3,
+   "yield": 0.0141,
+   "published": 45.0596,
+   "revised": 38.5884,
+   "fixed10": 7.9182,
+   "fixed10Dividend": 2.8589
+  },
+  {
+   "cohort": "june-2022",
+   "name": "McDonald's Corp",
+   "issuer": "0000063908",
+   "horizon": 3,
+   "yield": 0.0205,
+   "published": 1.0112,
+   "revised": -5.5398,
+   "fixed10": 14.7551,
+   "fixed10Dividend": 7.4497
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Cisco Systems Inc",
+   "issuer": "0000858877",
+   "horizon": 3,
+   "yield": 0.0345,
+   "published": -24.3555,
+   "revised": -36.9528,
+   "fixed10": -29.6111,
+   "fixed10Dividend": -41.7298
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Accenture PLC",
+   "issuer": "0001467373",
+   "horizon": 3,
+   "yield": 0.0123,
+   "published": 43.5897,
+   "revised": 38.5768,
+   "fixed10": 25.4501,
+   "fixed10Dividend": 21.0384
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Walmart Inc",
+   "issuer": "0000104169",
+   "horizon": 3,
+   "yield": 0.0183,
+   "published": -132.6861,
+   "revised": -138.0024,
+   "fixed10": -108.1732,
+   "fixed10Dividend": -114.6896
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Texas Instruments Inc",
+   "issuer": "0000097476",
+   "horizon": 3,
+   "yield": 0.0246,
+   "published": 36.298,
+   "revised": 25.0689,
+   "fixed10": -2.0253,
+   "fixed10Dividend": -10.744
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Union Pacific Corp",
+   "issuer": "0000100885",
+   "horizon": 3,
+   "yield": 0.0194,
+   "published": 56.6517,
+   "revised": 48.1172,
+   "fixed10": 25.223,
+   "fixed10Dividend": 18.3188
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Amgen Inc",
+   "issuer": "0000318154",
+   "horizon": 3,
+   "yield": 0.0285,
+   "published": 47.1407,
+   "revised": 34.8632,
+   "fixed10": 18.3404,
+   "fixed10Dividend": 8.247
+  },
+  {
+   "cohort": "june-2022",
+   "name": "CVS Health Corp",
+   "issuer": "0000064803",
+   "horizon": 3,
+   "yield": 0.0214,
+   "published": 66.3773,
+   "revised": 58.3332,
+   "fixed10": 58.6558,
+   "fixed10Dividend": 51.0528
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Medtronic PLC",
+   "issuer": "0001613103",
+   "horizon": 3,
+   "yield": 0.0257,
+   "published": 48.0201,
+   "revised": 38.0735,
+   "fixed10": 35.9747,
+   "fixed10Dividend": 26.8536
+  },
+  {
+   "cohort": "june-2022",
+   "name": "S&P Global Inc",
+   "issuer": "0000064040",
+   "horizon": 3,
+   "yield": 0.0072,
+   "published": 5.3792,
+   "revised": 2.2249,
+   "fixed10": -23.338,
+   "fixed10Dividend": -25.9325
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Oracle Corp",
+   "issuer": "0001341439",
+   "horizon": 3,
+   "yield": 0.0157,
+   "published": -202.7656,
+   "revised": -207.425,
+   "fixed10": -179.8097,
+   "fixed10Dividend": -185.4403
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Intuit Inc",
+   "issuer": "0000896878",
+   "horizon": 3,
+   "yield": 0.0057,
+   "published": -34.3553,
+   "revised": -36.9661,
+   "fixed10": -71.2457,
+   "fixed10Dividend": -73.2899
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Caterpillar Inc",
+   "issuer": "0000018230",
+   "horizon": 3,
+   "yield": 0.0233,
+   "published": -78.8996,
+   "revised": -87.4858,
+   "fixed10": -84.0683,
+   "fixed10Dividend": -92.3335
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Starbucks Corp",
+   "issuer": "0000829224",
+   "horizon": 3,
+   "yield": 0.0229,
+   "published": -5.9842,
+   "revised": -12.9472,
+   "fixed10": 13.1497,
+   "fixed10Dividend": 5.0178
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Applied Materials Inc",
+   "issuer": "0000006951",
+   "horizon": 3,
+   "yield": 0.01,
+   "published": -25.2541,
+   "revised": -30.0193,
+   "fixed10": -68.12,
+   "fixed10Dividend": -71.7245
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Gilead Sciences Inc",
+   "issuer": "0000882095",
+   "horizon": 3,
+   "yield": 0.0448,
+   "published": -68.1843,
+   "revised": -81.2144,
+   "fixed10": -46.2723,
+   "fixed10Dividend": -61.8703
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Analog Devices Inc",
+   "issuer": "0000006281",
+   "horizon": 3,
+   "yield": 0.0123,
+   "published": 27.8215,
+   "revised": 21.5182,
+   "fixed10": -29.827,
+   "fixed10Dividend": -34.2253
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Stryker Corp",
+   "issuer": "0000310764",
+   "horizon": 3,
+   "yield": 0.0116,
+   "published": -101.7618,
+   "revised": -104.8118,
+   "fixed10": -65.779,
+   "fixed10Dividend": -69.959
+  },
+  {
+   "cohort": "june-2022",
+   "name": "CSX Corp",
+   "issuer": "0000277948",
+   "horizon": 3,
+   "yield": 0.0127,
+   "published": 52.0472,
+   "revised": 46.4232,
+   "fixed10": 20.8151,
+   "fixed10Dividend": 16.26
+  }
+ ]
+}

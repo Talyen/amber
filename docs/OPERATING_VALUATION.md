@@ -32,6 +32,8 @@ Company pages, the Underpriced screener, Compare, Portfolio Analyzer, exports, e
 3. Blend with a growth-at-a-reasonable-price estimate when inputs support it (capped at 40% of the starting share price).
 4. Discount the five-year target at 10% per year to get fair value.
 
+The target treats 10% as share-price growth, so a dividend payer's estimate leaves its dividends out. Counting them inside the 10% [failed its registered test](../research/valuation/dividend-return-study.md), so the forecast is unchanged.
+
 Check the valuation date, source filing, method, and provisional flag. Companies outside the original large, growing research group have thinner historical evidence.
 
 **Acquired growth:** A comparison is flagged when cash paid for businesses over twelve months, or the increase in goodwill, reaches 20% of total assets at the prior-year period end. Amber then reads pro forma revenue from the company's five latest filings and removes the purchased part of reported growth from the forecast. Shares issued for the deal are not counted as dilution up to that amount. `materialAcquisition` publishes the comparison dates and, when the filings support it, `proFormaGrowth`. Without that field the forecast still counts purchased sales as organic, and Amber says so beside the estimate. An absent `materialAcquisition` means no such deal was found in the tagged data, which can miss untagged deals and foreign filings. The historical test [passed narrowly and depends on one deal](../research/valuation/pro-forma-growth-study.md).
@@ -39,11 +41,11 @@ Check the valuation date, source filing, method, and provisional flag. Companies
 ### Deposit-taking banks
 
 1. Start from tangible common equity per share. Preferred equity, goodwill, and other intangibles must all be verified (preferred equity can be reconciled from total equity minus unambiguous common components when corroborated by disclosures; goodwill plus finite-lived intangibles are accepted when indefinite-lived intangibles are absent).
-2. Project earnings from normalized return on tangible common equity (ROTCE).
+2. Project earnings from normalized return on tangible common equity (ROTCE). Returns move toward 11%, with 35% of the starting gap left in year five. The rest keeps fading at the same rate and is valued that way in the terminal price. The rate was [measured on bank filings](../research/valuation/bank-return-persistence-study.md), without using stock prices.
 3. Estimate the common dividend payout from three fiscal years of cash common dividends divided by combined common earnings, falling back to 45% when filings lack a complete, valid ratio. Retain capital for growth before paying dividends.
 4. Discount the five-year terminal price and interim distributions separately, then add them.
 
-Optional model parameters also support partial franchise ROTCE persistence, through-the-cycle credit provision adjustments, and buyback accretion or dilution relative to tangible book value. Missing equity or intangible inputs can withhold a valuation even for a large bank.
+Estimates before `bank-equity-v3` moved every bank to 11% in a straight line. They carry no `franchiseRotcePersistence` value and replay with that schedule. Optional model parameters also support through-the-cycle credit provision adjustments, and buyback accretion or dilution relative to tangible book value. Missing equity or intangible inputs can withhold a valuation even for a large bank.
 
 ### Unvalued companies and challenger models
 
@@ -72,8 +74,8 @@ All errors below are mean absolute five-year share-price errors per $100 of star
 | Cohort | Sample | Model MAE | Baseline MAE | Notes and evidence |
 | --- | --- | ---: | ---: | --- |
 | Large operating companies | 80 matched obs. (8 overlapping dates) | $64.58 | $73.50 (10%) / $78.92 (8%) | Top-5 subset also favored the model; individual stock picks were mixed. [Research decision](VALUATION_RESEARCH.md) |
-| Large-cap banks | 18 of 56 obs. (3 banks, 7 June dates 2015 to 2021) | $29.56 | $34.01 (fixed payout) | Equal weight per date and bank; only 2 banks had enough dividend history to change forecasts. [Receipt](../research/valuation/bank-largecap-development-receipt.json) |
-| Regional banks (KRE) | 10 matched obs. (June 2020 to June 2025) | $63.43 | $71.05 (fixed payout) | Filed payout changed 6 forecasts (5 closer, 1 farther); revised model underestimated 8 of 10 vs. 10 of 10 for fixed payout. [Panel](../research/valuation/bank-regional-development-panel.json), [receipt](../research/valuation/bank-regional-development-receipt.json) |
+| Large-cap banks | 18 of 56 obs. (3 banks, 7 June dates 2015 to 2021) | $25.35 | $29.56 (straight-line fade) / $29.45 (fixed payout) | Equal weight per date and bank; only 2 banks had enough dividend history to change forecasts. [Receipt](../research/valuation/bank-largecap-development-receipt.json) |
+| Regional banks (KRE) | 10 matched obs. (June 2020 to June 2025) | $62.86 | $63.43 (straight-line fade) / $69.04 (fixed payout) | The measured fade was closer in 5 of 10; the gain is too small to count as evidence on its own. [Panel](../research/valuation/bank-regional-development-panel.json), [receipt](../research/valuation/bank-regional-development-receipt.json) |
 
 **Limits to keep in mind:** Small samples, overlapping formation dates, incomplete filing coverage, and a single regional-bank formation date limit generalization. Both bank tests score share prices alone and exclude dividends from realized outcomes.
 

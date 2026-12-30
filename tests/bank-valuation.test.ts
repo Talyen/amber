@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tempDir } from "./helpers/temp-dir.ts";
 import { join } from "node:path";
-import { valueBank } from "../src/lib/bank-valuation/model.ts";
+import { measuredRotcePersistence, valueBank } from "../src/lib/bank-valuation/model.ts";
 import { getPublishedBankValuation } from "../src/lib/bank-valuation/published.ts";
 
 test("bank fair value includes discounted distributions and terminal stock price", () => {
@@ -27,6 +27,36 @@ test("bank fair value includes discounted distributions and terminal stock price
   assert.ok(higherCapital);
   assert.ok(higherCapital.presentValueOfDistributions < result.presentValueOfDistributions);
   assert.ok(higherCapital.projectedTangibleBookPerShare > result.projectedTangibleBookPerShare);
+});
+
+test("a measured share of a bank's return spread survives five years and keeps fading", () => {
+  const value = (normalizedReturnOnTangibleEquity: number, franchiseRotcePersistence?: number) => valueBank({
+    tangibleBookPerShare: 100, normalizedReturnOnTangibleEquity, payoutRatio: 0.45, franchiseRotcePersistence,
+  })!;
+  const strong = value(0.21, measuredRotcePersistence), weak = value(0.05, measuredRotcePersistence);
+  assert.ok(Math.abs(strong.terminalReturnOnTangibleEquity - 0.145) < 1e-10);
+  assert.ok(Math.abs(weak.terminalReturnOnTangibleEquity - 0.089) < 1e-10);
+
+  // The closed-form terminal value matches discounting the fading spread year by year.
+  let spread = 0.035, book = 1, multiple = 0;
+  for (let year = 1; year <= 2000; year++) {
+    spread *= measuredRotcePersistence ** (1 / 5);
+    multiple += book * (0.11 + spread - 0.03) / 1.1 ** year;
+    book *= 1.03;
+  }
+  assert.ok(Math.abs(strong.fiveYearTarget / strong.projectedTangibleBookPerShare - multiple) < 1e-9);
+
+  const typical = value(0.11, measuredRotcePersistence);
+  assert.ok(Math.abs(typical.fairValue - value(0.11).fairValue) < 1e-10, "an 11% bank has no spread to fade");
+  assert.ok(strong.fairValue > value(0.21).fairValue && weak.fairValue < value(0.05).fairValue);
+  assert.equal(value(0.11, 1.1), null);
+});
+
+test("books published without a persistence replay the straight-line schedule", () => {
+  const bank = getPublishedBankValuation("ZION", "109380");
+  assert.ok(bank?.status === "valued" && bank.bank);
+  assert.equal(bank.bank.franchiseRotcePersistence, undefined);
+  assert.ok(Math.abs(valueBank(bank.bank)!.fairValue - bank.fairValue) < 1e-10);
 });
 
 test("bank model supports franchise ROTCE persistence, credit normalization, and buyback accretion/dilution", () => {
@@ -109,6 +139,8 @@ test("bank publication excludes filings at the cutoff and preserves the last val
   assert.equal(published.ticker, "TEST");
   assert.equal(published.filingAcceptedAt, "2026-12-02T20:59:59Z");
   assert.equal(published.comparison.price, 50);
+  assert.equal(published.modelVersion, "bank-equity-v3");
+  assert.equal(published.bank.franchiseRotcePersistence, measuredRotcePersistence);
 
   source.rows[0].filingAcceptedAt = source.cutoffUtc;
   const rejected = publish();

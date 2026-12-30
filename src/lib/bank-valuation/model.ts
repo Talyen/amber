@@ -7,7 +7,11 @@ export type BankValuationInput = {
   normalizedReturnOnTangibleEquity: number;
   payoutRatio: number;
   minimumCapitalGrowth?: number;
-  /** Fraction of normalized ROTCE spread over the 11% baseline that persists at year 5 (0 to 1, default 0). */
+  /**
+   * Fraction of the starting ROTCE spread over 11% that is left in year five (0 to 1). The spread keeps
+   * fading at the same rate afterward. Omit it to replay books published before bank-equity-v3, which moved
+   * every bank to 11% in a straight line.
+   */
   franchiseRotcePersistence?: number;
   /** Through-the-cycle credit provision adjustment to starting ROTCE (-0.10 to 0.10, default 0). */
   creditProvisionAdjustment?: number;
@@ -30,12 +34,16 @@ export type BankValuationEstimate = {
   hurdleRate: number;
   terminalGrowth: number;
   minimumCapitalGrowth: number;
+  /** Forecast ROTCE in year five. */
   terminalReturnOnTangibleEquity: number;
+  franchiseRotcePersistence?: number;
 };
 
 const hurdleRate = 0.10;
 const terminalGrowth = 0.03;
-const baseTerminalReturnOnTangibleEquity = 0.11;
+export const longRunReturnOnTangibleEquity = 0.11;
+/** Measured on bank filings for 2012 to 2019. See research/valuation/bank-return-persistence-study.md. */
+export const measuredRotcePersistence = 0.35;
 const minTerminalReturnOnTangibleEquity = 0.06;
 const maxTerminalReturnOnTangibleEquity = 0.18;
 
@@ -45,7 +53,7 @@ export function valueBank(input: BankValuationInput): BankValuationEstimate | nu
     normalizedReturnOnTangibleEquity,
     payoutRatio,
     minimumCapitalGrowth = 0.03,
-    franchiseRotcePersistence = 0,
+    franchiseRotcePersistence,
     creditProvisionAdjustment = 0,
     buybackShareOfPayout = 0,
     currentPricePerShare,
@@ -54,7 +62,7 @@ export function valueBank(input: BankValuationInput): BankValuationEstimate | nu
       !Number.isFinite(normalizedReturnOnTangibleEquity) ||
       !Number.isFinite(payoutRatio) || payoutRatio < 0 || payoutRatio > 1 ||
       !Number.isFinite(minimumCapitalGrowth) || minimumCapitalGrowth < 0 || minimumCapitalGrowth > 0.2 ||
-      !Number.isFinite(franchiseRotcePersistence) || franchiseRotcePersistence < 0 || franchiseRotcePersistence > 1 ||
+      (franchiseRotcePersistence !== undefined && !(franchiseRotcePersistence >= 0 && franchiseRotcePersistence <= 1)) ||
       !Number.isFinite(creditProvisionAdjustment) || creditProvisionAdjustment < -0.1 || creditProvisionAdjustment > 0.1 ||
       !Number.isFinite(buybackShareOfPayout) || buybackShareOfPayout < 0 || buybackShareOfPayout > 1 ||
       (currentPricePerShare !== undefined && (!Number.isFinite(currentPricePerShare) || currentPricePerShare <= 0))) {
@@ -62,23 +70,24 @@ export function valueBank(input: BankValuationInput): BankValuationEstimate | nu
   }
   // Bound the forecast to reduce dependence on one unusually strong or weak cycle.
   const startingReturn = Math.min(0.25, Math.max(0, normalizedReturnOnTangibleEquity + creditProvisionAdjustment));
-  const terminalReturnOnTangibleEquity = franchiseRotcePersistence > 0
-    ? Math.min(
-        maxTerminalReturnOnTangibleEquity,
-        Math.max(
-          minTerminalReturnOnTangibleEquity,
-          baseTerminalReturnOnTangibleEquity + franchiseRotcePersistence * (startingReturn - baseTerminalReturnOnTangibleEquity),
-        ),
-      )
-    : baseTerminalReturnOnTangibleEquity;
-  const terminalMultiple = (terminalReturnOnTangibleEquity - terminalGrowth) / (hurdleRate - terminalGrowth);
+  const startingSpread = startingReturn - longRunReturnOnTangibleEquity;
+  const terminalReturnOnTangibleEquity = Math.min(
+    maxTerminalReturnOnTangibleEquity,
+    Math.max(minTerminalReturnOnTangibleEquity, longRunReturnOnTangibleEquity + (franchiseRotcePersistence ?? 0) * startingSpread),
+  );
+  const annualPersistence = (franchiseRotcePersistence ?? 0) ** (1 / 5);
+  // A long-run bank earns 11% on capital growing 3%. The rest of the spread is worth less each year as it fades.
+  const terminalMultiple = (longRunReturnOnTangibleEquity - terminalGrowth) / (hurdleRate - terminalGrowth) +
+    (terminalReturnOnTangibleEquity - longRunReturnOnTangibleEquity) * annualPersistence /
+      (1 + hurdleRate - (1 + terminalGrowth) * annualPersistence);
   const startMultiple = currentPricePerShare !== undefined ? currentPricePerShare / tangibleBookPerShare : null;
 
   let book = tangibleBookPerShare;
   let presentValueOfDistributions = 0;
   const projectedDistributionsPerShare: number[] = [];
   for (let year = 1; year <= 5; year++) {
-    const returnOnEquity = startingReturn + (terminalReturnOnTangibleEquity - startingReturn) * (year - 1) / 5;
+    const returnOnEquity = longRunReturnOnTangibleEquity + startingSpread *
+      (franchiseRotcePersistence === undefined ? 1 - (year - 1) / 5 : annualPersistence ** year);
     const earnings = book * returnOnEquity;
     // Retain enough earnings to fund the capital growth target when possible.
     const totalPayout = Math.max(0, Math.min(earnings * payoutRatio, earnings - book * minimumCapitalGrowth));
@@ -116,5 +125,6 @@ export function valueBank(input: BankValuationInput): BankValuationEstimate | nu
     terminalGrowth,
     minimumCapitalGrowth,
     terminalReturnOnTangibleEquity,
+    ...(franchiseRotcePersistence === undefined ? {} : { franchiseRotcePersistence }),
   };
 }

@@ -1,0 +1,72 @@
+{
+ "schemaVersion": 1,
+ "role": "bank-return-persistence-development-score",
+ "registrationSha256": "1052bbb975d18b0d2e5993817140c919fbe1fe5b64d3f0e02dac2ed4dcbd9c8a",
+ "decision": "Adopt. Both registered gates passed.",
+ "units": {
+  "estimate and holdout": "ROTCE as a fraction",
+  "price": "Percentage points of formation price, equal weight across dates"
+ },
+ "estimate": {
+  "observations": 128,
+  "banks": 49,
+  "leastSquares": 0.335,
+  "persistence": 0.35
+ },
+ "holdout": {
+  "observations": 300,
+  "banks": 82,
+  "leastSquares": 0.8428,
+  "publishedMae": 0.0605,
+  "revisedMae": 0.0555,
+  "byYear": {
+   "2015": {
+    "observations": 51,
+    "publishedMae": 0.0643,
+    "revisedMae": 0.0611
+   },
+   "2016": {
+    "observations": 54,
+    "publishedMae": 0.0583,
+    "revisedMae": 0.0552
+   },
+   "2017": {
+    "observations": 57,
+    "publishedMae": 0.0548,
+    "revisedMae": 0.0515
+   },
+   "2018": {
+    "observations": 67,
+    "publishedMae": 0.073,
+    "revisedMae": 0.0664
+   },
+   "2019": {
+    "observations": 71,
+    "publishedMae": 0.0524,
+    "revisedMae": 0.0448
+   }
+  },
+  "meanStart": 0.1248,
+  "meanOutcome": 0.1314
+ },
+ "price": {
+  "largecap": {
+   "observations": 18,
+   "published": 29.5564,
+   "revised": 25.3505,
+   "fixed8": 47.4794,
+   "fixed10": 55.4092,
+   "closer": 14,
+   "receiptSha256": "01789f7970dfb1dd6cf53828372b70830097783f4e02bc84825efeef74f2b41f"
+  },
+  "regional": {
+   "observations": 10,
+   "published": 63.4293,
+   "revised": 62.8638,
+   "fixed8": 82.9322,
+   "fixed10": 71.6376,
+   "closer": 5,
+   "receiptSha256": "2271ac301d93937e5e09df6f72a38adaef7247c93f9e27b34f7dea88034b9b95"
+  }
+ }
+}

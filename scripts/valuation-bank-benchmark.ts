@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { valueBank } from "../src/lib/bank-valuation/model.ts";
+import { measuredRotcePersistence, valueBank } from "../src/lib/bank-valuation/model.ts";
 
 type Price = { date: string; close: number };
 type Row = {
@@ -26,13 +26,16 @@ const panel = JSON.parse(bytes.toString("utf8")) as Panel;
 const scored = panel.rows.map((row) => {
   const filingDate = row.filingAcceptedAt?.slice(0, 10) ?? row.financialFiled;
   if (!filingDate || filingDate >= row.formation.date) throw new Error(`Non-point-in-time filing: ${row.ticker}`);
-  const result = valueBank(row);
-  const fixedPayout = valueBank({ ...row, payoutRatio: 0.45 });
-  if (!result || !fixedPayout) throw new Error(`Invalid inputs: ${row.ticker}`);
+  const inputs = { ...row, franchiseRotcePersistence: measuredRotcePersistence };
+  const result = valueBank(inputs);
+  const fixedPayout = valueBank({ ...inputs, payoutRatio: 0.45 });
+  const straightLineFade = valueBank(row);
+  if (!result || !fixedPayout || !straightLineFade) throw new Error(`Invalid inputs: ${row.ticker}`);
   const price = row.formation.close;
   const actual = row.outcome.close;
   const errors = {
     fixedPayout: Math.abs(fixedPayout.fiveYearTarget - actual) / price * 100,
+    straightLineFade: Math.abs(straightLineFade.fiveYearTarget - actual) / price * 100,
     bankModel: Math.abs(result.fiveYearTarget - actual) / price * 100,
     fixed8: Math.abs(price * 1.08 ** 5 - actual) / price * 100,
     fixed10: Math.abs(price * 1.10 ** 5 - actual) / price * 100,
@@ -40,10 +43,10 @@ const scored = panel.rows.map((row) => {
   };
   return { ticker: row.ticker, cik: row.cik, formation: row.formation.date, outcome: row.outcome.date,
     accession: row.accession, filingDate, formationPrice: price, actualPrice: actual,
-    fixedPayoutTarget: fixedPayout.fiveYearTarget, payoutRatio: row.payoutRatio,
+    fixedPayoutTarget: fixedPayout.fiveYearTarget, straightLineFadeTarget: straightLineFade.fiveYearTarget, payoutRatio: row.payoutRatio,
     fiveYearTarget: result.fiveYearTarget, tangibleBookPerShare: row.tangibleBookPerShare, errors };
 });
-const metrics = ["bankModel", "fixedPayout", "fixed8", "fixed10", "tangibleBook"] as const;
+const metrics = ["bankModel", "straightLineFade", "fixedPayout", "fixed8", "fixed10", "tangibleBook"] as const;
 const average = (values: number[]) => values.reduce((sum, n) => sum + n, 0) / values.length;
 const byDate = Object.groupBy(scored, (row) => row.formation);
 const dateResults = Object.entries(byDate).sort(([a], [b]) => a.localeCompare(b)).map(([date, group]) => ({

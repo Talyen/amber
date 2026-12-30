@@ -1,3 +1,4 @@
+import { longRunReturnOnTangibleEquity } from "@/lib/bank-valuation/model";
 import { annualGrowth, type TrendPoint } from "@/lib/financial-trends";
 import type { OfficialValuation } from "@/lib/official-valuation";
 import { shortDate } from "@/lib/display-date";
@@ -100,7 +101,7 @@ export function ValuationExplanation({ value, effects, points, sector, sectorMar
             <dd className="text-[var(--text-secondary)]">
               {bank ? (
                 <>
-                  Assumes ROTE converges to {pct(bank.terminalReturnOnTangibleEquity)}; lower returns or credit-loss reserves reduce payouts.
+                  Assumes ROTE {bank.franchiseRotcePersistence === undefined ? "converges to" : "moves to"} {pct(bank.terminalReturnOnTangibleEquity)}{bank.franchiseRotcePersistence !== undefined && ` in year five, then toward ${pct(longRunReturnOnTangibleEquity)}`}; lower returns or credit-loss reserves reduce payouts.
                 </>
               ) : (
                 <>
