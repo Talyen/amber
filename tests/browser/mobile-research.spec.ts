@@ -6,8 +6,11 @@ test("Explore shows the sorted metric alongside estimated upside on a phone", as
   await page.goto("/");
   const first = page.locator(".amber-table--list tbody tr").first();
   await expect(first).toBeInViewport();
-  await page.getByLabel("Sort companies").selectOption("impliedCagr:desc");
-  await expect(first.locator('[data-label="Priced-In Growth"]')).toBeVisible();
+  // The server-rendered select ignores changes until the page hydrates.
+  await expect(async () => {
+    await page.getByLabel("Sort companies").selectOption("impliedCagr:desc");
+    await expect(first.locator('[data-label="Priced-In Growth"]')).toBeVisible({ timeout: 500 });
+  }).toPass();
   await expect(first.locator('[data-label="Mkt Cap"]')).toBeHidden();
   await expect(first.locator('[data-label="Upside"]')).toBeVisible();
 });

@@ -39,9 +39,11 @@ export default defineConfig({
     { name: "journeys", testIgnore: /market-snapshot\.spec\.ts$/ },
     { name: "revalidation", testMatch: /market-snapshot\.spec\.ts$/, dependencies: ["journeys"] },
   ],
-  workers: process.env.CI ? 4 : undefined,
+  // The app, Postgres and browsers share four CI cores. More workers only add contention.
+  workers: process.env.CI ? 3 : undefined,
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: url, browserName: "chromium" },
+  reporter: process.env.CI ? [["dot"], ["github"]] : undefined,
+  use: { baseURL: url, browserName: "chromium", trace: process.env.CI ? "on-first-retry" : "off" },
   webServer: {
     command: "next start --hostname 127.0.0.1 --port 3118",
     url,

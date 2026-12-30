@@ -126,18 +126,20 @@ test("cached pages hydrate on a later day and across the new year", async ({ bro
 
 test("cached dates hydrate when the browser is in another year", async ({ browser }) => {
   const context = await browser.newContext();
-  const page = await context.newPage();
   const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(`${new URL(page.url()).pathname}: ${error.message}`));
   const builtIn = new Date().getUTCFullYear();
   // Fixture dates stay fixed, so one of these years always labels them differently from the build.
   for (const year of [builtIn - 1, builtIn + 1]) {
-    await page.clock.setFixedTime(new Date(Date.UTC(year, 5, 2, 20)));
-    for (const path of ["/", "/lenses/underpriced", "/t/NVDA", "/t/NVDA/valuation", "/t/NVDA/filings", "/t/NVDA/insiders", "/embed/NVDA", "/portfolio"]) {
+    await context.clock.setFixedTime(new Date(Date.UTC(year, 5, 2, 20)));
+    // Most of each visit is spent waiting for the network to settle, so the pages load together.
+    await Promise.all(["/", "/lenses/underpriced", "/t/NVDA", "/t/NVDA/valuation", "/t/NVDA/filings", "/t/NVDA/insiders", "/embed/NVDA", "/portfolio"].map(async (path) => {
+      const page = await context.newPage();
+      page.on("pageerror", (error) => errors.push(`${path} in ${year}: ${error.message}`));
       const response = await page.goto(path);
       expect(response?.ok(), path).toBe(true);
       await page.waitForLoadState("networkidle");
-    }
+      await page.close();
+    }));
   }
   expect(errors).toEqual([]);
   await context.close();
