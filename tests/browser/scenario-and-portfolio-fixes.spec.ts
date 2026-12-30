@@ -56,9 +56,12 @@ test("filing takeaways match the selected disclosure category", async ({ page })
   const category = page.getByRole("button", { name: /^Executive Comp/ });
   const count = Number((await category.innerText()).match(/\d+/)?.[0]);
   expect(count).toBeGreaterThan(0);
-  await category.click();
   const articles = page.getByRole("article").getByRole("heading", { level: 3 });
-  await expect(articles).toHaveCount(count);
+  // The server-rendered button ignores clicks until the page hydrates.
+  await expect(async () => {
+    await category.click();
+    await expect(articles).toHaveCount(count, { timeout: 500 });
+  }).toPass();
   const bullets = page.locator("section").filter({
     has: page.getByRole("heading", { name: /Key takeaways/ }),
   }).last().getByRole("listitem");
