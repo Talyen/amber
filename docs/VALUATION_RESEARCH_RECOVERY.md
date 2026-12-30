@@ -72,13 +72,3 @@ Four standalone Node 24 scripts live in `research/valuation/offline-diagnostics`
 | `split-trim.mjs` | Same arguments as `split-invariance.mjs` |
 
 Both split diagnostics verify the original ledger and market-evidence digests before scoring.
-
-## Check the local scheduler
-
-Before retiring a research worktree or after restoring the local Mac scheduler, run:
-
-```sh
-pnpm valuation:check-scheduler
-```
-
-It validates `jobs.json` paths, entry points, and Git HEAD pins against `scripts/check-valuation-scheduler.py` (exiting with status 1 on mismatch). Pass `--config /path/to/jobs.json` to test a candidate config before installing it, and update the pins in `scripts/check-valuation-scheduler.py` when activating a new runtime revision.

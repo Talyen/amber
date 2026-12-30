@@ -46,7 +46,7 @@ Selection and sensitivity rules live in the [largest-company registration](../re
 
 ## Archive status
 
-Scheduled prospective cohort capture and research workflows closed on December 22, 2026 so Amber can focus on product, coverage, and user growth. Historical registrations, study write-ups, and the portable private research package remain archived:
+Scheduled prospective cohort capture and research workflows closed on December 22, 2026 so Amber can focus on product, coverage, and user growth. The last local collection jobs stopped on December 30, 2026, and the scripts that ran only for them were removed. Historical registrations, study write-ups, and the portable private research package remain archived:
 
 - [Study index and archived prospective protocol](../research/valuation/README.md)
 - [Recover and replay the frozen research package](VALUATION_RESEARCH_RECOVERY.md)
