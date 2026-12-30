@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { officialValuation } from "../src/lib/official-valuation.ts";
 import { getOfficialValuation, getValuationLookups } from "../src/lib/official-valuation-reader.ts";
 import { getOperatingCompanyShadow } from "../src/lib/operating-valuation/company-shadow.ts";
-import { buildPublicCompanyPayload } from "../src/lib/agentic-data.ts";
+import { buildPublicCompanyPayload, formatCompanyMarkdown } from "../src/lib/agentic-data.ts";
 import { applyOperatingCompanyValuation, buildSearchIndexEntry, toPortfolioEntry } from "../src/data/search-index.ts";
 import companies from "../src/data/generated/companies.json" with { type: "json" };
 import type { CompanySnapshot } from "../src/lib/finance.ts";
@@ -35,6 +35,18 @@ test("published company, screener and portfolio use one dated valuation", () => 
     status: "unavailable", ticker: company.ticker, issuerId: company.cik.padStart(10, "0"),
     securityId: null, reason: "No published valuation for this share class.",
   });
+});
+
+test("a material acquisition is disclosed in the public payload and Markdown", async () => {
+  const company = (companies as unknown as CompanySnapshot[]).find((item) => item.ticker === "AAPL")!;
+  const operating = (await getValuationLookups()).operating("AAPL", company.cik)!;
+  const disclosure = /includes a large acquisition/;
+  assert.doesNotMatch(formatCompanyMarkdown(buildPublicCompanyPayload(company, [], operating)), disclosure);
+  const materialAcquisition = { from: "2025-09-27", through: "2026-09-26" };
+  const payload = buildPublicCompanyPayload(company, [], { ...operating, materialAcquisition });
+  assert.equal(payload.officialValuation.status, "valued");
+  assert.deepEqual(payload.officialValuation.materialAcquisition, materialAcquisition);
+  assert.match(formatCompanyMarkdown(payload), disclosure);
 });
 
 test("bank records keep specific source-quality reasons and security identity", async () => {
