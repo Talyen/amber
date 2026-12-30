@@ -60,6 +60,7 @@ jobs:
       - name: Calculate operating and bank valuations
         run: |
           python -B scripts/valuation-operating-calculations.py "$RUNNER_TEMP/packet"
+          python -B scripts/valuation-pro-forma-growth.py "$RUNNER_TEMP/packet"
           python -B scripts/valuation-universe-operating.py "$RUNNER_TEMP/packet" --output "$RUNNER_TEMP/operating-input.json" \
             --previous-inputs valuation-data/operating-inputs.json.gz --previous-snapshot valuation-data/latest.json
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/valuation-universe-price.ts "$RUNNER_TEMP/operating-input.json" --output "$RUNNER_TEMP/operating.json"

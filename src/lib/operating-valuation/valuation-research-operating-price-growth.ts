@@ -1,5 +1,8 @@
 /** Rebuild the registered growth valuation from point-in-time operating inputs. */
 
+/** Log growth that came from purchased sales, how much of it new shares paid for, and the revenue signal without it. */
+export type PurchasedGrowth = { sales: number; paidWithShares: number; revenueSignal: number };
+
 export type GrowthInput = {
   securityId: string;
   priceUsdPerShare: number;
@@ -8,6 +11,7 @@ export type GrowthInput = {
     prior: { operatingIncome: number; days: number };
   } | null;
   dilutedShareEvidence: { current: number; prior: number } | null;
+  purchasedGrowth?: PurchasedGrowth;
 };
 
 export type GrowthRules = {
@@ -70,7 +74,9 @@ export function growthAtReasonablePrice(
       continue;
     }
     const cap = rules.maxRelativeOperatingLogGrowth;
-    const delta = Math.max(-cap, Math.min(cap, signal.growth - peer.growth));
+    // Shares issued for a deal already offset purchased earnings per share.
+    const purchased = row.purchasedGrowth ? row.purchasedGrowth.sales - row.purchasedGrowth.paidWithShares : 0;
+    const delta = Math.max(-cap, Math.min(cap, signal.growth - purchased - peer.growth));
     const multipleAdjustment = (peer.multiple / signal.multiple) ** rules.medianMultipleLogWeight;
     result.set(row.securityId, horizons.map(years => row.priceUsdPerShare *
       (1 + rules.marketPriceGrowth) ** years *

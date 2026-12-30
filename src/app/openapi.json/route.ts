@@ -93,8 +93,9 @@ const officialValuation = {
     filingAcceptedAt: { type: "string", format: "date-time" },
     provisional: { type: "boolean" },
     materialAcquisition: {
-      ...fields({ from: date, through: date }),
-      description: "Present when an acquisition worth at least 20% of prior total assets falls inside the year-over-year comparison. Reported growth then includes purchased sales.",
+      type: "object", required: ["from", "through"],
+      properties: { from: date, through: date, proFormaGrowth: { ...number, description: "Year-over-year revenue growth without the purchased sales, as a fraction. The forecast uses it when present." } },
+      description: "Present when an acquisition worth at least 20% of prior total assets falls inside the year-over-year comparison. Reported growth then includes purchased sales. Without proFormaGrowth, so does the forecast.",
     },
   },
 };

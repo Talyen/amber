@@ -34,7 +34,7 @@ Company pages, the Underpriced screener, Compare, Portfolio Analyzer, exports, e
 
 Check the valuation date, source filing, method, and provisional flag. Companies outside the original large, growing research group have thinner historical evidence.
 
-**Acquired growth:** The forecast does not separate purchased sales from organic growth. When cash paid for businesses over twelve months, or the increase in goodwill, reaches 20% of total assets at the prior-year period end, Amber states this beside the estimate and publishes `materialAcquisition` with the comparison dates. An absent field means no such acquisition was identified in the tagged filing data, which can miss untagged deals and foreign filings. Capping this growth [increased historical price error](../research/valuation/acquired-growth-study.md), so the forecast is unchanged.
+**Acquired growth:** A comparison is flagged when cash paid for businesses over twelve months, or the increase in goodwill, reaches 20% of total assets at the prior-year period end. Amber then reads pro forma revenue from the company's five latest filings and removes the purchased part of reported growth from the forecast. Shares issued for the deal are not counted as dilution up to that amount. `materialAcquisition` publishes the comparison dates and, when the filings support it, `proFormaGrowth`. Without that field the forecast still counts purchased sales as organic, and Amber says so beside the estimate. An absent `materialAcquisition` means no such deal was found in the tagged data, which can miss untagged deals and foreign filings. The historical test [passed narrowly and depends on one deal](../research/valuation/pro-forma-growth-study.md).
 
 ### Deposit-taking banks
 

@@ -14,7 +14,7 @@ type InputCompany = SensitivityCompany & {
   ticker: string; issuerId: string; name: string; netIncomeUsd: number;
   filing: { accession: string; acceptedAt: string; periodEnd: string };
   secSic: number; health: { pass: boolean; status: string };
-  materialAcquisition?: { from: string; through: string };
+  materialAcquisition?: { from: string; through: string; proForma?: { logGrowth: number } };
 };
 type Universe = FormationPriceInputs<InputCompany> & {
   schemaVersion: number; formation: string; cutoffUtc: string; screened: number;
@@ -45,11 +45,17 @@ for (const company of input.companies) {
 }
 const definitions = resolve("research/valuation");
 const settings = readOperatingPriceSettings(name => readFileSync(resolve(definitions, name)), pins);
+const terms = JSON.parse(readFileSync(resolve(definitions, "fair-value-earnings-power-registration.json"), "utf8")).model;
 const horizons = [3, 5, 7] as const;
 const rate = 0.10;
 const minimumDiscount = 0.20;
+for (const company of input.companies) {
+  const growth = company.materialAcquisition?.proForma?.logGrowth;
+  if (growth === undefined) continue;
+  assert.ok(Number.isFinite(growth), `Invalid pro forma growth for ${company.ticker}.`);
+  company.proFormaLogGrowth = Math.max(-terms.oneYearLogGrowthBound, growth);
+}
 const prices = operatingPriceForecasts(input, horizons, settings);
-const terms = JSON.parse(readFileSync(resolve(definitions, "fair-value-earnings-power-registration.json"), "utf8")).model;
 const peersByContext = new Map(operatingPricePeerGroups(input).map(group => [group.context, group.peers]));
 const valued = [];
 const withheld = input.excluded.map((row) => ({
@@ -87,8 +93,9 @@ for (const company of input.companies) {
     filingAcceptedAt: company.filing.acceptedAt, filingPeriodEnd: company.filing.periodEnd, filingAccession: company.filing.accession,
     secSic: company.secSic, withinResearchUniverse, healthStatus: company.health.status,
     ...(company.materialAcquisition ? { materialAcquisition: {
-      from: company.materialAcquisition.from, through: company.materialAcquisition.through } } : {}),
-    modelVersion: "operating-peer-universe-v1", provisional: company.forecastPeerContext === "includingProvisional" });
+      from: company.materialAcquisition.from, through: company.materialAcquisition.through,
+      ...(company.materialAcquisition.proForma ? { proFormaGrowth: Math.expm1(company.materialAcquisition.proForma.logGrowth) } : {}) } } : {}),
+    modelVersion: "operating-peer-universe-v2", provisional: company.forecastPeerContext === "includingProvisional" });
 }
 valued.sort((a, b) => b.capitalizationUsd - a.capitalizationUsd || a.securityId.localeCompare(b.securityId));
 const inputSha256 = sha256(bytes);

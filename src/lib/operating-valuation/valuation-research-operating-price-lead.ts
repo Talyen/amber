@@ -1,5 +1,7 @@
 /** Recompute the registered operating lead for one dated peer universe. */
 
+import type { PurchasedGrowth } from "./valuation-research-operating-price-growth.ts";
+
 export type LeadInput = {
   securityId: string;
   priceUsdPerShare: number;
@@ -7,6 +9,7 @@ export type LeadInput = {
   comparablePeriods: { current: { revenue: number; operatingIncome: number; days: number } } | null;
   dilutedShareEvidence: { logShareGrowth: number } | null;
   signals: { revenueGrowth: number; marginGrowth: number } | null;
+  purchasedGrowth?: PurchasedGrowth;
 };
 
 export type LeadSettings = {
@@ -87,14 +90,15 @@ export function priceLead(rows: LeadInput[], horizons: readonly number[], settin
       row.capitalizationUsd] as [number, number]] : []));
 
   return new Map(rows.map(row => {
-    const relativeRevenue = row.signals ? row.signals.revenueGrowth - center.revenueGrowth : 0;
+    const relativeRevenue = row.signals ? (row.purchasedGrowth?.revenueSignal ?? row.signals.revenueGrowth) - center.revenueGrowth : 0;
     const relativeMargin = row.signals ? row.signals.marginGrowth - center.marginGrowth : 0;
     const current = row.comparablePeriods?.current;
     const earnings = current
       ? Math.max(current.operatingIncome, current.revenue * registration.minimumOperatingMargin) * 365.2425 / current.days : null;
     const premium = earnings === null ? 0 : Math.log(row.capitalizationUsd / earnings) - multipleCenter;
     const relativeShares = row.dilutedShareEvidence
-      ? clamp(row.dilutedShareEvidence.logShareGrowth, registration.maximumAbsoluteLogShareGrowth) - shareCenter : 0;
+      ? clamp(row.dilutedShareEvidence.logShareGrowth - (row.purchasedGrowth?.paidWithShares ?? 0),
+        registration.maximumAbsoluteLogShareGrowth) - shareCenter : 0;
 
     const forecasts = horizons.map(years => {
       const score = Math.max(0, pricedGrowth.revenueWeight * relativeRevenue +

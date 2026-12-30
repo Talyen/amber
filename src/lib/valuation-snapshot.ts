@@ -117,7 +117,8 @@ export function validateValuationSnapshot(value: unknown): ValuationSnapshot {
     }
     const acquisition = row.materialAcquisition;
     if (acquisition !== undefined && !(/^\d{4}-\d{2}-\d{2}$/.test(acquisition?.from) &&
-        acquisition.from < acquisition.through && acquisition.through === row.filingPeriodEnd)) {
+        acquisition.from < acquisition.through && acquisition.through === row.filingPeriodEnd &&
+        (acquisition.proFormaGrowth === undefined || acquisition.proFormaGrowth > -1))) {
       throw new Error("Invalid acquisition evidence.");
     }
     for (const target of row.targets) {

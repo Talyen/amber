@@ -1,0 +1,306 @@
+{
+ "schemaVersion": 1,
+ "role": "pro-forma-growth-development-score",
+ "registrationSha256": "5c983597d827abe7e74948fe66ec40a89142a6641c9c44248e0eb6208bd05d32",
+ "decision": "Adopt. Twelve priced cases changed and error did not rise on any registered comparison.",
+ "units": "Percentage points of formation price. Roster error is capitalization-weighted within each date and equally weighted across dates.",
+ "parity": {
+  "comparisons": 542,
+  "maxRelative": 4.440892098500626e-16
+ },
+ "changedCases": {
+  "count": 12,
+  "published": 122.1703,
+  "revised": 120.195,
+  "closer": 6
+ },
+ "withoutLargest": {
+  "excluded": "NVIDIA Corp",
+  "count": 11,
+  "published": 58.4801,
+  "revised": 55.4773,
+  "closer": 6
+ },
+ "roster": {
+  "published": 74.877,
+  "revised": 74.869
+ },
+ "cohorts": {
+  "january-2020": {
+   "horizon": 5,
+   "priced": 30,
+   "published": 77.7094,
+   "revised": 77.1862
+  },
+  "march-2020": {
+   "horizon": 5,
+   "priced": 33,
+   "published": 83.2155,
+   "revised": 83.2756
+  },
+  "june-2021": {
+   "horizon": 5,
+   "priced": 33,
+   "published": 87.8584,
+   "revised": 88.159
+  },
+  "december-2021": {
+   "horizon": 3,
+   "priced": 44,
+   "published": 46.4503,
+   "revised": 46.4306
+  },
+  "june-2022": {
+   "horizon": 3,
+   "priced": 49,
+   "published": 79.1516,
+   "revised": 79.2937
+  }
+ },
+ "afterScoring": {
+  "withoutFiserv": {
+   "count": 11,
+   "published": 124.0845,
+   "revised": 125.9918
+  },
+  "threeMoreDerivableQuarters": {
+   "changedCases": {
+    "count": 15,
+    "published": 108.8998,
+    "revised": 107.2685,
+    "closer": 8
+   },
+   "withoutLargest": {
+    "excluded": "NVIDIA Corp",
+    "count": 14,
+    "published": 57.9097,
+    "revised": 55.4955,
+    "closer": 8
+   },
+   "roster": {
+    "published": 74.877,
+    "revised": 74.8711
+   }
+  }
+ },
+ "cases": [
+  {
+   "cohort": "january-2020",
+   "name": "salesforce.com Inc",
+   "horizon": 5,
+   "price": 182.31,
+   "observed": null,
+   "reportedLogGrowth": 0.2855,
+   "proFormaLogGrowth": 0.2158,
+   "basis": "pro forma",
+   "published": 178.003,
+   "revised": 186.1682
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Linde PLC",
+   "horizon": 5,
+   "price": 203.13,
+   "observed": null,
+   "reportedLogGrowth": 0.8446,
+   "proFormaLogGrowth": -0.0556,
+   "basis": "pro forma",
+   "published": 722.4658,
+   "revised": 245.6315
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Fidelity National Information Services Inc",
+   "horizon": 5,
+   "price": 143.66,
+   "observed": 81.47,
+   "reportedLogGrowth": 0.3032,
+   "proFormaLogGrowth": 0.0144,
+   "basis": "pro forma",
+   "published": 137.1383,
+   "revised": 149.0128,
+   "publishedErrorPp": 38.7501,
+   "revisedErrorPp": 47.0157
+  },
+  {
+   "cohort": "january-2020",
+   "name": "CVS Health Corp",
+   "horizon": 5,
+   "price": 67.82,
+   "observed": 56.48,
+   "reportedLogGrowth": 0.3115,
+   "proFormaLogGrowth": 0.0587,
+   "basis": "owned throughout",
+   "published": 126.7531,
+   "revised": 115.2137,
+   "publishedErrorPp": 103.6171,
+   "revisedErrorPp": 86.6023
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Fiserv Inc",
+   "horizon": 5,
+   "price": 118.61,
+   "observed": 216.04,
+   "reportedLogGrowth": 0.7954,
+   "proFormaLogGrowth": 0.0423,
+   "basis": "pro forma",
+   "published": 335.9709,
+   "revised": 149.1073,
+   "publishedErrorPp": 101.1136,
+   "revisedErrorPp": -56.4309
+  },
+  {
+   "cohort": "january-2020",
+   "name": "Boston Scientific Corp",
+   "horizon": 5,
+   "price": 41.87,
+   "observed": 102.36,
+   "reportedLogGrowth": 0.1233,
+   "proFormaLogGrowth": 0.0874,
+   "basis": "pro forma",
+   "published": 53.7398,
+   "revised": 52.055,
+   "publishedErrorPp": -116.1218,
+   "revisedErrorPp": -120.1456
+  },
+  {
+   "cohort": "march-2020",
+   "name": "salesforce.com Inc",
+   "horizon": 5,
+   "price": 143.98,
+   "observed": null,
+   "reportedLogGrowth": 0.2526,
+   "proFormaLogGrowth": 0.2107,
+   "basis": "pro forma",
+   "published": 144.334,
+   "revised": 148.2552
+  },
+  {
+   "cohort": "march-2020",
+   "name": "Fidelity National Information Services Inc",
+   "horizon": 5,
+   "price": 121.64,
+   "observed": 74.68,
+   "reportedLogGrowth": 0.2044,
+   "proFormaLogGrowth": 0.028,
+   "basis": "pro forma",
+   "published": 124.7161,
+   "revised": 135.7476,
+   "publishedErrorPp": 41.1346,
+   "revisedErrorPp": 50.2035
+  },
+  {
+   "cohort": "june-2021",
+   "name": "NVIDIA Corp",
+   "horizon": 5,
+   "price": 800.1,
+   "observed": 8003.6,
+   "reportedLogGrowth": 0.6087,
+   "proFormaLogGrowth": 0.4783,
+   "basis": "owned throughout",
+   "published": 1420.6791,
+   "revised": 1346.0435,
+   "publishedErrorPp": -822.7623,
+   "revisedErrorPp": -832.0906
+  },
+  {
+   "cohort": "june-2021",
+   "name": "Intuit Inc",
+   "horizon": 5,
+   "price": 490.17,
+   "observed": 261,
+   "reportedLogGrowth": 0.3294,
+   "proFormaLogGrowth": 0.2524,
+   "basis": "pro forma",
+   "published": 811.132,
+   "revised": 781.7102,
+   "publishedErrorPp": 112.2329,
+   "revisedErrorPp": 106.2305
+  },
+  {
+   "cohort": "december-2021",
+   "name": "salesforce.com Inc",
+   "horizon": 3,
+   "price": 254.13,
+   "observed": 334.33,
+   "reportedLogGrowth": 0.2362,
+   "proFormaLogGrowth": 0.2016,
+   "basis": "pro forma",
+   "published": 207.3658,
+   "revised": 210.1522,
+   "publishedErrorPp": -49.9603,
+   "revisedErrorPp": -48.8639
+  },
+  {
+   "cohort": "december-2021",
+   "name": "Analog Devices Inc",
+   "horizon": 3,
+   "price": 175.77,
+   "observed": 212.46,
+   "reportedLogGrowth": 0.2671,
+   "proFormaLogGrowth": 0.1933,
+   "basis": "pro forma",
+   "published": 173.9249,
+   "revised": 176.6472,
+   "publishedErrorPp": -21.9236,
+   "revisedErrorPp": -20.3748
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Advanced Micro Devices Inc",
+   "horizon": 3,
+   "price": 76.47,
+   "observed": 141.9,
+   "reportedLogGrowth": 0.5358,
+   "proFormaLogGrowth": 0.393,
+   "basis": "pro forma",
+   "published": 122.6094,
+   "revised": 106.0885,
+   "publishedErrorPp": -25.2263,
+   "revisedErrorPp": -46.8308
+  },
+  {
+   "cohort": "june-2022",
+   "name": "S&P Global Inc",
+   "horizon": 3,
+   "price": 337.06,
+   "observed": 527.29,
+   "reportedLogGrowth": 0.1698,
+   "proFormaLogGrowth": 0.0164,
+   "basis": "pro forma",
+   "published": 545.4211,
+   "revised": 555.9881,
+   "publishedErrorPp": 5.3792,
+   "revisedErrorPp": 8.5142
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Intuit Inc",
+   "horizon": 3,
+   "price": 385.44,
+   "observed": 787.63,
+   "reportedLogGrowth": 0.2998,
+   "proFormaLogGrowth": 0.2998,
+   "basis": "owned throughout",
+   "published": 655.2108,
+   "revised": 655.2108,
+   "publishedErrorPp": -34.3553,
+   "revisedErrorPp": -34.3553
+  },
+  {
+   "cohort": "june-2022",
+   "name": "Analog Devices Inc",
+   "horizon": 3,
+   "price": 146.09,
+   "observed": 238.02,
+   "reportedLogGrowth": 0.5816,
+   "proFormaLogGrowth": 0.2474,
+   "basis": "owned throughout",
+   "published": 278.6644,
+   "revised": 210.2081,
+   "publishedErrorPp": 27.8215,
+   "revisedErrorPp": -19.0375
+  }
+ ]
+}

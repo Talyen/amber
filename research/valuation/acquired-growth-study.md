@@ -1,6 +1,6 @@
 # Acquired growth study, December 29, 2026
 
-**Decision:** keep the published forecast. Removing above-peer growth credit after a material acquisition increased five-cohort price error, so the [registered test](fair-value-acquired-growth-registration.json) failed. Amber discloses the acquisition beside the estimate instead.
+**Decision:** keep the published forecast. Removing above-peer growth credit after a material acquisition increased five-cohort price error, so the [registered test](fair-value-acquired-growth-registration.json) failed. Amber discloses the acquisition beside the estimate instead. A later [pro forma growth study](pro-forma-growth-study.md) changed the forecast where filings disclose growth without the deal.
 
 ## Question
 

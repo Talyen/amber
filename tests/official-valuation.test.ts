@@ -47,6 +47,9 @@ test("a material acquisition is disclosed in the public payload and Markdown", a
   assert.equal(payload.officialValuation.status, "valued");
   assert.deepEqual(payload.officialValuation.materialAcquisition, materialAcquisition);
   assert.match(formatCompanyMarkdown(payload), disclosure);
+  const measured = buildPublicCompanyPayload(company, [], {
+    ...operating, materialAcquisition: { ...materialAcquisition, proFormaGrowth: 0.162 } });
+  assert.match(formatCompanyMarkdown(measured), /uses 16\.2% growth, which leaves out the purchased sales/);
 });
 
 test("bank records keep specific source-quality reasons and security identity", async () => {
