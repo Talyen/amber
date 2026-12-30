@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "role": "acquisition-window-registration",
+  "registeredOn": "2026-12-30",
+  "defect": "valuation-acquired-growth.py looks for deals only between the prior and current period ends. When a deal closed partway through the prior period, that period holds only part of the acquired sales, so reported growth still counts purchased sales. The adopted pro forma rule never sees the case.",
+  "change": "When the published test finds nothing, compare goodwill at the end of the prior period with goodwill on the day before it began. Flag the company when the increase reaches the same 20% of total assets on that opening day. Cash paid is not used, because trailing twelve-month cash does not line up with a quarter. The threshold, pro forma measurement and its use in the forecast stay fixed.",
+  "knownBefore": "A scan of December 29, 2026 inputs found two unflagged companies that meet the test: Synopsys (365-day period, 179% of opening assets, reported growth 39%) and e.l.f. Beauty (92-day period, 39%, reported growth 51%). Neither pro forma growth nor a revised value had been calculated.",
+  "historicalCheck": "Count the archived cases in the five cohorts of fair-value-pro-forma-growth-registration.json that the wider window adds. With at least eight priced cases, apply that registration's decision rule. With fewer, the archive cannot test the change; report the count and do not claim an accuracy gain.",
+  "decision": "With fewer than eight cases, adopt as a completion of the published pro forma rule only if every newly flagged live company has pro forma growth measured from its own filings or keeps the existing disclosure, no company flagged today changes evidence, and no unflagged company other than the new cases changes inputs.",
+  "limits": "Goodwill can also rise from measurement adjustments or currency. Deals below the threshold and untagged deals stay undetected."
+}
