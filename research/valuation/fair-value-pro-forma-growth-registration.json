@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "role": "pro-forma-growth-development-registration",
+  "registeredOn": "2026-12-29",
+  "hypothesis": "Pro forma revenue shows sales as if an acquired business had been owned in both periods. Its growth separates continuing growth from purchased sales, which the operating model currently extrapolates.",
+  "scope": "Companies that valuation-acquired-growth.py already flags. Every other company, every peer center and every model setting stays fixed.",
+  "sources": "The five latest original 10-K or 10-Q filings available on the formation filing date, read from each filing's own XBRL instance. A later filing takes precedence for the same span and deal.",
+  "measurement": {
+    "proForma": "Log growth between BusinessAcquisitionsProFormaRevenue in the current and matching prior-year period. Period ends match within 7 days and lengths within 10 days. A quarter may be the difference between two year-to-date values that share a start and deal.",
+    "ownedThroughout": "When no current pro forma value exists, reported current revenue replaces it only if a filing for a period that ended by the start of the current period had already disclosed pro forma revenue for that deal.",
+    "acquireeRevenue": "When pro forma growth is unavailable, subtract BusinessCombinationProFormaInformationRevenueOfAcquireeSinceAcquisitionDateActual for the current period from current revenue and compare with reported prior revenue.",
+    "severalDeals": "Use the deal with the largest prior pro forma revenue. Sum acquiree revenue across deals.",
+    "rejection": "Reject prior pro forma revenue below 98% of reported prior revenue. An unusable disclosure leaves the published forecast unchanged."
+  },
+  "application": "Purchased growth is reported log revenue growth less the measured growth, floored at zero. Subtract it from the revenue growth signal before the existing signal limit. Remove the smaller of purchased growth and positive log share growth from share growth, because those shares paid for purchased sales. Subtract the remainder from operating earnings per share growth. Margin growth and multiples stay fixed.",
+  "sample": "The five archived formations used by fair-value-acquired-growth-registration.json: January 2020, March 2020 and June 2021 at five years, December 2021 and June 2022 at three years.",
+  "comparison": "Mean absolute price error in percentage points of formation price for changed cases with an observed price, then for the full priced roster with capitalization weights inside each date and equal weight across dates.",
+  "decision": "Adopt when at least eight priced cases change and error does not rise on the changed cases, on the changed cases without the case with the largest published error, or on the full roster. Any other result keeps the published model.",
+  "limits": "Outcomes were opened by earlier studies, windows overlap and issuers repeat. Before registration, company-level pro forma values had been seen for Boston Scientific, CVS, NVIDIA and AMD, and deal-level values for five current companies. No revised forecast had been calculated. A pass does not establish prospective accuracy."
+}
