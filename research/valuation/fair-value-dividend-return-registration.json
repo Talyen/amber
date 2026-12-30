@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "role": "dividend-return-development-registration",
+  "registeredOn": "2026-12-29",
+  "hypothesis": "A shareholder's 10% annual hurdle is a total return. The operating model lets every share price grow at 10% before its adjustments, so a company that also pays a 4% dividend is assumed to return 14%. Cash paid out leaves the company and cannot also compound in the share price.",
+  "scope": "Every operating company with recurring cash dividends. Growth, margin, multiple and dilution signals, peer centers, the blend, its cap and the 10% hurdle stay fixed.",
+  "measurement": {
+    "cash": "Cash dividends paid over the twelve months ending at the filing period, from the first of PaymentsOfDividendsCommonStock and PaymentsOfDividends with a positive value. Use only facts filed by the formation filing date.",
+    "recurring": "Use the lower of the latest twelve months and the twelve months ending at the prior-year period. This leaves out one-time special dividends and recent cuts.",
+    "yield": "Recurring cash dividends divided by formation market capitalization, which needs no split or share-class conversion. Limit the yield to the 10% hurdle.",
+    "missing": "Without both twelve-month totals the published forecast does not change."
+  },
+  "application": "Multiply the published target by ((1.10 - yield) / 1.10) ^ years after the blend and cap. Fair value is that target discounted at 10% plus the present value of dividends. Each year's dividend is the yield times the price at the start of the year on a constant-growth path from the formation price to the target. A company with neutral signals keeps a fair value equal to its price.",
+  "fittedParameters": 0,
+  "sample": "The five archived formations used by fair-value-pro-forma-growth-registration.json: January 2020, March 2020 and June 2021 at five years, December 2021 and June 2022 at three years.",
+  "comparison": "Mean absolute share-price error in percentage points of formation price for changed cases with an observed price, then for the full priced roster with capitalization weights inside each date and equal weight across dates.",
+  "decision": "Adopt when at least 20 priced cases change and error does not rise on the changed cases, on the changed cases without the case with the largest published error, or on the full roster. Any other result keeps the published model.",
+  "diagnostics": "Report signed error, each formation separately, one weight per issuer, fixed 10% growth with and without the dividend change, and error after removing each formation's average miss. These do not change the decision.",
+  "limits": "Outcomes were opened by earlier studies, windows overlap and issuers repeat. The change can only lower a target, so a strong market counts against it and a weak market counts for it. No dividend-adjusted forecast had been calculated and no dividend data had been compared with outcomes before registration. A pass does not establish prospective accuracy."
+}
