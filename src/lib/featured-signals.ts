@@ -126,13 +126,14 @@ export function selectFeaturedSignals({
   insiders,
   entries,
   trendingTickers,
-  now = new Date(),
+  now,
 }: {
   diffs: MarketFilingDiffItem[];
   insiders: MarketInsiderFeedItem[];
   entries: Pick<SearchIndexEntry, "ticker" | "marketCap">[];
   trendingTickers: string[];
-  now?: Date;
+  /** Required so a cached page can hydrate with its own render time. */
+  now: Date;
 }): FeaturedSignals {
   const nowMs = now.getTime();
   const marketCapByTicker = new Map(entries.map((e) => [e.ticker, e.marketCap]));

@@ -325,8 +325,9 @@ export function SignalFeed({
           insiders: scopedInsiders,
           entries,
           trendingTickers: trendingSyms,
+          now: today,
         }),
-      [scopedDiffs, scopedInsiders, entries, trendingSyms]
+      [scopedDiffs, scopedInsiders, entries, trendingSyms, today]
     );
 
   const filingsByTheme = useMemo(() => {
