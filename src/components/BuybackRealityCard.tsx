@@ -6,7 +6,6 @@ import {
 } from "@/lib/finance";
 
 interface BuybackRealityCardProps {
-  showFcf?: boolean;
   series: ComputedAnnual[];
   marketCap: number;
 }
@@ -14,7 +13,6 @@ interface BuybackRealityCardProps {
 export function BuybackRealityCard({
   series,
   marketCap,
-  showFcf = true,
 }: BuybackRealityCardProps) {
   // Exclude TTM when summing multi-year cumulative FY totals so we don't double-count
   const fyOnly = series.filter((r) => r.fiscalYear !== "TTM");
@@ -31,23 +29,17 @@ export function BuybackRealityCard({
   const dividendYieldPct = hasMarketCap ? (latestDividends / marketCap) * 100 : null;
   const totalShareholderYieldPct =
     hasMarketCap ? (latestNetReturn / marketCap) * 100 : null;
-  const payoutVsTrueFcf =
-    showFcf && latestDividends > 0 && latest.trueFcf > 0
-      ? (latestDividends / latest.trueFcf) * 100
-      : null;
 
   const hasDividends = latestDividends > 0 || cumDividends > 0;
 
   const verdict: {
     label: string;
     tone: string;
-    detail: string;
   } =
     latest.buybacks === 0 && latestDividends === 0 && latest.sbc === 0
       ? {
           label: "Minimal equity activity",
           tone: "text-[var(--text-secondary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
-          detail: `No material share repurchases, cash dividends, or stock-based compensation were recorded in ${latest.fiscalYear}.`,
         }
       : latestNetReturn > latest.sbc * 0.25 && latest.buybacks + latestDividends > 0
         ? {
@@ -58,21 +50,15 @@ export function BuybackRealityCard({
                   ? "Dividends + buybacks exceed SBC"
                   : "Buybacks exceed SBC",
             tone: "text-[var(--positive)] bg-[var(--surface-subtle)] ring-[var(--border-strong)]",
-            detail:
-              latestDividends > 0
-                ? `Cash dividends (${formatCurrencyCompact(latestDividends)}) and buybacks (${formatCurrencyCompact(latest.buybacks)}) exceeded SBC by ${formatCurrencyCompact(latestNetReturn)} in ${latest.fiscalYear}${payoutVsTrueFcf !== null ? ` (${payoutVsTrueFcf.toFixed(0)}% of True FCF paid as dividends)` : ""}.`
-                : `Buyback spending exceeded reported SBC expense by ${formatCurrencyCompact(latestNetReturn)} in ${latest.fiscalYear}.`,
           }
         : latestNetReturn < -latest.sbc * 0.25
           ? {
               label: "SBC exceeds capital return",
               tone: "text-[var(--sbc)] bg-[var(--amber-soft)] ring-[var(--amber-border)]",
-              detail: `Reported SBC expense exceeded buybacks and dividends by ${formatCurrencyCompact(Math.abs(latestNetReturn))} in ${latest.fiscalYear}.`,
             }
           : {
               label: "Capital return close to SBC",
               tone: "text-[var(--text-primary)] bg-[var(--surface-subtle)] ring-[var(--border)]",
-              detail: `Buybacks and cash dividends were roughly offset by reported SBC expense in ${latest.fiscalYear}.`,
             };
 
   const returned = latest.buybacks + latestDividends;

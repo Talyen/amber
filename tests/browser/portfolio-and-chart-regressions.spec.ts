@@ -75,7 +75,7 @@ test("a shared grouped screen reopens with sector rows", async ({ page }) => {
   await page.goto("/?sbc=100");
   const group = page.getByRole("button", { name: "Group by Sector" });
   await group.click();
-  const groups = page.locator("tbody tr td[colspan]").filter({ hasText: /\(\d+\)/ });
+  const groups = page.locator("tbody tr td[colspan]").filter({ hasText: /^Semiconductors$/ });
   await expect(groups.first()).toBeVisible();
   await page.reload();
   await expect(groups.first()).toBeVisible();

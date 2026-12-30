@@ -67,11 +67,11 @@ export function LensReportHeader({
       c.name,
       c.sector,
       Math.round(c.marketCap),
-      c.scenarioBasis.equityLensOnly ? "" : Math.round(c.trueFcf),
-      c.scenarioBasis.equityLensOnly ? "" : c.trueFcfMargin.toFixed(2),
-      c.sbcPctRevenue.toFixed(2),
-      c.netDilutionCagr?.toFixed(2) ?? "",
-      c.impliedCagr !== null ? c.impliedCagr.toFixed(2) : "",
+      c.scenarioBasis.equityLensOnly ? null : Math.round(c.trueFcf),
+      c.scenarioBasis.equityLensOnly ? null : Number(c.trueFcfMargin.toFixed(2)),
+      Number(c.sbcPctRevenue.toFixed(2)),
+      c.netDilutionCagr === null ? null : Number(c.netDilutionCagr.toFixed(2)),
+      c.impliedCagr === null ? null : Number(c.impliedCagr.toFixed(2)),
     ]);
     downloadCsv(`amber-${lensId}-${currentYear()}.csv`, headers, rows);
     setStatus("csv");

@@ -1,11 +1,8 @@
 "use client";
 
-import { type CompanyBriefingData, type PillarTone } from "@/lib/insights";
+import { type CompanyBriefingData, type SignalTone } from "@/lib/insights";
 
-/** Signals the header tiles and verdict sentence do not already state. */
-const COVERED_BY_HEADER = new Set(["growth-gap", "buyback-cannibal"]);
-
-function dotClass(tone: PillarTone): string {
+function dotClass(tone: SignalTone): string {
   switch (tone) {
     case "positive":
       return "bg-[var(--positive)]";
@@ -19,7 +16,7 @@ function dotClass(tone: PillarTone): string {
 }
 
 export function CompanyBriefing({ briefing }: { briefing: CompanyBriefingData }) {
-  const signals = briefing.standouts.filter((item) => !COVERED_BY_HEADER.has(item.id));
+  const signals = briefing.standouts;
   if (signals.length === 0) return null;
 
   return (

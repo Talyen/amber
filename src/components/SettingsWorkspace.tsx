@@ -191,6 +191,7 @@ export function SettingsWorkspace({
     if (!sessionUserId || syncingWatchlistAlerts || removingAlerts.includes(ticker)) return;
     setRemovingAlerts((prev) => [...prev, ticker]);
     setAlertError("");
+    setAlertStatus("");
     try {
       const res = await fetch(`/api/alerts?ticker=${encodeURIComponent(ticker)}`, {
         method: "DELETE",

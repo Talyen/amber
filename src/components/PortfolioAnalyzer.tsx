@@ -609,7 +609,7 @@ function PortfolioSession({
     if (impliedGrowth !== null && impliedGrowth >= 15) {
       flags.push({
         tone: "warn",
-        text: `High expectations bar: ${highGrowthCount} of ${growthCount} covered holdings price in ≥16%/yr revenue growth for a decade.`,
+        text: `High expectations bar: weighted implied growth sits at ${formatPct(impliedGrowth)}/yr${highGrowthCount > 0 ? `, with ${highGrowthCount} of ${growthCount} covered holdings at 16%/yr or more` : ""}.`,
       });
     } else if (impliedGrowth !== null) {
       flags.push({
@@ -620,7 +620,7 @@ function PortfolioSession({
     if (highSbcCount >= 2 || wSbcPct >= 10) {
       flags.push({
         tone: "warn",
-        text: `Elevated stock-comp drag (${formatPct(wSbcPct)} weighted SBC/Rev across ${highSbcCount} high-SBC holdings).`,
+        text: `Elevated stock-comp drag: weighted SBC is ${formatPct(wSbcPct)} of revenue${highSbcCount > 0 ? `, with ${highSbcCount} holding${highSbcCount === 1 ? "" : "s"} at 12% or more` : ""}.`,
       });
     } else {
       flags.push({
@@ -1289,7 +1289,7 @@ function PortfolioSession({
                   <span>
                     Total:{" "}
                     <strong className="font-mono-num text-[var(--text-primary)]">
-                      ${totalDollars.toLocaleString("en-US")}
+                      ${totalDollars.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(totalDollars) ? 0 : 2, maximumFractionDigits: 2 })}
                     </strong>
                   </span>
                 ) : null}

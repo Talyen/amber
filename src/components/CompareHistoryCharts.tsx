@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { yearlyLinePath } from "@/lib/chart-path";
 import { fiscalYearNumber, formatPct } from "@/lib/finance";
 import { indexCompareHistory, type CompareCompanyHistory } from "@/lib/compare-history";
 
@@ -278,9 +279,9 @@ export function CompareHistoryCharts({
 
               {/* Company polylines & dots */}
               {chartData.lines.map((line) => {
-                const pathD = line.coords
-                  .map((c, i) => `${i === 0 ? "M" : "L"} ${xScale(c.xIdx)} ${yScale(c.value)}`)
-                  .join(" ");
+                const pathD = yearlyLinePath(
+                  line.coords.map((c) => ({ year: c.xIdx, x: xScale(c.xIdx), y: yScale(c.value) })),
+                );
                 return (
                   <g key={line.ticker}>
                     <path

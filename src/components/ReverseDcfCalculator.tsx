@@ -1,6 +1,7 @@
 "use client";
 
 import { useCalculatorPresets } from "@/lib/use-calculator-presets";
+import { NumberInput } from "@/components/NumberInput";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
@@ -147,28 +148,24 @@ export function ReverseDcfCalculator({ presets }: { presets: CalculatorPreset[] 
         <div className="grid gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
           <label className="block text-xs text-[var(--text-secondary)]">
             <span>Enterprise Value ($B)</span>
-            <input
-              type="number"
+            <NumberInput
               min={0.1}
-              step="any"
               value={enterpriseValueB}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setEnterpriseValueB(Number(e.target.value) || 0);
+                setEnterpriseValueB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
             />
           </label>
           <label className="block text-xs text-[var(--text-secondary)]">
             <span>Base Annual Revenue ($B)</span>
-            <input
-              type="number"
+            <NumberInput
               min={0.01}
-              step="any"
               value={revenueB}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setRevenueB(Number(e.target.value) || 0);
+                setRevenueB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
             />

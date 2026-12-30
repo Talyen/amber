@@ -1,3 +1,4 @@
+import { yearlyLinePath } from "@/lib/chart-path";
 import { fiscalRoic } from "@/lib/financial-trends";
 import { Minus, Shield, TrendingDown, TrendingUp } from "lucide-react";
 import {
@@ -5,6 +6,7 @@ import {
   type ComputedAnnual,
   computeBalanceSheetHealth,
   formatCurrencyCompact,
+  fiscalYearNumber,
   formatPct,
   isFinancialInstitution,
 } from "@/lib/finance";
@@ -36,7 +38,7 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
         : null;
     const roic = fiscalRoic(s);
     return { fiscalYear: s.fiscalYear, grossMargin, opMargin, roic };
-  });
+  }).filter((p) => p.grossMargin !== null || p.opMargin !== null || p.roic !== null);
 
   const gpSeries = trendPoints.filter((p) => p.grossMargin !== null);
   const opSeries = trendPoints.filter((p) => p.opMargin !== null);
@@ -114,25 +116,27 @@ export function MoatQualityCard({ company, series, wacc }: MoatQualityCardProps)
     yTicks.push(v);
   }
 
+  const years = trendPoints.map((p) => fiscalYearNumber(p.fiscalYear));
+  const positions = years.every((year) => year !== undefined)
+    ? years.map((year) => year - years[0])
+    : years.map((_, index) => index);
+  const lastPosition = positions[positions.length - 1];
+
   const geometry = (W: number, H: number) => {
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
   const xFor = (i: number) =>
     pad.left +
-    (trendPoints.length === 1
+    (lastPosition === 0
       ? plotW / 2
-      : (i / (trendPoints.length - 1)) * plotW);
+      : (positions[i] / lastPosition) * plotW);
   const yFor = (v: number) => pad.top + plotH - ((v - minVal) / span) * plotH;
 
-  const buildPath = (getter: (p: MoatTrendPoint) => number | null) => {
-    let d = "";
-    trendPoints.forEach((p, i) => {
+  const buildPath = (getter: (p: MoatTrendPoint) => number | null) =>
+    yearlyLinePath(trendPoints.flatMap((p, i) => {
       const val = getter(p);
-      if (val === null) return;
-      d += `${d === "" ? "M" : "L"} ${xFor(i).toFixed(1)} ${yFor(val).toFixed(1)} `;
-    });
-    return d.trim();
-  };
+      return val === null ? [] : [{ year: positions[i], x: xFor(i), y: yFor(val) }];
+    }));
 
   const gmPath = buildPath((p) => p.grossMargin);
   const opPath = buildPath((p) => p.opMargin);

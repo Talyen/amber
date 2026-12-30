@@ -1102,6 +1102,11 @@ export function formatPct(value: number | null | undefined, showSign = false, de
   return `${sign}${Math.abs(normalized).toFixed(decimals)}%`;
 }
 
+/** Signed difference between two percentages, such as "+2.3 pts". */
+export function formatPoints(value: number): string {
+  return formatPct(value, true).replace("%", " pts");
+}
+
 /** A share count in millions. A period without a reported count is missing, not zero. */
 export function formatShareCount(millions: number): string {
   return millions > 0 ? `${millions.toLocaleString("en-US")}M` : "N/A";

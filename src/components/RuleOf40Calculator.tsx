@@ -1,6 +1,7 @@
 "use client";
 
 import { useCalculatorPresets } from "@/lib/use-calculator-presets";
+import { NumberInput } from "@/components/NumberInput";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
@@ -111,40 +112,35 @@ export function RuleOf40Calculator({ presets }: { presets: RuleOf40Preset[] }) {
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Revenue Growth (%)</span>
-            <input
-              type="number"
-              step="any"
+            <NumberInput
               value={revenueGrowthPct}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setRevenueGrowthPct(Number(e.target.value) || 0);
+                setRevenueGrowthPct(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Headline FCF Margin (%)</span>
-            <input
-              type="number"
-              step="any"
+            <NumberInput
               value={reportedFcfMarginPct}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setReportedFcfMarginPct(Number(e.target.value) || 0);
+                setReportedFcfMarginPct(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">SBC % of Revenue</span>
-            <input
-              type="number"
+            <NumberInput
               min={0}
-              step="any"
               value={sbcPctRevenue}
-              onChange={(e) => {
+              nonNegative
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setSbcPctRevenue(Math.max(0, Number(e.target.value) || 0));
+                setSbcPctRevenue(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />

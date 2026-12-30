@@ -330,14 +330,8 @@ export function CompanyWorkspace({
     : undefined;
 
   const briefing = useMemo(
-    () =>
-      buildCompanyBriefing(
-        company,
-        series,
-        impliedGrowth,
-        insiderTrades
-      ),
-    [company, series, impliedGrowth, insiderTrades]
+    () => buildCompanyBriefing(company, series, insiderTrades),
+    [company, series, insiderTrades]
   );
 
   const history = useMemo(() => fiscalTrends(company.annuals), [company.annuals]);
@@ -844,7 +838,6 @@ export function CompanyWorkspace({
                   <BuybackRealityCard
                     series={series}
                     marketCap={company.marketCap}
-                    showFcf={!isFinancialInstitution}
                   />
                   {isFinancialInstitution && quarterlyMomentum.quarters.length >= 4 && (
                     <div className="mt-5 flex justify-end">

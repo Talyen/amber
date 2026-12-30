@@ -59,6 +59,20 @@ test("FCF yield preserves negative enterprise value without inventing a positive
   await expect(page.getByText(/Enter a positive market cap/)).toBeVisible();
 });
 
+test("typing a negative number into a calculator keeps its sign", async ({ page }) => {
+  await page.goto("/fcf-yield-calculator");
+  await page.getByLabel(/Market Cap/).fill("10");
+  const netDebt = page.getByLabel(/Net Debt/);
+  await netDebt.fill("");
+  await expect(netDebt).toHaveValue("");
+  await netDebt.pressSequentially("-2.5");
+  await expect(netDebt).toHaveValue("-2.5");
+  await expect(page.getByText("Enterprise Value", { exact: true }).locator("+ dd")).toHaveText("$7.500B");
+  await netDebt.fill("");
+  await netDebt.blur();
+  await expect(netDebt).toHaveValue("0");
+});
+
 test("SBC dilution keeps undefined margins, multiples and ownership unavailable", async ({ page }) => {
   await page.goto("/sbc-dilution-calculator");
   await page.getByLabel(/Annual Revenue/).fill("0");

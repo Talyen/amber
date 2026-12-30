@@ -17,6 +17,7 @@
     "react/purity": "warn",
     "react/immutability": "warn",
     "react/set-state-in-effect": "warn",
+    "jsx-a11y/label-has-associated-control": ["error", { "controlComponents": ["NumberInput"] }],
     "jsx-a11y/prefer-tag-over-role": "off",
     "jsx-a11y/control-has-associated-label": "off",
     "jsx-a11y/no-noninteractive-tabindex": "off",

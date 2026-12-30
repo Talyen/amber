@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { rangeProgressStyle } from "@/lib/range-progress";
 import Link from "next/link";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
-import { formatAllocationPct, formatAnnualRate, formatPct } from "@/lib/finance";
+import { formatAllocationPct, formatAnnualRate, formatPct, formatPoints } from "@/lib/finance";
 import {
   computePortfolioStress,
   computeSbcDilutionAttribution,
@@ -234,12 +234,12 @@ export function PortfolioStressPanel({
             </div>
             <div className="font-mono-num text-2xs text-[var(--text-secondary)]">
               {stress.irrSource === "theses" && stress.thesisIrrDeltaPct !== null ? (
-                `${formatPct(stress.thesisIrrDeltaPct, true)} pts vs. base (${stress.thesisCoveredCount})`
+                `${formatPoints(stress.thesisIrrDeltaPct)} vs. base (${stress.thesisCoveredCount})`
               ) : stress.irrSource === "mixed" && stress.modelIrrDeltaPct !== null ? (
-                `${formatPct(stress.modelIrrDeltaPct, true)} pts vs. base (${stress.thesisCoveredCount} theses + base)`
+                `${formatPoints(stress.modelIrrDeltaPct)} vs. base (${stress.thesisCoveredCount} theses + base)`
               ) : stress.irrSource === "base" && stress.modelIrrDeltaPct !== null ? (
                 <span className="inline-flex flex-wrap items-center gap-x-1.5">
-                  <span>{formatPct(stress.modelIrrDeltaPct, true)} pts (base model)</span>
+                  <span>{formatPoints(stress.modelIrrDeltaPct)} (base model)</span>
                   {stress.topHoldingTicker && (
                     <Link
                       href={`/t/${stress.topHoldingTicker}?tab=dcf&model=scenario`}

@@ -8,71 +8,6 @@ import { formatInsiderName, formatInsiderTitle } from "../src/lib/insider-format
 import { buildCompanyBriefing } from "../src/lib/insights.ts";
 import { computePortfolioStress } from "../src/lib/portfolio-stress.ts";
 
-test("buildCompanyBriefing formats net debt without a double-negative sign", () => {
-  const company: CompanySnapshot = {
-    ticker: "AAPL",
-    name: "Apple Inc.",
-    tagline: "Consumer electronics & services",
-    cik: "0000320193",
-    exchange: "NASDAQ",
-    sector: "Technology",
-    price: 220,
-    marketCap: 3_300_000,
-    cashAndEquiv: 56_700,
-    totalDebt: 80_100,
-    defaultDcf: {
-      wacc: 10,
-      terminalMultiple: 18,
-      targetFcfMargin: 25,
-      sbcDragPct: 3,
-    },
-    lastFiling: { type: "10-K", date: "2026-11-01", periodEnd: "2026-09-28", accessionNumber: "0000320193-26-000001" },
-    annuals: [
-      {
-        fiscalYear: "FY22",
-        revenue: 394_328,
-        operatingIncome: 119_437,
-        netIncome: 99_803,
-        operatingCashFlow: 122_151,
-        capex: 10_708,
-        sbc: 9_038,
-        buybacks: 89_402,
-        dilutedShares: 16_326,
-      },
-      {
-        fiscalYear: "FY23",
-        revenue: 383_285,
-        operatingIncome: 114_301,
-        netIncome: 96_995,
-        operatingCashFlow: 110_543,
-        capex: 10_959,
-        sbc: 10_833,
-        buybacks: 77_550,
-        dilutedShares: 15_813,
-      },
-      {
-        fiscalYear: "FY24",
-        revenue: 391_035,
-        operatingIncome: 123_216,
-        netIncome: 93_736,
-        operatingCashFlow: 118_254,
-        capex: 9_447,
-        sbc: 11_688,
-        buybacks: 94_949,
-        dilutedShares: 15_408,
-      },
-    ],
-    filingDiffs: [],
-  };
-
-  const { series, reverseDcf } = computeCompanyValuation(company);
-  const briefing = buildCompanyBriefing(company, series, reverseDcf?.impliedRevenueCagrPct ?? null, []);
-  const balance = briefing.pillars.find((p) => p.id === "balance");
-  assert.ok(balance);
-  assert.equal(balance.headlineStat, "$23.4B net debt");
-  assert.ok(!balance.headlineStat.startsWith("-"), "net debt should not start with a minus sign");
-});
-
 test("formatInsiderName reorders SEC Last First names and preserves corporate entities", () => {
   assert.equal(formatInsiderName("Thiel Peter"), "Peter Thiel");
   assert.equal(formatInsiderName("THIEL PETER"), "Peter Thiel");
@@ -220,30 +155,32 @@ test("suffixes filed directly after a surname follow the full display name", () 
   assert.equal(formatInsiderName("Ferguson, Mark E, III"), "Mark E Ferguson III");
 });
 
-function briefingFixture() {
+function briefingCompany(): CompanySnapshot {
   const companies: CompanySnapshot[] = JSON.parse(readFileSync(
     new URL("../src/data/generated/companies.json", import.meta.url), "utf8",
   ));
-  const company = companies[0];
+  const company = { ...companies[0], sector: "Cloud & Software", sic: 7372, businessFacts: undefined, valuationBusiness: undefined };
   const annuals = [
-    ...[[51.2, 100], [64, 98], [80, 95], [100, 92], [125, 90]].map(([revenue, dilutedShares], i) =>
-      ({ ...company.annuals[0], fiscalYear: `FY${20 + i}`, revenue, dilutedShares, buybacks: 0 })),
-    { ...company.annuals[0], fiscalYear: "TTM", revenue: 200, dilutedShares: 70, buybacks: 0 },
+    ...[[51.2, 100], [64, 104], [80, 108], [100, 112], [125, 116]].map(([revenue, dilutedShares], i) =>
+      ({ ...company.annuals[0], fiscalYear: `FY${20 + i}`, revenue, dilutedShares, operatingCashFlow: 30, capex: 5, sbc: 20 })),
+    { ...company.annuals[0], fiscalYear: "TTM", revenue: 200, dilutedShares: 118, operatingCashFlow: 60, capex: 20, sbc: 30 },
   ];
-  const fixture = { ...company, annuals, filingDiffs: [] };
-  return buildCompanyBriefing(fixture, computeCompanyValuation(fixture).series, null, []);
+  return { ...company, annuals, filingDiffs: [] };
 }
 
-test("the briefing explains annualized growth and dilution using their fiscal endpoints", () => {
-  const briefing = briefingFixture();
-  const growth = briefing.pillars.find(pillar => pillar.id === "growth")!;
+test("the briefing measures growth and dilution between fiscal years, not the trailing period", () => {
+  const company = briefingCompany();
+  const briefing = buildCompanyBriefing(company, computeCompanyValuation(company).series, []);
   assert.equal(briefing.revenueCagr, 25);
-  assert.match(growth.explanation, /\$125(?:\.0)?M/);
-  assert.match(briefing.standouts.find(insight => insight.tag === "Shareholder Tailwind")!.detail, /90M/);
+  assert.match(briefing.standouts.find(({ id }) => id === "dilution-headwind")!.detail, /116M/);
 });
 
-test("a decline in diluted shares alone does not establish that buybacks caused it", () => {
-  const briefing = briefingFixture();
-  assert.doesNotMatch(briefing.standouts.find(insight => insight.tag === "Shareholder Tailwind")!.title, /buyback/i);
-  assert.doesNotMatch(briefing.realityCheckSummary, /buyback/i);
+test("the briefing keeps an insider purchase when several other signals apply", () => {
+  const company = briefingCompany();
+  const briefing = buildCompanyBriefing(company, computeCompanyValuation(company).series, [{
+    id: "1", ticker: company.ticker, insiderName: "Doe Jane", insiderTitle: "CEO", transactionType: "Buy",
+    shares: 1000, pricePerShare: 100, totalValue: 0.1, transactionDate: "2026-11-20", filingDate: "2026-11-21",
+  } as unknown as Parameters<typeof buildCompanyBriefing>[2][number]]);
+  assert.deepEqual(briefing.standouts.map(({ id }) => id),
+    ["sbc-drag", "dilution-headwind", "capex-surge", "insider-buy"]);
 });

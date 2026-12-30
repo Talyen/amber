@@ -8,7 +8,7 @@ import {
   sectorSlug,
 } from "../src/lib/agentic-data.ts";
 import { computeCompanyValuation, reverseDcfTargetMargin, type CompanySnapshot } from "../src/lib/finance.ts";
-import { buildCompanyBriefing, DISCOVERY_LENSES } from "../src/lib/insights.ts";
+import { DISCOVERY_LENSES } from "../src/lib/insights.ts";
 import { getCompanyCsvField, toCompanyCsvRecord } from "../src/lib/company-csv.ts";
 import { extractSiteHost } from "../src/lib/site.ts";
 
@@ -202,9 +202,6 @@ test("buildPublicCompanyPayload and formatCompanyMarkdown produce citation-ready
   assert.equal(noEnterpriseValue.metrics.implied_10y_revenue_cagr_pct, null);
   assert.equal(buildSearchIndexEntry(unresolved, now).impliedCagr, null);
   assert.match(formatCompanyMarkdown(noEnterpriseValue), /Reverse DCF Priced-In 10Y Growth \| N\/A/);
-  const briefing = buildCompanyBriefing(low, computeCompanyValuation(low).series, null, []);
-  assert.equal(briefing.pillars.find(({ id }) => id === "expectations")?.verdict, "Priced-in growth unavailable");
-  assert.ok(briefing.pillars.some(({ id }) => id === "cash"));
   const roundingBoundary = buildPublicCompanyPayload({ ...company, marketCap: 3_224_000 });
   assert.equal(roundingBoundary.metrics.implied_10y_revenue_cagr_pct, 15.85);
   assert.equal(toCompanyCsvRecord(roundingBoundary).implied_10y_revenue_cagr_pct, 15.85);

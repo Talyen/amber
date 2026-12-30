@@ -1,6 +1,7 @@
 "use client";
 
 import { useCalculatorPresets } from "@/lib/use-calculator-presets";
+import { NumberInput } from "@/components/NumberInput";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
@@ -117,54 +118,48 @@ export function FcfYieldCalculator({ presets }: { presets: FcfYieldPreset[] }) {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Market Cap ($B)</span>
-            <input
-              type="number"
+            <NumberInput
               min={0.1}
-              step="any"
               value={marketCapB}
-              onChange={(e) => {
+              nonNegative
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setMarketCapB(Math.max(0, Number(e.target.value) || 0));
+                setMarketCapB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Net Debt ($B, negative = net cash)</span>
-            <input
-              type="number"
-              step="any"
+            <NumberInput
               value={netDebtB}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setNetDebtB(Number(e.target.value) || 0);
+                setNetDebtB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Headline Free Cash Flow ($B)</span>
-            <input
-              type="number"
-              step="any"
+            <NumberInput
               value={reportedFcfB}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setReportedFcfB(Number(e.target.value) || 0);
+                setReportedFcfB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Stock-Based Compensation ($B)</span>
-            <input
-              type="number"
+            <NumberInput
               min={0}
-              step="any"
               value={sbcB}
-              onChange={(e) => {
+              nonNegative
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setSbcB(Math.max(0, Number(e.target.value) || 0));
+                setSbcB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />

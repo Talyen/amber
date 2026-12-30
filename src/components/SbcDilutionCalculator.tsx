@@ -1,6 +1,7 @@
 "use client";
 
 import { useCalculatorPresets } from "@/lib/use-calculator-presets";
+import { NumberInput } from "@/components/NumberInput";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw } from "lucide-react";
@@ -132,70 +133,63 @@ export function SbcDilutionCalculator({ presets }: { presets: SbcCalculatorPrese
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Market Cap ($B)</span>
-            <input
-              type="number"
+            <NumberInput
               min={0.1}
-              step="any"
               value={marketCapB}
-              onChange={(e) => {
+              nonNegative
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setMarketCapB(Math.max(0, Number(e.target.value) || 0));
+                setMarketCapB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Annual Revenue ($B)</span>
-            <input
-              type="number"
+            <NumberInput
               min={0.01}
-              step="any"
               value={revenueB}
-              onChange={(e) => {
+              nonNegative
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setRevenueB(Math.max(0, Number(e.target.value) || 0));
+                setRevenueB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Reported Free Cash Flow ($B)</span>
-            <input
-              type="number"
-              step="any"
+            <NumberInput
               value={reportedFcfB}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setReportedFcfB(Number(e.target.value) || 0);
+                setReportedFcfB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Stock-Based Compensation ($B)</span>
-            <input
-              type="number"
+            <NumberInput
               min={0}
-              step="any"
               value={sbcB}
-              onChange={(e) => {
+              nonNegative
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setSbcB(Math.max(0, Number(e.target.value) || 0));
+                setSbcB(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />
           </label>
           <label className="block text-xs">
             <span className="text-[var(--text-secondary)]">Annual Net Share Change (%/yr)</span>
-            <input
-              type="number"
+            <NumberInput
               min={-100}
-              step="any"
               value={annualDilutionPct}
               aria-invalid={shareMultiplier === null}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 setSelectedTicker(null);
-                setAnnualDilutionPct(Number(e.target.value) || 0);
+                setAnnualDilutionPct(value);
               }}
               className="font-mono-num mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--amber)] focus:outline-none"
             />

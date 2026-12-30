@@ -1,202 +1,50 @@
 import {
   type CompanySnapshot,
   type ComputedAnnual,
-  computeLatestRevenueGrowth,
   measureShareTrend,
   computeRevenueCagr,
   formatCurrencyCompact,
   formatPct,
-  getValuationBusiness,
   isFinancialInstitution,
+  supportsReverseDcf,
 } from "./finance.ts";
 import type { InsiderBuySummary, MaterialEventSummary } from "../data/filing-summaries.ts";
 import type { InsiderTradeItem } from "@/components/InsiderRadar";
 import type { ExploreEntry, SearchIndexEntry } from "@/data/search-index";
 
-export type PillarTone = "positive" | "amber" | "negative" | "neutral";
-
-export interface BriefingPillar {
-  id: "growth" | "cash" | "balance" | "expectations";
-  question: string;
-  verdict: string;
-  headlineStat: string;
-  explanation: string;
-  tone: PillarTone;
-  actionTab?: "fcf" | "dcf" | "diffs";
-  actionLabel?: string;
-}
+export type SignalTone = "positive" | "amber" | "negative" | "neutral";
 
 export interface StandoutInsight {
   id: string;
-  tag: string;
   title: string;
   detail: string;
-  tone: PillarTone;
+  tone: SignalTone;
 }
 
 export interface CompanyBriefingData {
   revenueCagr: number;
-  latestRevGrowth: number | null;
   netCash: number;
-  capexPctRev: number;
-  realityCheckSummary: string;
-  pillars: BriefingPillar[];
   standouts: StandoutInsight[];
 }
+
+const MAX_STANDOUTS = 4;
 
 export function buildCompanyBriefing(
   company: CompanySnapshot,
   series: ComputedAnnual[],
-  impliedCagr: number | null,
   insiderTrades: InsiderTradeItem[]
 ): CompanyBriefingData {
   const latest = series[series.length - 1];
-  const fiscal = series.filter(row => row.fiscalYear !== "TTM");
-  const firstFiscal = fiscal[0];
-  const lastFiscal = fiscal.at(-1);
   const prev = series.length >= 2 ? series[series.length - 2] : null;
-  const revenueCagr = computeRevenueCagr(company.annuals);
-  const latestRevGrowth = computeLatestRevenueGrowth(company.annuals);
   const shareTrend = measureShareTrend(company.annuals);
-  const dilutionCagr = shareTrend?.annualizedPct ?? 0;
-  const netCash = company.cashAndEquiv - company.totalDebt;
   const capexPctRev = latest.revenue > 0 ? (latest.capex / latest.revenue) * 100 : 0;
-  const usesSectorValuation = isFinancialInstitution(company) || getValuationBusiness(company) === "financing-exposed";
 
-  // 1. Growth Pillar
-  const growthPillar: BriefingPillar = {
-    id: "growth",
-    question: "Is the business growing?",
-    verdict:
-      revenueCagr >= 20
-        ? "Fast Compounder"
-        : revenueCagr >= 10
-          ? "Healthy Growth"
-          : revenueCagr >= 3
-            ? "Steady Mature"
-            : "Slowing / Flat",
-    headlineStat: `${formatPct(revenueCagr, true)} / yr`,
-    explanation: firstFiscal && lastFiscal ? `Fiscal revenue went from ${formatCurrencyCompact(firstFiscal.revenue)} to ${formatCurrencyCompact(lastFiscal.revenue)}${
-      latestRevGrowth !== null
-        ? ` (${formatPct(latestRevGrowth, true)} in the latest full year).`
-        : "."
-    }` : "Fiscal revenue history is unavailable.",
-    tone:
-      revenueCagr >= 12
-        ? "positive"
-        : revenueCagr >= 4
-          ? "neutral"
-          : "negative",
-  };
-
-  // 2. Cash Quality Pillar
-  const cashPillar: BriefingPillar = {
-    id: "cash",
-    question: "Does it generate real cash?",
-    verdict:
-      latest.trueFcfMargin >= 22 && latest.sbcPctRevenue < 8
-        ? "Cash Machine"
-        : latest.trueFcf > 0 && latest.sbcPctRevenue >= 12
-          ? "SBC-Heavy Cash"
-          : latest.trueFcf > 0
-            ? "Cash Generative"
-            : capexPctRev >= 15
-              ? "Heavy Reinvestment"
-              : "Cash Burn (After SBC)",
-    headlineStat: `${formatPct(latest.trueFcfMargin)} margin`,
-    explanation:
-      latest.trueFcf >= 0
-        ? `Keeps ${formatPct(latest.trueFcfMargin)} of revenue as real cash (${formatCurrencyCompact(latest.trueFcf)}) after capital spending and employee stock grants.`
-        : `Reported ${formatCurrencyCompact(latest.reportedFcf)} in headline FCF, but ${formatCurrencyCompact(latest.sbc)} in stock comp leaves real cash negative.`,
-    tone:
-      latest.trueFcfMargin >= 18
-        ? "positive"
-        : latest.trueFcf > 0
-          ? "amber"
-          : "negative",
-    actionTab: "fcf",
-    actionLabel: "Inspect cash breakdown →",
-  };
-
-  // 3. Balance Sheet Pillar
-  const netCashToMktCap =
-    company.marketCap > 0 ? (netCash / company.marketCap) * 100 : 0;
-  const debtCapacityBase = Math.max(0, latest.trueFcf);
-  const balancePillar: BriefingPillar = {
-    id: "balance",
-    question: "Is the balance sheet safe?",
-    verdict:
-      netCash > 0
-        ? "Net Cash Fortress"
-        : Math.abs(netCash) < Math.max(debtCapacityBase * 2.5, company.marketCap * 0.08)
-          ? "Manageable Debt"
-          : "Leveraged",
-    headlineStat:
-      netCash >= 0
-        ? `+${formatCurrencyCompact(netCash)} net cash`
-        : `${formatCurrencyCompact(Math.abs(netCash))} net debt`,
-    explanation: `Holds ${formatCurrencyCompact(company.cashAndEquiv)} in cash & short-term investments against ${formatCurrencyCompact(company.totalDebt)} in total debt${
-      netCashToMktCap > 5 ? ` (${formatPct(netCashToMktCap)} of market cap in net cash).` : "."
-    }`,
-    tone:
-      netCash > 0
-        ? "positive"
-        : Math.abs(netCash) < Math.max(debtCapacityBase * 3, company.marketCap * 0.1)
-          ? "neutral"
-          : "amber",
-  };
-
-  // 4. Market Expectations Pillar
-  const growthGap = impliedCagr === null ? 0 : impliedCagr - revenueCagr;
-  const expectationsPillar: BriefingPillar = {
-    id: "expectations",
-    question: "What is the stock pricing in?",
-    verdict:
-      impliedCagr === null ? usesSectorValuation ? "Sector-specific valuation" : "Priced-in growth unavailable" : impliedCagr >= 22
-        ? "Priced for Perfection"
-        : growthGap > 4
-          ? "Expects Acceleration"
-          : growthGap < -4
-            ? "Conservative Bar"
-            : "In Line With History",
-    headlineStat: impliedCagr === null ? "N/A" : `${formatPct(impliedCagr)} / yr`,
-    explanation: impliedCagr === null ? usesSectorValuation
-      ? "Use sector-specific metrics and the earnings scenario for this company."
-      : "See Reverse DCF for the baseline assumptions and solver status."
-      : `Today's price implies ${formatPct(impliedCagr)} annual revenue growth for the next 10 years, compared to ${formatPct(revenueCagr)}/yr historically.`,
-    tone:
-      (impliedCagr !== null && impliedCagr >= 22) || growthGap > 6
-        ? "amber"
-        : growthGap < -3
-          ? "positive"
-          : "neutral",
-    actionTab: "dcf",
-    actionLabel: "Test your own assumptions →",
-  };
-
-  // Standout Takeaways ("Things you didn't even know to look for")
+  // Signals the page header already states, such as priced-in growth and a shrinking share count, stay out of this list.
   const standouts: StandoutInsight[] = [];
 
-  if (Math.abs(growthGap) >= 4) {
-    standouts.push({
-      id: "growth-gap",
-      tag: "Expectation Gap",
-      title:
-        growthGap > 0
-          ? `The market expects growth to accelerate by +${growthGap.toFixed(1)} pts/yr`
-          : `The market is pricing in a slowdown from ${formatPct(revenueCagr)} to ${formatPct(impliedCagr)}/yr`,
-      detail:
-        growthGap > 0
-          ? `Over recent fiscal years ${company.ticker} compounded revenue at ${formatPct(revenueCagr)}/yr, but its current Enterprise Value requires ${formatPct(impliedCagr)}/yr for a decade.`
-          : `${company.ticker} grew revenue at ${formatPct(revenueCagr)}/yr historically; even if growth moderates to ${formatPct(impliedCagr)}/yr, today's valuation still works under baseline assumptions.`,
-      tone: growthGap > 6 ? "amber" : "positive",
-    });
-  }
-
-  if (impliedCagr !== null && latest.sbcPctRevenue >= 10) {
+  if (supportsReverseDcf(company) && latest.sbcPctRevenue >= 10) {
     standouts.push({
       id: "sbc-drag",
-      tag: "Hidden Cost",
       title:
         latest.sbcPctReportedFcf !== null
           ? `Employee stock comp absorbs ${formatPct(latest.sbcPctReportedFcf, false, 0)} of headline Free Cash Flow`
@@ -206,20 +54,12 @@ export function buildCompanyBriefing(
     });
   }
 
-  if (shareTrend && dilutionCagr <= -1.2) {
-    standouts.push({
-      id: "buyback-cannibal",
-      tag: "Shareholder Tailwind",
-      title: `Share count shrank ${Math.abs(dilutionCagr).toFixed(1)}%/yr`,
-      detail: `${company.name} reduced diluted shares from ${shareTrend.first.dilutedShares.toLocaleString("en-US")}M to ${shareTrend.last.dilutedShares.toLocaleString("en-US")}M, giving existing owners a larger slice of future cash flows automatically.`,
-      tone: "positive",
-    });
-  } else if (shareTrend && dilutionCagr >= 2.2) {
+  if (shareTrend && shareTrend.annualizedPct >= 2.2) {
+    const { first, last, annualizedPct } = shareTrend;
     standouts.push({
       id: "dilution-headwind",
-      tag: "Ownership Dilution",
-      title: `Diluted shares expanded +${dilutionCagr.toFixed(1)}%/yr`,
-      detail: `Share count grew from ${shareTrend.first.dilutedShares.toLocaleString("en-US")}M to ${shareTrend.last.dilutedShares.toLocaleString("en-US")}M, so business growth has to outrun ~${dilutionCagr.toFixed(1)}%/yr of dilution just to keep per-share value flat.`,
+      title: `Diluted shares expanded +${annualizedPct.toFixed(1)}%/yr`,
+      detail: `Share count grew from ${first.dilutedShares.toLocaleString("en-US")}M to ${last.dilutedShares.toLocaleString("en-US")}M, so business growth has to outrun ~${annualizedPct.toFixed(1)}%/yr of dilution just to keep per-share value flat.`,
       tone: "negative",
     });
   }
@@ -228,7 +68,6 @@ export function buildCompanyBriefing(
     const capexJump = ((latest.capex - prev.capex) / prev.capex) * 100;
     standouts.push({
       id: "capex-surge",
-      tag: "Capital Cycle",
       title: `Capital spending surged +${capexJump.toFixed(0)}% to ${formatCurrencyCompact(latest.capex)}`,
       detail: `CapEx now equals ${formatPct(capexPctRev)} of revenue, temporarily depressing near-term Free Cash Flow while building capacity for future demand.`,
       tone: "amber",
@@ -241,7 +80,6 @@ export function buildCompanyBriefing(
     const buyTotal = buyTrades.reduce((s, t) => s + t.totalValue, 0);
     standouts.push({
       id: "insider-buy",
-      tag: "Insider Signal",
       title: `Insiders bought ${formatCurrencyCompact(buyTotal)} on the open market`,
       detail: `${buyTrades.length} recent SEC Form 4 open-market purchase(s) recorded, a notable signal of management conviction.`,
       tone: "positive",
@@ -250,7 +88,6 @@ export function buildCompanyBriefing(
     const sellTotal = sellTrades.reduce((s, t) => s + t.totalValue, 0);
     standouts.push({
       id: "insider-sell",
-      tag: "Insider Activity",
       title: `${formatCurrencyCompact(sellTotal)} in recent open-market insider sales`,
       detail: `${sellTrades.length} recent SEC Form 4 sales logged across executives/directors. Check the Insiders tab for individual transactions.`,
       tone: "neutral",
@@ -261,55 +98,16 @@ export function buildCompanyBriefing(
     const topDiff = company.filingDiffs[0];
     standouts.push({
       id: "top-filing-diff",
-      tag: `SEC ${topDiff.filingType}`,
       title: topDiff.headline,
       detail: topDiff.summary,
       tone: topDiff.materiality === "High" ? "amber" : "neutral",
     });
   }
 
-  // Build a single blunt, plain-English Pre-Buy Reality Check sentence
-  const expectationsClause =
-    impliedCagr === null ? `Revenue grew ${formatPct(revenueCagr)}/yr historically`
-      : impliedCagr >= 22
-      ? `Priced for ${formatPct(impliedCagr)}/yr revenue growth for a decade (vs. ${formatPct(revenueCagr)}/yr historically)`
-      : growthGap > 4
-        ? `Today's price requires growth to accelerate from ${formatPct(revenueCagr)}/yr to ${formatPct(impliedCagr)}/yr for 10 years`
-        : growthGap < -4
-          ? `Pricing in a slowdown to ${formatPct(impliedCagr)}/yr (vs. ${formatPct(revenueCagr)}/yr historically)`
-          : `Pricing in ${formatPct(impliedCagr)}/yr revenue growth over 10 years (in line with ${formatPct(revenueCagr)}/yr history)`;
-
-  const highDiff = company.filingDiffs.find((d) => d.materiality === "High");
-  let secondaryClause = "";
-  if (buyTrades.length > 0) {
-    const buyTotal = buyTrades.reduce((s, t) => s + t.totalValue, 0);
-    secondaryClause = `, while insiders bought ${formatCurrencyCompact(buyTotal)} on the open market.`;
-  } else if (highDiff) {
-    secondaryClause = `, with a high-signal ${highDiff.filingType} change in ${highDiff.category}.`;
-  } else if (dilutionCagr <= -1.5) {
-    secondaryClause = `, while diluted share count fell ${Math.abs(dilutionCagr).toFixed(1)}%/yr.`;
-  } else if (impliedCagr !== null && latest.sbcPctRevenue >= 12 && latest.sbcPctReportedFcf !== null) {
-    secondaryClause = `, while stock comp absorbs ${formatPct(latest.sbcPctReportedFcf, false, 0)} of headline FCF.`;
-  } else if (latest.sbcPctRevenue >= 12) {
-    secondaryClause = `, while stock comp costs ${formatPct(latest.sbcPctRevenue)} of revenue.`;
-  } else if (dilutionCagr >= 2.2) {
-    secondaryClause = `, while diluted shares expanded +${dilutionCagr.toFixed(1)}%/yr.`;
-  } else if (impliedCagr === null) {
-    secondaryClause = ".";
-  } else {
-    secondaryClause = `, converting ${formatPct(latest.trueFcfMargin)} of revenue into real cash.`;
-  }
-
-  const realityCheckSummary = `${expectationsClause}${secondaryClause}`;
-
   return {
-    revenueCagr,
-    latestRevGrowth,
-    netCash,
-    capexPctRev,
-    realityCheckSummary,
-    pillars: usesSectorValuation ? [growthPillar, expectationsPillar] : [growthPillar, cashPillar, balancePillar, expectationsPillar],
-    standouts: standouts.slice(0, 4),
+    revenueCagr: computeRevenueCagr(company.annuals),
+    netCash: company.cashAndEquiv - company.totalDebt,
+    standouts: standouts.slice(0, MAX_STANDOUTS),
   };
 }
 

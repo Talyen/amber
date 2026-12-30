@@ -82,33 +82,6 @@ const STARTER_PACKS: Array<{ id: string; label: string; tickers: string[] }> = [
   { id: "compounders", label: "Quality Compounders", tickers: ["COST", "V", "MA", "SPGI", "FICO", "CTAS"] },
 ];
 
-function cleanEntity(str: string): string {
-  const decoded = str
-    .replace(/&amp;/gi, "&")
-    .replace(/&apos;|&#39;/g, "'")
-    .replace(/&quot;/gi, '"')
-    .replace(/\/+$/g, "")
-    .trim();
-  if (!decoded || decoded === "Dir") return "Director";
-  if (decoded === "10%") return "10% Owner";
-  if (decoded === "Pres") return "President";
-  if (
-    decoded.length >= 4 &&
-    decoded === decoded.toUpperCase() &&
-    /[A-Z]/.test(decoded) &&
-    !/^(CEO|CFO|COO|CTO|EVP|SVP|VP)$/.test(decoded)
-  ) {
-    return decoded
-      .toLowerCase()
-      .replace(/\b([a-z])/g, (m) => m.toUpperCase())
-      .replace(
-        /\b(Ceo|Cfo|Coo|Cto|Evp|Svp|Vp|Iii|Ii)\b/g,
-        (m) => m.toUpperCase()
-      );
-  }
-  return decoded;
-}
-
 const subscribeToHydration = () => () => {};
 
 function formatRelativeTime(pubDate: string, now = Date.now()): string {
@@ -901,7 +874,7 @@ export function SignalFeed({
                               </span>
                             </div>
                             <div className="mt-0.5 truncate text-2xs text-[var(--text-secondary)]">
-                              {cleanEntity(item.name)}
+                              {item.name}
                             </div>
                           </Link>
                         ))}
@@ -1118,7 +1091,7 @@ export function SignalFeed({
                           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--text-secondary)]">
                               <span className="font-semibold text-[var(--text-primary)]">
-                                {cleanEntity(heroCompany.name)}
+                                {heroCompany.name}
                               </span>
                               <span>
                                 Mkt Cap{" "}
@@ -1548,7 +1521,7 @@ export function SignalFeed({
                                     {c.ticker}
                                   </span>
                                   <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--amber)]">
-                                    {cleanEntity(c.name)}
+                                    {c.name}
                                   </span>
                                   <span className="font-mono-num text-2xs text-[var(--text-muted)]">
                                     {c.lastFilingType} {c.lastFilingDate}

@@ -1498,10 +1498,7 @@ export function SignalIndex({
                             colSpan={colCount}
                             className="!bg-[var(--surface-subtle)] !py-2 !text-left text-2xs font-semibold text-[var(--text-muted)]"
                           >
-                            {sector}{" "}
-                            <span className="font-mono-num ml-1 opacity-75">
-                              ({sectorRows.length})
-                            </span>
+                            {sector}
                           </td>
                         </tr>
                         {sectorRows.map((c) => renderRow(c))}
