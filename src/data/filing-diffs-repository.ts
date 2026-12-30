@@ -1,6 +1,6 @@
 import { cache } from "react";
-import { asc, desc, eq, like, sql } from "drizzle-orm";
-import { marketDisclosures } from "@/data/market-snapshot";
+import { asc, desc, eq, sql } from "drizzle-orm";
+import { marketDisclosures, marketFiling } from "@/data/market-snapshot";
 import { companies, filingDiffs } from "@/db/schema";
 import { cachedDbQuery, type AmberDb } from "@/data/db-cache";
 import { queryMaterialEventSummaries } from "@/data/filing-summaries";
@@ -169,20 +169,6 @@ export async function getRecentFilingDiffs(
   return items.slice(0, limit);
 }
 
-// Filing IDs start with their ticker, so permalinks and their social images share
-// one cached group per first character instead of one Neon query per page.
-// Published filings are immutable, so nightly runs do not purge these groups.
-export function getFilingPermalinkGroup(prefix: string) {
-  return cachedDbQuery<Record<string, MarketFilingDiffItem> | null>({
-    key: ["amber-filing-permalinks-v1", prefix],
-    query: async (db) => {
-      const rows = await selectMarketFilingDiffs(db, true).where(like(filingDiffs.ticker, `${prefix}%`));
-      return Object.fromEntries(rows.map((row) => [row.id, toMarketFilingDiff(row)]));
-    },
-    fallback: () => null,
-  });
-}
-
 // Next can pass an escaped path segment to the page, metadata and social image.
 export const getFilingDiffById = cache(
   async (segment: string): Promise<MarketFilingDiffItem | null> => {
@@ -194,11 +180,21 @@ export const getFilingDiffById = cache(
       // An already-decoded filing ID may contain a literal percent sign.
     }
 
-    const prefix = id[0].toUpperCase();
-    const group = /^[A-Z0-9]$/.test(prefix) ? await getFilingPermalinkGroup(prefix) : null;
-    if (group && Object.hasOwn(group, id)) return group[id];
+    // Permalinks and their social images share the disclosures that company pages
+    // cache, so a new filing does not need its own Neon query.
+    const published = await marketFiling(id);
+    if (published) {
+      const { issuer, filing } = published;
+      return toMarketFilingDiff({
+        ...toFilingDiffItem(filing),
+        ticker: filing.ticker,
+        companyName: issuer.name,
+        sector: issuer.sector,
+        source: filing.source,
+      });
+    }
 
-    // Covers filings published after their group was cached.
+    // Covers filings published after their disclosures were cached.
     return cachedDbQuery({
       key: ["amber-filing-diff-by-id-v1", id],
       query: async (db) => {

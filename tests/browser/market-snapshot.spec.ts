@@ -66,6 +66,40 @@ test("warming after a purge serves later company and filing reads from cache", a
   }
 });
 
+test("warming after a purge serves a new filing and its weekly recap from cache", async ({ db, request }) => {
+  const revalidate = async (data: object) => {
+    const response = await request.post("/api/revalidate", {
+      headers: { Authorization: "Bearer local-fixture-purge" }, data,
+    });
+    expect(response.ok()).toBe(true);
+  };
+  const { rows: [filing] } = await db.query("SELECT id FROM filing_diffs WHERE ticker = 'AAPL' ORDER BY id LIMIT 1");
+  // Caches AAPL's disclosures before the new filing exists.
+  expect((await request.get(`/filings/${encodeURIComponent(filing.id)}`)).ok()).toBe(true);
+  const now = new Date();
+  const filed = now.toISOString().slice(0, 10);
+  const monday = new Date(now.getTime() - ((now.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+  const id = "aapl-warmed-filing";
+  const headline = "Published before warming";
+  await db.query(`INSERT INTO filing_diffs SELECT (jsonb_populate_record(f, jsonb_build_object(
+    'id', $1::text, 'headline', $3::text, 'filing_date', $4::text, 'materiality', 'High'))).*
+    FROM filing_diffs f WHERE id = $2`, [id, filing.id, headline, filed]);
+  try {
+    await revalidate({ scope: "filings", tickers: ["AAPL"] });
+    await revalidate({ scope: "warm" });
+    await db.query("DELETE FROM filing_diffs WHERE id = $1", [id]);
+    // Only the warmed entries still hold the filing.
+    for (const path of [`/filings/${id}`, `/research/weekly/${monday}`]) {
+      const page = await request.get(path);
+      expect(page.ok(), path).toBe(true);
+      expect(await page.text(), path).toContain(headline);
+    }
+  } finally {
+    await db.query("DELETE FROM filing_diffs WHERE id = $1", [id]);
+    await revalidate({ scope: "filings", tickers: ["AAPL"] });
+  }
+});
+
 test("a filing published after its group was cached still opens", async ({ db, request }) => {
   const { rows: [filing] } = await db.query("SELECT id FROM filing_diffs WHERE ticker = 'AAPL' ORDER BY id LIMIT 1");
   expect((await request.get(`/filings/${encodeURIComponent(filing.id)}`)).ok()).toBe(true);

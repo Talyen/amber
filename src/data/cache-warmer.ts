@@ -1,6 +1,5 @@
 import { getArenaLeaderboard, warmArenaRebalances } from "@/data/arena-repository";
 import { getCachedMarketCommunityTheses } from "@/data/community-theses";
-import { getFilingPermalinkGroup } from "@/data/filing-diffs-repository";
 import { warmMarketGroup } from "@/data/market-snapshot";
 import {
   getCompactSearchIndex,
@@ -12,7 +11,7 @@ import {
   getRecentFilingDiffs,
   getRecentMarketInsiders,
 } from "@/data/repository";
-import { getWeeklyRecapSummaries } from "@/data/weekly-recaps";
+import { getWeeklyRecapPage, getWeeklyRecapSummaries } from "@/data/weekly-recaps";
 import { getTrendingTickers } from "@/lib/trending";
 
 /**
@@ -32,7 +31,7 @@ export async function warmMarketCaches() {
     getArenaLeaderboard(),
     warmArenaRebalances(),
     getCachedMarketCommunityTheses(),
-    getWeeklyRecapSummaries(),
+    getWeeklyRecapSummaries().then((weeks) => Promise.all(weeks.map(({ weekStart }) => getWeeklyRecapPage(weekStart)))),
   ]);
   await Promise.all([getCompanyDirectory(), getComparisonEntries(), getTrendingTickers()]);
 
@@ -43,7 +42,7 @@ export async function warmMarketCaches() {
     await Promise.all(
       prefixes
         .slice(i, i + concurrency)
-        .map((prefix) => Promise.all([warmMarketGroup(prefix), getFilingPermalinkGroup(prefix)])),
+        .map((prefix) => warmMarketGroup(prefix)),
     );
   }
   return prefixes.length;

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { and, eq, gte, gt, inArray, lte } from "drizzle-orm";
-import { cachedDbQuery, type AmberDb } from "@/data/db-cache";
+import { cachedDbQuery, shareInFlight, type AmberDb } from "@/data/db-cache";
 import {
   getSortedStaticFilingDiffs,
   selectMarketFilingDiffs,
@@ -29,7 +29,12 @@ export interface WeeklyRecapPage {
 const today = () => new Date().toISOString().slice(0, 10);
 const earliestRecapWeek = () => addUtcDays(weekStartMonday(today())!, -7 * (RECAP_WEEKS - 1));
 
-async function querySummaries(db: AmberDb): Promise<WeeklyRecapSummary[]> {
+/** Warming several weeks at once needs these rows for every page, so load them together. */
+function querySummaries(db: AmberDb): Promise<WeeklyRecapSummary[]> {
+  return shareInFlight(["weekly-recap-summaries"], () => loadSummaries(db));
+}
+
+async function loadSummaries(db: AmberDb): Promise<WeeklyRecapSummary[]> {
   const since = earliestRecapWeek();
   const [diffs, trades] = await db.batch([
     db.select({ ticker: filingDiffs.ticker, filingDate: filingDiffs.filingDate, materiality: filingDiffs.materiality })

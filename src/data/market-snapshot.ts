@@ -173,6 +173,25 @@ export async function marketRows(
   });
 }
 
+/**
+ * Finds one filing by its ID, which starts with its ticker and then ":" or "-".
+ * The page gets no tags because a published filing does not change.
+ */
+export async function marketFiling(id: string): Promise<{ issuer: CompanyRow; filing: FilingDiffRow } | null> {
+  const symbol = id.toUpperCase();
+  const prefix = symbol[0] ?? "";
+  if (!/^[A-Z0-9]$/.test(prefix)) return null;
+  const disclosures = await readDisclosuresGroup(prefix);
+  for (const [ticker, packed] of Object.entries(disclosures ?? {})) {
+    if (!symbol.startsWith(`${ticker}:`) && !symbol.startsWith(`${ticker}-`)) continue;
+    const filing = decodeDisclosuresRow(packed).filings.find(row => row.id === id);
+    if (!filing) continue;
+    const company = (await readFundamentalsGroup(prefix))?.[ticker];
+    return company ? { issuer: decodeFundamentalsRow(company).issuer, filing } : null;
+  }
+  return null;
+}
+
 /** Fills one letter's fundamentals and disclosures for every page that reads them. */
 export async function warmMarketGroup(prefix: string) {
   await Promise.all([
