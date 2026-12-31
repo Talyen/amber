@@ -26,6 +26,7 @@ const existingRatios: Record<string, number> = {
   SNY: 0.5, // Sanofi: each U.S. depositary share represents half an ordinary share.
   NVS: 1,
   TM: 10,
+  TAK: 0.5, // Takeda: each U.S. depositary share represents half an ordinary share.
   MFG: 0.2,
   HMC: 3,
   BP: 6,

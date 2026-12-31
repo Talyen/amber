@@ -31,6 +31,7 @@ import {
   isFinancialInstitution,
 } from "../src/lib/finance.ts";
 import { writeCompanyData } from "./write-company-data.ts";
+import { ordinaryPerListedShare } from "../src/data/listed-share-basis.ts";
 import type { EdgarSnapshot } from "./ingest-edgar.ts";
 
 export interface GlobalRosterEntry {
@@ -179,9 +180,32 @@ function toUsdMillions(point: SeriesPoint | undefined, fxRates: FxRateMap): numb
   return Math.round((point.value * fx) / 1e6);
 }
 
-function toSharesMillions(point: SeriesPoint | undefined): number {
+/**
+ * Reviewed forward splits after which Yahoo still reports earlier period-end share counts unadjusted.
+ * Yahoo usually restates them later, so only counts under unadjustedBelowMillions are multiplied.
+ */
+const GLOBAL_SPLITS: Record<string, { effective: string; newPerOld: number; unadjustedBelowMillions: number; source: string }> = {
+  "6861.T": {
+    effective: "2026-11-19",
+    newPerOld: 5,
+    unadjustedBelowMillions: 500,
+    source: "https://query1.finance.yahoo.com/v8/finance/chart/6861.T?range=2y&interval=1d&events=splits",
+  },
+  BN: {
+    effective: "2025-10-10",
+    newPerOld: 1.5,
+    unadjustedBelowMillions: 1900,
+    source: "https://query1.finance.yahoo.com/v8/finance/chart/BN?range=2y&interval=1d&events=splits",
+  },
+};
+
+function toListedSharesMillions(point: SeriesPoint | undefined, ticker: string, periodEnd: string): number {
   if (!point || point.value <= 0) return 0;
-  const millions = point.value / 1e6;
+  const reported = point.value / 1e6;
+  const split = GLOBAL_SPLITS[ticker];
+  const splitFactor = split && periodEnd < split.effective && reported < split.unadjustedBelowMillions ? split.newPerOld : 1;
+  // Yahoo counts ordinary shares even for a U.S. depositary listing.
+  const millions = reported * splitFactor / (ordinaryPerListedShare(ticker) ?? 1);
   return Number(millions.toFixed(millions < 10 ? 3 : millions < 100 ? 2 : 1));
 }
 
@@ -234,13 +258,15 @@ export function buildGlobalSnapshot(
     if (sbcRaw !== null && Math.abs(sbcRaw) > 0) anySbcReported = true;
     const buybacksRaw = toUsdMillions(pickValue(series, ["annualRepurchaseOfCapitalStock"], date), fxRates);
     const dividendsRaw = toUsdMillions(pickValue(series, ["annualCashDividendsPaid"], date), fxRates);
-    const shares = toSharesMillions(
+    const shares = toListedSharesMillions(
       pickValue(series, [
         "annualDilutedAverageShares",
         "annualBasicAverageShares",
         "annualOrdinarySharesNumber",
         "annualShareIssued",
       ], date),
+      entry.ticker,
+      date,
     );
     const netIncome = toUsdMillions(
       pickValue(series, ["annualNetIncome", "annualNetIncomeCommonStockholders"], date),
@@ -300,8 +326,10 @@ export function buildGlobalSnapshot(
 
   if (annuals.length < 2) return existing ?? null;
   const latestRow = annuals[annuals.length - 1];
-  const latestOrdinaryShares = toSharesMillions(
+  const latestOrdinaryShares = toListedSharesMillions(
     pickValue(series, ["annualOrdinarySharesNumber", "annualShareIssued"], latestRow.periodEndDate ?? latestDate),
+    entry.ticker,
+    latestRow.periodEndDate ?? latestDate,
   );
   if (latestRow.dilutedShares <= 0 && latestOrdinaryShares > 0) {
     latestRow.dilutedShares = latestOrdinaryShares;

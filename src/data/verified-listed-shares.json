@@ -202,5 +202,17 @@
       "outstandingOrdinary": 12519801314,
       "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm"
     }
+  },
+  {
+    "ticker": "BRK.B",
+    "cik": "0001067983",
+    "ordinaryPerListedShare": 1,
+    "source": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+    "shares": {
+      "asOf": "2026-10-28",
+      "availableFrom": "2026-11-09",
+      "outstandingOrdinary": 2124519594,
+      "source": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm"
+    }
   }
 ]

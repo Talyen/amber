@@ -1209,5 +1209,229 @@
     "exchange": "EPA",
     "country": "France",
     "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "SPCX",
+    "name": "SpaceX",
+    "exchange": "NASDAQ",
+    "country": "United States",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "TM",
+    "name": "Toyota",
+    "exchange": "NYSE",
+    "country": "Japan",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "TTE",
+    "name": "TotalEnergies",
+    "exchange": "NYSE",
+    "country": "France",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "SONY",
+    "name": "Sony",
+    "exchange": "NYSE",
+    "country": "Japan",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "HDB",
+    "name": "HDFC Bank",
+    "exchange": "NYSE",
+    "country": "India",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "SMFG",
+    "name": "Sumitomo Mitsui Financial Group",
+    "exchange": "NYSE",
+    "country": "Japan",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "IBN",
+    "name": "ICICI Bank",
+    "exchange": "NYSE",
+    "country": "India",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "ENR.DE",
+    "name": "Siemens Energy",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "PBR",
+    "name": "Petrobras",
+    "exchange": "NYSE",
+    "country": "Brazil",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "CNQ",
+    "name": "Canadian Natural Resources",
+    "exchange": "NYSE",
+    "country": "Canada",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "BN",
+    "name": "Brookfield Corporation",
+    "exchange": "NYSE",
+    "country": "Canada",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "BAM",
+    "name": "Brookfield Asset Management",
+    "exchange": "NYSE",
+    "country": "Canada",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "NGG",
+    "name": "National Grid",
+    "exchange": "NYSE",
+    "country": "United Kingdom",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "SU",
+    "name": "Suncor Energy",
+    "exchange": "NYSE",
+    "country": "Canada",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "ITUB",
+    "name": "Itaú Unibanco",
+    "exchange": "NYSE",
+    "country": "Brazil",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "CNI",
+    "name": "Canadian National Railway",
+    "exchange": "NYSE",
+    "country": "Canada",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "TAK",
+    "name": "Takeda Pharmaceutical",
+    "exchange": "NYSE",
+    "country": "Japan",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "VOLV-B.ST",
+    "name": "Volvo Group",
+    "exchange": "STO",
+    "country": "Sweden",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "URI",
+    "name": "United Rentals",
+    "exchange": "NYSE",
+    "country": "United States",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "ET",
+    "name": "Energy Transfer LP",
+    "exchange": "NYSE",
+    "country": "United States",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "WPM",
+    "name": "Wheaton Precious Metals",
+    "exchange": "NYSE",
+    "country": "Canada",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "NU",
+    "name": "Nu Holdings",
+    "exchange": "NYSE",
+    "country": "Brazil",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "UCB.BR",
+    "name": "UCB",
+    "exchange": "EBR",
+    "country": "Belgium",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "DB",
+    "name": "Deutsche Bank",
+    "exchange": "NYSE",
+    "country": "Germany",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "BIP",
+    "name": "Brookfield Infrastructure Partners",
+    "exchange": "NYSE",
+    "country": "Bermuda",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "HONA",
+    "name": "Honeywell Aerospace",
+    "exchange": "NASDAQ",
+    "country": "United States",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "VMRK",
+    "name": "Vivmark Residential",
+    "exchange": "NYSE",
+    "country": "United States",
+    "sector": "Real Estate & REITs"
+  },
+  {
+    "ticker": "TFC",
+    "name": "Truist Financial Corporation",
+    "exchange": "NYSE",
+    "country": "United States",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "CVE",
+    "name": "Cenovus Energy",
+    "exchange": "NYSE",
+    "country": "Canada",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "FNV",
+    "name": "Franco-Nevada",
+    "exchange": "NYSE",
+    "country": "Canada",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "DSV.CO",
+    "name": "DSV",
+    "exchange": "CPH",
+    "country": "Denmark",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "INFY",
+    "name": "Infosys",
+    "exchange": "NYSE",
+    "country": "India",
+    "sector": "Cloud & Software"
   }
 ]
