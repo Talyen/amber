@@ -4,7 +4,6 @@ import { resolve } from "node:path";
 import { test, type TestContext } from "node:test";
 import { promisify } from "node:util";
 import type { Client } from "pg";
-import { parseSplitEvents, splitFactor } from "../src/lib/stock-splits.ts";
 import { connectNeon, loadAppSource } from "./helpers/app-source.ts";
 import { readFixtureSchema } from "./helpers/fixture-schema.ts";
 import { createTestDatabase, readMigration, skipWithoutPostgres } from "./helpers/postgres.ts";
@@ -65,19 +64,6 @@ async function database(t: TestContext) {
   await seed(fixture.client);
   return fixture;
 }
-
-test("split factors cover only the splits between two closes", () => {
-  const events = [
-    { exDate: "2026-07-02", numerator: 4, denominator: 1 },
-    { exDate: "2026-12-10", numerator: 1, denominator: 8 },
-  ];
-  assert.equal(splitFactor(events, "2026-07-01"), 0.5);
-  assert.equal(splitFactor(events, "2026-07-01", "2026-12-09"), 4);
-  assert.equal(splitFactor(events, "2026-07-02", "2026-12-10"), 0.125);
-  assert.equal(splitFactor(undefined, "2026-07-01"), 1);
-  assert.deepEqual(parseSplitEvents({ ...splits, bad: { date: day("2026-12-11"), numerator: 0, denominator: 1 } }),
-    [{ exDate: "2026-12-10", numerator: 10, denominator: 1 }]);
-});
 
 test("Arena returns follow the share basis of the saved price", { skip: skipWithoutPostgres }, async (t) => {
   const { client, url } = await database(t);

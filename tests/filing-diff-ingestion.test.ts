@@ -31,7 +31,7 @@ test("no-change filings free the processing budget on later runs and failed fili
     return new Response("<h2>Item 1A. Risk Factors</h2><p>Identical text in both years.</p>");
   });
 
-  const options = { directory, databaseUrl: "", maxTickers: 1 };
+  const options = { directory, databaseUrl: "", maxTickers: 1, pauseMs: 0 };
   const readCache = async () => JSON.parse(await readFile(join(directory, "filing-diffs-cache.json"), "utf8"));
   await extractFilingDiffs(options);
   assert.equal(filingRequests.length, 2);

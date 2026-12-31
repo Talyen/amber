@@ -494,6 +494,7 @@ export async function extractFilingDiffs({
   directory = path.resolve(process.cwd(), "src/data/generated"),
   databaseUrl = process.env.DATABASE_URL,
   maxTickers = MAX_TICKERS,
+  pauseMs = 350,
 } = {}) {
   const companiesPath = path.resolve(
     directory,
@@ -742,7 +743,7 @@ export async function extractFilingDiffs({
         diffs: extracted,
       };
       processed++;
-      await new Promise((r) => setTimeout(r, 350));
+      await new Promise((r) => setTimeout(r, pauseMs));
     } catch (err) {
       console.warn(
         `[amber-diffs] ! ${company.ticker}:`,
