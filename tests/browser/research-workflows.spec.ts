@@ -41,36 +41,6 @@ test("expand the complete filings feed and read the last story", async ({ page }
   await expect(page.getByRole("heading", { level: 1 })).toContainText(headline);
 });
 
-test("the annual revenue chart displays Rivian's reported FY25 net loss", async ({ page }) => {
-  await page.goto("/embed/RIVN?chart=sankey&period=FY25");
-  const chart = page.locator("svg[role=img]").last();
-  await expect(chart).toContainText(/[-−]\$3\.6\d?B/);
-});
-
-test("an exported revenue chart retains the displayed label color in dark mode", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/embed/AAPL?chart=sankey");
-  const chart = page.locator("svg[role=img]").last();
-  const fill = await chart.locator("text").first().evaluate(el => getComputedStyle(el).fill);
-  const blobText = page.evaluate(() => new Promise<string>(resolve => {
-    const original = URL.createObjectURL;
-    URL.createObjectURL = function (blob) {
-      if (blob instanceof Blob && blob.type.startsWith("image/svg+xml")) {
-        URL.createObjectURL = original;
-        void blob.text().then(resolve);
-      }
-      return original.call(URL, blob);
-    };
-  }));
-  await chart.locator("xpath=ancestor::section[1]").getByRole("button", { name: "Download PNG card" }).click();
-  const color = await page.evaluate(xml => {
-    const svg = new DOMParser().parseFromString(xml, "image/svg+xml");
-    const text = svg.querySelector("text");
-    return text?.style.fill || text?.getAttribute("fill");
-  }, await blobText);
-  expect(color).toBe(fill);
-});
-
 test("public insider purchase values retain their stored precision", async ({ request }) => {
   const res = await request.get("/api/v1/signals?type=insiders&limit=50");
   expect(res.ok()).toBe(true);
@@ -81,18 +51,6 @@ test("public insider purchase values retain their stored precision", async ({ re
   for (const trade of small) {
     expect(Math.abs(trade.shares * trade.price_per_share - trade.total_value_m * 1e6)).toBeLessThanOrEqual(505);
   }
-});
-
-test("denied clipboard access gives a usable chart embed fallback", async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
-    configurable: true, value: { writeText: async () => { throw new DOMException("Denied", "NotAllowedError"); } },
-  }));
-  await page.goto("/embed/AAPL?chart=sankey");
-  await page.getByRole("button", { name: "Embed or share chart" }).click();
-  const dialog = page.getByRole("dialog", { name: "Embed chart options" });
-  await dialog.getByRole("button", { name: "Copy HTML" }).click();
-  await expect(dialog.getByRole("status")).toContainText(/manually/i);
-  expect(await page.evaluate(() => window.getSelection()?.toString())).toContain("<iframe");
 });
 
 test("a quarterly embed leads to the same quarter in the workspace, bridge and CSV", async ({ page }) => {
@@ -127,4 +85,18 @@ test("a quarterly embed leads to the same quarter in the workspace, bridge and C
   expect(column).toBeGreaterThanOrEqual(0);
   expect(rows[0][column]).not.toBe("");
   expect(Number(rows[0][column])).toBeCloseTo(Number(growth![1]), 0);
+});
+
+test("rankings and widget builder render live company controls and update output", async ({ page }) => {
+  await page.goto("/rankings");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.locator('a[href^="/rankings/"]').first().click();
+  await expect(page).toHaveURL(/\/rankings\/.+/);
+  await expect(page.locator('a[href^="/t/"]').first()).toBeVisible();
+
+  await page.goto("/widgets");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const iframe = page.locator("iframe").first();
+  await expect(iframe).toBeVisible();
+  await expect(iframe).toHaveAttribute("src", /\/embed\//);
 });

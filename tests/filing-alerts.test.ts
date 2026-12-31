@@ -238,3 +238,56 @@ for (const { name, claimAgeHours, releases } of [
     assert.equal(released, releases);
   });
 }
+
+import { sundaySignalWindow } from "../scripts/send-sunday-signal.ts";
+import { renderWatchlistDigestHtml } from "../src/lib/alert-email.ts";
+
+test("filing alert HTML embeds escaped Filing Diff Radar highlights and watchlist digests summarize truncation", () => {
+  const alertHtml = renderFilingAlertHtml({
+    companyName: "Acme & Co",
+    ticker: "ACME",
+    filingType: "10-K",
+    filingDate: "2026-11-24",
+    accession: "0001-26-000001",
+    companyUrl: "https://amber.example/t/ACME",
+    unsubscribeUrl: "https://amber.example/api/alerts/manage?action=unsubscribe&token=abc",
+    highlights: [
+      {
+        materiality: "High",
+        section: "Risk Factors",
+        headline: "Customer concentration <increased>",
+        summary: "Top customer rose to 28% of revenue.",
+      },
+    ],
+  });
+  assert.match(alertHtml, /FILING DIFF RADAR HIGHLIGHTS/);
+  assert.match(alertHtml, /Acme &amp; Co/);
+  assert.match(alertHtml, /Customer concentration &lt;increased&gt;/);
+
+  const items = Array.from({ length: 17 }, (_, index) => ({
+    ticker: "MSFT", kind: "8-K Event" as const, date: "2026-11-24", headline: `Event ${index + 1}`, detail: "Detail.",
+  }));
+  const render = (count: number) => renderWatchlistDigestHtml({
+    dateLabel: "2026-11-25", siteUrl: "https://amber.example", items: items.slice(0, count),
+  });
+  assert.match(render(17), /17 new SEC signals/);
+  assert.doesNotMatch(render(17), /Event 16/);
+  assert.match(render(17), /2 more signals are not shown here/);
+  assert.match(render(16), /1 more signal is not shown here/);
+  assert.doesNotMatch(render(15), /not shown here/);
+});
+
+test("Sunday Signal delivery window holds Monday catch-up to Sunday's issue and rejects out-of-window live runs", () => {
+  const issue = {
+    issueDate: "2026-12-13",
+    since: "2026-12-06",
+    signupCutoff: "2026-12-13T16:00:00Z",
+  };
+  for (const time of ["2026-12-13T16:00Z", "2026-12-14T06:31:55Z", "2026-12-14T15:59:59.999Z"]) {
+    assert.deepEqual(sundaySignalWindow(new Date(time)), issue);
+  }
+  for (const time of ["2026-12-13T15:59:59Z", "2026-12-14T16:00Z", "2026-12-15T06:31Z"]) {
+    assert.throws(() => sundaySignalWindow(new Date(time)), /Sunday Signal delivery/);
+  }
+  assert.equal(sundaySignalWindow(new Date("2026-12-14T06:31Z"), true).issueDate, "2026-12-20");
+});

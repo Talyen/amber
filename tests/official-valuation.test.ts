@@ -90,3 +90,78 @@ test("bundled coverage includes recovered database-only companies with issuer id
     assert.ok(company.lastFiling.accessionNumber);
   }
 });
+
+import { readFileSync } from "node:fs";
+import publishedBook from "../src/data/generated/operating-valuation.json" with { type: "json" };
+import { getRefreshedOperatingCompanyShadowLookup } from "../src/lib/operating-valuation/company-shadow.ts";
+import { purchasedGrowth, type FormationCompany } from "../src/lib/operating-valuation/valuation-research-operating-price.ts";
+import { companyValuationEvidence } from "../src/lib/valuation-evidence.ts";
+
+test("published operating estimates load in production without a database or preview directory", () => {
+  const environment = process.env as Record<string, string | undefined>;
+  const priorNodeEnv = environment.NODE_ENV;
+  const priorDirectory = process.env.AMBER_OPERATING_PREVIEW_DIR;
+  environment.NODE_ENV = "production";
+  process.env.AMBER_OPERATING_PREVIEW_DIR = "/unused/production-preview";
+  try {
+    assert.ok(publishedBook.valued.length > 0);
+    for (const expected of publishedBook.valued) {
+      const actual = getOperatingCompanyShadow(expected.ticker.toLowerCase(), Number(expected.issuerId));
+      assert.equal(actual?.status, "valued");
+      assert.equal(actual.formationSession, publishedBook.formationSession);
+      assert.deepEqual(actual.targets, expected.targets);
+      assert.equal(getOperatingCompanyShadow(expected.ticker, "9999999999"), undefined);
+    }
+    assert.equal(getOperatingCompanyShadow("NVDA", null), undefined);
+    assert.equal(getOperatingCompanyShadow("MISSING", 1045810), undefined);
+  } finally {
+    if (priorNodeEnv === undefined) delete environment.NODE_ENV;
+    else environment.NODE_ENV = priorNodeEnv;
+    if (priorDirectory === undefined) delete process.env.AMBER_OPERATING_PREVIEW_DIR;
+    else process.env.AMBER_OPERATING_PREVIEW_DIR = priorDirectory;
+  }
+});
+
+test("company valuation evidence matches research scenarios and refreshed operating sensitivities by identity", () => {
+  const antOfficial = officialValuation("ANT", "2130357");
+  const research = companyValuationEvidence("ANT", "2130357", antOfficial).researchValuation!;
+  const model = JSON.parse(readFileSync("research/valuation/anthropic-compute.json", "utf8"));
+  assert.equal(antOfficial.status, "unavailable");
+  for (const s of research.scenarios) {
+    const original = model.scenarios[s.name];
+    assert.equal(s.fairValue, original.current_per_share);
+    assert.equal(s.target, original.five_year_per_share);
+    assert.equal(s.yearFiveRevenueUsdBillions, original.annuals[4].revenue);
+  }
+  assert.equal(companyValuationEvidence("ANT", "1", antOfficial).researchValuation, undefined);
+
+  const shadow = getRefreshedOperatingCompanyShadowLookup()("TSM", "1046179");
+  assert.ok(shadow?.status === "valued");
+  const official = officialValuation("TSM", "1046179", shadow);
+  assert.ok(official.status === "valued");
+  assert.equal(companyValuationEvidence("TSM", "1046179", official).valuationSensitivity?.effects.length, 4);
+  assert.equal(companyValuationEvidence("TSM", "1046179", { ...official, valuationDate: "2026-12-03" }).valuationSensitivity, undefined);
+
+  const sensitivityEffects = [{ assumption: "10% lower closing price", changeUsdPerShare: -48 }];
+  const refreshed = officialValuation("TSM", "1046179", { ...shadow, formationSession: "2026-12-03", sensitivityEffects });
+  const refreshedSensitivity = companyValuationEvidence("TSM", "1046179", refreshed).valuationSensitivity;
+  assert.equal(refreshedSensitivity?.asOf, "2026-12-03");
+  assert.deepEqual(refreshedSensitivity?.effects, sensitivityEffects);
+  assert.equal(companyValuationEvidence("TSM", "1", refreshed).valuationSensitivity, undefined);
+});
+
+test("purchased growth separates pro forma organic growth and avoids double-counting deal shares", () => {
+  const mk = (proFormaLogGrowth?: number, logShareGrowth = 0): FormationCompany => ({
+    securityId: "x", priceUsdPerShare: 10, capitalizationUsd: 100, forecastPeerContext: "periodic", proFormaLogGrowth,
+    comparablePeriods: { current: { revenue: 200, operatingIncome: 20, days: 92 }, prior: { revenue: 100, operatingIncome: 10, days: 92 } },
+    dilutedShareEvidence: { current: 1, prior: 1, logShareGrowth }, signals: { revenueGrowth: Math.log(2), marginGrowth: 0 },
+  });
+  assert.equal(purchasedGrowth(mk()), undefined);
+  const cashDeal = purchasedGrowth(mk(0.1))!;
+  assert.ok(Math.abs(cashDeal.sales - (Math.log(2) - 0.1)) < 1e-12);
+  assert.equal(cashDeal.paidWithShares, 0);
+  assert.equal(purchasedGrowth(mk(0.1, 0.2))!.paidWithShares, 0.2);
+  assert.equal(purchasedGrowth(mk(0.1, 0.9))!.paidWithShares, purchasedGrowth(mk(0.1, 0.9))!.sales);
+  assert.equal(purchasedGrowth(mk(0.1, -0.2))!.paidWithShares, 0);
+  assert.deepEqual(purchasedGrowth(mk(0.9)), { sales: 0, paidWithShares: 0, revenueSignal: Math.log(2) });
+});

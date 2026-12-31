@@ -14,6 +14,7 @@
     "lint": "oxlint src scripts tests",
     "typecheck": "tsc --noEmit",
     "test:browser": "playwright test",
+    "test:postgres": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/*-postgres.test.ts",
     "test:python": "python3 -B -m unittest discover -s tests -p 'test_valuation_*.py' && PYTHONPATH=clients/python python3 -B -m unittest discover -s clients/python/tests",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/*.test.ts",
     "ingest:edgar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/ingest-edgar.ts",

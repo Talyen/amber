@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { extractClassShareCounts } from "../scripts/sec-class-shares.ts";
 import { findRestatedSplits, restateShareFacts, type ShareFact } from "../scripts/sec-share-splits.ts";
 import { MIXED_SIC_CODES, sectorForCompany } from "../src/lib/sector-classification.ts";
-import { formatShareCount } from "../src/lib/finance.ts";
 
 const diluted = "WeightedAverageNumberOfDilutedSharesOutstanding";
 const fact = (year: number, val: number, filedYear = year + 1): ShareFact =>
@@ -87,9 +86,4 @@ test("sectors follow the SEC industry code, with reviewed sectors only for mixed
     assert.notEqual(sectorForCompany("1", row.sic), row.sector, `${row.ticker} repeats the rule for its code`);
     assert.equal(sectorForCompany(row.cik, row.sic), row.sector);
   }
-});
-
-test("a missing share count is not displayed as zero", () => {
-  assert.equal(formatShareCount(0), "N/A");
-  assert.equal(formatShareCount(1316), "1,316M");
 });

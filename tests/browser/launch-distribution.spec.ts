@@ -58,39 +58,6 @@ test("records completed chart exports and clicks from an embed", async ({ page, 
   expect((await embed).status()).toBe(204);
 });
 
-test("watchlist digests apply filing preferences before limiting recent results", async ({ db }) => {
-  await db.query(`
-    INSERT INTO "user" (id, name, email, email_verified)
-    VALUES ('filing-digest-subscriber', 'Fixture Subscriber', 'filing-digest@example.test', true);
-    INSERT INTO user_watchlists (id, user_id, ticker)
-    VALUES ('filing-digest-subscriber:AUDP', 'filing-digest-subscriber', 'AUDP');
-    INSERT INTO user_alert_preferences (user_id, watchlist_digest, include_filing_diffs,
-      include_form4_buys, include_form8k, include_valuation_triggers)
-    VALUES ('filing-digest-subscriber', true, true, false, false, false);
-    INSERT INTO filing_diffs (id, ticker, filing_type, filing_date, accession_number, section,
-      category, materiality, headline, summary, prior_excerpt, current_excerpt, signal_note)
-    SELECT 'digest-8k-' || n, 'AUDP', '8-K', (now() AT TIME ZONE 'UTC')::date::text,
-      'fixture', 'Item 2.02', 'Other', 'Medium', 'Company event ' || n, '', '', '', ''
-    FROM generate_series(1, 20) AS n;
-    INSERT INTO filing_diffs (id, ticker, filing_type, filing_date, accession_number, section,
-      category, materiality, headline, summary, prior_excerpt, current_excerpt, signal_note)
-    VALUES ('digest-eligible', 'AUDP', '10-Q', ((now() AT TIME ZONE 'UTC')::date - 1)::text,
-      'fixture', 'Item 2', 'Other', 'High', 'Quarterly filing belongs in digest', '', '', '', '');
-  `);
-
-  runMailer("https://amber.example", `
-    import { dispatchFilingAlerts } from "./scripts/send-filing-alerts.ts";
-    await dispatchFilingAlerts({ requireConfig: true });
-    await dispatchFilingAlerts({ requireConfig: true });
-  `);
-  const { rows } = await db.query(`
-    SELECT message->>'html' AS html, attempts FROM fixture_resend_messages
-    WHERE idempotency_key LIKE 'watchlist-digest/filing-digest-subscriber/%'
-  `);
-  expect(rows).toEqual([{ html: expect.stringContaining("Quarterly filing belongs in digest"), attempts: 1 }]);
-  expect(rows[0].html).not.toContain("Company event");
-});
-
 test("confirms signup after retrying a pending confirmation with no delivery receipt", async ({ db, request, baseURL }) => {
   test.skip(process.env.AMBER_TEST_DIGEST_RESEND !== "1", "Run with the fixture Resend sender enabled.");
   const email = "retry-confirmation@example.test";

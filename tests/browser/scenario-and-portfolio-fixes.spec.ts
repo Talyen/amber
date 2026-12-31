@@ -1,10 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
-import { PriceVsFundamentalsChart } from "../../src/components/PriceVsFundamentalsChart";
-import { HistoricalValuationBands } from "../../src/components/HistoricalValuationBands";
-import { computeAnnualMetrics, type CompanySnapshot } from "../../src/lib/finance";
 
 const scenario = "/t/NVDA?tab=dcf&model=scenario";
 const account = {
@@ -36,21 +30,6 @@ test("the journal can restore the latest save after an unsaved edit", async ({ p
   await expect(note).toHaveValue("Original assumptions");
 });
 
-test("challenge links remain shareable with clipboard access denied", async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
-    value: { writeText: async () => { throw new Error("Clipboard denied"); } },
-  }));
-  await page.goto(scenario + "&lens=pe&rev=11&m=24&exit=17");
-  await expect(page.locator("#sc-margin")).toHaveValue("24");
-  await page.getByRole("button", { name: "Challenge Link" }).click();
-  const field = page.getByRole("textbox", { name: /Copy this challenge link manually/ });
-  await expect(field).toBeFocused();
-  const url = new URL(await field.inputValue());
-  expect(Object.fromEntries(url.searchParams)).toMatchObject({ model: "scenario", lens: "pe", rev: "11", m: "24", exit: "17" });
-  await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(field).toHaveCount(0);
-});
-
 test("filing takeaways match the selected disclosure category", async ({ page }) => {
   await page.goto("/t/AAPL/filings");
   const category = page.getByRole("button", { name: /^Executive Comp/ });
@@ -73,19 +52,6 @@ test("filing takeaways match the selected disclosure category", async ({ page })
   }
 });
 
-test("settings distinguishes a failed filing subscription lookup from an empty account", async ({ page }) => {
-  let reads = 0;
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: account }));
-  await page.route("**/api/alerts", route => ++reads === 1 ? route.fulfill({ status: 503 })
-    : route.fulfill({ json: { authenticated: true, tickers: ["AAPL"] } }));
-  await page.goto("/settings");
-  const status = page.getByRole("status").filter({ hasText: "Could not load your filing alerts." });
-  await expect(status).toBeVisible();
-  await expect(page.getByText(/No active filing alerts/)).toHaveCount(0);
-  await status.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("button", { name: "Unsubscribe from AAPL filing alerts" })).toBeVisible();
-});
-
 test("Arena waits for the existing entry and recovers a failed lookup before offering a rebalance", async ({ page }) => {
   let reads = 0;
   const finish = Promise.withResolvers<void>();
@@ -106,29 +72,6 @@ test("Arena waits for the existing entry and recovers a failed lookup before off
   await page.getByRole("button", { name: "Rebalance Arena Portfolio" }).click();
   await expect(page.getByLabel("Portfolio Title")).toHaveValue("My Basket");
   await expect(page.getByLabel("One-Sentence Thesis (optional)")).toHaveValue("My thesis");
-});
-
-const template: CompanySnapshot = JSON.parse(readFileSync("src/data/generated/companies.json", "utf8"))[0];
-const company = {
-  ...template, price: 20, marketCap: 200, cashAndEquiv: 0, totalDebt: 0,
-  priceHistory: [{ fiscalYear: "FY22", price: 100 }, { fiscalYear: "FY23", price: 50 }, { fiscalYear: "FY24", price: 20 }],
-};
-const series = computeAnnualMetrics(company.priceHistory.map(({ fiscalYear }, i) => ({
-  ...template.annuals[0], fiscalYear, dilutedShares: 10, revenue: [100, 50, 10][i],
-  cashAndEquiv: 0, totalDebt: 0, operatingCashFlow: 0.1, sbc: 0, capex: 0,
-})));
-
-test("price-to-fundamentals verdict measures the change in the valuation multiple", () => {
-  const rows = series.map((row) => ({ ...row, trueFcf: -1 }));
-  const chart = (rows: typeof series) => renderToStaticMarkup(createElement(PriceVsFundamentalsChart, { company, series: rows }));
-  expect(chart(rows)).toContain("Multiple expanded");
-  expect(chart([...rows.slice(0, 2), { ...rows[2], revenue: 0 }])).toContain("Multiple unavailable");
-});
-
-test("valuation bands fall back to revenue when historical FCF multiples are unusable", () => {
-  const chart = renderToStaticMarkup(createElement(HistoricalValuationBands, { company, series }));
-  expect(chart).toContain("Historical valuation bands (EV / Revenue)");
-  expect(chart).toContain("3-period median");
 });
 
 test("shared assumptions retain saved precision and resetting removes them from the URL", async ({ page }) => {

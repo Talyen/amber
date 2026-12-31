@@ -130,6 +130,37 @@ class BankTangibleEquityTest(unittest.TestCase):
         self.assertEqual(evidence["intangibles"]["value"], 26_200)
         self.assertEqual(value, 180_000 - 18_000 - 26_200)
 
+    def test_annual_earnings_selection_ignores_interim_facts_repeated_in_10k(self):
+        facts = [
+            {"form": "10-K", "start": "2025-01-01", "end": "2025-03-31", "filed": "2026-02-01", "accn": "quarter"},
+            {"form": "10-K", "start": "2025-01-01", "end": "2025-12-31", "filed": "2026-02-01", "accn": "annual"},
+        ]
+        tags = {"NetIncomeLossAvailableToCommonStockholdersBasic": {"units": {"USD": facts}}}
+        self.assertEqual([item["accession"] for item in bp.annual_filings(tags, "2026-12-02")], ["annual"])
+
+    def test_payout_matches_original_filing_and_weights_three_years_by_earnings(self):
+        tag = "PaymentsOfDividendsCommonStock"
+        period = dict(accn="annual", start="2024-01-01", end="2024-12-31", val=0)
+        facts = [period, dict(period, accn="later", val=40), dict(period, start="2024-10-01", val=30)]
+        tags = {tag: {"units": {"USD": facts, "shares": [dict(period, val=100)]}}}
+        dividend = lambda: bp.fact(tags, [tag], "USD", "annual", "2024-12-31", "2024-01-01")
+        self.assertEqual(dividend()["value"], 0)
+        facts.append(dict(period, val=20))
+        self.assertIsNone(dividend())
+        payout = lambda cash, income: bp.historical_payout(
+            [dict(commonDividendsPaidUsd=c, commonEarningsUsd=e) for c, e in zip(cash, income)]
+        )
+        self.assertEqual(payout([0, 20, 40], [-10, 50, 110]), (0.4, "three-year-common-dividends-paid"))
+        self.assertEqual(payout([0, 0, 0], [10, 10, 10])[0], 0)
+        for cash, income in [
+            ([0, None, 0], [10] * 3),
+            ([0, -1, 0], [10] * 3),
+            ([10] * 3, [-10] * 3),
+            ([11] * 3, [10] * 3),
+            ([1, 1], [10, 10]),
+        ]:
+            self.assertEqual(payout(cash, income), (0.45, "default"))
+
 
 if __name__ == "__main__":
     unittest.main()

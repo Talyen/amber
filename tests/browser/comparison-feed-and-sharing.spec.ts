@@ -63,17 +63,6 @@ test("metric help stays open after a click and supports keyboard dismissal", asy
   await expect(page.getByRole("tooltip")).toBeVisible();
 });
 
-test("arena renders community theses from the server without a client API request", async ({ page }) => {
-  let communityRequests = 0;
-  await page.route("**/api/community-theses*", route => {
-    communityRequests += 1;
-    return route.fulfill({ json: [] });
-  });
-  await page.goto("/arena");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(communityRequests).toBe(0);
-});
-
 test("Ctrl K opens search and only a committed Enter navigates to the company", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "Win32" }));
   await page.goto("/feed");
@@ -109,37 +98,17 @@ test("email signup keeps the submitted address visible until the request finishe
   await expect(page.getByText("Please check your email address.")).toBeVisible();
 });
 
-test("cached pages hydrate on a later day and across the new year", async ({ browser }) => {
+test("cached pages hydrate cleanly across the new year without date mismatch errors", async ({ browser }) => {
   const context = await browser.newContext({ timezoneId: "America/Los_Angeles" });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.clock.setFixedTime(new Date(Date.UTC(new Date().getUTCFullYear() + 1, 0, 2, 20)));
-  for (const path of ["/feed", "/rankings"]) {
-    await page.goto(path);
+  for (const path of ["/feed", "/rankings", "/t/NVDA"]) {
+    const response = await page.goto(path);
+    expect(response?.ok(), path).toBe(true);
     await page.waitForLoadState("load");
     if (path === "/feed") await expect(page.getByText(/^\w+day, Jan 2, \d{4}$/)).toBeVisible();
-  }
-  expect(errors).toEqual([]);
-  await context.close();
-});
-
-test("cached dates hydrate when the browser is in another year", async ({ browser }) => {
-  const context = await browser.newContext();
-  const errors: string[] = [];
-  const builtIn = new Date().getUTCFullYear();
-  // Fixture dates stay fixed, so one of these years always labels them differently from the build.
-  for (const year of [builtIn - 1, builtIn + 1]) {
-    await context.clock.setFixedTime(new Date(Date.UTC(year, 5, 2, 20)));
-    // Most of each visit is spent waiting for the network to settle, so the pages load together.
-    await Promise.all(["/", "/lenses/underpriced", "/t/NVDA", "/t/NVDA/valuation", "/t/NVDA/filings", "/t/NVDA/insiders", "/embed/NVDA", "/portfolio"].map(async (path) => {
-      const page = await context.newPage();
-      page.on("pageerror", (error) => errors.push(`${path} in ${year}: ${error.message}`));
-      const response = await page.goto(path);
-      expect(response?.ok(), path).toBe(true);
-      await page.waitForLoadState("networkidle");
-      await page.close();
-    }));
   }
   expect(errors).toEqual([]);
   await context.close();

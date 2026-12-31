@@ -315,3 +315,20 @@ test("listed-share, split, and filing-supplement registries record valid provena
     assert.ok(hasSourceUrl, `FILING_SUPPLEMENTS entry for CIK ${cik} must cite an HTTPS filing source`);
   }
 });
+
+test("every unit test gated on AMBER_TEST_POSTGRES_URL matches *-postgres.test.ts so CI runs it", () => {
+  const testDir = new URL(".", import.meta.url);
+  const violations: string[] = [];
+  for (const file of readdirSync(testDir)) {
+    if (!file.endsWith(".test.ts") || file.endsWith("-postgres.test.ts") || file === "docs-contracts.test.ts") continue;
+    const source = readFileSync(new URL(file, testDir), "utf8");
+    if (source.includes("skipWithoutPostgres") || source.includes("AMBER_TEST_POSTGRES_URL")) {
+      violations.push(file);
+    }
+  }
+  assert.deepEqual(
+    violations,
+    [],
+    `Postgres-gated unit tests must be named *-postgres.test.ts so CI runs them: ${violations.join(", ")}`
+  );
+});

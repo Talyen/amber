@@ -66,7 +66,7 @@ globalThis.fetch = async (input, options) => {
   } catch (error) {
     // Discard the connection on failure so an aborted transaction cannot leak.
     failed = true;
-    return Response.json({ message: error.message, code: error.code }, { status: 400 });
+    return Response.json({ message: error.message, code: error.code, constraint: error.constraint }, { status: 400 });
   } finally {
     client.release(failed);
   }

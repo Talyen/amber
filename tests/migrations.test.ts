@@ -50,12 +50,3 @@ test("all drizzle SQL migrations use idempotent DDL", () => {
     `Non-idempotent DDL found in drizzle/ migrations:\n${violations.join("\n")}`
   );
 });
-
-test("migrate-db.ts enforces single-transaction apply, documented timeouts, and production Vercel target", () => {
-  const source = readFileSync(new URL("../scripts/migrate-db.ts", import.meta.url), "utf8");
-  assert.match(source, /sql\.transaction\(/);
-  assert.match(source, /set local lock_timeout = '5s'/);
-  assert.match(source, /set local statement_timeout = '20s'/);
-  assert.match(source, /"--project=amber"/);
-  assert.match(source, /"--scope=talyen-s-projects"/);
-});

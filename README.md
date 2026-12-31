@@ -44,7 +44,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm test:python && pnpm build:fixtu
 
 - `pnpm test:python` runs filing-parser/valuation tests (requiring Python 3.11 with the `lxml`, `numpy`, `openpyxl` and `xlrd` versions pinned in [`checks.yml`](.github/workflows/checks.yml)) and the Python client tests in `clients/python/tests`.
 - `pnpm build:fixture` builds without `.env.local` database credentials, matching CI so prerendered pages align with the bundled test data.
-- Set `AMBER_TEST_POSTGRES_URL` to a disposable local Postgres instance to enable concurrency, share repair, seeder replay, authenticated API, and simulated Resend Sunday Signal tests (`AMBER_TEST_DIGEST_RESEND` defaults to `1` when set; pass `0` to test the unconfigured-sender path).
+- Set `AMBER_TEST_POSTGRES_URL` to a disposable local Postgres instance to enable concurrency, share repair, seeder replay, authenticated API, and simulated Resend Sunday Signal tests via `pnpm test:postgres` and `pnpm test:browser` (`AMBER_TEST_DIGEST_RESEND` defaults to `1` when set; pass `0` to test the unconfigured-sender path).
 
 ## Data coverage and valuations
 

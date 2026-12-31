@@ -148,7 +148,7 @@ jobs:
         run: >-
           .github/scripts/parallel.sh
           build="pnpm build:fixture"
-          postgres="node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/arena.test.ts tests/*-postgres.test.ts"
+          postgres="pnpm test:postgres"
       - name: Run browser and Resend tests
         run: pnpm test:browser
         env:

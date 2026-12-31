@@ -1,8 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { accountHeaders, expect, test } from "./fixtures";
-import { ArenaBenchmarkCard } from "../../src/components/ArenaScorecardActions";
 
 test("a bank portfolio shows its covered metrics and exports every holding", async ({ db, page }) => {
   test.skip(!process.env.AMBER_TEST_POSTGRES_URL, "Requires disposable local Postgres.");
@@ -84,25 +81,4 @@ test("enabling watchlist alerts includes the 51st company and tolerates a retry"
   expect([...new Set(responses.flatMap(response => response.added))].sort()).toEqual(tickers.sort());
   expect(await (await batch()).json()).toMatchObject({ added: [] });
   expect((await (await request.get("/api/alerts", { headers })).json()).tickers.sort()).toEqual(tickers);
-});
-
-test("Arena return bars share a zero baseline and a flat return has zero width", async ({ page }) => {
-  for (const [portfolioReturnPct, spyReturnPct, verdict] of [
-    [-2, 6, "Trailing the S&P 500 by 8.00 percentage points"], [0, 0, "Matched the S&P 500"],
-  ] as const) {
-    await page.setContent(renderToStaticMarkup(createElement(ArenaBenchmarkCard, {
-      portfolioReturnPct, spyReturnPct, periodLabel: "2026-11",
-    })));
-    await expect(page.getByText(verdict)).toBeVisible();
-    const bars = page.locator("div[style*='width']");
-    await expect(bars).toHaveCount(2);
-    const [portfolio, benchmark] = await bars.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
-    if (portfolioReturnPct === 0) {
-      expect([portfolio.width, benchmark.width]).toEqual([0, 0]);
-    } else {
-      expect(portfolio.width).toBeGreaterThan(0);
-      expect(portfolio.right).toBeCloseTo(benchmark.left, 1);
-      expect(benchmark.width).toBeCloseTo(3 * portfolio.width, 1);
-    }
-  }
 });

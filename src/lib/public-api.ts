@@ -47,7 +47,8 @@ export async function consumeQuota(
 ) {
   const now = Math.floor(Date.now() / 1000);
   const window = now - now % REST_WINDOW;
-  const ip = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for") : null;
+  const rawIp = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for") : null;
+  const ip = rawIp?.split(",")[0]?.trim() ?? null;
   const partition = ip && isIP(ip) ? ip : "local";
   const persistent = options?.persistent === true;
   const db = persistent ? getDb() : null;

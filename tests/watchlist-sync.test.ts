@@ -190,3 +190,19 @@ test("skips redundant watchlist reads while the synced session is still fresh", 
   await setImmediate();
   assert.deepEqual(fixture.snapshot().tickers, ["AAPL", "MSFT", "NVDA"]);
 });
+
+import { parseWatchlistRequest } from "../src/lib/watchlist-request.ts";
+
+test("rejects non-object watchlist requests and normalizes explicit, legacy, and batch edits", () => {
+  for (const body of [null, true, "AAPL", []]) {
+    assert.deepEqual(parseWatchlistRequest(body), { error: "Invalid JSON payload." });
+  }
+  assert.deepEqual(parseWatchlistRequest({ ticker: "AAPL", action: "delete" }), { error: "Invalid watchlist action." });
+  assert.deepEqual(parseWatchlistRequest({ ticker: {} }), { error: "Invalid ticker." });
+  assert.deepEqual(parseWatchlistRequest({ ticker: " aapl ", action: "remove" }), { ticker: "AAPL", action: "remove" });
+  assert.deepEqual(parseWatchlistRequest({ ticker: " brk.b " }), { ticker: "BRK.B", action: "toggle" });
+  const tickers = Array.from({ length: 32 }, (_, index) => `T${index}`);
+  assert.deepEqual(parseWatchlistRequest({ tickers: [" t0 ", null, "BAD SYMBOL", ...tickers] }), {
+    tickers: tickers.slice(0, 30),
+  });
+});

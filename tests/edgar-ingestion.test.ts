@@ -486,3 +486,30 @@ test("a 52/53-week year ending in early January keeps its own fiscal year", asyn
     ["FY21", 1000], ["FY22", 2000], ["FY23", 3000], ["FY24", 4000], ["FY25", 5000],
   ]);
 });
+
+import { extractProxyCompHighlights, stripHtmlToText } from "../scripts/ingest-proxy.ts";
+
+test("DEF 14A proxy extraction flags equity plan share-pool dilution without confusing buybacks or charters", () => {
+  const html = `
+    <html><body>
+      <h1>Proposal 3: Amendment to the 2020 Equity Incentive Plan</h1>
+      <p>We are asking stockholders to approve an amendment to our 2020 Equity Incentive Plan
+      to increase the number of shares reserved for issuance by 25,000,000 additional shares of common stock
+      to support ongoing employee stock-based compensation grants over the next three years.
+      Our Compensation Committee reviews burn rate and overhang annually.</p>
+    </body></html>
+  `;
+  const result = extractProxyCompHighlights(stripHtmlToText(html.repeat(3)), "ACME");
+  assert.ok(result);
+  assert.equal(result.materiality, "High");
+  assert.match(result.headline, /25,000,000/);
+
+  const plan = "For additional details on the 2020 Equity Incentive Plan, see page 40. ";
+  const padding = "The advisory vote to approve executive compensation appears on the ballot. ".repeat(6);
+  for (const request of [
+    "The board voted to authorize the repurchase of up to 50 million shares.",
+    "We ask holders to amend our certificate of incorporation to increase authorized common stock from 500,000,000 shares.",
+  ]) {
+    assert.equal(extractProxyCompHighlights(plan + request + padding, "ACME")?.materiality, "Medium", request);
+  }
+});

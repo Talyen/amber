@@ -52,3 +52,55 @@ test("a watchlist digest does not repeat signals from the previous digest", { sk
   assert.match(messages[0].html, /buyer after/i);
   assert.doesNotMatch(messages[0].html, /before/i);
 });
+
+test("watchlist digests apply filing preferences before limiting recent results", { skip: skipWithoutPostgres }, async (t) => {
+  const { client } = await createTestDatabase(t);
+  await client.query(readFixtureSchema());
+  await client.query(`
+    insert into "user" (id, name, email, email_verified)
+    values ('filing-digest-subscriber', 'Fixture Subscriber', 'filing-digest@example.test', true);
+    insert into companies (ticker, cik, name, exchange, sector, tagline, price, market_cap, cash_and_equiv, total_debt,
+      last_filing_type, last_filing_date, last_filing_period_end, last_filing_accession, default_dcf)
+    values ('AUDP', '1000001', 'Audit Corp', 'NASDAQ', 'Technology', '', 100, 1000, 0, 0, '10-Q',
+      (now() AT TIME ZONE 'UTC')::date::text, (now() AT TIME ZONE 'UTC')::date::text, 'x', '{}');
+    insert into user_watchlists (id, user_id, ticker)
+    values ('filing-digest-subscriber:AUDP', 'filing-digest-subscriber', 'AUDP');
+    insert into user_alert_preferences (user_id, watchlist_digest, include_filing_diffs,
+      include_form4_buys, include_form8k, include_valuation_triggers)
+    values ('filing-digest-subscriber', true, true, false, false, false);
+    insert into filing_diffs (id, ticker, filing_type, filing_date, accession_number, section,
+      category, materiality, headline, summary, prior_excerpt, current_excerpt, signal_note)
+    select 'digest-8k-' || n, 'AUDP', '8-K', (now() AT TIME ZONE 'UTC')::date::text,
+      'fixture', 'Item 2.02', 'Other', 'Medium', 'Company event ' || n, '', '', '', ''
+    from generate_series(1, 20) as n;
+    insert into filing_diffs (id, ticker, filing_type, filing_date, accession_number, section,
+      category, materiality, headline, summary, prior_excerpt, current_excerpt, signal_note)
+    values ('digest-eligible', 'AUDP', '10-Q', ((now() AT TIME ZONE 'UTC')::date - 1)::text,
+      'fixture', 'Item 2', 'Other', 'High', 'Quarterly filing belongs in digest', '', '', '', '');
+  `);
+
+  const originalNeonFetch = neonConfig.fetchFunction;
+  t.after(() => { neonConfig.fetchFunction = originalNeonFetch; });
+  neonConfig.fetchFunction = async (_url: string, options: RequestInit) => {
+    const { query, params } = JSON.parse(String(options.body));
+    const { rows, fields, command, rowCount } = await client.query({
+      text: query, values: params, rowMode: "array", types: { getTypeParser: () => (value: string) => value },
+    });
+    return Response.json({ rows, fields, command, rowCount });
+  };
+  const messages: Array<{ html: string }> = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    messages.push(JSON.parse(String(options.body)));
+    return new Response(null, { status: 200 });
+  });
+  await dispatchFilingAlerts({
+    databaseUrl: "postgresql://fixture:fixture@fixture.example/database", resendKey: "fixture", wait: async () => {},
+  });
+  await dispatchFilingAlerts({
+    databaseUrl: "postgresql://fixture:fixture@fixture.example/database", resendKey: "fixture", wait: async () => {},
+  });
+
+  assert.equal(messages.length, 1);
+  assert.match(messages[0].html, /Quarterly filing belongs in digest/);
+  assert.doesNotMatch(messages[0].html, /Company event/);
+});

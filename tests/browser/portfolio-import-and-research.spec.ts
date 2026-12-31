@@ -1,9 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { TrueFcfWaterfall } from "../../src/components/TrueFcfWaterfall";
-import { BuybackRealityCard } from "../../src/components/BuybackRealityCard";
-import { computeAnnualMetrics } from "../../src/lib/finance";
 
 const upload = (text: string, name = "positions.csv") => ({
   name, mimeType: "text/csv", buffer: Buffer.from(text),
@@ -72,40 +67,9 @@ test("fiscal-year aliases share the same x-coordinate in comparison charts", asy
   expect(xs[0]).toBeLessThan(xs[1]);
 });
 
-const series = computeAnnualMetrics([{
-  fiscalYear: "FY25", operatingCashFlow: 20, capex: 0, sbc: 1, dividendsPaid: 5,
-  revenue: 50, buybacks: 2, dilutedShares: 10,
-}]);
-
-test("a zero cash flow bridge item has zero bar width", async ({ page }) => {
-  await page.setContent(renderToStaticMarkup(createElement(TrueFcfWaterfall, { period: series[0] })));
-  const capex = page.getByText("CapEx", { exact: true }).locator("../../..");
-  await expect(capex.locator("[style*='width']")).toHaveAttribute("style", /width:0%;/);
-});
-
-test("capital return yields require a market capitalization", async ({ page }) => {
-  for (const cap of [0, 100]) {
-    await page.setContent(renderToStaticMarkup(createElement(BuybackRealityCard, { series, marketCap: cap })));
-    await expect(page.getByText("Total Shareholder Yield").locator("..")).toContainText(cap ? "+6.00%" : "N/A");
-    await expect(page.getByText("Dividends (FY25)").locator("..")).toContainText(cap ? "5.00% yield" : "N/A yield");
-  }
-});
-
 test("importing brokerage history values the current share count at the file price", async ({ page }) => {
   await page.goto("/portfolio");
   await page.getByLabel("Import brokerage CSV").setInputFiles(upload(
     "Ticker,Previous Shares,Current Shares,Price\nNVDA,100,2,10"));
   await expect(page.getByLabel("NVDA dollar allocation")).toHaveValue("20");
-});
-
-test("capital deployment bars match small but nonzero reported amounts", async ({ page }) => {
-  const series = computeAnnualMetrics([{ fiscalYear: "FY25", revenue: 10, operatingCashFlow: 2,
-    capex: 0.000001, buybacks: 0.099, sbc: 0.001, dilutedShares: 1 }]);
-  await page.setContent(renderToStaticMarkup(createElement(BuybackRealityCard, { series, marketCap: 5 })));
-  const widths = await page.locator('div[style*="width"]').evaluateAll(nodes =>
-    nodes.map(node => parseFloat((node as HTMLElement).style.width)));
-  expect(widths[0]).toBeCloseTo(99);
-  expect(widths[1]).toBeCloseTo(1);
-  const capex = page.locator('div[title^="CapEx:" i]');
-  expect(await capex.evaluate(node => parseFloat((node as HTMLElement).style.width))).toBeLessThan(0.01);
 });

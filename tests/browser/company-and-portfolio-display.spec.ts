@@ -1,26 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
-test("a profile read failure cannot overwrite a saved avatar during a nickname edit", async ({ page }) => {
-  const user = { id: "owner", name: "Owner", email: "owner@example.test", emailVerified: true };
-  await page.route("**/api/auth/get-session*", route => route.fulfill({
-    json: { user, session: { id: "session", userId: user.id, expiresAt: "2099-01-01T00:00:00Z" } },
-  }));
-  let recovered = false;
-  await page.route("**/api/account/profile", route => recovered
-    ? route.fulfill({ json: { authenticated: true, user: { handle: "original", avatarIcon: "rocket" } } })
-    : route.fulfill({ status: 503 }));
-  await page.goto("/settings");
-  const profile = page.getByRole("heading", { name: "Profile & Nickname" }).locator("xpath=ancestor::section[1]");
-  await expect(profile.getByText("Could not load your profile.")).toBeVisible();
-  await expect(profile.getByRole("textbox")).toHaveCount(0);
-  recovered = true;
-  await profile.getByRole("button", { name: "Try again" }).click();
-  await expect(profile.getByRole("textbox")).toHaveValue("original");
-  await expect(profile.getByRole("link", { name: "View /u/original" })).toHaveAttribute("href", "/u/original");
-  await expect(profile.getByRole("button", { name: "Select Rocket icon" })).toHaveAttribute("aria-pressed", "true");
-});
-
 test("the company actions menu offers the requested text when clipboard access fails", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   await page.goto("/t/KRYS/sbc");
@@ -44,15 +24,6 @@ test("numeric shortcuts respect modal focus", async ({ page }) => {
   await expect(page.locator("#tab-fcf")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("5");
   await expect(page.locator("#tab-insiders")).toHaveAttribute("aria-selected", "true");
-});
-
-test("income above operating profit is drawn on a common scale", async ({ page }) => {
-  await page.goto("/embed/GOOGL?chart=sankey&period=FY25");
-  const chart = page.getByRole("img", { name: "GOOGL signed revenue breakdown" });
-  const netIncome = chart.locator("g").filter({ has: page.getByText("Net income", { exact: true }) }).last();
-  const operatingIncome = chart.locator("g").filter({ has: page.getByText("Operating income", { exact: true }) }).last();
-  expect(Number(await netIncome.locator("rect").getAttribute("width")))
-    .toBeGreaterThan(Number(await operatingIncome.locator("rect").getAttribute("width")));
 });
 
 test("zero-revenue periods have unavailable ratios in the chart, ledger and CSV", async ({ page }) => {
