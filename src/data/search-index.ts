@@ -104,9 +104,10 @@ function toExploreValuation(value: OfficialValuation) {
 export function toExploreEntry({
   ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, salesGrowth, earningsGrowth, roic, highlights, trueFcf, trueFcfMargin,
   sbcPctRevenue, netDilutionCagr, impliedCagr, scenarioBasis, fairValue, fairValueUpsidePct, fairValueIssue,
-  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, officialValuation,
+  shareholderYieldPct, priceToTbv, rotcePct, priceToFfo, officialValuation, exchange,
 }: SearchIndexEntry) {
   return {
+    ...(exchange !== "NYSE" && exchange !== "NASDAQ" ? { global: true as const } : {}),
     ticker, name, sector, valuationBusiness, price, marketCap, revenue, revenueCagr, salesGrowth, earningsGrowth, roic, highlights, trueFcf, trueFcfMargin,
     sbcPctRevenue, netDilutionCagr, impliedCagr,
     scenarioBasis: { equityLensOnly: scenarioBasis.equityLensOnly },

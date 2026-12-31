@@ -662,6 +662,13 @@ input[type="range"].amber-range:focus-visible::-moz-range-thumb {
   .amber-table--list tbody td {
     display: none;
   }
+  /* Sector headings and the loading, failed and empty states span the whole row. */
+  .amber-table--list tbody td[colspan] {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: -0.75rem -1rem;
+  }
   .amber-table--list tbody td[data-gap],
   .amber-table--list tbody td[data-sorted="true"] {
     display: block;

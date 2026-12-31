@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bookmark, Check, ChevronDown, Layers, Link2, Sparkles, Trash2, X } from "lucide-react";
+import type { ExploreMarket } from "@/lib/explore-link";
 import type { SavedScreen } from "@/lib/saved-screens";
 
 export interface ScreenerPreset {
@@ -65,6 +66,7 @@ export const SCREENER_PRESETS: ScreenerPreset[] = [
 interface ExploreScreenerDrawerProps {
   sectors: string[];
   selectedSector: string;
+  selectedMarket: ExploreMarket;
   minFcfMargin: string;
   maxSbcPct: string;
   maxImplied: string;
@@ -82,6 +84,7 @@ interface ExploreScreenerDrawerProps {
   onDeleteScreen: (id: string) => Promise<void>;
   onApplySavedScreen: (screen: SavedScreen) => void;
   onChangeSector: (value: string) => void;
+  onChangeMarket: (value: ExploreMarket) => void;
   onChangeMinFcf: (value: string) => void;
   onChangeMaxSbc: (value: string) => void;
   onChangeMaxImplied: (value: string) => void;
@@ -100,6 +103,7 @@ interface ExploreScreenerDrawerProps {
 export function ExploreScreenerDrawer({
   sectors,
   selectedSector,
+  selectedMarket,
   minFcfMargin,
   maxSbcPct,
   maxImplied,
@@ -117,6 +121,7 @@ export function ExploreScreenerDrawer({
   onDeleteScreen,
   onApplySavedScreen,
   onChangeSector,
+  onChangeMarket,
   onChangeMinFcf,
   onChangeMaxSbc,
   onChangeMaxImplied,
@@ -160,6 +165,12 @@ export function ExploreScreenerDrawer({
   const activeChips: Array<{ label: string; onClear: () => void }> = [];
   if (selectedSector !== "All") {
     activeChips.push({ label: `Sector: ${selectedSector}`, onClear: () => onChangeSector("All") });
+  }
+  if (selectedMarket !== "All") {
+    activeChips.push({
+      label: `Market: ${selectedMarket === "US" ? "US exchanges" : "Global"}`,
+      onClear: () => onChangeMarket("All"),
+    });
   }
   if (minFcfMargin.trim()) {
     activeChips.push({ label: `True FCF >= ${minFcfMargin}%`, onClear: () => onChangeMinFcf("") });
@@ -292,7 +303,7 @@ export function ExploreScreenerDrawer({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
         <label className="col-span-2 block sm:col-span-1">
           <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
             Sector
@@ -307,6 +318,21 @@ export function ExploreScreenerDrawer({
                 {s === "All" ? "All Sectors" : s}
               </option>
             ))}
+          </select>
+        </label>
+
+        <label className="block">
+          <span className="mb-1 block text-2xs font-medium text-[var(--text-secondary)]">
+            Market
+          </span>
+          <select
+            value={selectedMarket}
+            onChange={(e) => onChangeMarket(e.target.value as ExploreMarket)}
+            className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-0 text-xs leading-normal text-[var(--text-primary)] focus:border-[var(--amber-border)] focus:outline-none"
+          >
+            <option value="All">All markets</option>
+            <option value="US">US exchanges</option>
+            <option value="Global">Global</option>
           </select>
         </label>
 

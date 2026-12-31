@@ -57,7 +57,7 @@ import {
 } from "@/lib/insights";
 
 import { featuredTickers } from "@/lib/financial-trends";
-import { readExploreLink, writeExploreLink } from "@/lib/explore-link";
+import { readExploreLink, writeExploreLink, type ExploreMarket } from "@/lib/explore-link";
 
 type SortKey = IndexSortKey;
 
@@ -282,6 +282,7 @@ export function SignalIndex({
   }
   const [filter, setFilter] = useState("");
   const [selectedSector, setSelectedSector] = useState<string>("All");
+  const [selectedMarket, setSelectedMarket] = useState<ExploreMarket>("All");
   const [activeLensId, setActiveLensId] = useState<string | null>(
     initialLens?.id ?? null
   );
@@ -413,6 +414,7 @@ export function SignalIndex({
       );
       setActiveLensId(state.lensId);
       setSelectedSector(state.sector);
+      setSelectedMarket(state.market);
       setGroupBySector(state.groupBySector);
       setSortKey(state.sortKey);
       setSortDir(state.sortDir);
@@ -439,7 +441,8 @@ export function SignalIndex({
             state.pffo ||
             state.irr ||
             state.groupBySector ||
-            state.sector !== "All"
+            state.sector !== "All" ||
+            state.market !== "All"
         )
       );
       setHydratedLens(initialLens?.id ?? null);
@@ -461,6 +464,7 @@ export function SignalIndex({
     (maxPffo.trim() ? 1 : 0) +
     (minThesisIrr.trim() ? 1 : 0) +
     (selectedSector !== "All" ? 1 : 0) +
+    (selectedMarket !== "All" ? 1 : 0) +
     (groupBySector ? 1 : 0);
 
   const hasCustomScreen = activeFilterCount > 0;
@@ -472,6 +476,7 @@ export function SignalIndex({
     const url = new URL(window.location.href);
     writeExploreLink(url.searchParams, {
       sector: selectedSector,
+      market: selectedMarket,
       groupBySector,
       sortKey,
       sortDir,
@@ -505,6 +510,7 @@ export function SignalIndex({
     maxPffo,
     minThesisIrr,
     selectedSector,
+    selectedMarket,
     sortKey,
     sortDir,
   ]);
@@ -608,6 +614,11 @@ export function SignalIndex({
       if (watchlistOnly && !watchlist.has(c.ticker)) return false;
       if (activeLens && !activeLens.filter(c, lensCtx)) return false;
       if (selectedSector !== "All" && c.sector !== selectedSector) return false;
+      if (selectedMarket !== "All") {
+        const isGlobal = "global" in c && c.global === true;
+        if (selectedMarket === "US" && isGlobal) return false;
+        if (selectedMarket === "Global" && !isGlobal) return false;
+      }
       if (minFcfVal !== null && Number.isFinite(minFcfVal) && (c.scenarioBasis.equityLensOnly || c.trueFcfMargin < minFcfVal)) return false;
       if (maxSbcVal !== null && Number.isFinite(maxSbcVal) && c.sbcPctRevenue > maxSbcVal) return false;
       if (maxImpVal !== null && Number.isFinite(maxImpVal) && (c.impliedCagr === null || c.impliedCagr > maxImpVal)) return false;
@@ -656,6 +667,7 @@ export function SignalIndex({
     entries,
     filter,
     selectedSector,
+    selectedMarket,
     activeLens,
     watchlistOnly,
     watchlist,
@@ -1203,6 +1215,7 @@ export function SignalIndex({
               key={sessionUserId ?? "guest"}
               sectors={sectors}
               selectedSector={selectedSector}
+              selectedMarket={selectedMarket}
               minFcfMargin={minFcfMargin}
               maxSbcPct={maxSbcPct}
               maxImplied={maxImplied}
@@ -1221,6 +1234,7 @@ export function SignalIndex({
                   view: { lens: activeLensId ?? "all", sort: sortKey, dir: sortDir, query: filter, watchlist: watchlistOnly },
                   ...(groupBySector ? { group: "sector" as const } : {}),
                   ...(selectedSector !== "All" ? { sector: selectedSector } : {}),
+                  ...(selectedMarket !== "All" ? { market: selectedMarket } : {}),
                   ...(minFcfMargin.trim() ? { fcf: minFcfMargin.trim() } : {}),
                   ...(maxSbcPct.trim() ? { sbc: maxSbcPct.trim() } : {}),
                   ...(maxImplied.trim() ? { imp: maxImplied.trim() } : {}),
@@ -1283,6 +1297,7 @@ export function SignalIndex({
                   setWatchlistOnly(view.watchlist);
                 }
                 setSelectedSector(screen.filters.sector ?? "All");
+                setSelectedMarket(screen.filters.market ?? "All");
                 setGroupBySector(screen.filters.group === "sector");
                 setMinFcfMargin(screen.filters.fcf ?? "");
                 setMaxSbcPct(screen.filters.sbc ?? "");
@@ -1298,6 +1313,10 @@ export function SignalIndex({
               }}
               onChangeSector={(value) => {
                 setSelectedSector(value);
+                setVisibleLimit(30);
+              }}
+              onChangeMarket={(value) => {
+                setSelectedMarket(value);
                 setVisibleLimit(30);
               }}
               onChangeMinFcf={(value) => {
@@ -1343,6 +1362,7 @@ export function SignalIndex({
               onToggleGroupBySector={() => setGroupBySector((prev) => !prev)}
               onApplyPreset={(preset) => {
                 setSelectedSector(preset.values.sector ?? "All");
+                setSelectedMarket("All");
                 setMinFcfMargin(preset.values.fcf ?? "");
                 setMaxSbcPct(preset.values.sbc ?? "");
                 setMaxImplied(preset.values.imp ?? "");
@@ -1357,6 +1377,7 @@ export function SignalIndex({
               }}
               onResetAll={() => {
                 setSelectedSector("All");
+                setSelectedMarket("All");
                 setGroupBySector(false);
                 setMinFcfMargin("");
                 setMaxSbcPct("");
@@ -1472,6 +1493,7 @@ export function SignalIndex({
                           setWatchlistOnly(false);
                           selectLens(null);
                           setSelectedSector("All");
+                          setSelectedMarket("All");
                           setGroupBySector(false);
                           setMinFcfMargin("");
                           setMaxSbcPct("");

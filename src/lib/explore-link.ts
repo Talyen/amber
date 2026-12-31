@@ -16,6 +16,12 @@ const numericFilters = [
   "irr",
 ] as const;
 
+export type ExploreMarket = "All" | "US" | "Global";
+
+export function exploreMarket(value: string | null | undefined): ExploreMarket {
+  return value === "US" || value === "Global" ? value : "All";
+}
+
 export function exploreSortDefaults(lens: LensSort | null) {
   return {
     sortKey: lens?.defaultSortKey ?? "marketCap",
@@ -41,6 +47,7 @@ export function readExploreLink(
     lensId: lens?.id ?? null,
     groupBySector: params.get("group") === "sector",
     sector,
+    market: exploreMarket(params.get("market")),
     sortKey: sortKey ?? defaultKey,
     // Older links omitted the direction when it was descending.
     sortDir: direction === "asc" || direction === "desc" ? direction : sortKey ? "desc" : defaultDir,
@@ -66,6 +73,7 @@ export function writeExploreLink(
   params: URLSearchParams,
   state: Partial<Record<typeof numericFilters[number], string>> & {
     sector: string;
+    market?: ExploreMarket;
     groupBySector?: boolean;
     sortKey: IndexSortKey;
     sortDir: SortDirection;
@@ -81,6 +89,7 @@ export function writeExploreLink(
   for (const key of numericFilters) set(key, numericFilter(state[key] ?? null));
   set("group", state.groupBySector ? "sector" : "");
   set("sector", state.sector === "All" ? "" : state.sector);
+  set("market", !state.market || state.market === "All" ? "" : state.market);
   const defaults = exploreSortDefaults(lens);
   const customSort = state.sortKey !== defaults.sortKey || state.sortDir !== defaults.sortDir;
   set("sort", customSort ? state.sortKey : "");

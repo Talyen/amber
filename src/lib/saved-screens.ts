@@ -10,7 +10,7 @@ export interface SavedScreen {
   updatedAt: string;
 }
 
-const FILTER_KEYS: Array<Exclude<keyof SavedScreenFiltersJson, "group" | "view">> = [
+const FILTER_KEYS: Array<Exclude<keyof SavedScreenFiltersJson, "group" | "view" | "market">> = [
   "sector",
   "fcf",
   "sbc",
@@ -28,6 +28,7 @@ export function normalizeSavedScreenFilters(raw: unknown): SavedScreenFiltersJso
   if (!raw || typeof raw !== "object") return {};
   const obj = raw as Record<string, unknown>;
   const out: SavedScreenFiltersJson = obj.group === "sector" ? { group: "sector" } : {};
+  if (obj.market === "US" || obj.market === "Global") out.market = obj.market;
   if (obj.view && typeof obj.view === "object") {
     const view = obj.view as Record<string, unknown>;
     if (typeof view.lens === "string" && view.lens.length <= 64 &&

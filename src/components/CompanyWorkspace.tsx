@@ -139,7 +139,10 @@ export function CompanyWorkspace({
   officialValuation,
   afterTabs,
 }: CompanyWorkspaceProps) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
+  const isSecCompany = company.lastFiling.type !== "Annual" && Boolean(company.cik);
+  const [activeTab, setActiveTab] = useState<ActiveTab>(
+    !isSecCompany && (initialTab === "diffs" || initialTab === "insiders") ? "overview" : initialTab
+  );
   const [valuationMode, setValuationMode] = useState<"scenario" | "reverse">("scenario");
   const [builderOpen, setBuilderOpen] = useState(false);
   const [fcfCadence, setFcfCadence] = useState<"annual" | "quarterly">("annual");
@@ -211,9 +214,8 @@ export function CompanyWorkspace({
       if (
         tabParam === "overview" ||
         tabParam === "dcf" ||
-        tabParam === "diffs" ||
         tabParam === "fcf" ||
-        tabParam === "insiders"
+        (isSecCompany && (tabParam === "diffs" || tabParam === "insiders"))
       ) {
         setActiveTab(tabParam);
       } else if (model) {
@@ -224,7 +226,7 @@ export function CompanyWorkspace({
     return () => {
       active = false;
     };
-  }, []);
+  }, [isSecCompany]);
 
   // Commit the shareable URL before the selected tab can be painted or reloaded.
   useLayoutEffect(() => {
@@ -253,12 +255,12 @@ export function CompanyWorkspace({
       if (e.key === "1") setActiveTab("overview");
       else if (e.key === "2") setActiveTab("fcf");
       else if (e.key === "3") setActiveTab("dcf");
-      else if (e.key === "4") setActiveTab("diffs");
-      else if (e.key === "5") setActiveTab("insiders");
+      else if (isSecCompany && e.key === "4") setActiveTab("diffs");
+      else if (isSecCompany && e.key === "5") setActiveTab("insiders");
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [isSecCompany]);
 
   // Load @microsoft/focusgroup-polyfill only when native focusgroup is unsupported
   useEffect(() => {
@@ -377,18 +379,22 @@ export function CompanyWorkspace({
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "fcf", label: isFinancialInstitution ? "SBC & dilution" : "Cash & dilution", icon: Banknote },
     { id: "dcf", label: "Valuation", icon: Calculator },
-    {
-      id: "diffs",
-      label: "Filing diffs",
-      icon: FileDiff,
-      badge: String(company.filingDiffs.length),
-    },
-    {
-      id: "insiders",
-      label: "Insiders",
-      icon: UserCheck,
-      badge: insiderTrades.length > 0 ? String(insiderTrades.length) : undefined,
-    },
+    ...(isSecCompany
+      ? [
+          {
+            id: "diffs" as const,
+            label: "Filing diffs",
+            icon: FileDiff,
+            badge: String(company.filingDiffs.length),
+          },
+          {
+            id: "insiders" as const,
+            label: "Insiders",
+            icon: UserCheck,
+            badge: insiderTrades.length > 0 ? String(insiderTrades.length) : undefined,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -440,7 +446,7 @@ export function CompanyWorkspace({
                 <span className="max-sm:hidden">{isStarred ? "Following" : "Follow"}</span>
               </button>
 
-              <FilingAlertModal ticker={company.ticker} companyName={company.name} compactLabel />
+              {isSecCompany && <FilingAlertModal ticker={company.ticker} companyName={company.name} compactLabel />}
 
               <Link
                 prefetch={false}

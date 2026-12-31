@@ -160,3 +160,13 @@ test("an empty company list cannot replace holdings with a partial CSV import", 
   await upload.setInputFiles(file);
   await expect(page.getByRole("slider", { name: "JPM relative weight" })).toHaveValue("20");
 });
+
+test("a shared market filter restores on a phone and its empty result can be reset", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/?market=Global");
+  await expect(page.getByRole("combobox", { name: "Market" })).toHaveValue("Global");
+  await expect(page.getByText("No companies match the active filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(page).not.toHaveURL(/market=/);
+  await expect(page.getByRole("link", { name: /AAPL/ }).first()).toBeVisible();
+});

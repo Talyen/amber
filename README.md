@@ -8,7 +8,7 @@ See [Designing Amber](docs/DESIGN.md) for product and chart principles, and [Wee
 
 | Surface | What it does |
 | --- | --- |
-| **Explore (`/`)** | Screens 700+ Nasdaq and NYSE companies by True FCF margin, SBC burden, 4-year net dilution, implied 10-year revenue growth, and curated lenses (Cash Machines, Buybacks, Underpriced, Rule of 40, High SBC, Insider Buys, Material Events) with a composable screener drawer. |
+| **Explore (`/`)** | Screens 700+ Nasdaq and NYSE companies by True FCF margin, SBC burden, 4-year net dilution, implied 10-year revenue growth, and curated lenses (Cash Machines, Buybacks, Underpriced, Rule of 40, High SBC, Insider Buys, Material Events) with a composable screener drawer that also filters by sector and by US or global listing. |
 | **Company Workspace (`/t/[ticker]`)** | True FCF (FCF minus SBC), diluted share history, revenue Sankeys, True FCF waterfalls, Price vs. Fundamentals charts, sector-native metrics (Bank/Insurer P/TBV and ROTCE/ROE; REIT P/FFO), client-side Reverse DCF and 5-year Scenario Builder with account-synced Saved Theses, plus 10-K/10-Q prose diffs, 8-K events, and Form 4 insider buys with email alerts. |
 | **Signal Feed (`/feed`)** | Prioritized stream of 10-K/10-Q diffs, 8-K events, Form 4 insider trades, and market news, filterable by ticker or watchlist. |
 | **Compare & Portfolio (`/compare`, `/portfolio`)** | Side-by-side multi-company comparisons with indexed 5-year charts and shareable URLs, plus weight- or dollar-based portfolio analysis showing aggregate priced-in growth, True FCF quality, SBC drag, sector concentration, and weighted thesis returns. |

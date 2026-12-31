@@ -461,6 +461,7 @@ export interface SavedScreenFiltersJson {
   };
   group?: "sector";
   sector?: string;
+  market?: "US" | "Global";
   fcf?: string;
   sbc?: string;
   imp?: string;

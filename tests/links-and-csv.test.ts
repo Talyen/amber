@@ -42,6 +42,7 @@ test("Explore links round-trip lens, sort, market cap, and sector-native filters
   const params = new URLSearchParams("source=shared");
   writeExploreLink(params, {
     sector: "Semiconductors",
+    market: "Global",
     sortKey: "marketCap",
     sortDir: "desc",
     fcf: " 20 ",
@@ -59,6 +60,7 @@ test("Explore links round-trip lens, sort, market cap, and sector-native filters
     lensId: buybacks.id,
     groupBySector: false,
     sector: "Semiconductors",
+    market: "Global",
     sortKey: "marketCap",
     sortDir: "desc",
     fcf: "20",
@@ -74,11 +76,12 @@ test("Explore links round-trip lens, sort, market cap, and sector-native filters
   });
   assert.equal(params.get("source"), "shared");
 
-  const legacy = new URLSearchParams("sort=trueFcf&sector=Missing&fcf=garbage");
+  const legacy = new URLSearchParams("sort=trueFcf&sector=Missing&market=Mars&fcf=garbage");
   const state = readExploreLink(legacy, buybacks, [buybacks], ["Semiconductors"], exploreSortKeys);
   assert.equal(state.sortKey, "trueFcf");
   assert.equal(state.sortDir, "desc");
   assert.equal(state.sector, "All");
+  assert.equal(state.market, "All");
   assert.equal(state.fcf, "");
 
   writeExploreLink(legacy, { ...state, sortKey: "marketCap" }, null, buybacks);
