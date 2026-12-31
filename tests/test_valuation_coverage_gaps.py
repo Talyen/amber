@@ -118,6 +118,57 @@ class ReviewedNonoperatingLine(unittest.TestCase):
         self.assertEqual(self.run_issuer(51143, other=-300), [])
 
 
+class MissingCompanyFactsInstanceFallback(unittest.TestCase):
+    filing = {"accession": "0000745732-26-000050", "filed": "2026-12-07", "form": "10-Q", "periodEnd": "2026-10-31"}
+
+    def instance(self, op_extra=""):
+        return (
+            '<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:us-gaap="http://fasb.org/us-gaap/2025">'
+            '<context id="c1"><entity><identifier>0000745732</identifier></entity>'
+            '<period><startDate>2026-08-02</startDate><endDate>2026-10-31</endDate></period></context>'
+            '<context id="c0"><entity><identifier>0000745732</identifier></entity>'
+            '<period><startDate>2025-08-03</startDate><endDate>2025-11-01</endDate></period></context>'
+            '<context id="i1"><entity><identifier>0000745732</identifier></entity>'
+            '<period><instant>2026-10-31</instant></period></context>'
+            '<unit id="usd"><measure>iso4217:USD</measure></unit>'
+            '<unit id="sh"><measure>shares</measure></unit>'
+            '<us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax contextRef="c1" unitRef="usd" decimals="-3">6255954000</us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax>'
+            '<us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax contextRef="c0" unitRef="usd" decimals="-3">5600000000</us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax>'
+            '<us-gaap:OperatingIncomeLoss contextRef="c1" unitRef="usd" decimals="-3">766787000</us-gaap:OperatingIncomeLoss>'
+            f'{op_extra}'
+            '<us-gaap:OperatingIncomeLoss contextRef="c0" unitRef="usd" decimals="-3">648498000</us-gaap:OperatingIncomeLoss>'
+            '<us-gaap:NetIncomeLoss contextRef="c1" unitRef="usd" decimals="-3">606321000</us-gaap:NetIncomeLoss>'
+            '<us-gaap:Assets contextRef="i1" unitRef="usd" decimals="-3">15000000000</us-gaap:Assets>'
+            '<us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding contextRef="c1" unitRef="sh" decimals="-3">325000000</us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding>'
+            '<us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding contextRef="c0" unitRef="sh" decimals="-3">330000000</us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding>'
+            '</xbrl>'
+        ).encode()
+
+    def test_missing_accession_is_recovered_from_verified_instance(self):
+        prior_only = {"OperatingIncomeLoss": {"units": {"USD": [
+            {"accn": "0000745732-26-000041", "filed": "2026-09-01", "start": "2026-05-03", "end": "2026-08-01", "val": 1103618000}
+        ]}}}
+        merged, used = RECONCILE["merge_missing_accession_facts"](prior_only, self.instance(), "0000745732", self.filing)
+        self.assertTrue(used)
+        current_ops = [r["val"] for r in merged["OperatingIncomeLoss"]["units"]["USD"]
+                       if r["accn"] == self.filing["accession"] and r["end"] == "2026-10-31"]
+        self.assertEqual(current_ops, [766787000.0])
+        self.assertEqual(merged["Assets"]["units"]["USD"][0]["val"], 15000000000.0)
+        self.assertEqual(len(merged["WeightedAverageNumberOfDilutedSharesOutstanding"]["units"]["shares"]), 2)
+
+    def test_present_accession_is_not_overwritten_and_conflicts_fail_closed(self):
+        present = {"OperatingIncomeLoss": {"units": {"USD": [
+            {"accn": self.filing["accession"], "filed": "2026-12-07", "start": "2026-08-02", "end": "2026-10-31", "val": 700000000}
+        ]}}}
+        merged, used = RECONCILE["merge_missing_accession_facts"](present, self.instance(), "0000745732", self.filing)
+        self.assertFalse(used)
+        self.assertEqual(merged, present)
+        conflict = self.instance('<us-gaap:OperatingIncomeLoss contextRef="c1" unitRef="usd" decimals="-3">799000000</us-gaap:OperatingIncomeLoss>')
+        tree = RECONCILE["instance_us_gaap_fact_tree"](conflict, "0000745732", self.filing)
+        current_ops = [r for r in tree.get("OperatingIncomeLoss", {}).get("units", {}).get("USD", []) if r["end"] == "2026-10-31"]
+        self.assertEqual(current_ops, [])
+
+
 class LiveCikResolution(unittest.TestCase):
     def test_reorganized_issuer_adopts_unique_sec_directory_cik(self):
         universe = runpy.run_path(str(SCRIPTS / "valuation-universe-public.py"))

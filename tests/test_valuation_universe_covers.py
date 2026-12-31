@@ -19,9 +19,10 @@ FILING = {"periodEnd": "2023-07-01", "acceptedAt": "2023-08-03T21:00:00+00:00",
           "accession": "0000000001-23-000001"}
 
 
-def cover(other_title="5% Senior Notes due 2028", other_ticker="EXM28"):
+def cover(other_title="5% Senior Notes due 2028", other_ticker="EXM28", registrant="Example Inc."):
     return f'''<xbrl>
       <EntityCentralIndexKey>{ISSUER}</EntityCentralIndexKey><DocumentPeriodEndDate>2023-07-01</DocumentPeriodEndDate>
+      <EntityRegistrantName>{registrant}</EntityRegistrantName>
       <context id="common"><entity><identifier>{ISSUER}</identifier></entity></context>
       <context id="other"><entity><identifier>{ISSUER}</identifier></entity></context>
       <context id="shares"><entity><identifier>{ISSUER}</identifier></entity><period><instant>2023-07-15</instant></period></context>
@@ -53,7 +54,15 @@ class CoverQualificationTest(unittest.TestCase):
             return result
 
     def test_common_shares_and_explicit_debt_are_eligible(self):
-        self.assertEqual(self.check(cover())["accession"], FILING["accession"])
+        for title in (
+            "5% Senior Notes due 2028",
+            "Example Inc. 0.800% Global Notes due March 4, 2030",
+            "Example\xa0Inc. Floating Rate Global Notes due September 16, 2027",
+            "2017 Series E 5.25% Junior Subordinated Debentures due 2077",
+            "5.75% Junior Subordinated Notes Due 2079, $25 par value",
+        ):
+            with self.subTest(title=title):
+                self.assertEqual(self.check(cover(title))["accession"], FILING["accession"])
 
     def test_preferred_shares_are_distinct_from_the_direct_common_class(self):
         for title in ("6.5% Series D mandatory convertible preferred stock",
@@ -63,6 +72,8 @@ class CoverQualificationTest(unittest.TestCase):
 
     def test_second_common_class_and_ambiguous_securities_are_withheld(self):
         for title in ("Class B common stock", "Convertible notes due 2028",
+                      "2.0% Exchangeable Subordinated Debentures due 2029",
+                      "Other Corp. 5% Senior Notes due 2028",
                       "Preferred stock and common stock warrants", "Corporate units"):
             with self.subTest(title=title):
                 self.assertIsNone(self.check(cover(title)))

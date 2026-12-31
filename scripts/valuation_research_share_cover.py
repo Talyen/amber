@@ -45,10 +45,12 @@ def one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred=Fa
     """Allow other 12(b) securities only when each is explicitly nonconvertible debt."""
     if by_context is None:
         by_context = {node.get("id"): node for node in doc.findall("{*}context")}
+    registrants = {re.sub(r"\s+", " ", (node.text or "")).strip()
+                   for node in doc.findall("{*}EntityRegistrantName") if (node.text or "").strip()}
     securities = {}
     for field in ("Security12bTitle", "TradingSymbol", "SecurityExchangeName"):
         for node in doc.findall("{*}" + field):
-            context_id, value = node.get("contextRef"), (node.text or "").strip()
+            context_id, value = node.get("contextRef"), re.sub(r"\s+", " ", (node.text or "")).strip()
             context = by_context.get(context_id)
             if not context_id or not value or context is None or context.findtext("{*}entity/{*}identifier") != issuer:
                 return False
@@ -70,13 +72,22 @@ def one_common_class_with_debt(doc, issuer, ticker, exchange, allow_preferred=Fa
             # Diluted common-share financials and the independent capitalization
             # check are still required by the valuation pipeline.
             continue
-        elif not re.fullmatch(
-                r"\s*(?:[0-9]+(?:\.[0-9]+)?%\s+)?(?:(?:senior|junior|subordinated|guaranteed|global)\s+)*"
-                r"(?:notes?|debentures?|bonds?)\s+due\s+"
-                r"(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+)?"
-                r"(?:[0-9]{1,2},\s*)?[0-9]{4}\s*",
-                title, re.I):
-            return False
+        else:
+            debt_title = title
+            for registrant in registrants:
+                if debt_title.lower().startswith(registrant.lower() + " "):
+                    debt_title = debt_title[len(registrant):].strip()
+                    break
+            if not re.fullmatch(
+                    r"(?:(?:[0-9]{4}\s+)?series\s+[a-z0-9-]+\s+)?"
+                    r"(?:(?:[0-9]+(?:\.[0-9]+)?%|floating\s+rate)\s+)?"
+                    r"(?:(?:senior|junior|subordinated|guaranteed|global)\s+)*"
+                    r"(?:notes?|debentures?|bonds?)\s+due\s+"
+                    r"(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+)?"
+                    r"(?:[0-9]{1,2},\s*)?[0-9]{4}"
+                    r"(?:\s*,\s*\$[0-9]+(?:\.[0-9]+)?\s+par\s+value)?",
+                    debt_title, re.I):
+                return False
     return common == [(ticker, exchange)]
 
 

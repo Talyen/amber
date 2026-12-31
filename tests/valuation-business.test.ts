@@ -39,6 +39,12 @@ test("reported utility recovery and financing balances require compatible filing
   assert.equal(getValuationBusiness({ ...company, businessFacts: liabilitiesOnly }), "operating");
   assert.equal(getValuationBusiness({ ...company, businessFacts: recovery }), "regulated-utility");
 
+  const custodialOnly = extractValuationBusinessFacts({ "us-gaap": {
+    Assets, FundsHeldForClients: usd(400), CustomerFunds: usd(300),
+  } }, 7372, filing);
+  assert.equal(custodialOnly?.financingExposure, undefined);
+  assert.equal(getValuationBusiness({ ...company, businessFacts: custodialOnly }), "operating");
+
   const observed = extractValuationBusinessFacts({ "us-gaap": {
     Assets, NotesReceivableNet: usd(200),
     FinancingReceivableRecordedInvestmentNetNoncurrent: {

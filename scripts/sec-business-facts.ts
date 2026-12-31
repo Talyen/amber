@@ -27,7 +27,6 @@ const financingTagGroups = [
   ["FinancingReceivableBeforeAllowanceForCreditLossAndFee"],
   ["LoansAndLeasesReceivableNetOfDeferredIncome", "LoansAndLeasesReceivableNetReportedAmount"],
   ["LoansAndAdvancesToCustomers"],
-  ["FundsHeldForClients"], ["CustomerFunds"], ["FundsPayableToCustomers"],
 ];
 
 interface Balances {

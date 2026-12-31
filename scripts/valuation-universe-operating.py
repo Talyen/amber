@@ -212,8 +212,11 @@ def qualify(packets, previous=None):
                         continue
                     cover["preferredClaimEvidence"] = preferred
                 calculation, instance, calculation_source = CALCULATIONS["verified_calculation"](packet, manifest, row, filing)
+                tree, from_instance = RECONCILE["merge_missing_accession_facts"](tree, instance, cik, filing)
                 periods, shares, net, exposure, operating_source = RECONCILE["filing_inputs_with_reconciled_operating_income"](
                     CURRENT, tree, filing, formation, calculation, instance, cik)
+                if from_instance and periods is not None and operating_source is None:
+                    operating_source = {"method": "filing-instance-us-gaap", "tags": [periods["revenueTag"], "OperatingIncomeLoss"]}
                 if operating_source:
                     operating_source["filingEvidence"] = calculation_source
                 if periods and not shares and instance:

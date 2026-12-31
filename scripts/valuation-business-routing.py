@@ -6,8 +6,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 FINANCE = ("FinancingReceivableRecordedInvestmentNet", "FinancingReceivableRecordedInvestmentNetCurrent",
-           "FinancingReceivableRecordedInvestmentNetNoncurrent", "FinanceReceivablesNetCurrent",
-           "FundsHeldForClients", "CustomerFunds", "FundsPayableToCustomers")
+           "FinancingReceivableRecordedInvestmentNetNoncurrent", "FinanceReceivablesNetCurrent")
 
 
 def route_companies(companies):

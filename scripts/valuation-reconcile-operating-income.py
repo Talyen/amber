@@ -13,6 +13,7 @@ PRETAX = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsN
 NONOPERATING = "NonoperatingIncomeExpense"
 OTHER_NONOPERATING = "OtherNonoperatingIncomeExpense"
 INTEREST_INCOME = "InvestmentIncomeInterest"
+INVESTMENT_INCOME_NET = "InvestmentIncomeNet"
 INTEREST_EXPENSE = "InterestExpenseNonoperating"
 INTEREST_INCOME_OTHER = "InterestIncomeOther"
 EXPENSE = "InterestExpense"
@@ -34,6 +35,10 @@ RECIPES = (
         (PRETAX, 1), (OTHER_NONOPERATING, -1), (NET_INTEREST, -1),
     )),
     ("pretax-less-net-interest", ((PRETAX, 1), (NET_INTEREST_REVENUE, -1))),
+    ("pretax-less-other-and-interest", (
+        (PRETAX, 1), (OTHER_NONOPERATING, -1), (INTEREST_INCOME, -1), (EXPENSE, 1),
+    )),
+    ("pretax-less-investment-income-net", ((PRETAX, 1), (INVESTMENT_INCOME_NET, -1))),
     ("pretax-less-net-nonoperating-plus-interest", (
         (PRETAX, 1), (NONOPERATING, -1), (EXPENSE, 1),
     )),
@@ -354,10 +359,101 @@ def reconcile_recipe(fact_tree, filing, terms):
     return facts
 
 
+def instance_us_gaap_fact_tree(instance, issuer, filing):
+    """Build a us-gaap fact tree from a verified filing instance when Company Facts omits the accession."""
+    try:
+        parser = ElementTree.iterparse(BytesIO(instance), events=("start-ns",))
+        namespaces = dict(binding for _, binding in parser)
+        document = parser.root
+    except (ElementTree.ParseError, TypeError):
+        return {}
+    contexts = {}
+    for context in document.findall("{*}context"):
+        identifier = context.findtext("{*}entity/{*}identifier")
+        if (not identifier or not identifier.isdigit() or int(identifier) != int(issuer)
+                or context.find("{*}entity/{*}segment") is not None
+                or context.find("{*}scenario") is not None):
+            continue
+        start = context.findtext("{*}period/{*}startDate")
+        end = context.findtext("{*}period/{*}endDate")
+        instant = context.findtext("{*}period/{*}instant")
+        if start and end:
+            contexts[context.get("id")] = ("duration", start, end)
+        elif instant:
+            contexts[context.get("id")] = ("instant", None, instant)
+    units = {}
+    for unit in document.findall("{*}unit"):
+        measure = (unit.findtext("{*}measure") or "").split(":")[-1]
+        if measure in ("USD", "shares"):
+            units[unit.get("id")] = measure
+    prefixes = {uri: prefix for prefix, uri in namespaces.items()}
+    grouped = defaultdict(set)
+    for item in document:
+        ctx = contexts.get(item.get("contextRef"))
+        unit = units.get(item.get("unitRef"))
+        if not ctx or not unit or not item.text or not item.tag.startswith("{"):
+            continue
+        uri, local = item.tag[1:].split("}", 1)
+        if prefixes.get(uri) != "us-gaap":
+            continue
+        try:
+            value = float(item.text)
+            decimals = item.get("decimals")
+            rounding = 0 if decimals in (None, "INF") else 0.5 * 10 ** (-int(decimals))
+        except (ValueError, OverflowError):
+            continue
+        grouped[(local, unit, ctx[1], ctx[2])].add((value, rounding))
+    tree = {}
+    for (local, unit, start, end), values in grouped.items():
+        selected = unique_reported_value(values)
+        if selected is None:
+            continue
+        row = {"end": end, "val": selected[0], "accn": filing["accession"],
+               "filed": filing["filed"], "form": filing.get("form", "")}
+        if start is not None:
+            row["start"] = start
+        tree.setdefault(local, {"units": {}})["units"].setdefault(unit, []).append(row)
+    return tree
+
+
+def has_accession_facts(fact_tree, accession):
+    """Return True if Company Facts already includes any USD fact for this accession."""
+    return any(
+        fact.get("accn") == accession
+        for tag_data in fact_tree.values()
+        for fact in tag_data.get("units", {}).get("USD", ())
+    )
+
+
+def merge_missing_accession_facts(fact_tree, instance, issuer, filing):
+    """Supplement Company Facts with the verified filing instance only when the accession is absent."""
+    if not instance or not issuer or has_accession_facts(fact_tree, filing["accession"]):
+        return fact_tree, False
+    supplemental = instance_us_gaap_fact_tree(instance, issuer, filing)
+    if not supplemental:
+        return fact_tree, False
+    merged = dict(fact_tree)
+    for tag, tag_data in supplemental.items():
+        existing = merged.get(tag)
+        if not existing:
+            merged[tag] = tag_data
+            continue
+        units = dict(existing.get("units", {}))
+        for unit, rows in tag_data["units"].items():
+            units[unit] = list(units.get(unit, ())) + rows
+        merged[tag] = {**existing, "units": units}
+    return merged, True
+
+
 def filing_inputs_with_reconciled_operating_income(current, fact_tree, filing, day, calculation=None, instance=None, issuer=None):
-    periods, shares, net, exposure = current["filing_inputs"](fact_tree, filing, day)
-    if periods is not None or not calculation or not instance or not issuer:
+    merged_tree, from_instance = merge_missing_accession_facts(fact_tree, instance, issuer, filing)
+    periods, shares, net, exposure = current["filing_inputs"](merged_tree, filing, day)
+    if periods is not None:
+        source = {"method": "filing-instance-us-gaap", "tags": [periods["revenueTag"], "OperatingIncomeLoss"]} if from_instance else None
+        return periods, shares, net, exposure, source
+    if not calculation or not instance or not issuer:
         return periods, shares, net, exposure, None
+    fact_tree = merged_tree
     try:
         document = ElementTree.fromstring(calculation)
     except ElementTree.ParseError:
