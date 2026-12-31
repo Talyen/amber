@@ -592,6 +592,7 @@ export async function extractFilingDiffs({
   let companyDiffsChanged = false;
 
   for (const company of targets) {
+    if (!/^\d+$/.test(company.cik) || Number(company.cik) === 0) continue;
     if (requestedTickers && !requestedTickers.has(company.ticker)) continue;
     if (!requestedTickers && processed >= maxTickers) break;
 

@@ -416,6 +416,14 @@ export function CompanyWorkspace({
                   {company.lastFiling.type} in USD
                 </span>
               )}
+              {company.lastFiling.type === "Annual" && (
+                <span
+                  className="font-ticker rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-2xs"
+                  title="International non-SEC issuer normalized to USD"
+                >
+                  Global in USD
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -1027,7 +1035,7 @@ export function CompanyWorkspace({
                   {label}
                 </Link>
               ))}
-              <span>CIK {company.cik}</span>
+              {company.cik ? <span>CIK {company.cik}</span> : <span>Global financials (USD)</span>}
             </>
           }
         />

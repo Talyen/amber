@@ -194,7 +194,9 @@ export default async function OpenGraphImage({
           }}
         >
           <span>
-            Source: SEC EDGAR {company.lastFiling.type} ({company.lastFiling.date}) | CIK {company.cik}
+            {company.cik
+              ? `Source: SEC EDGAR ${company.lastFiling.type} (${company.lastFiling.date}) | CIK ${company.cik}`
+              : `Source: Global financials (${company.lastFiling.date}) | ${company.exchange}`}
           </span>
           <span style={{ color: "#E5A03C", fontWeight: 700 }}>{`${SITE_HOST}/t/${company.ticker}`}</span>
         </div>

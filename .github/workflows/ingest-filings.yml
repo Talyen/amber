@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      UNIVERSE_LIMIT: "900"
+      UNIVERSE_LIMIT: "1000"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -37,6 +37,11 @@ jobs:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'AmberStocks research@amberstocks.com' }}
           AMBER_INGEST_UNIVERSE_PATH: ${{ runner.temp }}/amber-ingest-universe.json
         run: pnpm ingest:edgar
+
+      - name: Sync Global Non-SEC Top-500 Financials
+        env:
+          AMBER_INGEST_UNIVERSE_PATH: ${{ runner.temp }}/amber-ingest-universe.json
+        run: pnpm ingest:global
 
       - name: Apply and verify Neon Postgres migrations
         env:

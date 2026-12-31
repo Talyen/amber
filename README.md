@@ -48,7 +48,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm test:python && pnpm build:fixtu
 
 ## Data coverage and valuations
 
-The nightly job screens up to 900 Nasdaq and NYSE issuers from the SEC ticker directory (one listing per issuer, prioritizing tracked companies):
+The nightly job screens up to 1,000 Nasdaq and NYSE issuers from the SEC ticker directory (one listing per issuer, prioritizing tracked and top-500 mega-cap companies) via `pnpm ingest:edgar`, and merges non-SEC global top-500 companies listed in [`src/data/global-companies.json`](src/data/global-companies.json) via `pnpm ingest:global` (normalized to USD via [`src/lib/fx-rates.ts`](src/lib/fx-rates.ts)):
 
 - **Operating companies:** Requires recent USD financials, identifiable cash CapEx (including E&P spending), shares outstanding, and a valid close.
 - **Financials, Insurers & REITs (`SIC 6000-6799`):** Extracts preferred stock and goodwill/intangibles for Bank P/TBV and ROTCE on common equity (withholding P/TBV when preferred dividends lack a usable balance) and D&A for REIT FFO.

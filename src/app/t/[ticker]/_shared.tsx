@@ -101,10 +101,16 @@ export async function buildTickerMetadata(
     title = `${company.ticker} ${reverseDcf ? "Reverse DCF & " : ""}5-Year Valuation Model | ${company.name}`;
     description = impliedGrowth
       ? `At $${company.price.toFixed(2)}, Reverse DCF implies ${impliedGrowth}/yr 10-year revenue growth for ${company.name}.`
-      : `Explore a 5-year valuation scenario for ${company.name} using SEC ${company.lastFiling.type} filings.`;
+      : company.lastFiling.type === "Annual"
+        ? `Explore a 5-year valuation scenario for ${company.name} using USD-normalized global annual financials.`
+        : `Explore a 5-year valuation scenario for ${company.name} using SEC ${company.lastFiling.type} filings.`;
   } else {
-    title = `${company.ticker} SEC ${company.lastFiling.type !== "10-K" && company.lastFiling.type !== "10-Q" ? company.lastFiling.type : "10-K/10-Q"}${filingYearTag} Filing Changes & Insiders | ${company.name}`;
-    description = `Track ${company.name} (${company.ticker}) SEC ${company.lastFiling.type} prose diffs, Form 8-K material events, and Form 4 open-market insider purchases (latest filing ${company.lastFiling.date}).`;
+    title = company.lastFiling.type === "Annual"
+      ? `${company.ticker}${filingYearTag} Financials & Coverage | ${company.name}`
+      : `${company.ticker} SEC ${company.lastFiling.type !== "10-K" && company.lastFiling.type !== "10-Q" ? company.lastFiling.type : "10-K/10-Q"}${filingYearTag} Filing Changes & Insiders | ${company.name}`;
+    description = company.lastFiling.type === "Annual"
+      ? `View USD-normalized annual financials for ${company.name} (${company.ticker}) on ${company.exchange} (latest period ${company.lastFiling.date}).`
+      : `Track ${company.name} (${company.ticker}) SEC ${company.lastFiling.type} prose diffs, Form 8-K material events, and Form 4 open-market insider purchases (latest filing ${company.lastFiling.date}).`;
   }
 
   return {
@@ -210,7 +216,9 @@ export async function renderTickerView(ticker: string, view: TickerWedgeView) {
         "@type": "Answer",
         text: latestFilingDiff
           ? `${latestFilingDiff.headline}: ${latestFilingDiff.summary}`
-          : `${company.name} last filed a ${company.lastFiling.type} on ${company.lastFiling.date} (accession ${company.lastFiling.accessionNumber}).`,
+          : company.lastFiling.type === "Annual"
+            ? `${company.name} is an international non-SEC issuer on ${company.exchange}; Amber tracks USD-normalized annual financials through ${company.lastFiling.date}.`
+            : `${company.name} last filed a ${company.lastFiling.type} on ${company.lastFiling.date} (accession ${company.lastFiling.accessionNumber}).`,
       },
     });
     faqEntities.push({

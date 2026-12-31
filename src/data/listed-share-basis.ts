@@ -49,6 +49,19 @@ const existingRatios: Record<string, number> = {
   ASX: 2,
   EMBJ: 4,
   GMAB: 0.1,
+  HSBC: 5,
+  SMFG: 0.2,
+  HDB: 3,
+  IBN: 2,
+  PBR: 2,
+  NGG: 5,
+  E: 2,
+  BCS: 4,
+  LYG: 4,
+  NWG: 2,
+  VOD: 10,
+  PUK: 2,
+  BIDU: 8,
 };
 
 export const ADR_SHARE_RATIO: Record<string, number> = {

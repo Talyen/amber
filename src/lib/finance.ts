@@ -37,11 +37,17 @@ export interface AnnualPricePoint {
   price: number; // $
 }
 
-export type PeriodicFilingType = "10-K" | "10-Q" | "20-F" | "40-F" | "6-K" | "424B4";
+export type PeriodicFilingType = "10-K" | "10-Q" | "20-F" | "40-F" | "6-K" | "424B4" | "Annual";
 
 export function periodicFilingType(form: string): PeriodicFilingType {
   const type = form.replace(/\/A$/, "");
-  return type === "10-Q" || type === "20-F" || type === "40-F" || type === "6-K" || type === "424B4" ? type : "10-K";
+  return type === "10-Q" || type === "20-F" || type === "40-F" || type === "6-K" || type === "424B4" || type === "Annual"
+    ? type
+    : "10-K";
+}
+
+export function isSecFiler(company: Pick<CompanySnapshot, "cik" | "lastFiling">): boolean {
+  return /^\d{10}$/.test(company.cik) && company.lastFiling.type !== "Annual";
 }
 
 export interface FilingDiffItem {
@@ -67,7 +73,7 @@ export interface CompanySnapshot {
   ticker: string;
   cik: string;
   name: string;
-  exchange: "NASDAQ" | "NYSE";
+  exchange: string;
   sector: string;
   sic?: number;
   businessFacts?: ValuationBusinessFacts | null;

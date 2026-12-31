@@ -204,7 +204,9 @@ export async function runProxyIngestion() {
   let inserted = 0;
 
   for (const company of targets) {
-    const cik = company.cik.padStart(10, "0");
+    const rawCik = String(company.cik ?? "").replace(/\D/g, "");
+    if (!rawCik || rawCik === "0") continue;
+    const cik = rawCik.padStart(10, "0");
     const subText = await fetchSecText(`https://data.sec.gov/submissions/CIK${cik}.json`);
     await sleep(REQUEST_DELAY_MS);
     if (!subText) continue;

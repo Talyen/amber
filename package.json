@@ -17,6 +17,7 @@
     "test:python": "python3 -B -m unittest discover -s tests -p 'test_valuation_*.py' && PYTHONPATH=clients/python python3 -B -m unittest discover -s clients/python/tests",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/*.test.ts",
     "ingest:edgar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/ingest-edgar.ts",
+    "ingest:global": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/ingest-global.ts",
     "ingest:diffs": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/extract-filing-diffs.ts",
     "ingest:8k": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/ingest-8k.ts",
     "ingest:proxy": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/ingest-proxy.ts",

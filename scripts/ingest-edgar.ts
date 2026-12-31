@@ -97,6 +97,16 @@ const PRIORITY_TICKERS = [
   "VRTX", "CRSP", "FISV", "FIS", "GPN", "XYZ", "ROST", "TGT", "DG", "DLTR",
   "PWR", "EMR", "GLW", "ITW", "COR", "GWW", "MPWR", "PCAR", "ETR", "BKR", "CARR",
   "ANT", "TSM", "ASML", "NVO", "SAP", "SONY", "NVS", "AZN", "TM", "SE", "BN", "CNI",
+  // Top-500 US financials, insurers, REITs, and large-cap issuers
+  "SPCX", "WELL", "C", "PGR", "PLD", "CME", "EQIX", "MRSH", "COF", "BNY", "AMT",
+  "SPG", "USB", "PNC", "TRV", "AJG", "URI", "APO", "ALL", "DLR", "PSA", "MET",
+  "AFL", "O", "HONA", "CTVA", "VMRK", "TFC", "CB", "AON",
+  // Top-500 foreign SEC-listed issuers (20-F / 40-F)
+  "HSBC", "RY", "TTE", "TD", "SAN", "HDB", "UL", "SMFG", "IBN", "UBS", "SNY",
+  "BBVA", "PBR", "BMO", "BNS", "CNQ", "CM", "ING", "BAM", "NGG", "SU", "E",
+  "ITUB", "RELX", "ARGX", "RACE", "TRP", "BCS", "LYG", "NWG", "DB", "HMC",
+  "INFY", "VALE", "VOD", "BUD", "STLA", "PUK", "FLUT", "WCN", "TRI", "MFC",
+  "SLF", "AEM", "WPM", "FNV", "BIDU",
 ];
 
 interface SecDirectoryResponse {
@@ -133,6 +143,10 @@ const REVENUE_TAGS = [
   "RegulatedAndUnregulatedOperatingRevenue",
   "OperatingRevenues",
   "Revenue",
+  "RevenueFromContractsWithCustomers",
+  "RevenueFromSaleOfGoods",
+  "RevenueAndOperatingIncome",
+  "RevenueFromInterest",
 ];
 const OPERATING_CASH_FLOW_TAGS = [
   "NetCashProvidedByUsedInOperatingActivities",
@@ -151,6 +165,8 @@ const CAPEX_TAGS = [
   "PaymentsToAcquireMachineryAndEquipment",
   "PaymentsForCapitalImprovements",
   "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+  "PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
+  "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantAndEquipment",
 ];
 const SBC_TAGS = [
   "ShareBasedCompensation",
@@ -161,6 +177,7 @@ const BUYBACK_TAGS = [
   "PaymentsForRepurchaseOfCommonStock",
   "PaymentsForRepurchaseOfEquity",
   "PurchaseOfTreasuryShares",
+  "PaymentsToAcquireOrRedeemEntitysShares",
 ];
 const DIVIDEND_TAGS = [
   "PaymentsOfDividendsCommonStock",
@@ -174,7 +191,7 @@ interface DirectoryCandidate {
   ticker: string;
   cik: string;
   name: string;
-  exchange: "NASDAQ" | "NYSE";
+  exchange: string;
 }
 
 async function fetchCompanyFacts(cik: string): Promise<CompanyFactsResponse> {
@@ -491,13 +508,21 @@ function balanceSheetByPeriod(
     "DebtSecuritiesCurrent",
     "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
   ]);
-  const allDebt = series(["DebtAndCapitalLeaseObligations"]);
+  const allDebt = series(["DebtAndCapitalLeaseObligations", "Borrowings"]);
   const longTerm = series(["LongTermDebt"]);
   const noncurrent = series([
-    "LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "ConvertibleDebtNoncurrent", "LongTermNotesPayable",
+    "LongTermDebtNoncurrent",
+    "LongTermDebtAndCapitalLeaseObligations",
+    "ConvertibleDebtNoncurrent",
+    "LongTermNotesPayable",
+    "NoncurrentPortionOfNoncurrentBorrowings",
   ]);
-  const due = series(["LongTermDebtCurrent", "ConvertibleDebtCurrent"]);
-  const borrowings = series(["ShortTermBorrowings", "CommercialPaper"]);
+  const due = series([
+    "LongTermDebtCurrent",
+    "ConvertibleDebtCurrent",
+    "CurrentPortionOfNoncurrentBorrowings",
+  ]);
+  const borrowings = series(["ShortTermBorrowings", "ShorttermBorrowings", "CommercialPaper"]);
   const current = series(["DebtCurrent"]);
   const cashPeriods = [...combinedCash.keys(), ...cash.keys()];
   const periods = cashPeriods.length > 0 ? cashPeriods : [
@@ -712,17 +737,18 @@ export function selectCoverageCandidates(
 ): DirectoryCandidate[] {
   const byTicker = new Map<string, DirectoryCandidate>();
   const covered = new Set(existingTickers);
+  const priority = new Set(PRIORITY_TICKERS);
 
   for (const [cikNum, rawName, rawTicker, rawExch] of directory) {
     if (!rawTicker || !rawExch) continue;
     if (rawExch !== "Nasdaq" && rawExch !== "NYSE") continue;
-    const ticker = rawTicker.toUpperCase();
+    // Normalize SEC hyphenated share classes (e.g. BRK-B -> BRK.B) to match Amber tickers.
+    const ticker = rawTicker.toUpperCase().replace(/^([A-Z][A-Z0-9]{0,4})-([A-Z])$/, "$1.$2");
     if (!/^[A-Z][A-Z0-9]{0,4}(\.[A-Z])?$/.test(ticker) || byTicker.has(ticker)) continue;
     if (
       /\b(?:ETF|acquisition corp(?:oration)?|special purpose acquisition)\b/i.test(rawName) ||
-      // Name screening applies to new coverage only.
-      !covered.has(ticker) &&
-      EXCLUDED_FINANCIAL_ENTITY_RE.test(rawName)
+      // Name screening applies to non-priority new coverage only.
+      (!covered.has(ticker) && !priority.has(ticker) && EXCLUDED_FINANCIAL_ENTITY_RE.test(rawName))
     ) {
       continue;
     }
@@ -962,6 +988,7 @@ export async function ingestCandidate(
         "CommonStockSharesOutstanding",
         "EntityCommonStockSharesOutstanding",
         "NumberOfSharesOutstanding",
+        "NumberOfSharesIssued",
         "LimitedPartnersCapitalAccountUnitsOutstanding",
       ],
       "shares", false, 1, periodEnds
@@ -1001,6 +1028,8 @@ export async function ingestCandidate(
     const EQUITY_TAGS = [
       "StockholdersEquity",
       "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+      "EquityAttributableToOwnersOfParent",
+      "Equity",
     ];
     const DA_TAGS = [
       "DepreciationDepletionAndAmortization",
@@ -1037,8 +1066,8 @@ export async function ingestCandidate(
     const reportedShares = instantSeries(
       facts,
       ordinaryPerListedShare(candidate.ticker, candidate.cik)
-        ? ["CommonStockSharesOutstanding", "NumberOfSharesOutstanding"]
-        : ["EntityCommonStockSharesOutstanding", "CommonStockSharesOutstanding", "NumberOfSharesOutstanding"],
+        ? ["CommonStockSharesOutstanding", "NumberOfSharesOutstanding", "NumberOfSharesIssued"]
+        : ["EntityCommonStockSharesOutstanding", "CommonStockSharesOutstanding", "NumberOfSharesOutstanding", "NumberOfSharesIssued"],
       "shares"
     );
     // The cover page is dated a few weeks after the fiscal year it reports.
@@ -1348,10 +1377,12 @@ export async function ingestCandidate(
     const price = existing?.price ?? 0;
     const reportedMarketCapShares = supplements?.[latestAnnualEnd]?.marketCapShares ?? (latestReportedShares
       ? normalizeShareCountToMillions(latestReportedShares.val, candidate.ticker, 3, candidate.cik, priceAsOf)
-      : undefined);
+      : (/^(20-F|40-F)/.test(latestMeta.form) && latestComputed.dilutedShares > 0
+          ? latestComputed.dilutedShares
+          : undefined));
     const reportedSharesAsOf = supplements?.[latestAnnualEnd]?.marketCapShares
       ? latestAnnualEnd
-      : latestReportedShares?.end;
+      : latestReportedShares?.end ?? (/^(20-F|40-F)/.test(latestMeta.form) ? latestAnnualEnd : undefined);
     const verifiedShares = verifiedOutstandingListedShares(
       candidate.ticker, candidate.cik, existing?.priceAsOf, reportedSharesAsOf,
     );

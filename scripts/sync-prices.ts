@@ -20,6 +20,7 @@ import { isProspectiveQuoteSession, readProspectiveCalendar } from "./valuation-
 import { isFreshPriceDate, meetsQuoteCoverage, MIN_QUOTE_COVERAGE } from "../src/lib/market-price.ts";
 import { normalizeSplitQuoteShares, splitAdjustedValuationShares, storedShareSplit } from "../src/data/filing-supplements.ts";
 import { listedShareCount, normalizeStoredListedShares, verifiedOutstandingListedMillions, verifiedOutstandingListedShares } from "../src/data/listed-share-basis.ts";
+import { fetchLiveFxRates, getUsdConversionRate, type FxRateMap } from "../src/lib/fx-rates.ts";
 import type { EdgarSnapshot } from "./ingest-edgar.ts";
 
 interface YahooChartResponse {
@@ -59,10 +60,19 @@ function exchangeCalendar(timeZone: string) {
 
 type ExchangeCalendars = Map<string, ReturnType<typeof exchangeCalendar>>;
 
-export function completedDailyCloses(result: YahooChartResult, now: number, calendars: ExchangeCalendars = new Map()): Close[] {
+export function completedDailyCloses(
+  result: YahooChartResult,
+  now: number,
+  calendars: ExchangeCalendars = new Map(),
+  fxRates?: FxRateMap,
+): Close[] {
   const timezone = result.meta?.exchangeTimezoneName;
   const session = result.meta?.currentTradingPeriod?.regular;
-  if (!timezone || result.meta?.currency !== "USD" || result.meta.instrumentType !== "EQUITY") return [];
+  const currency = result.meta?.currency;
+  if (!timezone || !currency || result.meta?.instrumentType !== "EQUITY") return [];
+  if (currency !== "USD" && !fxRates) return [];
+  const fxScale = currency === "USD" ? 1 : getUsdConversionRate(currency, fxRates);
+  if (!Number.isFinite(fxScale) || fxScale <= 0) return [];
   let marketDate = calendars.get(timezone);
   if (!marketDate) {
     marketDate = exchangeCalendar(timezone);
@@ -80,11 +90,12 @@ export function completedDailyCloses(result: YahooChartResult, now: number, cale
   const closes: Close[] = [];
 
   for (const [index, timestamp] of (result.timestamp ?? []).entries()) {
-    const price = quote?.close?.[index];
-    if (typeof price !== "number" || !Number.isFinite(price) || price <= 0 ||
+    const rawPrice = quote?.close?.[index];
+    if (typeof rawPrice !== "number" || !Number.isFinite(rawPrice) || rawPrice <= 0 ||
       !Number.isFinite(timestamp) || timestamp > now) continue;
     const date = marketDate(timestamp);
     if (date > today || (date === today && !sessionCompleted)) continue;
+    const price = rawPrice * fxScale;
     const rounded = Number(price.toFixed(2));
     if (rounded > 0) {
       const volume = quote?.volume?.[index];
@@ -127,12 +138,20 @@ export function usePriorMarketCapForQuote(company: EdgarSnapshot, date: string):
   return Boolean(company.edgarFallback && !storedShareSplit(company) && !quoteShareBasis(company, date).verified);
 }
 
+function isUsExchange(exchange: string): boolean {
+  return exchange === "NYSE" || exchange === "NASDAQ";
+}
+
 async function fetchPriceAndHistory(
-  ticker: string,
+  company: Pick<EdgarSnapshot, "ticker" | "exchange">,
   calendars: ExchangeCalendars,
+  fxRates: FxRateMap,
   retries = 2
 ): Promise<Close[] | null> {
-  const symbol = ticker.replace(/\./g, "-");
+  // US share classes use a hyphen on Yahoo (BRK.B -> BRK-B), while international tickers keep their exchange suffix (MC.PA).
+  const symbol = isUsExchange(company.exchange)
+    ? company.ticker.replace(/\./g, "-")
+    : company.ticker;
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5y&interval=1d`;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -153,7 +172,7 @@ async function fetchPriceAndHistory(
       const result = json.chart?.result?.[0];
       if (!result) return null;
       const now = Date.now() / 1000;
-      const closes = completedDailyCloses(result, now, calendars);
+      const closes = completedDailyCloses(result, now, calendars, isUsExchange(company.exchange) ? undefined : fxRates);
       const last = closes.at(-1);
       if (!last || !isFreshPriceDate(last.date, now * 1_000)) return null;
       return closes;
@@ -209,9 +228,13 @@ export function selectQuoteSession(
     for (const { company, closes } of candidates) {
       if (company.priceAsOf && date < company.priceAsOf) continue;
       if ((company.marketCapShares ?? company.annuals.at(-1)?.dilutedShares ?? 0) <= 0) continue;
-      const close = closes.findLast((item) => item.date === date);
+      const exactClose = closes.findLast((item) => item.date === date);
+      // Non-US exchanges have distinct trading calendars (e.g. Sun-Thu in Saudi Arabia, regional holidays).
+      const close = exactClose ?? (!isUsExchange(company.exchange)
+        ? closes.findLast((item) => item.date <= date && Date.parse(date) - Date.parse(item.date) <= 5 * 86_400_000)
+        : undefined);
       if (!close) continue;
-      const historyCloses = closes.filter((item) => item.date <= date);
+      const historyCloses = closes.filter((item) => item.date <= close.date);
       const history = company.edgarFallback ? undefined : fiscalPriceHistory(company, historyCloses, close);
       refreshed.push({ company, last: close, history });
     }
@@ -246,6 +269,7 @@ async function run() {
   );
 
   const dbUrl = process.env.DATABASE_URL;
+  const fxRates = await fetchLiveFxRates();
 
   const candidates: QuoteCandidate[] = [];
   const calendars: ExchangeCalendars = new Map();
@@ -254,7 +278,7 @@ async function run() {
   for (let i = 0; i < snapshots.length; i += concurrency) {
     const batch = snapshots.slice(i, i + concurrency);
     const results = await Promise.all(
-      batch.map((c) => fetchPriceAndHistory(c.ticker, calendars))
+      batch.map((c) => fetchPriceAndHistory(c, calendars, fxRates))
     );
 
     for (let j = 0; j < batch.length; j++) {

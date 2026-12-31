@@ -1,0 +1,1213 @@
+[
+  {
+    "ticker": "2222.SR",
+    "name": "Saudi Aramco",
+    "exchange": "TADAWUL",
+    "country": "Saudi Arabia",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "005930.KS",
+    "name": "Samsung",
+    "exchange": "KRX",
+    "country": "South Korea",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "000660.KS",
+    "name": "SK Hynix",
+    "exchange": "KRX",
+    "country": "South Korea",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "601939.SS",
+    "name": "China Construction Bank",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "601288.SS",
+    "name": "Agricultural Bank of China",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "0700.HK",
+    "name": "Tencent",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Cloud & Software"
+  },
+  {
+    "ticker": "688825.SS",
+    "name": "CXMT",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "RO.SW",
+    "name": "Roche",
+    "exchange": "SIX",
+    "country": "Switzerland",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "1398.HK",
+    "name": "ICBC",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "601988.SS",
+    "name": "Bank of China",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "600519.SS",
+    "name": "Kweichow Moutai",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "NESN.SW",
+    "name": "Nestlé",
+    "exchange": "SIX",
+    "country": "Switzerland",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "OR.PA",
+    "name": "L'Oréal",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "0857.HK",
+    "name": "PetroChina",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "0941.HK",
+    "name": "China Mobile",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "SIE.DE",
+    "name": "Siemens",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "ITX.MC",
+    "name": "Inditex",
+    "exchange": "BME",
+    "country": "Spain",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "ALV.DE",
+    "name": "Allianz SE",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "MC.PA",
+    "name": "LVMH",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "IHC.AE",
+    "name": "International Holding Company",
+    "exchange": "ADX",
+    "country": "United Arab Emirates",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "2454.TW",
+    "name": "MediaTek",
+    "exchange": "TWSE",
+    "country": "Taiwan",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "3968.HK",
+    "name": "CM Bank",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "RELIANCE.NS",
+    "name": "Reliance Industries",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "AIR.PA",
+    "name": "Airbus",
+    "exchange": "EPA",
+    "country": "Netherlands",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "CBA.AX",
+    "name": "Commonwealth Bank",
+    "exchange": "ASX",
+    "country": "Australia",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "601088.SS",
+    "name": "China Shenhua Energy",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "IBE.MC",
+    "name": "Iberdrola",
+    "exchange": "BME",
+    "country": "Spain",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "6501.T",
+    "name": "Hitachi",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "PRX.AS",
+    "name": "Prosus",
+    "exchange": "AMS",
+    "country": "Netherlands",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "601318.SS",
+    "name": "Ping An Insurance",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "9984.T",
+    "name": "SoftBank Group Corp.",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "RR.L",
+    "name": "Rolls-Royce Holdings",
+    "exchange": "LSE",
+    "country": "United Kingdom",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "300750.SZ",
+    "name": "CATL",
+    "exchange": "SZSE",
+    "country": "China",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "601628.SS",
+    "name": "China Life Insurance",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "DTE.DE",
+    "name": "Deutsche Telekom",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "SU.PA",
+    "name": "Schneider Electric",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "ABBN.SW",
+    "name": "ABB",
+    "exchange": "SIX",
+    "country": "Switzerland",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "9983.T",
+    "name": "Fast Retailing",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "SAF.PA",
+    "name": "Safran",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "6098.T",
+    "name": "Recruit",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Cloud & Software"
+  },
+  {
+    "ticker": "0883.HK",
+    "name": "CNOOC",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "D05.SI",
+    "name": "DBS Group",
+    "exchange": "SGX",
+    "country": "Singapore",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "JPL.NS",
+    "name": "Jio Platforms Limited",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "UCG.MI",
+    "name": "UniCredit",
+    "exchange": "BIT",
+    "country": "Italy",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "RMS.PA",
+    "name": "Hermès",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "BHARTIARTL.NS",
+    "name": "Bharti Airtel",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "AI.PA",
+    "name": "Air Liquide",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "INVE-B.ST",
+    "name": "Investor AB",
+    "exchange": "STO",
+    "country": "Sweden",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "6857.T",
+    "name": "Advantest",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "ZURN.SW",
+    "name": "Zurich Insurance Group",
+    "exchange": "SIX",
+    "country": "Switzerland",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "8058.T",
+    "name": "Mitsubishi Corporation",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "601328.SS",
+    "name": "Bank of Communications",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "6861.T",
+    "name": "Keyence",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Cloud & Software"
+  },
+  {
+    "ticker": "600900.SS",
+    "name": "China Yangtze Power",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "8035.T",
+    "name": "Tokyo Electron",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "BNP.PA",
+    "name": "BNP Paribas",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "CFR.SW",
+    "name": "Compagnie Financière Richemont",
+    "exchange": "SIX",
+    "country": "Switzerland",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "600028.SS",
+    "name": "Sinopec",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "601899.SS",
+    "name": "Zijin Mining",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "002594.SZ",
+    "name": "BYD",
+    "exchange": "SZSE",
+    "country": "China",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "ISP.MI",
+    "name": "Intesa Sanpaolo",
+    "exchange": "BIT",
+    "country": "Italy",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "SBIN.NS",
+    "name": "State Bank of India",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "601138.SS",
+    "name": "Foxconn Industrial Internet",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "000333.SZ",
+    "name": "Midea",
+    "exchange": "SZSE",
+    "country": "China",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "ENEL.MI",
+    "name": "Enel",
+    "exchange": "BIT",
+    "country": "Italy",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "601658.SS",
+    "name": "Postal Savings Bank of China",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "CS.PA",
+    "name": "AXA",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "8766.T",
+    "name": "Tokio Marine",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "8001.T",
+    "name": "Itōchū Shōji",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "TCS.NS",
+    "name": "Tata Consultancy Services",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Cloud & Software"
+  },
+  {
+    "ticker": "1299.HK",
+    "name": "AIA",
+    "exchange": "HKEX",
+    "country": "Hong Kong",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "2317.TW",
+    "name": "Foxconn (Hon Hai Precision Industry)",
+    "exchange": "TWSE",
+    "country": "Taiwan",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "1120.SR",
+    "name": "Al Rajhi Bank",
+    "exchange": "TADAWUL",
+    "country": "Saudi Arabia",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "9432.T",
+    "name": "NTT (Nippon Telegraph &amp; Telephone)",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "285A.T",
+    "name": "KIOXIA Holdings Corporation",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "2308.TW",
+    "name": "Delta Electronics",
+    "exchange": "TWSE",
+    "country": "Taiwan",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "GMEXICOB.MX",
+    "name": "Grupo México",
+    "exchange": "BMV",
+    "country": "Mexico",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "O39.SI",
+    "name": "OCBC Bank",
+    "exchange": "SGX",
+    "country": "Singapore",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "8031.T",
+    "name": "Mitsui Bussan",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "ADNOCGAS.AE",
+    "name": "ADNOC Gas",
+    "exchange": "ADX",
+    "country": "United Arab Emirates",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "TAQA.AE",
+    "name": "TAQA",
+    "exchange": "ADX",
+    "country": "United Arab Emirates",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "2359.HK",
+    "name": "WuXi AppTec",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "601998.SS",
+    "name": "CITIC Bank",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "CDI.PA",
+    "name": "Dior",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "BA.L",
+    "name": "BAE Systems",
+    "exchange": "LSE",
+    "country": "United Kingdom",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "MUV2.DE",
+    "name": "Munich RE (Münchener Rück)",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "CABK.MC",
+    "name": "CaixaBank",
+    "exchange": "BME",
+    "country": "Spain",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "688256.SS",
+    "name": "Cambricon Technologies",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "1810.HK",
+    "name": "Xiaomi",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Cloud & Software"
+  },
+  {
+    "ticker": "ATCO-B.ST",
+    "name": "Atlas Copco",
+    "exchange": "STO",
+    "country": "Sweden",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "GLEN.L",
+    "name": "Glencore",
+    "exchange": "LSE",
+    "country": "Switzerland",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "9434.T",
+    "name": "SoftBank Corp.",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "EL.PA",
+    "name": "EssilorLuxottica",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "BAJFINANCE.NS",
+    "name": "Bajaj Finance",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "WBC.AX",
+    "name": "Westpac Banking",
+    "exchange": "ASX",
+    "country": "Australia",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "ANZ.AX",
+    "name": "ANZ Bank",
+    "exchange": "ASX",
+    "country": "Australia",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "7011.T",
+    "name": "Mitsubishi Heavy Industries",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "G.MI",
+    "name": "Generali",
+    "exchange": "BIT",
+    "country": "Italy",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "NAB.AX",
+    "name": "National Australia Bank",
+    "exchange": "ASX",
+    "country": "Australia",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "4519.T",
+    "name": "Chugai Pharmaceutical",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "DELTA.BK",
+    "name": "Delta Electronics (Thailand)",
+    "exchange": "SET",
+    "country": "Thailand",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "VIC.VN",
+    "name": "Vingroup Company",
+    "exchange": "HOSE",
+    "country": "Vietnam",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "MRK.DE",
+    "name": "Merck KGaA",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "9633.HK",
+    "name": "Nongfu Spring",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "ENGI.PA",
+    "name": "ENGIE",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "7974.T",
+    "name": "Nintendo",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "DHL.DE",
+    "name": "DHL Group (Deutsche Post)",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "IFX.DE",
+    "name": "Infineon",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "402340.KS",
+    "name": "SK Square",
+    "exchange": "KRX",
+    "country": "South Korea",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "FAB.AE",
+    "name": "First Abu Dhabi Bank",
+    "exchange": "ADX",
+    "country": "United Arab Emirates",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "VOLV-A.ST",
+    "name": "Volvo Group",
+    "exchange": "STO",
+    "country": "Sweden",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "2914.T",
+    "name": "Japan Tobacco",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "6503.T",
+    "name": "Mitsubishi Electric",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "DG.PA",
+    "name": "Vinci",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "LSEG.L",
+    "name": "London Stock Exchange",
+    "exchange": "LSE",
+    "country": "United Kingdom",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "EMIRATESNBD.AE",
+    "name": "Emirates NBD Bank PJSC",
+    "exchange": "ADX",
+    "country": "United Arab Emirates",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "9433.T",
+    "name": "KDDI",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "373220.KS",
+    "name": "LG Energy Solution",
+    "exchange": "KRX",
+    "country": "South Korea",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "300308.SZ",
+    "name": "Zhongji Innolight",
+    "exchange": "SZSE",
+    "country": "China",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "601166.SS",
+    "name": "Industrial Bank",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "CSL.AX",
+    "name": "CSL",
+    "exchange": "ASX",
+    "country": "Australia",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "005380.KS",
+    "name": "Hyundai",
+    "exchange": "KRX",
+    "country": "South Korea",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "HO.PA",
+    "name": "Thales",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "7182.T",
+    "name": "Japan Post Bank",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "4063.T",
+    "name": "Shin-Etsu Chemical",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "CPG.L",
+    "name": "Compass Group",
+    "exchange": "LSE",
+    "country": "United Kingdom",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "LT.NS",
+    "name": "Larsen &amp; Toubro",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "EAND.AE",
+    "name": "Emirates Telecom (Etisalat Group)",
+    "exchange": "ADX",
+    "country": "United Arab Emirates",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "DB1.DE",
+    "name": "Deutsche Börse",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "2388.HK",
+    "name": "Bank of China (Hong Kong)",
+    "exchange": "HKEX",
+    "country": "Hong Kong",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "600030.SS",
+    "name": "CITIC Securities",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "6981.T",
+    "name": "Murata Manufacturing (Murata Seisakusho)",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "0388.HK",
+    "name": "Hong Kong Exchanges & Clearing",
+    "exchange": "HKEX",
+    "country": "Hong Kong",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "NDA-FI.HE",
+    "name": "Nordea Bank",
+    "exchange": "HEL",
+    "country": "Finland",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "207940.KS",
+    "name": "Samsung Biologics",
+    "exchange": "KRX",
+    "country": "South Korea",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "600000.SS",
+    "name": "Shanghai Pudong Development Bank",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "MQG.AX",
+    "name": "Macquarie Group Limited",
+    "exchange": "ASX",
+    "country": "Australia",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "BAYN.DE",
+    "name": "Bayer",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "GWO.TO",
+    "name": "Great-West Lifeco",
+    "exchange": "TSX",
+    "country": "Canada",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "LONN.SW",
+    "name": "Lonza",
+    "exchange": "SIX",
+    "country": "Switzerland",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "1180.SR",
+    "name": "The Saudi National Bank",
+    "exchange": "TADAWUL",
+    "country": "Saudi Arabia",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "002475.SZ",
+    "name": "Luxshare Precision",
+    "exchange": "SZSE",
+    "country": "China",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "002371.SZ",
+    "name": "NAURA Technology Group",
+    "exchange": "SZSE",
+    "country": "China",
+    "sector": "Semiconductors"
+  },
+  {
+    "ticker": "ATD.TO",
+    "name": "Alimentation Couche-Tard",
+    "exchange": "TSX",
+    "country": "Canada",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "L.TO",
+    "name": "Loblaw Companies",
+    "exchange": "TSX",
+    "country": "Canada",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "1211.SR",
+    "name": "Ma'aden",
+    "exchange": "TADAWUL",
+    "country": "Saudi Arabia",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "WES.AX",
+    "name": "Wesfarmers",
+    "exchange": "ASX",
+    "country": "Australia",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "KOTAKBANK.NS",
+    "name": "Kotak Mahindra Bank",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "3690.HK",
+    "name": "Meituan",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Cloud & Software"
+  },
+  {
+    "ticker": "0728.HK",
+    "name": "China Telecom",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "SUNPHARMA.NS",
+    "name": "Sun Pharmaceutical",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "SHL.DE",
+    "name": "Siemens Healthineers",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "7010.SR",
+    "name": "Saudi Telecom Company",
+    "exchange": "TADAWUL",
+    "country": "Saudi Arabia",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "NA.TO",
+    "name": "National Bank of Canada",
+    "exchange": "TSX",
+    "country": "Canada",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "EOAN.DE",
+    "name": "E.ON",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "Z74.SI",
+    "name": "Singtel",
+    "exchange": "SGX",
+    "country": "Singapore",
+    "sector": "Media & Telecom"
+  },
+  {
+    "ticker": "GLE.PA",
+    "name": "Société Générale",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "HINDUNILVR.NS",
+    "name": "Hindustan Unilever",
+    "exchange": "NSE",
+    "country": "India",
+    "sector": "Consumer & Retail"
+  },
+  {
+    "ticker": "601319.SS",
+    "name": "The People's Insurance Company (PICC)",
+    "exchange": "SSE",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "2881.TW",
+    "name": "Fubon Financial",
+    "exchange": "TWSE",
+    "country": "Taiwan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "STAN.L",
+    "name": "Standard Chartered",
+    "exchange": "LSE",
+    "country": "United Kingdom",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "002415.SZ",
+    "name": "Hikvision",
+    "exchange": "SZSE",
+    "country": "China",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "SREN.SW",
+    "name": "Swiss Re",
+    "exchange": "SIX",
+    "country": "Switzerland",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "0267.HK",
+    "name": "CITIC limited",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "ACA.PA",
+    "name": "Crédit Agricole",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "2328.HK",
+    "name": "PICC Property and Casualty Company Limited",
+    "exchange": "HKEX",
+    "country": "China",
+    "sector": "Financials"
+  },
+  {
+    "ticker": "6701.T",
+    "name": "NEC Corp",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Cloud & Software"
+  },
+  {
+    "ticker": "7741.T",
+    "name": "Hoya",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "8053.T",
+    "name": "Sumitomo",
+    "exchange": "TSE",
+    "country": "Japan",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "RWE.DE",
+    "name": "RWE",
+    "exchange": "XETRA",
+    "country": "Germany",
+    "sector": "Energy & Utilities"
+  },
+  {
+    "ticker": "0019.HK",
+    "name": "Swire Pacific",
+    "exchange": "HKEX",
+    "country": "Hong Kong",
+    "sector": "Industrials & Materials"
+  },
+  {
+    "ticker": "GALD.SW",
+    "name": "Galderma Group",
+    "exchange": "SIX",
+    "country": "Switzerland",
+    "sector": "Healthcare"
+  },
+  {
+    "ticker": "ORA.PA",
+    "name": "Orange",
+    "exchange": "EPA",
+    "country": "France",
+    "sector": "Media & Telecom"
+  }
+]
