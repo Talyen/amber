@@ -1,9 +1,9 @@
 import math
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
-MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-noncontrolling-interest.py"))
+MODULE = load_script("valuation-noncontrolling-interest.py")
 parent_basis, outside_share = MODULE["parent_basis"], MODULE["outside_share"]
 FILING = {"accession": "now", "filed": "2026-11-01"}
 NOW, BEFORE = ("2026-07-01", "2026-09-30"), ("2025-07-01", "2025-09-30")

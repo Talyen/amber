@@ -68,8 +68,8 @@ function productionDatabaseUrl() {
   }
 }
 
-async function migrate() {
-  const url = process.argv.includes("--production") ? productionDatabaseUrl() : process.env.DATABASE_URL;
+export async function migrate(databaseUrl?: string) {
+  const url = databaseUrl ?? (process.argv.includes("--production") ? productionDatabaseUrl() : process.env.DATABASE_URL);
   if (!url) throw new Error("DATABASE_URL is required to apply Amber's migrations.");
 
   const sql = neon(url);

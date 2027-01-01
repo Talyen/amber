@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
-import { promisify } from "node:util";
 import type { EdgarSnapshot } from "../scripts/ingest-edgar.ts";
+import { seedNeon } from "../scripts/seed-neon.ts";
+import { connectNeon } from "./helpers/app-source.ts";
 import { readFixtureSchema } from "./helpers/fixture-schema.ts";
 import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
 import { tempDir } from "./helpers/temp-dir.ts";
@@ -13,9 +13,9 @@ test("the seeder preserves newer financial snapshots while accepting other compa
   skip: skipWithoutPostgres,
 }, async (t) => {
   const temp = tempDir(t, "amber-seed-replay-");
-  const { client, url } = await createTestDatabase(t, "amber_browser");
-  const exec = promisify(execFile);
+  const { client } = await createTestDatabase(t);
   await client.query(readFixtureSchema());
+  connectNeon(t, client);
   const generated = join(temp, "src", "data", "generated");
   await mkdir(generated, { recursive: true });
   const snapshots = JSON.parse(await readFile("src/data/generated/companies.json", "utf8")) as EdgarSnapshot[];
@@ -30,17 +30,7 @@ test("the seeder preserves newer financial snapshots while accepting other compa
   };
   async function seed(input: EdgarSnapshot[]) {
     await writeFile(join(generated, "companies.json"), JSON.stringify(input));
-    await exec(process.execPath, [
-      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
-      "--import", resolve("tests/browser/postgres-preload.mjs"), resolve("scripts/seed-neon.ts"),
-    ], {
-      cwd: temp,
-      env: {
-        ...process.env,
-        DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
-        AMBER_BROWSER_TEST_DATABASE_URL: url.href,
-      },
-    });
+    await seedNeon({ cwd: temp, databaseUrl: "postgresql://fixture:fixture@fixture.example/database" });
   }
   async function company(ticker: string) {
     const { rows } = await client.query(`

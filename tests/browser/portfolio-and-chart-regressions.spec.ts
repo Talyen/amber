@@ -1,29 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
-
-declare global {
-  interface Window {
-    recordCanvasText: (text: string) => Promise<void>;
-  }
-}
-
-async function captureCardText(page: Page) {
-  const labels: string[] = [];
-  await page.exposeFunction("recordCanvasText", (label: string) => { labels.push(label); });
-  await page.evaluate(() => {
-    const original = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
-      void window.recordCanvasText(args[0]);
-      return original.apply(this, args);
-    };
-  });
-  return labels;
-}
+import { captureCanvasText, disableClipboard, expect, test } from "./fixtures";
 
 test("a comparison PNG cites a link to the companies on the card", async ({ page }) => {
   await page.goto("/compare?t=COST,NVDA,MSFT");
   await expect(page.getByRole("button", { name: "Remove COST" })).toBeVisible();
-  const labels = await captureCardText(page);
+  const { labels } = await captureCanvasText(page);
   await page.getByRole("button", { name: "Share / Export" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("menuitem", { name: "Export PNG card" }).click();
@@ -95,7 +76,7 @@ test("a funded sub-percent holding retains its weight in the portfolio and PNG",
   await page.goto("/portfolio?h=COST:99.6,NVDA:0.4");
   const input = page.getByLabel("NVDA relative weight");
   await expect(input.locator("xpath=ancestor::td[1]")).toContainText("0.4%");
-  const labels = await captureCardText(page);
+  const { labels } = await captureCanvasText(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "PNG", exact: true }).click();
   await download;
@@ -203,7 +184,7 @@ test("quarter-point discount rates agree on the slider and the exported reverse 
   await page.goto("/embed/NVDA?chart=reverse-dcf&wacc=6.75");
   await expect(page.getByLabel("Discount Rate (WACC)", { exact: true })).toHaveValue("6.75");
   await expect(page.locator('label[for="dcf-wacc"]').locator("..")).toContainText("6.75%");
-  const labels = await captureCardText(page);
+  const { labels } = await captureCanvasText(page);
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PNG card" }).click();
   await downloading;
@@ -211,10 +192,10 @@ test("quarter-point discount rates agree on the slider and the exported reverse 
 });
 
 test("a thesis PNG reports export failure and labels the starting growth assumption on retry", async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await disableClipboard(page);
   await page.goto("/t/NVDA?tab=dcf&model=scenario&rev=22.4");
   await expect(page.locator("#sc-growth")).toHaveValue("22.4");
-  const labels = await captureCardText(page);
+  const { labels } = await captureCanvasText(page);
   await page.evaluate(() => {
     const original = HTMLCanvasElement.prototype.toDataURL;
     HTMLCanvasElement.prototype.toDataURL = function () {

@@ -249,8 +249,8 @@ export function selectQuoteSession(
   return null;
 }
 
-async function run() {
-  const outDir = path.resolve(process.cwd(), "src/data/generated");
+export async function syncPrices(options: { cwd?: string; databaseUrl?: string; delayMs?: number } = {}) {
+  const outDir = path.resolve(options.cwd ?? process.cwd(), "src/data/generated");
   const companiesPath = path.join(outDir, "companies.json");
 
   if (!fs.existsSync(companiesPath)) {
@@ -268,7 +268,8 @@ async function run() {
     `[amber-prices] Syncing latest EOD prices for ${snapshots.length} companies...`
   );
 
-  const dbUrl = process.env.DATABASE_URL;
+  const dbUrl = options.databaseUrl ?? process.env.DATABASE_URL;
+  const delayMs = options.delayMs ?? 250;
   const fxRates = await fetchLiveFxRates();
 
   const candidates: QuoteCandidate[] = [];
@@ -290,7 +291,7 @@ async function run() {
     }
 
     // Polite throttle between batches
-    await new Promise((r) => setTimeout(r, 250));
+    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
   }
 
   // Pick the latest fresh session date that meets coverage across the universe.
@@ -383,5 +384,5 @@ async function run() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await run();
+  await syncPrices();
 }

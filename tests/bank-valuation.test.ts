@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tempDir } from "./helpers/temp-dir.ts";
 import { join } from "node:path";
+import { publishBankValuations } from "../scripts/valuation-bank-publish.ts";
 import { measuredRotcePersistence, valueBank } from "../src/lib/bank-valuation/model.ts";
 import { getPublishedBankValuation } from "../src/lib/bank-valuation/published.ts";
 
@@ -130,10 +130,9 @@ test("bank publication excludes filings at the cutoff and preserves the last val
   };
   function publish() {
     writeFileSync(input, JSON.stringify(source));
-    return spawnSync(process.execPath, ["scripts/valuation-bank-publish.ts", input, output], { encoding: "utf8" });
+    return publishBankValuations(input, output);
   }
-  const accepted = publish();
-  assert.equal(accepted.status, 0, accepted.stderr);
+  publish();
   const book = readFileSync(output, "utf8");
   const [published] = JSON.parse(book).valuations;
   assert.equal(published.ticker, "TEST");
@@ -143,8 +142,6 @@ test("bank publication excludes filings at the cutoff and preserves the last val
   assert.equal(published.bank.franchiseRotcePersistence, measuredRotcePersistence);
 
   source.rows[0].filingAcceptedAt = source.cutoffUtc;
-  const rejected = publish();
-  assert.equal(rejected.status, 1);
-  assert.match(rejected.stderr, /Invalid bank source identity or filing: TEST/);
+  assert.throws(() => publish(), /Invalid bank source identity or filing: TEST/);
   assert.equal(readFileSync(output, "utf8"), book);
 });

@@ -3,14 +3,14 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import sys
 import tempfile
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-MODULE = runpy.run_path(str(SCRIPTS / "valuation-universe-covers.py"))
+MODULE = load_script("valuation-universe-covers.py")
 verified_cover = MODULE["verified_cover"]
 preferred_claim_evidence = MODULE["preferred_claim_evidence"]
 ISSUER = "0000000001"

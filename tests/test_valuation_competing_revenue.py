@@ -1,9 +1,9 @@
 """The consolidated income statement determines which comparable revenue to use."""
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
-MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-reconcile-operating-income.py"))
+MODULE = load_script("valuation-reconcile-operating-income.py")
 competing = MODULE["CONSOLIDATED_REVENUE"]["competing_revenue_facts"]
 verify = MODULE["verify_competing_revenue"]
 CONTRACTS = "RevenueFromContractWithCustomerExcludingAssessedTax"

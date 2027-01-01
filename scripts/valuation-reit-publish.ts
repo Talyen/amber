@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { getReportedFfo } from "../src/data/reit-ffo.ts";
 import { valueReit } from "../src/lib/valuation-models/reit-model.ts";
 import type { OfficialValuation } from "../src/lib/official-valuation.ts";
@@ -21,16 +22,15 @@ type CompanyRecord = {
   }[];
 };
 
-const [outputPath, companiesPath = "src/data/generated/companies.json"] = process.argv.slice(2);
-if (!outputPath) {
-  throw new Error("Usage: node --experimental-strip-types scripts/valuation-reit-publish.ts <output.json> [companies.json]");
-}
+export function publishReitValuations(
+  outputPath: string,
+  companiesPath: string = "src/data/generated/companies.json",
+) {
+  const rawBytes = readFileSync(resolve(companiesPath));
+  const companies = JSON.parse(rawBytes.toString("utf8")) as CompanyRecord[];
 
-const rawBytes = readFileSync(resolve(companiesPath));
-const companies = JSON.parse(rawBytes.toString("utf8")) as CompanyRecord[];
-
-const valuations: OfficialValuation[] = [];
-const unavailable: OfficialValuation[] = [];
+  const valuations: OfficialValuation[] = [];
+  const unavailable: OfficialValuation[] = [];
 
 for (const company of companies) {
   const cik = String(company.cik ?? "").replace(/^0+/, "").padStart(10, "0");
@@ -123,17 +123,21 @@ for (const company of companies) {
   });
 }
 
-writeFileSync(
-  resolve(outputPath),
-  JSON.stringify(
-    {
-      schemaVersion: 1,
-      sourceSha256: createHash("sha256").update(rawBytes).digest("hex"),
-      valuations,
-      unavailable,
-    },
-    null,
-    2,
-  ) + "\n",
-);
-console.log(`Published ${valuations.length} REIT valuations (${unavailable.length} unavailable) to ${outputPath}.`);
+  const published = {
+    schemaVersion: 1 as const,
+    sourceSha256: createHash("sha256").update(rawBytes).digest("hex"),
+    valuations,
+    unavailable,
+  };
+  writeFileSync(resolve(outputPath), JSON.stringify(published, null, 2) + "\n");
+  console.log(`Published ${valuations.length} REIT valuations (${unavailable.length} unavailable) to ${outputPath}.`);
+  return published;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [outputPath, companiesPath] = process.argv.slice(2);
+  if (!outputPath) {
+    throw new Error("Usage: node --experimental-strip-types scripts/valuation-reit-publish.ts <output.json> [companies.json]");
+  }
+  publishReitValuations(outputPath, companiesPath);
+}

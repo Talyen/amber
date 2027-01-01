@@ -1,8 +1,8 @@
-import runpy
+from _valuation_loader import load_script
 import unittest
 
 
-CASH = runpy.run_path("scripts/valuation-research-operating-cash-originals.py")
+CASH = load_script("valuation-research-operating-cash-originals.py")
 
 
 def row(label, current, comparative="1"):

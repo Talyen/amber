@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { tempDir } from "./helpers/temp-dir.ts";
 import { join } from "node:path";
@@ -8,6 +7,7 @@ import { valueReit } from "../src/lib/valuation-models/reit-model.ts";
 import { valueInsurer } from "../src/lib/valuation-models/insurer-model.ts";
 import { valueGrowthBridge } from "../src/lib/valuation-models/growth-bridge-model.ts";
 import { scoreBenchmarkPanel } from "../scripts/valuation-benchmark-v2.ts";
+import { publishReitValuations } from "../scripts/valuation-reit-publish.ts";
 
 test("REIT FFO model reconciles dividend PV and terminal value and penalizes excess leverage", () => {
   const conservative = valueReit({
@@ -85,12 +85,7 @@ test("Growth-bridge model values unprofitable high-gross-margin growers with exp
 test("REIT publisher builds verified valuations from bundled companies and Nareit FFO data", (t) => {
   const dir = tempDir(t, "amber-reit-pub-");
   const output = join(dir, "reits.json");
-  execFileSync(process.execPath, [
-    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
-    "--experimental-strip-types",
-    "scripts/valuation-reit-publish.ts",
-    output,
-  ]);
+  publishReitValuations(output);
   const published = JSON.parse(readFileSync(output, "utf8"));
   assert.equal(published.schemaVersion, 1);
   assert.ok(published.valuations.length > 0);

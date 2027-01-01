@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, mockSignedIn, test } from "./fixtures";
 
 const account = {
   user: { id: "current-owner", name: "Current Owner", email: "owner@example.test", emailVerified: true },
@@ -20,7 +20,7 @@ test("a previous visitor's cached handle never appears in the account menu", asy
   const finish = Promise.withResolvers<void>();
   const reading = Promise.withResolvers<void>();
   await page.addInitScript(() => localStorage.setItem("amber-profile-handle", "PreviousOwner"));
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: account }));
+  await mockSignedIn(page, account);
   await page.route("**/api/account/profile", async route => {
     reading.resolve();
     await finish.promise;
@@ -44,7 +44,7 @@ test("settings recovers failed profile, digest, alert, and sign-out requests in 
   let profileRecovered = false;
   let prefReads = 0;
   let alertReads = 0;
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: account }));
+  await mockSignedIn(page, account);
   await page.route("**/api/account/profile", route => profileRecovered
     ? route.fulfill({ json: { authenticated: true, user: { handle: "original", avatarIcon: "rocket" } } })
     : route.fulfill({ status: 503 }));
@@ -91,7 +91,7 @@ test("settings recovers failed profile, digest, alert, and sign-out requests in 
 });
 
 test("subscribing in the filings panel updates the header alert control", async ({ page }) => {
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: account }));
+  await mockSignedIn(page, account);
   await page.route("**/api/alerts", route => route.fulfill({ json: route.request().method() === "POST"
     ? { subscribed: true } : { authenticated: true, tickers: [] } }));
   await page.goto("/t/SHOP/filings");
@@ -117,7 +117,7 @@ test("comparison history omits ratios for KRYS's pre-revenue years", async ({ re
 test("sign-out failure allows retry and successful sign-out clears the filing alert draft", async ({ page }) => {
   let signedIn = true;
   let attempts = 0;
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: signedIn ? account : null }));
+  await mockSignedIn(page, () => (signedIn ? account : null));
   await page.route("**/api/account/profile", route => route.fulfill({ json: { user: { handle: "CurrentOwner" } } }));
   await page.route("**/api/alerts", route => route.fulfill({ json: { authenticated: signedIn, tickers: [] } }));
   await page.route("**/api/auth/sign-out", route => {

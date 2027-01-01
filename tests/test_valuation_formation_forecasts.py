@@ -1,10 +1,10 @@
-import runpy
+from _valuation_loader import load_script
 import unittest
 from copy import deepcopy
 from pathlib import Path
 
 
-model = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-research-operating-per-share.py"))
+model = load_script("valuation-research-operating-per-share.py")
 
 
 def issuer(ticker, weight, share_growth):

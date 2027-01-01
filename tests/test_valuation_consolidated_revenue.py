@@ -1,9 +1,9 @@
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 import xml.etree.ElementTree as ET
 
-VERIFY = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-consolidated-revenue.py"))[
+VERIFY = load_script("valuation-consolidated-revenue.py")[
     "consolidated_statement_revenue"
 ]
 XLINK = "{http://www.w3.org/1999/xlink}"

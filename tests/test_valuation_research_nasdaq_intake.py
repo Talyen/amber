@@ -3,7 +3,7 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import socket
 from tempfile import TemporaryDirectory
 import unittest
@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/valuation-research-prospective-nasdaq-intake.py"
-SCREEN = runpy.run_path(str(SCRIPT))["screen"]
+SCREEN = load_script(SCRIPT.name)["screen"]
 
 
 class NasdaqIntake(unittest.TestCase):

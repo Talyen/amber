@@ -1,10 +1,9 @@
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
 
-CLASSIFY = runpy.run_path(
-    str(Path(__file__).resolve().parents[1] / "scripts/valuation-research-form25-classes.py"))["classify"]
+CLASSIFY = load_script("valuation-research-form25-classes.py")["classify"]
 
 
 class Form25Classes(unittest.TestCase):

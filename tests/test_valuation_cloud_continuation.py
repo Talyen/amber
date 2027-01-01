@@ -1,9 +1,9 @@
-import runpy
+from _valuation_loader import load_script
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-study = runpy.run_path(str(ROOT / "scripts/valuation-cloud-continuation.py"))
+study = load_script("valuation-cloud-continuation.py")
 
 
 class CloudContinuationTest(unittest.TestCase):

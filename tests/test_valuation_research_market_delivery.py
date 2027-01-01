@@ -1,11 +1,11 @@
 import json
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 from tempfile import TemporaryDirectory
 import unittest
 
 
-DELIVERY = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-research-market-delivery.py"))
+DELIVERY = load_script("valuation-research-market-delivery.py")
 
 
 class MarketDeliveryReview(unittest.TestCase):

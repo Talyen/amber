@@ -1,10 +1,9 @@
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
 
-SHARES_AFTER_SPLITS = runpy.run_path(
-    str(Path(__file__).resolve().parents[1] / "scripts/valuation-universe-operating.py"))["shares_after_splits"]
+SHARES_AFTER_SPLITS = load_script("valuation-universe-operating.py")["shares_after_splits"]
 
 
 class OperatingSplits(unittest.TestCase):

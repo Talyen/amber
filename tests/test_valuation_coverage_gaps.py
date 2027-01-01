@@ -1,12 +1,12 @@
 """Filing evidence that closes a coverage gap must fail closed when it stops matching."""
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
-BANK = runpy.run_path(str(SCRIPTS / "valuation-bank-packet.py"))
-SHARES = runpy.run_path(str(SCRIPTS / "valuation-share-basis.py"))
-RECONCILE = runpy.run_path(str(SCRIPTS / "valuation-reconcile-operating-income.py"))
+BANK = load_script("valuation-bank-packet.py")
+SHARES = load_script("valuation-share-basis.py")
+RECONCILE = load_script("valuation-reconcile-operating-income.py")
 PRETAX = "us-gaap_" + RECONCILE["PRETAX"]
 
 
@@ -171,7 +171,7 @@ class MissingCompanyFactsInstanceFallback(unittest.TestCase):
 
 class LiveCikResolution(unittest.TestCase):
     def test_reorganized_issuer_adopts_unique_sec_directory_cik(self):
-        universe = runpy.run_path(str(SCRIPTS / "valuation-universe-public.py"))
+        universe = load_script("valuation-universe-public.py")
         resolve = universe["resolve_live_cik"]
         by_ticker = {
             "SYY": [{"cik": 2134688, "ticker": "SYY", "exchange": "NYSE"}],

@@ -131,24 +131,24 @@ export async function fetch8KSubmissions(
   }
 }
 
-async function main() {
+export async function ingest8K(options: { cwd?: string; databaseUrl?: string; maxTickers?: number; delayMs?: number } = {}) {
   const companiesPath = path.join(
-    process.cwd(),
+    options.cwd ?? process.cwd(),
     "src/data/generated/companies.json"
   );
   if (!fs.existsSync(companiesPath)) {
-    console.error("Missing src/data/generated/companies.json");
-    process.exit(1);
+    throw new Error("Missing src/data/generated/companies.json");
   }
 
   const raw = JSON.parse(fs.readFileSync(companiesPath, "utf8"));
   const list: Array<{ ticker: string; cik: string; name: string }> =
     Array.isArray(raw) ? raw : Object.values(raw);
-  const targets = list.slice(0, MAX_TICKERS);
+  const targets = list.slice(0, options.maxTickers ?? MAX_TICKERS);
 
   const cutoffDate = filingCutoffDate(new Date(), LOOKBACK_DAYS);
 
-  const dbUrl = process.env.DATABASE_URL;
+  const dbUrl = options.databaseUrl ?? process.env.DATABASE_URL;
+  const delayMs = options.delayMs ?? REQUEST_DELAY_MS;
   const db = dbUrl ? drizzle(neon(dbUrl)) : null;
 
   let scanned = 0;
@@ -248,7 +248,7 @@ async function main() {
       failed++;
       console.warn(`[ingest:8k] ${company.ticker} scan failed:`, error);
     } finally {
-      await sleep(REQUEST_DELAY_MS);
+      if (delayMs > 0) await sleep(delayMs);
     }
   }
 
@@ -259,5 +259,5 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main();
+  await ingest8K();
 }

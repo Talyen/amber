@@ -1,9 +1,8 @@
-import runpy
+from _valuation_loader import load_script
 import unittest
 from pathlib import Path
 
-acquired_growth = runpy.run_path(
-    str(Path(__file__).resolve().parents[1] / "scripts/valuation-acquired-growth.py"))["acquired_growth"]
+acquired_growth = load_script("valuation-acquired-growth.py")["acquired_growth"]
 PERIODS = {"current": {"end": "2026-09-30"}, "prior": {"end": "2025-09-30"}}
 FILED = "2026-11-01"
 

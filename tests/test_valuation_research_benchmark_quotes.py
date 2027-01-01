@@ -4,10 +4,10 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import json
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
-QUOTES = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-research-benchmark-quotes.py"))
+QUOTES = load_script("valuation-research-benchmark-quotes.py")
 
 
 class BenchmarkQuotesTest(unittest.TestCase):

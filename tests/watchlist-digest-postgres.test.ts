@@ -1,19 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { neonConfig } from "@neondatabase/serverless";
 import { dispatchFilingAlerts } from "../scripts/send-filing-alerts.ts";
+import { connectNeon } from "./helpers/app-source.ts";
 import { readFixtureSchema } from "./helpers/fixture-schema.ts";
-import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { createTestDatabase, seedCompany, skipWithoutPostgres } from "./helpers/postgres.ts";
 
 test("a watchlist digest does not repeat signals from the previous digest", { skip: skipWithoutPostgres }, async (t) => {
   const { client } = await createTestDatabase(t);
   await client.query(readFixtureSchema());
   const day = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+  await seedCompany(client, { ticker: "NVDA", name: "NVIDIA" });
   await client.query(`
     insert into "user" (id, name, email, email_verified) values ('reader', 'Reader', 'reader@example.test', true);
-    insert into companies (ticker, cik, name, exchange, sector, tagline, price, market_cap, cash_and_equiv, total_debt,
-      last_filing_type, last_filing_date, last_filing_period_end, last_filing_accession, default_dcf)
-    values ('NVDA', '1045810', 'NVIDIA', 'NASDAQ', 'Semiconductors', '', 100, 1000, 0, 0, '10-Q', '2026-01-15', '2025-12-31', 'x', '{}');
     insert into user_watchlists (id, user_id, ticker) values ('w', 'reader', 'NVDA');
     insert into user_alert_preferences (user_id, watchlist_digest, include_filing_diffs, include_form4_buys, last_digest_sent_at)
     values ('reader', true, true, true, now() - interval '23 hours');
@@ -28,15 +26,7 @@ test("a watchlist digest does not repeat signals from the previous digest", { sk
       values ($1, 'NVDA', $2, $1 || ' buyer', 'Director', 'Buy', 1, 1, 1, $1, ${when})`, [id, day(4)]);
   }
 
-  const originalNeonFetch = neonConfig.fetchFunction;
-  t.after(() => { neonConfig.fetchFunction = originalNeonFetch; });
-  neonConfig.fetchFunction = async (_url: string, options: RequestInit) => {
-    const { query, params } = JSON.parse(String(options.body));
-    const { rows, fields, command, rowCount } = await client.query({
-      text: query, values: params, rowMode: "array", types: { getTypeParser: () => (value: string) => value },
-    });
-    return Response.json({ rows, fields, command, rowCount });
-  };
+  connectNeon(t, client);
   const messages: Array<{ subject: string; html: string }> = [];
   t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
     messages.push(JSON.parse(String(options.body)));
@@ -56,13 +46,14 @@ test("a watchlist digest does not repeat signals from the previous digest", { sk
 test("watchlist digests apply filing preferences before limiting recent results", { skip: skipWithoutPostgres }, async (t) => {
   const { client } = await createTestDatabase(t);
   await client.query(readFixtureSchema());
+  const today = new Date().toISOString().slice(0, 10);
+  await seedCompany(client, {
+    ticker: "AUDP", cik: "1000001", name: "Audit Corp", sector: "Technology",
+    lastFilingDate: today, lastFilingPeriodEnd: today,
+  });
   await client.query(`
     insert into "user" (id, name, email, email_verified)
     values ('filing-digest-subscriber', 'Fixture Subscriber', 'filing-digest@example.test', true);
-    insert into companies (ticker, cik, name, exchange, sector, tagline, price, market_cap, cash_and_equiv, total_debt,
-      last_filing_type, last_filing_date, last_filing_period_end, last_filing_accession, default_dcf)
-    values ('AUDP', '1000001', 'Audit Corp', 'NASDAQ', 'Technology', '', 100, 1000, 0, 0, '10-Q',
-      (now() AT TIME ZONE 'UTC')::date::text, (now() AT TIME ZONE 'UTC')::date::text, 'x', '{}');
     insert into user_watchlists (id, user_id, ticker)
     values ('filing-digest-subscriber:AUDP', 'filing-digest-subscriber', 'AUDP');
     insert into user_alert_preferences (user_id, watchlist_digest, include_filing_diffs,
@@ -79,15 +70,7 @@ test("watchlist digests apply filing preferences before limiting recent results"
       'fixture', 'Item 2', 'Other', 'High', 'Quarterly filing belongs in digest', '', '', '', '');
   `);
 
-  const originalNeonFetch = neonConfig.fetchFunction;
-  t.after(() => { neonConfig.fetchFunction = originalNeonFetch; });
-  neonConfig.fetchFunction = async (_url: string, options: RequestInit) => {
-    const { query, params } = JSON.parse(String(options.body));
-    const { rows, fields, command, rowCount } = await client.query({
-      text: query, values: params, rowMode: "array", types: { getTypeParser: () => (value: string) => value },
-    });
-    return Response.json({ rows, fields, command, rowCount });
-  };
+  connectNeon(t, client);
   const messages: Array<{ html: string }> = [];
   t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
     messages.push(JSON.parse(String(options.body)));

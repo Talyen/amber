@@ -1,10 +1,10 @@
 import json
-import runpy
+from _valuation_loader import load_script
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-model = runpy.run_path(str(ROOT / "scripts/valuation-anthropic-compute.py"))
+model = load_script("valuation-anthropic-compute.py")
 
 
 class AnthropicComputeTest(unittest.TestCase):

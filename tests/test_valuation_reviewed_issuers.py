@@ -1,14 +1,14 @@
 import gzip
 from hashlib import sha256
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import unittest
 from datetime import datetime
 
 ROOT = Path(__file__).resolve().parents[1]
-MOD = runpy.run_path(str(ROOT / "scripts/valuation-reviewed-issuers.py"))
+MOD = load_script("valuation-reviewed-issuers.py")
 
 
 class ReviewedIssuers(unittest.TestCase):
@@ -16,7 +16,7 @@ class ReviewedIssuers(unittest.TestCase):
         meta = MOD["NVDA"]
         data = gzip.decompress((ROOT / "research/valuation/reviewed-filings" / (meta["file"] + ".gz")).read_bytes())
         self.assertEqual(sha256(data).hexdigest(), meta["sha256"])
-        release_tables = runpy.run_path(str(ROOT / "scripts/valuation-research-company-decision.py"))["release_tables"]
+        release_tables = load_script("valuation-research-company-decision.py")["release_tables"]
         periods, _, shares, net, _ = release_tables(data, meta)
         self.assertEqual((periods["current"]["revenue"], periods["current"]["operatingIncome"], shares[0], net),
                          (115844000000, 77520000000, 24186000000, 65287000000))

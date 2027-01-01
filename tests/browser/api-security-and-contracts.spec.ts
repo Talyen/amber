@@ -131,30 +131,78 @@ test("account profile enforces handle uniqueness, cross-user portfolio isolation
   const signature = createHmac("sha256", process.env.AMBER_BROWSER_TEST_AUTH_SECRET!).update(disposableToken).digest("base64");
   const headers = { Cookie: `better-auth.session_token=${encodeURIComponent(`${disposableToken}.${signature}`)}` };
 
-  // Handle collision returns 409.
-  const collision = await request.patch("/api/account/profile", {
-    headers,
-    data: { handle: takenHandle.toLowerCase(), avatarIcon: "compass" },
+  try {
+    // Handle collision returns 409.
+    const collision = await request.patch("/api/account/profile", {
+      headers,
+      data: { handle: takenHandle.toLowerCase(), avatarIcon: "compass" },
+    });
+    expect(collision.status()).toBe(409);
+
+    // Invalid scope returns 400.
+    expect((await request.delete("/api/account/profile?scope=invalid", { headers })).status()).toBe(400);
+
+    // Cross-user portfolio withdrawal returns 409 and leaves reader's entry intact.
+    const crossDelete = await request.delete(`/api/account/profile?scope=portfolio&id=${encodeURIComponent(otherEntryId)}`, { headers });
+    expect(crossDelete.status()).toBe(409);
+    expect((await db.query("SELECT id FROM arena_portfolios WHERE id = $1", [otherEntryId])).rowCount).toBe(1);
+
+    // Full account deletion cascades across user, session, watchlists, arena entries, and alert subscriptions.
+    const deleted = await request.delete("/api/account/profile?scope=account", { headers });
+    expect(deleted.status()).toBe(200);
+    expect((await db.query(`SELECT id FROM "user" WHERE id = $1`, [disposableId])).rowCount).toBe(0);
+    expect((await db.query(`SELECT id FROM session WHERE user_id = $1`, [disposableId])).rowCount).toBe(0);
+    expect((await db.query(`SELECT id FROM user_watchlists WHERE user_id = $1`, [disposableId])).rowCount).toBe(0);
+    expect((await db.query(`SELECT id FROM arena_portfolios WHERE user_id = $1`, [disposableId])).rowCount).toBe(0);
+    expect((await db.query(`SELECT id FROM alert_subscriptions WHERE email = $1`, [disposableEmail])).rowCount).toBe(0);
+  } finally {
+    await db.query("DELETE FROM arena_portfolios WHERE id IN ($1, $2)", [otherEntryId, ownEntryId]);
+    await db.query("DELETE FROM alert_subscriptions WHERE email = $1", [disposableEmail]);
+    await db.query(`DELETE FROM "user" WHERE id = $1`, [disposableId]);
+  }
+});
+
+test("cached REST and MCP calls answer without writing to Postgres", async ({ db, request }) => {
+  const stored = async () => (await db.query(
+    "SELECT coalesce(sum(count), 0)::int AS total FROM api_usage_counts",
+  )).rows[0].total as number;
+  const before = await stored();
+
+  const headers = { "User-Agent": "curl/8.4.0" };
+  expect((await request.get("/api/public/t/NVDA", { headers })).ok()).toBe(true);
+  const discovery = ["initialize", "server/discover", "tools/list", "resources/list", "prompts/list", "ping"];
+  const mcp = await request.post("/api/mcp", {
+    headers: { ...headers, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+    data: [
+      ...discovery.map((method, id) => ({ jsonrpc: "2.0", id, method })),
+      ...[7, 8].map(id => ({ jsonrpc: "2.0", id, method: "tools/call",
+        params: { name: "amber_get_company", arguments: { ticker: "NVDA" } } })),
+    ],
   });
-  expect(collision.status()).toBe(409);
+  expect(mcp.ok()).toBe(true);
+  expect((await mcp.json()).map((reply: { id: number }) => reply.id)).toEqual([0, 1, 2, 3, 4, 5, 7, 8]);
+  expect(await stored()).toBe(before);
+});
 
-  // Invalid scope returns 400.
-  expect((await request.delete("/api/account/profile?scope=invalid", { headers })).status()).toBe(400);
+test("search-index presets, revision, ticker filings, and digest unsubscribe enforce contracts", async ({ request }) => {
+  const presets = await request.get("/api/search-index/presets");
+  expect(presets.status()).toBe(200);
+  const presetRows = await presets.json();
+  expect(Array.isArray(presetRows) && presetRows.length).toBeGreaterThan(0);
+  expect(presetRows[0]).toMatchObject({ ticker: expect.any(String), scenarioBasis: expect.any(Object) });
+  expect(presetRows[0].officialValuation).toBeUndefined();
 
-  // Cross-user portfolio withdrawal returns 409 and leaves reader's entry intact.
-  const crossDelete = await request.delete(`/api/account/profile?scope=portfolio&id=${encodeURIComponent(otherEntryId)}`, { headers });
-  expect(crossDelete.status()).toBe(409);
-  expect((await db.query("SELECT id FROM arena_portfolios WHERE id = $1", [otherEntryId])).rowCount).toBe(1);
+  const revision = await request.get("/api/search-index/revision");
+  expect(revision.status()).toBe(200);
+  expect(revision.headers()["cache-control"]).toContain("no-store");
+  expect(await revision.json()).toHaveProperty("revision");
 
-  // Full account deletion cascades across user, session, watchlists, arena entries, and alert subscriptions.
-  const deleted = await request.delete("/api/account/profile?scope=account", { headers });
-  expect(deleted.status()).toBe(200);
-  expect((await db.query(`SELECT id FROM "user" WHERE id = $1`, [disposableId])).rowCount).toBe(0);
-  expect((await db.query(`SELECT id FROM session WHERE user_id = $1`, [disposableId])).rowCount).toBe(0);
-  expect((await db.query(`SELECT id FROM user_watchlists WHERE user_id = $1`, [disposableId])).rowCount).toBe(0);
-  expect((await db.query(`SELECT id FROM arena_portfolios WHERE user_id = $1`, [disposableId])).rowCount).toBe(0);
-  expect((await db.query(`SELECT id FROM alert_subscriptions WHERE email = $1`, [disposableEmail])).rowCount).toBe(0);
+  const filings = await request.get("/api/ticker-filings/NVDA");
+  expect(filings.status()).toBe(200);
+  expect(Array.isArray(await filings.json())).toBe(true);
+  expect((await request.get("/api/ticker-filings/INVALID$TICKER")).status()).toBe(404);
+  expect((await request.get("/api/ticker-filings/ZZZZZ")).status()).toBe(404);
 
-  // Clean up reader's synthetic entry.
-  await db.query("DELETE FROM arena_portfolios WHERE id = $1", [otherEntryId]);
+  expect((await request.get("/api/digest-unsubscribe")).status()).toBe(400);
+  expect((await request.post("/api/digest-unsubscribe", { form: { "List-Unsubscribe": "One-Click" } })).status()).toBe(400);
 });

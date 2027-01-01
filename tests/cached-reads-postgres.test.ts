@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { connectNeon, loadAppSource } from "./helpers/app-source.ts";
 import { readFixtureSchema } from "./helpers/fixture-schema.ts";
-import { createTestDatabase, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { createTestDatabase, seedCompany, skipWithoutPostgres } from "./helpers/postgres.ts";
 
 const companies = [["NVDA", "Nvidia"], ["AAPL", "Apple"], ["WLA", "Willow Technologies"]]
   .map(([ticker, name]) => ({ ticker, name }));
@@ -35,10 +35,10 @@ test("weekly recaps count every notable filing and purchase in the week", { skip
   const { client } = await createTestDatabase(t);
   await client.query(readFixtureSchema());
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-29T12:00:00Z") });
+  await seedCompany(client, {
+    ticker: "NVDA", name: "NVIDIA", lastFilingDate: "2026-12-01", lastFilingPeriodEnd: "2026-10-31", lastFilingAccession: "x",
+  });
   await client.query(`
-    insert into companies (ticker, cik, name, exchange, sector, tagline, price, market_cap, cash_and_equiv, total_debt,
-      last_filing_type, last_filing_date, last_filing_period_end, last_filing_accession, default_dcf)
-    values ('NVDA', '1045810', 'NVIDIA', 'NASDAQ', 'Semiconductors', '', 100, 1000, 0, 0, '10-Q', '2026-12-01', '2026-10-31', 'x', '{}');
     insert into filing_diffs (id, ticker, filing_type, filing_date, accession_number, section, category, materiality,
       headline, summary, prior_excerpt, current_excerpt, signal_note)
     select 'd' || n, 'NVDA', '10-Q', case when n <= 230 then '2026-12-15' else '2026-12-08' end, 'a', '', '',

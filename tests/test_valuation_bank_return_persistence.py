@@ -1,7 +1,7 @@
-import runpy
+from _valuation_loader import load_script
 import unittest
 
-STUDY = runpy.run_path("scripts/valuation-bank-return-persistence.py")
+STUDY = load_script("valuation-bank-return-persistence.py")
 
 
 class BankReturnPersistence(unittest.TestCase):

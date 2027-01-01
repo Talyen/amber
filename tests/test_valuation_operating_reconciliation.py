@@ -1,8 +1,8 @@
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
-M = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-reconcile-operating-income.py"))
+M = load_script("valuation-reconcile-operating-income.py")
 
 
 class OperatingReconciliationTests(unittest.TestCase):

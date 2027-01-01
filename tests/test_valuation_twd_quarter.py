@@ -1,8 +1,8 @@
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
-read_quarter = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'scripts/valuation-twd-quarter.py'))['twd_quarter']
+read_quarter = load_script("valuation-twd-quarter.py")['twd_quarter']
 
 
 def table(rows):

@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { resolve } from "node:path";
 import { test, type TestContext } from "node:test";
-import { promisify } from "node:util";
 import type { Client } from "pg";
+import { closeArenaMonth } from "../scripts/close-arena-month.ts";
+import { syncSplits } from "../scripts/sync-splits.ts";
 import { connectNeon, loadAppSource } from "./helpers/app-source.ts";
 import { readFixtureSchema } from "./helpers/fixture-schema.ts";
-import { createTestDatabase, readMigration, skipWithoutPostgres } from "./helpers/postgres.ts";
+import { createTestDatabase, readMigration, seedCompany, skipWithoutPostgres } from "./helpers/postgres.ts";
 
 loadAppSource({
   "@/data/repository": `export const getFundamentalsIndex = async () => [];
@@ -31,10 +30,11 @@ const spy = chart({ "2026-11-20": 100, "2026-11-30": 100, "2026-12-01": 100, "20
 
 async function seed(client: Client) {
   await client.query(readFixtureSchema());
+  await seedCompany(client, {
+    ticker: "NVDA", name: "NVIDIA", price: 205, priceAsOf: "2026-12-09",
+    lastFilingDate: "2026-12-01", lastFilingPeriodEnd: "2026-10-31", lastFilingAccession: "x",
+  });
   await client.query(`
-    insert into companies (ticker, cik, name, exchange, sector, tagline, price, price_as_of, market_cap, cash_and_equiv, total_debt,
-      last_filing_type, last_filing_date, last_filing_period_end, last_filing_accession, default_dcf)
-    values ('NVDA', '1045810', 'NVIDIA', 'NASDAQ', 'Semiconductors', '', 205, '2026-12-09', 1000, 0, 0, '10-Q', '2026-12-01', '2026-10-31', 'x', '{}');
     insert into arena_portfolios (id, handle, title, thesis, period_key, locked_at, last_rebalanced_at) values
       ('open', 'Open', 'Open entry', '', '2026-12', '2026-12-01T15:00Z', '2026-12-01T15:00Z'),
       ('expired', 'Expired', 'Expired entry', '', '2026-11', '2026-11-21T15:00Z', '2026-11-21T15:00Z');
@@ -43,37 +43,23 @@ async function seed(client: Client) {
   `);
 }
 
-function runScript(script: string, url: URL, yahoo: unknown) {
-  // The fixture loads first, so this answers Yahoo and passes database requests on.
-  const mock = `const next = globalThis.fetch;
-    globalThis.fetch = async (input, options) => String(input).includes("query1.finance.yahoo.com")
-      ? Response.json(${JSON.stringify(yahoo)}) : next(input, options);`;
-  return promisify(execFile)(process.execPath, [
-    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
-    "--import", resolve("tests/browser/postgres-preload.mjs"),
-    "--import", "data:text/javascript," + encodeURIComponent(mock), resolve(script),
-  ], { env: {
-    ...process.env,
-    DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
-    AMBER_BROWSER_TEST_DATABASE_URL: url.href,
-  } });
-}
+const FIXTURE_DB = "postgresql://fixture:fixture@fixture.example/database";
 
 async function database(t: TestContext) {
-  const fixture = await createTestDatabase(t, "amber_browser");
+  const fixture = await createTestDatabase(t);
   await seed(fixture.client);
   return fixture;
 }
 
 test("Arena returns follow the share basis of the saved price", { skip: skipWithoutPostgres }, async (t) => {
-  const { client, url } = await database(t);
-  await runScript("scripts/sync-splits.ts", url, nvda);
-  await runScript("scripts/sync-splits.ts", url, nvda);
+  const { client } = await database(t);
+  connectNeon(t, client);
+  t.mock.method(globalThis, "fetch", async (input: string) => Response.json(input.includes("/SPY") ? spy : nvda));
+  await syncSplits({ databaseUrl: FIXTURE_DB, retryDelayMs: 0 });
+  await syncSplits({ databaseUrl: FIXTURE_DB, retryDelayMs: 0 });
   assert.deepEqual((await client.query("select ticker, ex_date::text, numerator, denominator from stock_splits")).rows,
     [{ ticker: "NVDA", ex_date: "2026-12-10", numerator: 10, denominator: 1 }]);
 
-  connectNeon(t, client);
-  t.mock.method(globalThis, "fetch", async (input: string) => Response.json(input.includes("/SPY") ? spy : nvda));
   const { getArenaLeaderboard, getArenaPerformance, getArenaPortfolioById } = await import("../src/data/arena-repository.ts");
 
   // The split is on record, but the saved close is still from the day before it.
@@ -95,14 +81,18 @@ test("Arena returns follow the share basis of the saved price", { skip: skipWith
 });
 
 test("closing a period accounts for a split after the period ended", { skip: skipWithoutPostgres }, async (t) => {
-  const { client, url } = await database(t);
-  await runScript("scripts/close-arena-month.ts", url, nvda);
+  const { client } = await database(t);
+  connectNeon(t, client);
+  t.mock.method(globalThis, "fetch", async () => Response.json(nvda));
+  await closeArenaMonth({ databaseUrl: FIXTURE_DB });
   assert.equal((await client.query("select final_return_pct from arena_portfolios where id = 'expired'")).rows[0].final_return_pct, 5);
 });
 
 test("a split check that fails reports the company", { skip: skipWithoutPostgres }, async (t) => {
-  const { url } = await database(t);
-  await assert.rejects(runScript("scripts/sync-splits.ts", url, { chart: { result: [] } }), /Could not check splits for NVDA/);
+  const { client } = await database(t);
+  connectNeon(t, client);
+  t.mock.method(globalThis, "fetch", async () => Response.json({ chart: { result: [] } }));
+  await assert.rejects(syncSplits({ databaseUrl: FIXTURE_DB, retryDelayMs: 0 }), /Could not check splits for NVDA/);
 });
 
 test("the migration dates earlier entries once", { skip: skipWithoutPostgres }, async (t) => {

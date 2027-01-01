@@ -112,17 +112,6 @@ test("filing alert retries share a confirmation link and only an explicit, timel
   expect(await messages()).toEqual(renewed);
 });
 
-test("a verified user cannot subscribe to filing alerts while email delivery is unconfigured", async ({ request }) => {
-  test.skip(process.env.AMBER_TEST_DIGEST_RESEND === "1", "Requires the email sender to be disabled.");
-  const headers = accountHeaders("reader");
-  const path = "/api/alerts";
-  for (const data of [{ ticker: "AAPL" }, { scope: "watchlist" }]) {
-    const response = await request.post(path, { headers, data });
-    expect(response.status()).toBe(503);
-  }
-  expect(await (await request.get(path, { headers })).json()).toMatchObject({ tickers: [], authenticated: true });
-});
-
 test("unpublishing removes a note from fresh ticker and profile reads after warming both routes", async ({ request, page }) => {
   const headers = accountHeaders("owner");
   const tickerPage = "/t/NVDA";

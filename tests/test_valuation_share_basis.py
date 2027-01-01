@@ -3,15 +3,15 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-SHARE_BASIS = runpy.run_path(str(ROOT / "scripts/valuation-share-basis.py"))
-PUBLIC_PACKET = runpy.run_path(str(ROOT / "scripts/valuation-research-company-public-packet.py"))
-UNIVERSE_OPERATING = runpy.run_path(str(ROOT / "scripts/valuation-universe-operating.py"))
+SHARE_BASIS = load_script("valuation-share-basis.py")
+PUBLIC_PACKET = load_script("valuation-research-company-public-packet.py")
+UNIVERSE_OPERATING = load_script("valuation-universe-operating.py")
 
 
 class ShareBasisAndChartCaptureTests(unittest.TestCase):

@@ -1,11 +1,11 @@
 import importlib.util
 from datetime import datetime, timezone
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE = runpy.run_path(str(ROOT / "scripts/valuation-foreign-statements.py"))
+MODULE = load_script("valuation-foreign-statements.py")
 foreign_statement = MODULE["foreign_statement"]
 
 
@@ -58,7 +58,7 @@ class ForeignStatementsTest(unittest.TestCase):
 @unittest.skipUnless(importlib.util.find_spec("lxml"), "Requires lxml")
 class ForeignTableTest(unittest.TestCase):
     def test_quarter_table_and_eps_units(self):
-        extract = runpy.run_path(str(ROOT / "scripts/valuation-foreign-exhibit-tables.py"))["foreign_exhibit"]
+        extract = load_script("valuation-foreign-exhibit-tables.py")["foreign_exhibit"]
         document = """<html><head><meta charset="utf-8"></head><body><p>Interim condensed consolidated statement of operations
         (in € millions, except share and per share data)</p>
         <table><tr><td></td><td>Three months ended September 30,</td>
@@ -83,7 +83,7 @@ class ForeignTableTest(unittest.TestCase):
         self.assertIsNone(extract(filing, {"test.htm": document.replace(b"<table>", b"<p>Non-GAAP results</p><table>", 1)}, "2026-12-02"))
 
     def test_two_tables_match_periods_currency_and_share_scale(self):
-        extract = runpy.run_path(str(ROOT / "scripts/valuation-foreign-exhibit-tables.py"))["foreign_multicurrency_exhibit"]
+        extract = load_script("valuation-foreign-exhibit-tables.py")["foreign_multicurrency_exhibit"]
         header = """<tr><td></td><td>For the three months ended September 30,</td>
           <td>For the nine months ended September 30,</td></tr>
           <tr><td></td><td>2025</td><td>2026</td><td>2025</td><td>2026</td></tr>

@@ -1,13 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, mockSignedIn, test } from "./fixtures";
 
-const account = {
-  user: { id: "screen-owner", name: "Test", email: "owner@example.test", emailVerified: true },
-  session: { id: "screen-session", userId: "screen-owner", expiresAt: "2099-01-01T00:00:00Z" },
-};
 const screen = { id: "scr_fixture", name: "My saved screen", filters: { cap: "2" }, updatedAt: "2026-12-01T00:00:00Z" };
-async function signedIn(page: Page) {
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: account }));
-}
 
 test("bank multiple filters exclude REITs with otherwise qualifying book values", async ({ page }) => {
   await page.goto("/?sector=Real%20Estate%20%26%20REITs&ptbv=20");
@@ -41,7 +34,7 @@ test("a full guest screen library keeps the oldest screen when another save is a
 });
 
 test("an unavailable account-screen response preserves the owner's cached screens", async ({ page }) => {
-  await signedIn(page);
+  await mockSignedIn(page);
   await page.addInitScript(screen => {
     localStorage.setItem("amber:saved-screens:screen-owner", JSON.stringify([screen]));
   }, screen);
@@ -53,7 +46,7 @@ test("an unavailable account-screen response preserves the owner's cached screen
 });
 
 test("a rejected account-screen deletion leaves the screen available for retry", async ({ page }) => {
-  await signedIn(page);
+  await mockSignedIn(page);
   await page.route("**/api/saved-screens", route => route.fulfill({ json: { authenticated: true, screens: [screen] } }));
   let available = false;
   await page.route("**/api/saved-screens?*", route => route.fulfill(

@@ -1,10 +1,10 @@
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import unittest
 from unittest.mock import Mock
 from urllib.error import HTTPError
 
-MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-operating-calculations.py"))
+MODULE = load_script("valuation-operating-calculations.py")
 
 
 class CalculationTransport(unittest.TestCase):

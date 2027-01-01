@@ -9,6 +9,7 @@
  * Safe to run on any day; does nothing if all prior months are already finalized.
  */
 
+import { pathToFileURL } from "node:url";
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
@@ -62,8 +63,8 @@ async function fetchPeriodPrices(
   }
 }
 
-async function run() {
-  const url = process.env.DATABASE_URL;
+export async function closeArenaMonth(options: { databaseUrl?: string } = {}) {
+  const url = options.databaseUrl ?? process.env.DATABASE_URL;
   if (!url) {
     console.log("[amber-arena-close] DATABASE_URL not set; skipping.");
     return;
@@ -176,4 +177,6 @@ async function run() {
   );
 }
 
-run();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await closeArenaMonth();
+}

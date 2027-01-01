@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tempDir } from "./helpers/temp-dir.ts";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { PILOT_TICKERS } from "../src/data/pilot-tickers.ts";
-import { closeAtPeriodEnd, completedDailyCloses, quoteShareBasis, selectQuoteSession, usePriorMarketCapForQuote } from "../scripts/sync-prices.ts";
+import { closeAtPeriodEnd, completedDailyCloses, quoteShareBasis, selectQuoteSession, syncPrices, usePriorMarketCapForQuote } from "../scripts/sync-prices.ts";
 
 const seconds = (iso: string) => Date.parse(iso) / 1000;
 
@@ -140,7 +138,7 @@ function quoteFixture(t: TestContext, company: object) {
   writeFileSync(path, JSON.stringify([company], null, 2));
   const read = () => readFileSync(path, "utf8");
 
-  function run(day: string, close: number | null) {
+  async function run(day: string, close: number | null) {
     const start = seconds(`${day}T14:30:00Z`);
     const end = seconds(`${day}T21:00:00Z`);
     const chart = { result: [{
@@ -148,28 +146,28 @@ function quoteFixture(t: TestContext, company: object) {
         currentTradingPeriod: { regular: { start, end } } },
       timestamp: [start], indicators: { quote: [{ close: [close], volume: [1000] }] },
     }] };
-    const response = close === null ? 'new Response("upstream outage", { status: 403 })'
-      : `Response.json(${JSON.stringify({ chart })})`;
-    const stub = `Date.now = () => ${(end + 3600) * 1000}; globalThis.fetch = async () => ${response};`;
-    return spawnSync(process.execPath, [
-      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
-      "--import", "data:text/javascript," + encodeURIComponent(stub),
-      fileURLToPath(new URL("../scripts/sync-prices.ts", import.meta.url)),
-    ], { cwd: directory, encoding: "utf8", env: { ...process.env, DATABASE_URL: "" }, timeout: 30_000 });
+    const nowMock = t.mock.method(Date, "now", () => (end + 3600) * 1000);
+    const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+      close === null ? new Response("upstream outage", { status: 403 }) : Response.json({ chart })
+    );
+    try {
+      await syncPrices({ cwd: directory, databaseUrl: "", delayMs: 0 });
+    } finally {
+      nowMock.mock.restore();
+      fetchMock.mock.restore();
+    }
   }
   return { run, read };
 }
 
-test("a complete quote outage fails the CLI before rewriting the local index", (t) => {
+test("a complete quote outage fails the CLI before rewriting the local index", async (t) => {
   const { run, read } = quoteFixture(t, PILOT_TICKERS.find(row => row.ticker === "NVDA")!);
   const before = read();
-  const failure = run("2026-11-20", null);
-  assert.equal(failure.status, 1, failure.stderr);
-  assert.match(failure.stderr, /Quote refresh reached 0\/1/);
+  await assert.rejects(run("2026-11-20", null), /Quote refresh reached 0\/1/);
   assert.equal(read(), before);
 });
 
-test("quote sync persists split-day shares once and rejects an older close", (t) => {
+test("quote sync persists split-day shares once and rejects an older close", async (t) => {
   const annual = { ...PILOT_TICKERS[0].annuals[0], fiscalYear: "TTM", dilutedShares: 154, periodEndDate: null };
   const sndk = {
     ...PILOT_TICKERS[0], ticker: "SNDK", cik: "0002023554", price: 720, priceAsOf: "2026-11-19",
@@ -179,8 +177,7 @@ test("quote sync persists split-day shares once and rejects an older close", (t)
     valuationInputs: { valuationShares: 154, earningsShares: 154 },
   };
   const { run, read } = quoteFixture(t, sndk);
-  const first = run("2026-11-20", 90.07);
-  assert.equal(first.status, 0, first.stderr);
+  await run("2026-11-20", 90.07);
   const snapshot = read();
   const [saved] = JSON.parse(snapshot);
   assert.equal(saved.priceAsOf, "2026-11-20");
@@ -192,15 +189,13 @@ test("quote sync persists split-day shares once and rejects an older close", (t)
   assert.equal(saved.valuationInputs.valuationShares, 1232);
   assert.equal(saved.valuationInputs.earningsShares, 1232);
 
-  const repeat = run("2026-11-20", 90.07);
-  assert.equal(repeat.status, 0, repeat.stderr);
+  await run("2026-11-20", 90.07);
   assert.deepEqual(JSON.parse(read()), [saved]);
-  const older = run("2026-11-19", 720);
-  assert.equal(older.status, 1, older.stderr);
+  await assert.rejects(run("2026-11-19", 720));
   assert.deepEqual(JSON.parse(read()), [saved]);
 });
 
-test("quote sync normalizes an Embraer snapshot when the quote crosses its ADS change", (t) => {
+test("quote sync normalizes an Embraer snapshot when the quote crosses its ADS change", async (t) => {
   const company = {
     ...PILOT_TICKERS[0], ticker: "EMBJ", cik: "0001355444",
     price: 80, priceAsOf: "2026-11-13", marketCap: 14640,
@@ -208,8 +203,7 @@ test("quote sync normalizes an Embraer snapshot when the quote crosses its ADS c
       periodEndDate: "2025-12-31", dilutedShares: 183 }],
   };
   const { run, read } = quoteFixture(t, company);
-  const result = run("2026-11-16", 20);
-  assert.equal(result.status, 0, result.stderr);
+  await run("2026-11-16", 20);
   const [saved] = JSON.parse(read());
   assert.equal(saved.priceAsOf, "2026-11-16");
   assert.equal(saved.annuals[0].dilutedShares, 732);

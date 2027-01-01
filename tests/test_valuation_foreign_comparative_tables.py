@@ -1,9 +1,8 @@
-import runpy
+from _valuation_loader import load_script
 import unittest
 from pathlib import Path
 
-parser = runpy.run_path(str(Path(__file__).resolve().parents[1] /
-                            "scripts/valuation-foreign-comparative-tables.py"))["foreign_comparative_exhibit"]
+parser = load_script("valuation-foreign-comparative-tables.py")["foreign_comparative_exhibit"]
 
 
 def table(rows):

@@ -1,13 +1,13 @@
 import gzip
 import hashlib
 import math
-import runpy
+from _valuation_loader import load_script
 import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
 
-MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-pro-forma-growth.py"))
+MODULE = load_script("valuation-pro-forma-growth.py")
 growth = MODULE["pro_forma_growth"]
 PERIODS = {"current": {"start": "2026-07-01", "end": "2026-09-30", "days": 92, "revenue": 200},
            "prior": {"start": "2025-07-01", "end": "2025-09-30", "days": 92, "revenue": 100}}

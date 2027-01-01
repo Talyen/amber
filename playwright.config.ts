@@ -33,11 +33,13 @@ if (postgresUrl) {
 export default defineConfig({
   testDir: "./tests/browser",
   globalSetup: postgresUrl ? "./tests/browser/postgres-setup.ts" : undefined,
+  // Pure HTTP/API specs run in their own project without launching Chromium.
   // Purging the shared feed replaces its prerendered fixture with live SQL
   // rows. Exercise that transition after the journeys using the original feed.
   projects: [
-    { name: "journeys", testIgnore: /market-snapshot\.spec\.ts$/ },
-    { name: "revalidation", testMatch: /market-snapshot\.spec\.ts$/, dependencies: ["journeys"] },
+    { name: "api", testMatch: /api-security-and-contracts\.spec\.ts$/ },
+    { name: "journeys", testIgnore: /(?:market-snapshot|api-security-and-contracts)\.spec\.ts$/ },
+    { name: "revalidation", testMatch: /market-snapshot\.spec\.ts$/, dependencies: ["journeys", "api"] },
   ],
   // The app, Postgres and browsers share four CI cores. More workers only add contention.
   workers: process.env.CI ? 3 : undefined,

@@ -3,11 +3,11 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
-import runpy
+from _valuation_loader import load_script
 import tempfile
 import unittest
 
-MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-foreign-basis.py"))
+MODULE = load_script("valuation-foreign-basis.py")
 
 
 class ForeignBasisTests(unittest.TestCase):

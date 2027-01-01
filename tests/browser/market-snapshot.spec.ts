@@ -1,13 +1,7 @@
-import { expect, test } from "./fixtures";
+import { expect, revalidateFixture, test } from "./fixtures";
 
 test("a shared market snapshot isolates symbols and refreshes on targeted filing updates", async ({ db, request }) => {
-  const purge = async () => {
-    const response = await request.post("/api/revalidate", {
-      headers: { Authorization: "Bearer local-fixture-purge" },
-      data: { scope: "filings", tickers: ["ZZTESTB"] },
-    });
-    expect(response.ok()).toBe(true);
-  };
+  const purge = () => revalidateFixture(request, { scope: "filings", tickers: ["ZZTESTB"] });
   const history = async (ticker: string) => {
     const response = await request.get("/api/compare-history?tickers=" + ticker);
     expect(response.ok()).toBe(true);
@@ -39,13 +33,7 @@ test("a shared market snapshot isolates symbols and refreshes on targeted filing
 });
 
 test("warming after a purge serves later company and filing reads from cache", async ({ db, request }) => {
-  const revalidate = async (data: object) => {
-    const response = await request.post("/api/revalidate", {
-      headers: { Authorization: "Bearer local-fixture-purge" }, data,
-    });
-    expect(response.ok()).toBe(true);
-    return response.json();
-  };
+  const revalidate = (data: object) => revalidateFixture(request, data);
   const revenue = async () => (await (await request.get("/api/compare-history?tickers=AUDP")).json()).series[0].points[0].revenue;
   const { rows: [filing] } = await db.query("SELECT id, headline FROM filing_diffs WHERE ticker = 'AAPL' ORDER BY id LIMIT 1");
   const { rows: [year] } = await db.query("SELECT id, revenue FROM annual_financials WHERE ticker = 'AUDP' AND fiscal_year <> 'TTM' ORDER BY sort_order LIMIT 1");
@@ -67,12 +55,7 @@ test("warming after a purge serves later company and filing reads from cache", a
 });
 
 test("warming after a purge serves a new filing and its weekly recap from cache", async ({ db, request }) => {
-  const revalidate = async (data: object) => {
-    const response = await request.post("/api/revalidate", {
-      headers: { Authorization: "Bearer local-fixture-purge" }, data,
-    });
-    expect(response.ok()).toBe(true);
-  };
+  const revalidate = (data: object) => revalidateFixture(request, data);
   const { rows: [filing] } = await db.query("SELECT id FROM filing_diffs WHERE ticker = 'AAPL' ORDER BY id LIMIT 1");
   // Caches AAPL's disclosures before the new filing exists.
   expect((await request.get(`/filings/${encodeURIComponent(filing.id)}`)).ok()).toBe(true);

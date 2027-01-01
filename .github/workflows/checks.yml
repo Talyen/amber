@@ -79,7 +79,7 @@ jobs:
         run: >-
           .github/scripts/parallel.sh
           pnpm="pnpm install --frozen-lockfile"
-          pip="python -m pip install lxml==6.2.1 numpy==2.4.6 openpyxl==3.1.5 xlrd==2.0.2"
+          pip="python -m pip install -r requirements-test.txt"
       - name: Run lint, typecheck, unit tests, and Python tests in parallel
         run: >-
           .github/scripts/parallel.sh

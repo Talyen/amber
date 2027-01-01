@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { disableClipboard, expect, test } from "./fixtures";
 
 test("the company actions menu offers the requested text when clipboard access fails", async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await disableClipboard(page);
   await page.goto("/t/KRYS/sbc");
   await page.getByRole("button", { name: "More actions", exact: true }).click();
   await page.getByRole("menuitem", { name: /Markdown table/ }).click();

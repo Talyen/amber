@@ -1,10 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, mockSignedIn, test } from "./fixtures";
 
 const scenario = "/t/NVDA?tab=dcf&model=scenario";
-const account = {
-  user: { id: "fixture-user", email: "investor@example.test", name: "Investor", emailVerified: true },
-  session: { id: "fixture-session", userId: "fixture-user", expiresAt: "2099-01-01T00:00:00Z" },
-};
 
 test("partial scenario links use the chosen valuation model's defaults", async ({ page }) => {
   await page.goto(scenario);
@@ -55,7 +51,7 @@ test("filing takeaways match the selected disclosure category", async ({ page })
 test("Arena waits for the existing entry and recovers a failed lookup before offering a rebalance", async ({ page }) => {
   let reads = 0;
   const finish = Promise.withResolvers<void>();
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: account }));
+  await mockSignedIn(page);
   await page.route("**/api/arena/me", async route => {
     if (++reads === 1) return route.fulfill({ status: 503 });
     await finish.promise;
@@ -93,7 +89,7 @@ test("shared assumptions retain saved precision and resetting removes them from 
 });
 
 test("an in-flight thesis save only confirms the revision that was submitted", async ({ page }) => {
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: account }));
+  await mockSignedIn(page);
   const submitted = Promise.withResolvers<void>();
   const finish = Promise.withResolvers<void>();
   await page.route("**/api/valuation-presets*", async route => {

@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fetch8KSubmissions } from "../scripts/ingest-8k.ts";
+import { fetch8KSubmissions, ingest8K } from "../scripts/ingest-8k.ts";
 import { tempDir } from "./helpers/temp-dir.ts";
 
 test("8-K ingestion retries a transient SEC response with a per-request deadline", async (t) => {
@@ -38,11 +37,9 @@ test("8-K job exits unsuccessfully when it cannot scan any company", async (t) =
   await mkdir(files, { recursive: true });
   await writeFile(join(files, "companies.json"), JSON.stringify([{ ticker: "ABC", cik: "1", name: "Example" }]));
 
-  const fixture = `globalThis.fetch = async () => new Response(null, { status: 403 });`;
-  const script = new URL("../scripts/ingest-8k.ts", import.meta.url);
-  const result = spawnSync(process.execPath, [
-    "--experimental-strip-types", "--import", `data:text/javascript,${encodeURIComponent(fixture)}`, script.pathname,
-  ], { cwd: directory, env: { ...process.env, DATABASE_URL: "", MAX_8K_TICKERS: "1" }, encoding: "utf8" });
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stdout, /Scanned 0 tickers.*1 scan failures/);
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
+  await assert.rejects(
+    ingest8K({ cwd: directory, databaseUrl: "", maxTickers: 1, delayMs: 0 }),
+    /8-K ingestion did not complete successfully/,
+  );
 });

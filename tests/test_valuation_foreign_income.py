@@ -1,8 +1,8 @@
-import runpy
+from _valuation_loader import load_script
 import unittest
 from pathlib import Path
 
-read_quarter = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/valuation-interim-income.py"))["reported_quarter"]
+read_quarter = load_script("valuation-interim-income.py")["reported_quarter"]
 
 
 class ReportedQuarter(unittest.TestCase):

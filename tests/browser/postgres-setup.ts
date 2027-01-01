@@ -1,5 +1,6 @@
-import { execFileSync } from "node:child_process";
+import { neonConfig } from "@neondatabase/serverless";
 import { Client } from "pg";
+import { migrate } from "../../scripts/migrate-db";
 import { readFixtureSchema } from "../helpers/fixture-schema";
 
 export default async function setupPostgres() {
@@ -35,17 +36,32 @@ export default async function setupPostgres() {
     await client.query("DROP TABLE stock_splits; ALTER TABLE arena_positions DROP COLUMN share_basis_date");
     await client.query("DROP TABLE IF EXISTS search_index_snapshots");
     await client.query("DROP TABLE valuation_research_delisting_index_sources, valuation_research_regular_preparations, valuation_research_preparation_selections, valuation_research_archives, valuation_research_quote_batches, valuation_research_partial_quotes, valuation_research_product_entries, valuation_research_split_snapshots, valuation_research_source_objects, valuation_research_delisting_indexes, valuation_research_hosted_preparations, valuation_research_public_capture, valuation_research_monthly_backups, valuation_research_public_checkpoints, valuation_research_public_reviews, valuation_research_product_reviews, valuation_research_sec_attempts");
-    for (let pass = 0; pass < 2; pass++) {
-      execFileSync(process.execPath, [
-        "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--experimental-strip-types",
-        "--import", "./tests/browser/postgres-preload.mjs", "scripts/migrate-db.ts",
-      ], {
-        env: {
-          ...process.env,
-          DATABASE_URL: "postgresql://fixture:fixture@db.amber-test.invalid/fixture",
-        },
-        stdio: "inherit",
-      });
+    const previousFetch = neonConfig.fetchFunction;
+    const rawText = { getTypeParser: () => (value: string) => value };
+    neonConfig.fetchFunction = async (_url: string, options: RequestInit) => {
+      const body = JSON.parse(String(options.body));
+      const exec = async ({ query: text, params: values }: { query: string; params: unknown[] }) => {
+        const { fields, rows, rowCount, command } = await client.query({ text, values, rowMode: "array", types: rawText });
+        return { fields, rows, rowCount, command };
+      };
+      if (!body.queries) return Response.json(await exec(body));
+      await client.query("BEGIN");
+      try {
+        const results = [];
+        for (const statement of body.queries) results.push(await exec(statement));
+        await client.query("COMMIT");
+        return Response.json({ results });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+      }
+    };
+    try {
+      for (let pass = 0; pass < 2; pass++) {
+        await migrate("postgresql://fixture:fixture@db.amber-test.invalid/fixture");
+      }
+    } finally {
+      neonConfig.fetchFunction = previousFetch;
     }
     await client.query(`
       CREATE TABLE fixture_resend_messages (

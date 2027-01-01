@@ -41,8 +41,8 @@ export function selectFinancialSnapshots(
   );
 }
 
-async function run() {
-  const url = process.env.DATABASE_URL;
+export async function seedNeon(options: { cwd?: string; databaseUrl?: string; universePath?: string } = {}) {
+  const url = options.databaseUrl ?? process.env.DATABASE_URL;
   if (!url) {
     console.log(
       "[amber-seed] DATABASE_URL is not set - skipping Neon upsert."
@@ -51,14 +51,14 @@ async function run() {
   }
 
   const companiesPath = path.resolve(
-    process.cwd(),
+    options.cwd ?? process.cwd(),
     "src/data/generated/companies.json"
   );
   const snapshots = JSON.parse(
     fs.readFileSync(companiesPath, "utf8")
   ) as EdgarSnapshot[];
 
-  const universePath = process.env.AMBER_INGEST_UNIVERSE_PATH;
+  const universePath = options.universePath ?? process.env.AMBER_INGEST_UNIVERSE_PATH;
   const universe: unknown = universePath
     ? JSON.parse(fs.readFileSync(universePath, "utf8"))
     : [];
@@ -410,5 +410,5 @@ async function run() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  run();
+  await seedNeon();
 }

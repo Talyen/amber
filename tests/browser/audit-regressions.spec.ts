@@ -1,14 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { MOCK_SESSION, expect, mockSignedIn, test } from "./fixtures";
 import { readFileSync } from "node:fs";
 
-const session = {
-  session: { id: "browser-test-session", userId: "browser-test-owner", expiresAt: "2099-01-01T00:00:00Z" },
-  user: { id: "browser-test-owner", name: "Fixture", email: "browser@example.test", emailVerified: true },
-};
+const session = MOCK_SESSION;
 
 test("Valuation Studio clears private thesis state on sign-out and reload", async ({ page }) => {
   let signedIn = true;
-  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: signedIn ? session : null }));
+  await mockSignedIn(page, () => (signedIn ? session : null));
   await page.route("**/api/auth/sign-out", (route) => {
     signedIn = false;
     return route.fulfill({ json: { success: true } });
@@ -55,7 +52,7 @@ test("portfolio saving waits for an account read and recovers from a failed read
   const writes: unknown[] = [];
   const saved = { inputMode: "dollars", holdings: [{ ticker: "NVDA", value: 6789 }] };
   const firstRead = Promise.withResolvers<void>();
-  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: session }));
+  await mockSignedIn(page);
   await page.route("**/api/portfolio", async (route) => {
     if (route.request().method() === "PUT") {
       writes.push(route.request().postDataJSON());
@@ -87,7 +84,7 @@ test("portfolio saving waits for an account read and recovers from a failed read
 
 test("the portfolio add link preserves saved holdings and an empty portfolio can be saved", async ({ page }) => {
   let holdings = [{ ticker: "NVDA", value: 6789 }];
-  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: session }));
+  await mockSignedIn(page);
   await page.route("**/api/portfolio", (route) => {
     if (route.request().method() === "PUT") {
       holdings = route.request().postDataJSON().holdings;
@@ -121,7 +118,7 @@ test("a bank opens the earnings scenario and rejects industrial assumptions from
 
 test("editing a superseded thesis allows a new revision without retrying the old one", async ({ page }) => {
   const writes: { thesisNote: string; saveId: string }[] = [];
-  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: session }));
+  await mockSignedIn(page);
   await page.route("**/api/valuation-presets*", (route) => {
     if (route.request().method() === "GET") {
       return route.fulfill({ json: { authenticated: true, preset: null, history: [] } });
@@ -206,7 +203,7 @@ test("the Thesis Journal keeps offline saves through reload and syncs a retry wi
   const history = [{ ...preset, id: "older", createdAt: preset.updatedAt }];
   const saveIds: string[] = [];
   let offline = true;
-  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: session }));
+  await mockSignedIn(page);
   await page.route("**/api/valuation-presets*", (route) => {
     if (route.request().method() === "PUT") {
       const payload = route.request().postDataJSON();
@@ -252,7 +249,7 @@ test("the Thesis Journal keeps offline saves through reload and syncs a retry wi
 
 test("changing thesis visibility creates a different save after an uncertain request", async ({ page }) => {
   const writes: { isPublic: boolean; saveId: string }[] = [];
-  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: session }));
+  await mockSignedIn(page);
   await page.route("**/api/valuation-presets*", (route) => {
     if (route.request().method() === "PUT") {
       writes.push(route.request().postDataJSON());
@@ -316,7 +313,7 @@ test("Valuation Studio shows the range and opens a shared FFO scenario", async (
 test("portfolio save feedback tracks the version actually written", async ({ page }) => {
   const firstWrite = Promise.withResolvers<void>();
   const writes: number[] = [];
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: session }));
+  await mockSignedIn(page);
   await page.route("**/api/portfolio", async route => {
     if (route.request().method() === "PUT") {
       writes.push(route.request().postDataJSON().holdings[0].value);
@@ -343,7 +340,7 @@ test("portfolio save feedback tracks the version actually written", async ({ pag
 
 test("a catalog outage cannot expose a partial account portfolio for saving", async ({ page }) => {
   const portfolio = { inputMode: "dollars", holdings: [{ ticker: "AAPL", value: 450 }, { ticker: "JPM", value: 150 }] };
-  await page.route("**/api/auth/get-session*", route => route.fulfill({ json: session }));
+  await mockSignedIn(page);
   await page.route("**/api/portfolio", route => route.fulfill({ json: { authenticated: true, portfolio } }));
   await page.route("**/api/search-index/portfolio", route => route.fulfill({ status: 503 }), { times: 1 });
   await page.goto("/portfolio");

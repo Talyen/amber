@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test:browser": "playwright test",
     "test:postgres": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types tests/*-postgres.test.ts",
-    "test:python": "python3 -B -m unittest discover -s tests -p 'test_valuation_*.py' && PYTHONPATH=clients/python python3 -B -m unittest discover -s clients/python/tests",
+    "test:python": "PY=$([ -x .venv/bin/python3 ] && echo .venv/bin/python3 || echo python3); \"$PY\" -B -m unittest discover -s tests -p 'test_valuation_*.py' && PYTHONPATH=clients/python \"$PY\" -B -m unittest discover -s clients/python/tests",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types $(ls tests/*.test.ts | grep -v -- -postgres.test.ts)",
     "ingest:edgar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/ingest-edgar.ts",
     "ingest:global": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/ingest-global.ts",

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { neonConfig } from "@neondatabase/serverless";
 import { dispatchFilingAlerts } from "../scripts/send-filing-alerts.ts";
+import { loadAppSource } from "./helpers/app-source.ts";
 import { canRetryAlertDelivery, filingAlertEmailIsVerified, EmailRejectedError, renderFilingAlertHtml, sendAlertEmail } from "../src/lib/alert-email.ts";
 
 test("filing alert HTML includes an escaped saved thesis check when drift is provided", () => {
@@ -290,4 +291,27 @@ test("Sunday Signal delivery window holds Monday catch-up to Sunday's issue and 
     assert.throws(() => sundaySignalWindow(new Date(time)), /Sunday Signal delivery/);
   }
   assert.equal(sundaySignalWindow(new Date("2026-12-14T06:31Z"), true).issueDate, "2026-12-20");
+});
+
+test("filing alert subscriptions return 503 when email delivery is unconfigured", async (t) => {
+  loadAppSource({
+    "next/server": `export const NextResponse = { json: (body, init) => Response.json(body, init) };`,
+    "@/db": `export const getDb = () => ({});`,
+    "@/lib/auth": `export const getServerSession = async () => ({ user: { id: "reader", email: "reader@example.test", emailVerified: true } });`,
+  });
+  const previous = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  t.after(() => {
+    if (previous === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = previous;
+  });
+  const { POST } = await import("../src/app/api/alerts/route.ts");
+  for (const data of [{ ticker: "AAPL" }, { scope: "watchlist" }]) {
+    const response = await POST(new Request("https://amber.test/api/alerts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }));
+    assert.equal(response.status, 503);
+  }
 });

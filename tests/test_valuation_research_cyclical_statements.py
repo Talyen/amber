@@ -1,8 +1,8 @@
-import runpy
+from _valuation_loader import load_script
 import unittest
 
 
-STATEMENTS = runpy.run_path("scripts/valuation-research-cyclical-statements.py")
+STATEMENTS = load_script("valuation-research-cyclical-statements.py")
 
 
 def monetary_row(label, current, prior="1"):
