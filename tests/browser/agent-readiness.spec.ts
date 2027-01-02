@@ -105,6 +105,10 @@ test("agent instructions, crawl discovery and REST contracts agree with real res
   for (const path of ["/developers", "/mcp", "/docs", "/about", "/contact", "/privacy"]) {
     expect(sitemap).toContain(`${path}</loc>`);
   }
+  // Crawlers request this path directly, without reading the page's icon links.
+  const favicon = await request.get("/favicon.ico");
+  expect(favicon.status()).toBe(200);
+  expect(favicon.headers()["content-type"]).toContain("image/x-icon");
   const mcp = await request.get("/api/mcp");
   expect(await mcp.json()).toMatchObject({ transport: "streamable-http", tools: expect.any(Array) });
 
